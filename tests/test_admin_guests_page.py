@@ -116,7 +116,9 @@ def test_helper_sees_the_same_page_and_the_read_only_line(seeded_with_answers):
 
     assert HELPER_LINE in helper
     assert HELPER_LINE not in couple
-    assert rows_of(helper) == rows_of(couple)
+    assert [id_ for id_, _ in rows_of(helper)] == [id_ for id_, _ in rows_of(couple)]
+    assert "Endre svaret" not in helper
+    assert "Endre svaret" in couple
 
 
 def test_the_nav_marks_gjester_as_the_open_page(page):

@@ -129,6 +129,10 @@ uv run manage.py shell -c "from wedding.models import Settings; import datetime;
 
 Åpne Maries testlenke for å se «Se hele svaret» og den skrivebeskyttede oversikten. Åpne Monas testlenke for å se at toppfeltet og svarfeltet viser fristen og telefonnumrene uten en svar-knapp. Kjør `uv run manage.py seed_testdata` etterpå for å gjenopprette den åpne fristen. Hele nettleserflyten står i [MT-103](docs/manual-test-plan.md#mt-103).
 
+### Manuell test av parets svar
+
+Etter `uv run manage.py seed_testdata` kan du sette fristen to dager tilbake med kommandoen over, logge inn som `testpar` og åpne «Endre svaret» fra Gjester. På allergisteget står samtykket som tekst; allergifelt kan bare endres for personer med lagret «Ja». Send svaret og åpne gjestelenken for å kontrollere at den viser «Sendt av Rikke og Valdemar». Logg inn som `testhjelper` og prøv samme adresse direkte; den skal gi 403. Kjør `uv run manage.py seed_testdata` etterpå. Full sjekkliste står i [MT-104](docs/manual-test-plan.md#mt-104).
+
 ### Fasit-testene
 
 Tallene brudeparet ser, skal stemme med en liste som er regnet ut for hånd: [wedding/fixtures/expected.toml](wedding/fixtures/expected.toml). Listen er talt opp fra testdataene i `seed.toml` og reglene i kravene, ikke regnet ut av appen: Claude talte, en annen agent talte på nytt uten å se tallene, og Rikke kontrollerte et utvalg for hånd. [tests/test_expected_results.py](tests/test_expected_results.py) er beviset på at appen og listen er enige:

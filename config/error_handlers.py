@@ -10,10 +10,16 @@ untrusted. A `PermissionDenied` outside `/admin/` gets an impersonal 403 page
 (Story 3.1, UX-DR36). The CSRF failure view is set in `config/settings.py`.
 """
 
-from django.http import HttpRequest, HttpResponse
+import logging
 
+from django.http import HttpRequest, HttpResponse
+from django.views.decorators.cache import never_cache
+
+from config import admin_rsvp
 from dashboard import errors as admin_errors
 from guests import views as guest_views
+
+logger = logging.getLogger(__name__)
 
 bad_request = guest_views.bad_request
 
@@ -43,7 +49,17 @@ def server_error(request: HttpRequest) -> HttpResponse:
     return handler.server_error(request)
 
 
+@never_cache
 def csrf_failure(request: HttpRequest, reason: str = "") -> HttpResponse:
     """FR-5, UX-DR36, UX-DR52: CSRF_FAILURE_VIEW."""
-    handler = admin_errors if _under_admin(request) else guest_views
-    return handler.csrf_failure(request, reason)
+    if _under_admin(request):
+        if request.path_info.startswith("/admin/husstand/"):
+            try:
+                response = admin_rsvp.after_csrf_failure(request)
+            except Exception:
+                logger.warning("Admin RSVP re-render after a CSRF failure failed", exc_info=True)
+                response = None
+            if response is not None:
+                return response
+        return admin_errors.csrf_failure(request, reason)
+    return guest_views.csrf_failure(request, reason)

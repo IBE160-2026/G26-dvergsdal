@@ -32,6 +32,7 @@ from dashboard.selectors import (
     households_behind,
     people_behind,
 )
+from wedding.models import User
 from wedding.selectors import form_prices
 
 SEEN_COOKIE = "admin_seen"
@@ -165,7 +166,12 @@ def guests_page(request: HttpRequest) -> HttpResponse:
     return render(
         request,
         "dashboard/guests.html",
-        {**frame(request, "guests"), "guest_list": guest_list},
+        {
+            **frame(request, "guests"),
+            "guest_list": guest_list,
+            "can_edit_answers": request.user.role == User.Role.COUPLE,
+            "answer_saved": request.GET.get("svar") == "lagret",
+        },
     )
 
 

@@ -10,6 +10,9 @@ household page exists (Story 6.3). No allergy text here: it lives only on the al
 {% block title %}Gjester – Administrasjon{% endblock title %}
 {% block admin_content %}
     <h1 class="admin-title">Gjester</h1>
+    {% if answer_saved %}
+        {% include "wedding/components/notice.html" with variant="success" text="Svaret er lagret." only %}
+    {% endif %}
     <p class="guest-summary">{{ guest_list.summary }}</p>
     <p class="count-back-line">
         <a class="count-back" href="{% url 'dashboard:allergies' %}">Allergilisten</a>
@@ -27,6 +30,10 @@ household page exists (Story 6.3). No allergy text here: it lives only on the al
                             </span>
                         {% endif %}
                         <span class="guest-list__line">{{ row.line }}</span>
+                        {% if can_edit_answers %}
+                            <a class="guest-list__answer-link"
+                               href="{% url 'admin_rsvp:start' row.household_id %}">Endre svaret</a>
+                        {% endif %}
                     </li>
                 {% endfor %}
             </ul>
