@@ -1058,6 +1058,8 @@ So that the numbers we give Hardingasete stay fixed.
 **Then** both sides behave as described (SM-11)
 **And** the expected-results tests assert the lock cases in `expected.toml` (FR-69)
 
+*Implementation notes (2026-11-28, Story 4.3):* the existing Oslo deadline rule and guest-send guard remain the single source of truth. The existing `/<code>/svar/sendt/` route renders G9 after the deadline; answered form requests redirect there and clear the draft. New guest sends remain refused after the deadline, while replay of the same submission id remains idempotent. The hand-counted lock rows are now asserted by `tests/test_expected_results.py`; their values were not changed. The post-deadline payment-report and consent-withdrawal checks remain with Stories 5.1 and 7.2 because those services are not built yet.
+
 ### Story 4.4: The couple fills in or changes any household's answer
 
 As Rikke,

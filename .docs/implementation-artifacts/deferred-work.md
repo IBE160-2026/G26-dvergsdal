@@ -146,8 +146,9 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   evidence: medium. DESIGN.md › Narrow widths (rule of 2026-11-21) says every layout breakpoint is in em; Stories 1.5 to 1.7 each found a px breakpoint that broke at 20px default text.
 
 - source_spec: `.docs/implementation-artifacts/spec-2-1-start-the-answer-who-is-coming.md`
-  summary: Story 4.3 (locked states after the deadline): add a README step and an MT row that reach the closed page «Svarfristen har gått ut» by hand (for example by setting the deadline to yesterday in the shell), since today only pytest shows it.
+  summary: Story 4.3 (locked states after the deadline): add a README step and a manual-test row that reaches the closed page and the answered household's read-only answer view by hand.
   evidence: low. Blind review.
+  status: done in Story 4.3; README and MT-103 describe setting the deadline two days back, checking both states and restoring the seed afterwards.
 
 - source_spec: `.docs/implementation-artifacts/spec-2-1-start-the-answer-who-is-coming.md`
   summary: Stories 2.2–2.5: give the step registry (`wedding/rsvp/steps.py`) a `question` field so each step's heading lives in one place, and keep the yes/no values and summary texts next to the form they belong to.
