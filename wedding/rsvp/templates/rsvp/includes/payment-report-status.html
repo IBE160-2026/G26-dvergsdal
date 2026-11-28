@@ -1,0 +1,9 @@
+{% load money %}
+{% if payment_report %}
+    <p>Meldt betalt: {{ payment_report.amount|kroner }}, {{ payment_report.reported_at|date:"j. F Y" }}.</p>
+    {% if balance > 0 %}
+        <p>Du har {{ balance|kroner }} igjen å betale.</p>
+    {% elif refund > 0 %}
+        <p>Rikke og Valdemar har fått beskjed og betaler tilbake {{ refund|kroner }}.</p>
+    {% endif %}
+{% endif %}

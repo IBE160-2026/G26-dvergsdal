@@ -1,5 +1,5 @@
 {% extends "guests/guest_page.html" %}
-{% load static money %}
+{% load static %}
 {% comment %}
 The invitation's front page, G2 (Story 1.5, FR-2, FR-7, FR-8, FR-41, UX-DR7,
 UX-DR8, UX-DR9, UX-DR51; DESIGN.md › Front page, approved in
@@ -185,9 +185,7 @@ sheet; the nav bar and footer come from guest_page.html.
                 {% endif %}
                 {% include "rsvp/includes/sent-line.html" with answer=answer only %}
                 {% include "rsvp/includes/total.html" %}
-                {% if payment_report %}
-                    <p>Meldt betalt: {{ payment_report.amount|kroner }}, {{ payment_report.reported_at|date:"j. F Y" }}.</p>
-                {% endif %}
+                {% include "rsvp/includes/payment-report-status.html" with payment_report=payment_report balance=balance refund=refund only %}
                 {% if can_change %}
                     <p class="status-block__window">
                         {% if speaks_to_one %}Du{% else %}Dere{% endif %}
@@ -199,7 +197,7 @@ sheet; the nav bar and footer come from guest_page.html.
                 {% endif %}
                 {% if balance > 0 or payment_report %}
                     <a class="button button--secondary"
-                       href="{% url 'guests:rsvp_pay' code %}">{% if payment_report %}Slik betaler du eller endrer opplysningene{% else %}Slik betaler du{% endif %}</a>
+                       href="{% url 'guests:rsvp_pay' code %}">{% if balance <= 0 %}Endre betalingsopplysningene{% elif payment_report %}Slik betaler du eller endrer opplysningene{% else %}Slik betaler du{% endif %}</a>
                 {% endif %}
             </section>
         {% else %}

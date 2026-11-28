@@ -1,4 +1,4 @@
-"""Guest invitation status, answer receipt and payment views (Stories 2.7, 2.8, 4.3)."""
+"""Guest invitation status, answer receipt and payment views."""
 
 from django.http import (
     HttpRequest,
@@ -14,7 +14,7 @@ from django.views.decorators.http import require_http_methods, require_safe
 from guests.views import _guest_context, _guest_mount, _unknown_link
 from wedding.actors import GuestActor
 from wedding.links import resolve_code
-from wedding.models import HouseholdAnswer, Settings
+from wedding.models import HouseholdAnswer, PaymentReport, Settings
 from wedding.rsvp.draft import COOKIE_NAME, delete_draft, read_draft
 from wedding.rsvp.payment_forms import PaymentReportForm
 from wedding.rsvp.summary import receipt_parts
@@ -95,16 +95,19 @@ def front_page(request: HttpRequest, code: str) -> HttpResponse:
     return response
 
 
-def _sent_money(answer: Answer, settings: Settings, report=None) -> dict[str, object]:
-    """FR-33, FR-34, AD-12 (Stories 2.7, 2.8): the sent answer's total and what is owed.
+def _sent_money(
+    answer: Answer, settings: Settings, report: PaymentReport | None
+) -> dict[str, object]:
+    """FR-33, FR-34, FR-36, AD-12: the public amounts for the current answer and report.
 
-    `total` is derived from the stored answer; the current guest report reduces
-    the balance but is not treated as registered money.
+    The signed difference supplies the positive amount left to pay or to refund.
     """
     total = household_total(answer, form_prices(settings))
+    difference = guest_balance(total, report.amount if report else None)
     return {
         "total": total,
-        "balance": guest_balance(total, report.amount if report else None),
+        "balance": max(difference, 0),
+        "refund": max(-difference, 0),
         "payment_report": report,
     }
 
@@ -114,8 +117,8 @@ def _receipt(actor: GuestActor, sent: HouseholdAnswer, settings: Settings) -> di
 
     From the stored answer (`sent_answer`): the steps that apply, the summary
     parts, the total from `household_total` (so it equals the check page's),
-    what is owed from `guest_balance` (no report until Story 5.1), whether
-    anyone comes, du/dere and the payment message. Never reads payment rows.
+    the guest balance from the current report, whether anyone comes,
+    du/dere and the payment message.
     """
     members = household_members(actor.household)
     answer = sent_answer(actor.household)
@@ -181,10 +184,10 @@ def rsvp_pay(request: HttpRequest, code: str) -> HttpResponse:
 
     The amount owed, the Vipps number, the account number and the payment
     message, as selectable text with «Kopier» buttons the script shows. A
-    setting left blank is left out. An unknown code gives G1 with 404; no
-    sent answer gives 302 to step 1; nothing owed gives 302 to the receipt.
-    It only reads, so the deadline does not close it. Only GET and HEAD,
-    never cached (AD-15).
+    blank setting is left out. An unknown code gives G1 with 404; no sent
+    answer gives 302 to step 1. With no balance or report, redirect to the
+    receipt. Existing reports can be corrected regardless of balance or
+    deadline. Never cached (AD-15).
     """
     actor = resolve_code(code)
     if actor is None:
@@ -213,6 +216,7 @@ def rsvp_pay(request: HttpRequest, code: str) -> HttpResponse:
         return HttpResponseRedirect(reverse("guests:front_page", args=[code]) + "#status")
     context = _guest_context(actor, settings) | {
         "balance": receipt["balance"],
+        "refund": receipt["refund"],
         "vipps_number": settings.vipps_number,
         "account_number": settings.account_number,
         "account_digits": digits_only(settings.account_number),

@@ -14,26 +14,30 @@ an empty `role="status"` span present at load that the script fills with
 are still readable. A labelled form lets the guest report or correct their
 current payment report.
 {% endcomment %}
-{% block title %}Slik betaler du – Invitasjon{% endblock title %}
+{% block title %}
+    {% if balance > 0 %}Slik betaler du{% else %}Betalingsopplysninger{% endif %} – Invitasjon
+{% endblock title %}
 {% block head %}
-    <script src="{% static 'js/rsvp-copy.js' %}" defer></script>
+    {% if balance > 0 %}
+        <script src="{% static 'js/rsvp-copy.js' %}" defer></script>
+    {% endif %}
 {% endblock head %}
 {% block content %}
     <main class="column form-page">
         <div class="paper-sheet form-sheet">
-            <h1>Slik betaler du</h1>
-            <dl class="pay-list">
-                {% include "rsvp/includes/pay-row.html" with label="Beløp" value=balance|kroner copy=balance|stringformat:"d" name="Kopier beløpet" only %}
-                {% if vipps_number %}
-                    {% include "rsvp/includes/pay-row.html" with label="Vipps-nummer" value=vipps_number copy=vipps_number name="Kopier Vipps-nummeret" only %}
-                {% endif %}
-                {% if account_number %}
-                    {% include "rsvp/includes/pay-row.html" with label="Kontonummer" value=account_number copy=account_digits name="Kopier kontonummeret" only %}
-                {% endif %}
-                {% include "rsvp/includes/pay-row.html" with label="Betalingsmelding" value=payment_message copy=payment_message name="Kopier betalingsmeldingen" only %}
-            </dl>
-            {% if payment_report %}
-                <p>Meldt betalt: {{ payment_report.amount|kroner }}, {{ payment_report.reported_at|date:"j. F Y" }}.</p>
+            <h1>{% if balance > 0 %}Slik betaler du{% else %}Betalingsopplysninger{% endif %}</h1>
+            {% include "rsvp/includes/payment-report-status.html" with payment_report=payment_report balance=balance refund=refund only %}
+            {% if balance > 0 %}
+                <dl class="pay-list">
+                    {% include "rsvp/includes/pay-row.html" with label="Beløp" value=balance|kroner copy=balance|stringformat:"d" name="Kopier beløpet" only %}
+                    {% if vipps_number %}
+                        {% include "rsvp/includes/pay-row.html" with label="Vipps-nummer" value=vipps_number copy=vipps_number name="Kopier Vipps-nummeret" only %}
+                    {% endif %}
+                    {% if account_number %}
+                        {% include "rsvp/includes/pay-row.html" with label="Kontonummer" value=account_number copy=account_digits name="Kopier kontonummeret" only %}
+                    {% endif %}
+                    {% include "rsvp/includes/pay-row.html" with label="Betalingsmelding" value=payment_message copy=payment_message name="Kopier betalingsmeldingen" only %}
+                </dl>
             {% endif %}
             <h2>{% if payment_report %}Endre betalingsopplysningene{% else %}Har du betalt?{% endif %}</h2>
             <form method="post" class="payment-report-form" novalidate>

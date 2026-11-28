@@ -11,9 +11,8 @@ who stays (expected.toml), and each chosen paid meal costs its price.
 `prices` holds the price of the cabin under `CABIN` and each meal under its
 key in `MEAL_KEYS` (wedding/selectors.py, `form_prices`).
 
-FR-34, FR-36, AD-12 (Story 2.7): what a household still owes is the total
-less the amount it has reported paid (`guest_balance`); until Story 5.1 adds
-«Jeg har betalt» there is no report, so it is the total.
+FR-34, FR-36, AD-12 (Stories 2.7 and 5.4): a guest's balance is the total
+less the amount the household has reported paid (`guest_balance`).
 """
 
 import re
@@ -48,13 +47,12 @@ def digits_only(text: str) -> str:
 
 
 def guest_balance(total: int, report: int | None) -> int:
-    """FR-34, FR-36, AD-12: what the guest is shown as left to pay, never below 0.
+    """FR-34, FR-36, AD-12: the difference shown to the guest.
 
-    `total` is `household_total`; `report` is the amount the household has
-    reported paid, None while it has reported nothing (always None until
-    Story 5.1). The receipt offers «Betal nå» only when this is above 0.
+    A positive result is still owed, zero is settled and a negative result
+    is due back to the guest. With no report, the entire total is owed.
     """
-    return max(total - (report or 0), 0)
+    return total - (report or 0)
 
 
 _GUEST_AMOUNT = re.compile(

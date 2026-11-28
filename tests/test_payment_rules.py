@@ -1,7 +1,7 @@
 """What is owed and the payment message (Story 2.7; FR-34, FR-36, FR-71, AD-2, AD-4, AD-12).
 
 The «Rules» row of the story's I/O matrix: `guest_balance` is the total less
-the reported amount, never below 0; `payment_message` is «Bryllup » and the
+the reported amount; `payment_message` is «Bryllup » and the
 household's names.
 """
 
@@ -27,12 +27,19 @@ def test_parse_guest_amount_rejects_invalid_values(value):
 
 
 @pytest.mark.parametrize(
-    ("total", "report", "owed"),
-    [(4720, None, 4720), (4720, 1000, 3720), (4720, 5000, 0), (0, None, 0)],
+    ("total", "report", "difference"),
+    [
+        (4720, None, 4720),
+        (4720, 1000, 3720),
+        (4720, 4720, 0),
+        (4720, 5000, -280),
+        (0, None, 0),
+        (0, 5000, -5000),
+    ],
 )
-def test_guest_balance(total, report, owed):
-    """FR-34, FR-36, AD-12: nothing reported owes the total; overpaying owes 0."""
-    assert guest_balance(total, report) == owed
+def test_guest_balance(total, report, difference):
+    """FR-34, FR-36, AD-12: a negative result is a refund."""
+    assert guest_balance(total, report) == difference
 
 
 @pytest.mark.parametrize(

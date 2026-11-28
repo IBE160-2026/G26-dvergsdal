@@ -1,6 +1,7 @@
 """Guest payment reports: authorized writes and the report/correction flow."""
 
 import datetime
+from uuid import uuid4
 
 import pytest
 from django.utils import timezone
@@ -9,6 +10,8 @@ from tests.helpers import page_text
 from wedding.actors import GuestActor
 from wedding.links import resolve_code
 from wedding.models import PaymentReport, Settings
+from wedding.rules.answer import Answer
+from wedding.services.answers import send_answer
 from wedding.services.exceptions import InvalidPaymentReport, NotAllowed
 from wedding.services.payment_reports import report_payment
 
@@ -69,7 +72,66 @@ def test_guest_can_correct_after_balance_is_covered(client, seeded_with_answers)
     status = client.get(f"/{SIGMUND}/")
     assert status.context["payment_report"] is not None
     assert "Meldt betalt: 5 000 kr" in page_text(status.content.decode())
-    assert "endrer opplysningene" in page_text(status.content.decode())
+    assert "Endre betalingsopplysningene" in page_text(status.content.decode())
+
+
+@pytest.mark.parametrize(
+    ("cabin_price", "message", "expected_remaining"),
+    [
+        (1600, "Du har 200 kr igjen å betale.", 200),
+        (1500, "Meldt betalt: 4 720 kr", 0),
+        (1400, "Rikke og Valdemar har fått beskjed og betaler tilbake 200 kr.", 0),
+    ],
+)
+def test_guest_payment_position_follows_the_current_total(
+    client, seeded_with_answers, cabin_price, message, expected_remaining
+):
+    # Both guests buy the cabin; the seeded report and registered receipt are
+    # each 4 720 kr. Only the report and the current total belong to the guest.
+    Settings.objects.update(price_cabin_weekend=cabin_price)
+    urls = [f"/{SIGMUND}/", f"/{SIGMUND}/svar/sendt/", f"/{SIGMUND}/svar/betal/"]
+    for url in urls:
+        page = client.get(url)
+        assert page.status_code == 200
+        html = page.content.decode()
+        text = page_text(html)
+        assert text.count(message) == 1
+        assert ("Du har 200 kr igjen å betale." in text) == (cabin_price > 1500)
+        assert ("betaler tilbake" in text) == (cabin_price < 1500)
+        if url.endswith("/betal/"):
+            assert 'value="4720"' in html
+            assert ("Kopier beløpet" in html) == bool(expected_remaining)
+            if expected_remaining:
+                assert f'data-copy="{expected_remaining}"' in html
+            else:
+                assert "Vipps-nummer" not in text
+                assert "Kontonummer" not in text
+
+
+def test_locked_answer_shows_the_refund_after_the_household_declines(client, seeded_with_answers):
+    actor = resolve_code(SIGMUND)
+    # The couple's receipt stays at 4 720 kr while the guest has reported 5 000 kr.
+    report_payment(actor, amount=5000, method="bank")
+    members = actor.household.guests.values_list("pk", flat=True)
+    send_answer(
+        actor,
+        household=actor.household,
+        respondent=actor.guest.pk,
+        answer=Answer(dict.fromkeys(members, False), whole=None),
+        now=timezone.now(),
+        submission=uuid4(),
+        revision=actor.household.revision,
+        shown_total=0,
+        consent_version=None,
+    )
+    Settings.objects.update(rsvp_deadline=timezone.localdate() - datetime.timedelta(days=1))
+    page = client.get(f"/{SIGMUND}/svar/sendt/")
+    text = page_text(page.content.decode())
+    assert page.status_code == 200
+    assert "Hele svaret" in text
+    assert "Totalt for husstanden: 0 kr" in text
+    assert "Rikke og Valdemar har fått beskjed og betaler tilbake 5 000 kr." in text
+    assert "Betal nå" not in text
 
 
 def test_guest_can_report_after_the_rsvp_deadline(client, seeded_with_answers):
