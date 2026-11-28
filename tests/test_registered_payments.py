@@ -135,15 +135,54 @@ def test_oversized_refund_explains_the_rejection_and_keeps_the_amount(seeded_wit
     household = Household.objects.get(guests__name="Eva")
     path = f"/admin/husstand/{household.pk}/betaling/"
     before = list(household.payments.values())
-    preview = client.post(path, {"action": "preview", "kind": "refunded", "amount": "2101"})
+    response = client.post(path, {"action": "preview", "kind": "refunded", "amount": "2101"})
+
+    assert response.status_code == 200
+    assert "Refusjonen kan ikke være større enn mottatt beløp." in response.content.decode()
+    assert response.context["form"]["amount"].value() == "2101"
+    assert "confirmation" not in response.context
+    assert list(household.payments.values()) == before
+
+
+def test_refund_is_revalidated_if_the_ledger_changes_after_preview(seeded_with_answers):
+    client = log_in_as("testpar")
+    household = Household.objects.get(guests__name="Eva")
+    path = f"/admin/husstand/{household.pk}/betaling/"
+    preview = client.post(path, {"action": "preview", "kind": "refunded", "amount": "2100"})
+    register_payment(
+        SYSTEM,
+        household_id=household.pk,
+        kind=Payment.Kind.REFUNDED,
+        amount=1,
+        submission=uuid.uuid4(),
+    )
+    before = list(household.payments.values())
     response = client.post(
         path, {"action": "confirm", "confirmation": preview.context["confirmation"]}
     )
 
     assert response.status_code == 200
     assert "Refusjonen kan ikke være større enn mottatt beløp." in response.content.decode()
-    assert response.context["form"]["amount"].value() == 2101
+    assert response.context["form"]["amount"].value() == 2100
     assert list(household.payments.values()) == before
+
+
+def test_amount_that_does_not_fit_in_the_database_is_refused(seeded_with_answers):
+    client = log_in_as("testpar")
+    household = Household.objects.get(guests__name="Eva")
+    path = f"/admin/husstand/{household.pk}/betaling/"
+    amount = 10**29
+    response = client.post(path, {"action": "preview", "kind": "received", "amount": amount})
+    assert "Beløpet er for stort." in response.content.decode()
+    assert "confirmation" not in response.context
+    with pytest.raises(InvalidPayment, match="for stort"):
+        register_payment(
+            SYSTEM,
+            household_id=household.pk,
+            kind=Payment.Kind.RECEIVED,
+            amount=amount,
+            submission=uuid.uuid4(),
+        )
 
 
 def test_undo_refusal_is_explained_and_keeps_the_receipt(seeded_with_answers):

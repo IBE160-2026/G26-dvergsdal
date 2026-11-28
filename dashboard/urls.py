@@ -17,6 +17,7 @@ urlpatterns = [
     path("", views.home, name="home"),
     path("tall/<slug:slug>/", views.count_page, name="count"),
     path("gjester/", views.guests_page, name="guests"),
+    path("betalinger/", views.payments_page, name="payments"),
     path(
         "husstand/<int:household_id>/betaling/",
         views.household_payment,

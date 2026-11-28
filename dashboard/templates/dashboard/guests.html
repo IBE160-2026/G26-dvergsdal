@@ -29,6 +29,12 @@ household page exists (Story 6.3). No allergy text here: it lives only on the al
                                 Ikke svart
                             </span>
                         {% endif %}
+                        {% if row.payment.report_matches is False %}
+                            {% include "dashboard/_payment_mismatch.html" %}
+                        {% endif %}
+                        {% if row.answered and row.payment %}
+                            {% include "dashboard/_payment_status.html" with label=row.payment_label position=row.payment only %}
+                        {% endif %}
                         <span class="guest-list__line">{{ row.line }}</span>
                         {% if can_edit_answers %}
                             <a class="guest-list__answer-link"

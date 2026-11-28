@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from wedding.actors import AdminActor, SystemActor
 from wedding.models import Household, Payment, Submission
+from wedding.rules.payments import MAX_REGISTERED_AMOUNT, REFUND_EXCEEDS_RECEIPTS
 from wedding.services.exceptions import InvalidPayment, NotAllowed
 from wedding.services.permissions import require_couple
 
@@ -56,6 +57,8 @@ def register_payment(
     _may_register(actor)
     if type(amount) is not int or amount <= 0 or kind not in Payment.Kind.values:
         raise InvalidPayment("Beløpet må være et positivt, helt antall kroner.")
+    if amount > MAX_REGISTERED_AMOUNT:
+        raise InvalidPayment("Beløpet er for stort.")
     prior = _prior_payment(submission, Submission.PAYMENT)
     if prior is not None:
         return prior
@@ -68,7 +71,7 @@ def register_payment(
     if kind == Payment.Kind.REFUNDED:
         received, refunded = _active_totals(payments)
         if amount > received - refunded:
-            raise InvalidPayment("Refusjonen kan ikke være større enn mottatt beløp.")
+            raise InvalidPayment(REFUND_EXCEEDS_RECEIPTS)
     try:
         # This savepoint rolls the just-created payment back if another request
         # wins the unique submission key between our first lookup and create.

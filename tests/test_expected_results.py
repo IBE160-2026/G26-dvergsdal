@@ -2,9 +2,9 @@
 
 FR-54, FR-73, FR-74, NFR-2, AD-16, AD-18, FR-26, FR-30: this module is the one place that
 compares the app with `wedding/fixtures/expected.toml`, the list counted by hand. It checks every
-FR-54 count (the Betaling panel excluded until Story 5.3), the deadline lock cases from Story 4.3,
-each household's
-total and each guest's status and allergy state, on three levels: the rules, the count registry
+FR-54 count (including Betaling from Story 5.3), the deadline lock cases from Story 4.3, each
+household's total and payment position, and each guest's status and allergy state, on three
+levels: the rules, the count registry
 and the rendered admin pages. No number is written here: they come from `EXPECTED`, from the
 registry in `dashboard/counts.py` and from the keys of seed.toml.
 
@@ -25,7 +25,7 @@ import pytest
 
 from dashboard import counts
 from dashboard.counts import ALLERGY_NAMES, COUNTS, HIKE_NAMES, MEALS, PAYMENTS, count_for
-from dashboard.selectors import guest_facts, household_totals
+from dashboard.selectors import guest_facts, household_totals, payment_positions
 from tests.helpers import (
     FIXTURES,
     SYNNE_UNTIL_7_2,
@@ -39,6 +39,7 @@ from wedding.rules import allergies, households, summary
 from wedding.rules.allergies import HAS_ALLERGIES, NO_ALLERGIES, NOTHING_STORED
 from wedding.rules.deadline import is_past_deadline
 from wedding.rules.households import COMING, NOT_ANSWERED, NOT_COMING
+from wedding.rules.money import PART_PAID, REFUND_OWED
 from wedding.rules.summary import (
     all_households,
     allergy_state_ids,
@@ -74,16 +75,13 @@ PLACES = {
     **{slug: ("meals", meal) for meal, slug, _ in MEALS},
     **{slug: ("allergy_categories", key) for key, (slug, _) in ALLERGY_NAMES.items()},
     **{slug: ("hike", answer) for answer, (slug, _) in HIKE_NAMES.items()},
+    **{slug: ("payment_status_coming", status) for status, slug, _ in PAYMENTS},
 }
 # The day combinations the list does not name: expected.toml says «not whole weekend» is exactly
 # the three it names, so these three together are what is left over (a guard test keeps it so).
 UNLISTED_DAYS = ("bare-fredag", "bare-sondag", "andre-kombinasjoner")
 # `counts.households` keys with no registry slug: they have their own rule functions.
 HOUSEHOLD_RULES = {"total": all_households, "answered": answered_households}
-PAYMENT_SLUGS = {slug for _, slug, _ in PAYMENTS}
-# What this module leaves out for Story 5.3 (FR-60, FR-61).
-LEFT_OUT_COUNTS = {"payment_status_coming"}
-LEFT_OUT_HOUSEHOLD_KEYS = {"received", "payment_status", "report_matches", "missing", "refund"}
 OSLO = ZoneInfo("Europe/Oslo")
 
 
@@ -101,13 +99,16 @@ def expected_for(slug):
 
 
 def listed_slugs():
-    """Every registry slug this module checks: all but the payment counts."""
-    return [count.slug for count in COUNTS if count.slug not in PAYMENT_SLUGS]
+    """Every registry slug this module checks."""
+    return [count.slug for count in COUNTS]
 
 
 def actual_numbers(facts):
-    """Every checked registry count as slug -> len() of its id tuple (payment counts left out)."""
-    return {slug: len(count_for(slug).ids(facts, {})) for slug in listed_slugs()}
+    """Every checked registry count as slug -> len() of its id tuple."""
+    totals = household_totals(facts, form_prices())
+    positions = payment_positions(totals, answered_households(facts))
+    statuses = {id_: position.status for id_, position in positions.items()}
+    return {slug: len(count_for(slug).ids(facts, statuses)) for slug in listed_slugs()}
 
 
 def unlisted_expected():
@@ -148,17 +149,12 @@ def test_every_expected_count_is_read_by_a_test(facts):
     """FR-69, SM-2: a count added to expected.toml without a registry slug or a rule here fails."""
     read = {tuple(place) for place in PLACES.values()}
     read |= {("households", key) for key in HOUSEHOLD_RULES}
-    stored = {
-        (section, key)
-        for section, values in EXPECTED["counts"].items()
-        if section not in LEFT_OUT_COUNTS
-        for key in values
-    }
+    stored = {(section, key) for section, values in EXPECTED["counts"].items() for key in values}
     assert stored == read
 
 
 def test_every_registry_count_has_an_expected_value():
-    """FR-54, AD-2: a registry slug that is neither payment nor placed above fails by its slug."""
+    """FR-54, AD-2: a registry slug without a place in the fixture fails by its slug."""
     missing = [slug for slug in listed_slugs() if slug not in PLACES and slug not in UNLISTED_DAYS]
     assert missing == []
 
@@ -193,10 +189,23 @@ def household_state_of(key):
 
 
 def test_every_household_has_the_total_and_state_of_expected_toml(facts):
-    """FR-33, FR-74, AD-12: each household's total, and its state, which sums to the counts."""
+    """FR-33, FR-60, FR-61, FR-74: compare each household's position and attendance state."""
     totals = household_totals(facts, form_prices())
+    positions = payment_positions(totals, answered_households(facts))
     for key, expected in EXPECTED["households"].items():
-        assert totals[household_id(key)] == expected["total"], key
+        position = positions[household_id(key)]
+        actual = {
+            "total": position.total,
+            "received": position.net,
+            "payment_status": position.status,
+        }
+        if position.report_matches is not None:
+            actual["report_matches"] = position.report_matches
+        if position.status == PART_PAID:
+            actual["missing"] = position.missing
+        if position.status == REFUND_OWED:
+            actual["refund"] = position.refund
+        assert actual == expected, key
     for state in (COMING, NOT_COMING, NOT_ANSWERED):
         keys = {key for key in EXPECTED["households"] if household_state_of(key) == state}
         assert len(keys) == EXPECTED["counts"]["households"][state], state
@@ -365,11 +374,6 @@ def test_deadline_matches_the_hand_worked_lock_cases(seeded):
 
 def test_expected_toml_has_no_section_this_module_leaves_unread():
     """FR-69, SM-2: a new section or key in expected.toml fails until someone decides whether a
-    test reads it. Only the payment counts and report matches (Story 5.3) are still left out."""
+    test reads it. Household keys are checked against each complete position above."""
     assert set(EXPECTED) == {"counts", "households", "guests", "lock"}
-    assert (
-        set(EXPECTED["counts"])
-        == {section for section, _ in PLACES.values()} | {"households"} | LEFT_OUT_COUNTS
-    )
-    for key, household in EXPECTED["households"].items():
-        assert set(household) - LEFT_OUT_HOUSEHOLD_KEYS == {"total"}, key
+    assert set(EXPECTED["counts"]) == {section for section, _ in PLACES.values()} | {"households"}

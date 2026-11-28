@@ -82,8 +82,7 @@ def test_a_logged_in_admin_never_sees_g1_under_admin(db):
 
 
 def test_the_frame_is_on_every_admin_page_for_a_logged_in_admin(db):
-    """UX-DR34: the nav words, «Logg ut» as a POST button, and `aria-current` on the open
-    page; the unbuilt pages are plain text, not links."""
+    """UX-DR34: the nav links, «Logg ut» as a POST button, and `aria-current` on the open page."""
     User.objects.create_user(username="rikke", password=PASSWORD, role=User.Role.COUPLE)
     admin = Client()
     admin.login(username="rikke", password=PASSWORD)
@@ -99,8 +98,7 @@ def test_the_frame_is_on_every_admin_page_for_a_logged_in_admin(db):
         assert 'class="admin-nav__logout">Logg ut</button>' in html
         assert "Svar</a>" not in html
         assert 'href="/admin/gjester/"' in html
-        for word in ("Betalinger",):
-            assert f">{word}</a>" not in html
+        assert re.search(r'href="/admin/betalinger/"[^>]*>Betalinger</a>', html)
         assert re.search(r'href="/admin/innstillinger/"[^>]*>Innstillinger</a>', html)
     home = admin.get("/admin/").content.decode()
     assert 'href="/admin/" aria-current="page">Oversikt</a>' in " ".join(home.split())

@@ -58,8 +58,12 @@ def test_the_household_not_answered_is_first_with_the_tag(page):
     assert tagged == rows[:1]
     assert rows[0][1].startswith(household_names(["Mona", "Geir"]))
     assert "Har ikke svart ennå" in rows[0][1]
-    assert page.count('class="status-tag"') == EXPECTED["counts"]["households"]["not_answered"]
-    assert re.search(r'class="status-tag">\s*<svg[^>]*aria-hidden="true"', page)
+    assert len(tagged) == EXPECTED["counts"]["households"]["not_answered"]
+    assert re.search(
+        r'class="status-tag[^\"]*">\s*<svg[^>]*aria-hidden="true".*?</svg>\s*Ikke svart',
+        page,
+        re.DOTALL,
+    )
 
 
 def test_each_household_shows_its_total_from_expected_toml(page):

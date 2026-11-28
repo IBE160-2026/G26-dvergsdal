@@ -15,6 +15,7 @@ from tests.helpers import (
     PASSWORD,
     load_expected,
     log_in_as,
+    log_in_as_new_couple,
     main_html,
     page_text,
     sections_of,
@@ -112,9 +113,10 @@ def test_counts_above_zero_are_links_and_zero_is_plain_text(couple_page):
     assert "Kommer: 9 personer" in main
 
 
-def test_a_zero_count_is_plain_text_on_oversikt(couple_page):
-    """UX-DR41: «Delbetalt» is 0 before payments exist; its number is text, not a link."""
-    dd = next(dd for dd, label in count_cells(main_html(couple_page)) if label == "Delbetalt")
+def test_a_zero_count_is_plain_text_on_oversikt(db):
+    """UX-DR41: «Delbetalt» is 0 with an empty database and shown as text."""
+    html = log_in_as_new_couple().get("/admin/").content.decode()
+    dd = next(dd for dd, label in count_cells(main_html(html)) if label == "Delbetalt")
 
     assert page_text(dd) == "0 husstander"
     assert "<a" not in dd
@@ -131,13 +133,12 @@ def test_the_hike_row_has_one_link_per_number(couple_page):
     )
 
 
-def test_the_panels_show_the_rows_and_no_attention_item(couple_page):
+def test_the_panels_show_the_rows(couple_page):
     main = main_html(couple_page)
     text = page_text(main)
 
     assert "Senger totalt" in text
     assert "Lunsj lørdag" in text
-    assert "Stemmer ikke" not in text
 
 
 def test_the_couple_sees_no_read_only_line(couple_page):

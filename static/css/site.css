@@ -2138,6 +2138,12 @@ a:active {
   font-weight: 600;
 }
 
+a.guest-list__names {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-target-min);
+}
+
 .guest-list__line {
   flex-basis: 100%;
   color: var(--color-ink-muted);
@@ -2159,6 +2165,17 @@ a:active {
   flex: none;
   width: 1.2em;
   height: 1.2em;
+}
+
+.status-tag--error {
+  color: var(--color-error);
+}
+
+.payment-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  flex-basis: 100%;
 }
 
 /* UX A5, FR-58 (Story 3.4): the allergy list. Name, categories and the note on their own lines;

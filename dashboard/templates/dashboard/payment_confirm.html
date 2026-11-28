@@ -4,6 +4,12 @@
 {% block admin_content %}
     <h1 class="admin-title">Bekreft betaling</h1>
     <p>For {{ names }}: {{ values.amount|kroner }} blir registrert som {% if values.kind == "received" %}mottatt{% else %}refundert{% endif %}.</p>
+    <p>Da er {{ projected.net|kroner }} av {{ projected.total|kroner }} mottatt.</p>
+    <p>{% include "dashboard/_payment_status.html" with label=projected_label position=projected only %}</p>
+    <p class="count-back-line">
+        <a class="count-back"
+           href="{% url 'dashboard:household-payment' household.pk %}">Avbryt</a>
+    </p>
     <form method="post">
         {% csrf_token %}
         <input type="hidden" name="action" value="confirm">

@@ -13,6 +13,7 @@ from django.core.exceptions import ValidationError
 
 from wedding.models import Payment, User
 from wedding.rules.money import parse_guest_amount
+from wedding.rules.payments import MAX_REGISTERED_AMOUNT, REFUND_EXCEEDS_RECEIPTS
 from wedding.services.settings import PRICE_FIELDS, TEXT_FIELDS
 
 LOGIN_FAILED = "Brukernavnet eller passordet stemmer ikke. Prøv igjen."
@@ -100,14 +101,23 @@ class PaymentForm(forms.Form):
     )
     amount = forms.CharField(label="Beløp (kr)", max_length=30)
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, refundable: int | None = None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.refundable = refundable
         self.fields["amount"].widget.attrs["inputmode"] = "numeric"
 
     def clean_amount(self) -> int:
         amount = parse_guest_amount(self.cleaned_data["amount"])
         if amount is None:
             raise forms.ValidationError("Skriv et positivt, helt kronebeløp.")
+        if amount > MAX_REGISTERED_AMOUNT:
+            raise forms.ValidationError("Beløpet er for stort.")
+        if (
+            self.cleaned_data.get("kind") == Payment.Kind.REFUNDED
+            and self.refundable is not None
+            and amount > self.refundable
+        ):
+            raise forms.ValidationError(REFUND_EXCEEDS_RECEIPTS)
         return amount
 
     def full_clean(self):

@@ -12,13 +12,26 @@ current prices; nothing is added up here or stored. `people_behind` and
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
-from wedding.models import Allergy, Consent, Guest, HouseholdAnswer, PersonAnswer
+from django.db.models import Q, Sum
+
+from wedding.models import (
+    Allergy,
+    Consent,
+    Guest,
+    Household,
+    HouseholdAnswer,
+    Payment,
+    PaymentReport,
+    PersonAnswer,
+)
 from wedding.rules.allergies import ALLERGY_KEYS, AllergyEntry
 from wedding.rules.answer import Answer
 from wedding.rules.days import DAY_KEYS, MEAL_KEYS
 from wedding.rules.households import household_names
 from wedding.rules.money import household_total
+from wedding.rules.payments import PaymentPosition
 from wedding.rules.summary import GuestFacts
+from wedding.selectors import form_prices, household_answer, sent_answer
 
 # The `PersonAnswer` field for each day key, as `send_answer` writes them.
 _DAY_FIELDS = {"fri": "friday", "sat": "saturday", "sun": "sunday"}
@@ -102,6 +115,44 @@ def household_totals(facts: Sequence[GuestFacts], prices: Mapping[str, int]) -> 
         )
         totals[household_id] = household_total(answer, prices)
     return totals
+
+
+def payment_positions(
+    totals: Mapping[int, int], answered: Iterable[int]
+) -> dict[int, PaymentPosition]:
+    """Combine current RSVP totals, active ledger sums and the latest reports in two queries."""
+    answered_ids = set(answered)
+    ledger = {
+        row["household_id"]: (row["received"], row["refunded"])
+        for row in Payment.objects.filter(household_id__in=totals, voided_at__isnull=True)
+        .order_by()
+        .values("household_id")
+        .annotate(
+            received=Sum("amount", filter=Q(kind=Payment.Kind.RECEIVED), default=0),
+            refunded=Sum("amount", filter=Q(kind=Payment.Kind.REFUNDED), default=0),
+        )
+    }
+    reports = dict(
+        PaymentReport.objects.filter(household_id__in=totals).values_list("household_id", "amount")
+    )
+    return {
+        household_id: PaymentPosition(
+            household_id in answered_ids,
+            total,
+            *ledger.get(household_id, (0, 0)),
+            reported=reports.get(household_id),
+        )
+        for household_id, total in totals.items()
+    }
+
+
+def household_payment_position(household: Household) -> PaymentPosition:
+    """Use the same sent-answer marker as the guest's invitation."""
+    answered = household_answer(household) is not None
+    total = household_total(sent_answer(household), form_prices()) if answered else 0
+    return payment_positions({household.pk: total}, (household.pk,) if answered else ())[
+        household.pk
+    ]
 
 
 @dataclass(frozen=True)

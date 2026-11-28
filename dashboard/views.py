@@ -25,20 +25,24 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from dashboard.access import admin_required, safe_next
-from dashboard.counts import HOUSEHOLDS, count_for, count_text, payment_statuses
+from dashboard.counts import HOUSEHOLDS, PAYMENTS, count_for, count_text, payment_statuses
 from dashboard.forms import AdminLoginForm, PaymentForm, SettingsForm
 from dashboard.guest_list import build_allergy_list, build_guest_list
 from dashboard.navigation import frame
 from dashboard.overview import build_overview
+from dashboard.payments import build_payments_list, payment_mismatches, status_label
 from dashboard.selectors import (
     guest_facts,
     guest_names,
+    household_payment_position,
     household_totals,
     households_behind,
+    payment_positions,
     people_behind,
 )
 from wedding.actors import AdminActor
 from wedding.models import Household, HouseholdAnswer, Payment, Settings, User
+from wedding.rules.summary import answered_households
 from wedding.selectors import form_prices
 from wedding.services.exceptions import ServiceError
 from wedding.services.payments import register_payment, void_payment
@@ -159,7 +163,10 @@ def home(request: HttpRequest) -> HttpResponse:
     The attention list at the top is Story 6.2. The couple and a helper see the same numbers.
     """
     facts = guest_facts()
-    overview = build_overview(facts, household_totals(facts, form_prices()))
+    totals = household_totals(facts, form_prices())
+    positions = payment_positions(totals, answered_households(facts))
+    mismatches = payment_mismatches(guest_names().households, positions)
+    overview = build_overview(facts, totals, positions, mismatches)
     return render(
         request,
         "dashboard/home.html",
@@ -181,7 +188,12 @@ def count_page(request: HttpRequest, slug: str) -> HttpResponse:
     except KeyError:
         raise Http404 from None
     facts = guest_facts()
-    statuses = payment_statuses(facts, household_totals(facts, form_prices()))
+    statuses = {}
+    if slug in {payment_slug for _, payment_slug, _ in PAYMENTS}:
+        totals = household_totals(facts, form_prices())
+        statuses = payment_statuses(
+            facts, totals, payment_positions(totals, answered_households(facts))
+        )
     ids = count.ids(facts, statuses)
     by_household = count.kind == HOUSEHOLDS
     return render(
@@ -206,7 +218,10 @@ def guests_page(request: HttpRequest) -> HttpResponse:
     point to (the household page A6 is Story 6.3). The couple and a helper see the same page.
     """
     facts = guest_facts()
-    guest_list = build_guest_list(facts, guest_names(), household_totals(facts, form_prices()))
+    names = guest_names()
+    totals = household_totals(facts, form_prices())
+    positions = payment_positions(totals, answered_households(facts))
+    guest_list = build_guest_list(facts, names, totals, positions)
     return render(
         request,
         "dashboard/guests.html",
@@ -216,6 +231,19 @@ def guests_page(request: HttpRequest) -> HttpResponse:
             "can_edit_answers": request.user.role == User.Role.COUPLE,
             "answer_saved": request.GET.get("svar") == "lagret",
         },
+    )
+
+
+@admin_required
+@require_safe
+def payments_page(request: HttpRequest) -> HttpResponse:
+    """Story 5.3: the household payment list, available to both admin roles."""
+    facts = guest_facts()
+    totals = household_totals(facts, form_prices())
+    positions = payment_positions(totals, answered_households(facts))
+    payments = build_payments_list(facts, guest_names().households, positions)
+    return render(
+        request, "dashboard/payments.html", {**frame(request, "payments"), "payments": payments}
     )
 
 
@@ -392,25 +420,28 @@ def household_payment(request: HttpRequest, household_id: int) -> HttpResponse:
                 payment = Payment.objects.get(
                     pk=payment_id, household=household, voided_at__isnull=True
                 )
-            except (signing.BadSignature, KeyError, TypeError, ValueError, Payment.DoesNotExist):
+            except signing.BadSignature, KeyError, TypeError, ValueError, Payment.DoesNotExist:
                 raise PermissionDenied from None
-            confirmation = _undo_token(
-                household, payment, immediate=False, confirmed=True
-            )
+            confirmation = _undo_token(household, payment, immediate=False, confirmed=True)
             return render(
                 request,
                 "dashboard/payment_undo_confirm.html",
                 {
-                    **frame(request, "guests"),
+                    **frame(request, "payments"),
                     "names": ", ".join(household.guests.values_list("name", flat=True)),
                     "payment": payment,
                     "confirmation": confirmation,
                 },
             )
         else:
-            form = PaymentForm(request.POST)
+            position = household_payment_position(household)
+            form = PaymentForm(request.POST, refundable=position.net)
             if form.is_valid():
                 values = form.cleaned_data
+                if values["kind"] == Payment.Kind.RECEIVED:
+                    projected = position.after_registration(received=values["amount"])
+                else:
+                    projected = position.after_registration(refunded=values["amount"])
                 confirmation = signing.dumps(
                     {
                         "household_id": household.pk,
@@ -424,10 +455,12 @@ def household_payment(request: HttpRequest, household_id: int) -> HttpResponse:
                     request,
                     "dashboard/payment_confirm.html",
                     {
-                        **frame(request, "guests"),
+                        **frame(request, "payments"),
                         "household": household,
                         "names": ", ".join(household.guests.values_list("name", flat=True)),
                         "values": values,
+                        "projected": projected,
+                        "projected_label": status_label(projected),
                         "confirmation": confirmation,
                     },
                 )
@@ -436,8 +469,7 @@ def household_payment(request: HttpRequest, household_id: int) -> HttpResponse:
 
     payment = None
     undone = (
-        request.method == "GET"
-        and request.session.get("undone_payment_household") == household.pk
+        request.method == "GET" and request.session.get("undone_payment_household") == household.pk
     )
     if undone:
         request.session.pop("undone_payment_household")
@@ -452,21 +484,26 @@ def household_payment(request: HttpRequest, household_id: int) -> HttpResponse:
             "-registered_at", "-pk"
         )
     )
-    history_rows = [
-        {
-            "payment": row,
-            "undo": _undo_token(
-                household, row, immediate=payment is not None and row.pk == payment.pk
-            ),
-            "immediate": payment is not None and row.pk == payment.pk,
-        }
-        for row in history
-    ] if is_couple else [{"payment": row} for row in history]
+    history_rows = (
+        [
+            {
+                "payment": row,
+                "undo": _undo_token(
+                    household, row, immediate=payment is not None and row.pk == payment.pk
+                ),
+                "immediate": payment is not None and row.pk == payment.pk,
+            }
+            for row in history
+        ]
+        if is_couple
+        else [{"payment": row} for row in history]
+    )
+    position = household_payment_position(household)
     return render(
         request,
         "dashboard/payment.html",
         {
-            **frame(request, "guests"),
+            **frame(request, "payments"),
             "household": household,
             "names": ", ".join(household.guests.values_list("name", flat=True)),
             "form": form,
@@ -474,6 +511,8 @@ def household_payment(request: HttpRequest, household_id: int) -> HttpResponse:
             "can_edit": is_couple,
             "payment": payment,
             "history_rows": history_rows,
+            "position": position,
+            "status_label": status_label(position),
             "undone": undone,
         },
     )

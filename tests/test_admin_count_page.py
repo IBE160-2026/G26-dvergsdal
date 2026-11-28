@@ -14,8 +14,16 @@ from django.test import Client
 
 from dashboard.counts import COUNTS, DAY_COMBOS, HOUSEHOLDS, count_for, count_text, payment_statuses
 from dashboard.overview import build_overview
-from dashboard.selectors import guest_facts, household_totals
-from tests.helpers import HELPER_LINE, SYNNE_UNTIL_7_2, log_in_as, main_html, page_text
+from dashboard.selectors import guest_facts, household_totals, payment_positions
+from tests.helpers import (
+    HELPER_LINE,
+    SYNNE_UNTIL_7_2,
+    log_in_as,
+    log_in_as_new_couple,
+    main_html,
+    page_text,
+)
+from wedding.rules.summary import answered_households
 from wedding.selectors import form_prices
 
 EXPECTED = tomllib.loads(
@@ -72,8 +80,9 @@ def test_the_rows_equal_the_number_on_oversikt_and_the_rule_tuple(couple, count)
     tuple's length are one number; the value expected.toml lists is that number."""
     facts = guest_facts()
     totals = household_totals(facts, form_prices())
-    ids = count.ids(facts, payment_statuses(facts, totals))
-    overview = build_overview(facts, totals)
+    positions = payment_positions(totals, answered_households(facts))
+    ids = count.ids(facts, payment_statuses(facts, totals, positions))
+    overview = build_overview(facts, totals, positions)
     on_oversikt = [
         cell.count
         for row in (*overview.progress.rows, *(r for p in overview.panels for r in p.rows))
@@ -117,9 +126,9 @@ def test_the_households_page_names_each_household(couple):
     assert "count-list__name" not in html
 
 
-def test_a_zero_count_shows_the_empty_text(couple):
-    """UX-DR41: «Delbetalt» is 0 before payments exist; the address still answers."""
-    html = page(couple, "betaling-delbetalt").content.decode()
+def test_a_zero_count_shows_the_empty_text(db):
+    """UX-DR41: «Delbetalt» is 0 with an empty database; its address still answers."""
+    html = page(log_in_as_new_couple(), "betaling-delbetalt").content.decode()
 
     assert heading(html) == "Betaling: Delbetalt: 0 husstander"
     assert "Ingen husstander." in page_text(main_html(html))
@@ -202,10 +211,3 @@ def test_a_person_keeps_their_name_as_text_and_the_household_is_the_link(couple)
         name = re.search(r'<span class="count-list__name">(.*?)</span>', item).group(1)
         assert "<a" not in name
         assert 'class="count-list__household"' in item
-
-
-def test_a_zero_count_has_no_household_link(couple):
-    """UX-DR41: an empty list has no link to a household."""
-    html = page(couple, "betaling-delbetalt").content.decode()
-
-    assert household_links(html) == []
