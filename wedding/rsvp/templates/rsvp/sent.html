@@ -1,4 +1,5 @@
 {% extends "wedding/base.html" %}
+{% load money %}
 {% comment %}
 The receipt G6, where «Send svaret» lands (Stories 2.6a, 2.7; FR-23, FR-34,
 FR-74, AD-7, AD-12, UX-DR24, UX-DR51; EXPERIENCE.md › Receipt panel,
@@ -58,6 +59,9 @@ the heading (avgjort av Claude in Story 2.7). No form and no script.
                 {% endfor %}
             </ul>
             {% include "rsvp/includes/total.html" %}
+            {% if payment_report %}
+                <p>Meldt betalt: {{ payment_report.amount|kroner }}, {{ payment_report.reported_at|date:"j. F Y" }}.</p>
+            {% endif %}
             {% if balance > 0 %}
                 <div class="form-actions">
                     <a class="button" href="{% url 'guests:rsvp_pay' code %}">Betal nå</a>
@@ -73,6 +77,9 @@ the heading (avgjort av Claude in Story 2.7). No form and no script.
                         {% endif %}
                     </div>
                 {% endif %}
+            {% endif %}
+            {% if payment_report and balance <= 0 %}
+                <p><a href="{% url 'guests:rsvp_pay' code %}">Endre betalingsopplysningene</a></p>
             {% endif %}
             <p class="receipt-close">Du kan nå trygt lukke invitasjonen.</p>
             <p class="receipt-back">

@@ -163,7 +163,16 @@ def test_not_answered_and_unknown(client, seeded_with_answers):
         assert response.status_code == 302
         assert response["Location"] == f"/{MONA}/svar/"
         assert client.get(f"/ukjent-kode0000000000/svar/{page}/").status_code == 404
-        assert client.post(f"/{SIGMUND}/svar/{page}/").status_code == 405
+        if page == "sendt":
+            assert client.post(f"/{SIGMUND}/svar/{page}/").status_code == 405
+        else:
+            response = client.post(f"/{SIGMUND}/svar/{page}/", {"amount": "0"})
+            assert response.status_code == 200
+            assert "helt kronebeløp" in response.content.decode()
+
+
+def test_payment_page_keeps_head_support(client, seeded_with_answers):
+    assert client.head(f"/{SIGMUND}/svar/betal/").status_code == 200
 
 
 def test_sent_answer_round_trip(client, seeded):
@@ -206,11 +215,26 @@ def test_sent_answer_round_trip(client, seeded):
     assert "Bryllup Mona og Geir" in page_text(_pay(client, MONA).content.decode())
 
 
+def test_payment_report_appears_on_the_guest_receipt_and_payment_page(client, seeded_with_answers):
+    """Story 5.1: the receipt and payment page expose the current report facts."""
+    from wedding.links import resolve_code
+    from wedding.services.payment_reports import report_payment
+
+    actor = resolve_code(SIGMUND)
+    report_payment(actor, amount=1200, method="vipps", payer_name="Marie")
+    receipt = _sent(client, SIGMUND)
+    payment = _pay(client, SIGMUND).content.decode()
+    assert "Meldt betalt: 1 200 kr" in page_text(receipt)
+    assert "Meldt betalt: 1 200 kr" in page_text(payment)
+    assert "Marie" in payment
+    assert 'value="1200"' in payment
+
+
 def test_the_guest_pages_never_name_payment_rows():
-    """AD-12, FR-34: the receipt and payment templates read no payment rows."""
+    """Guest pages name the domain fact, not its database model."""
     for name in ("sent.html", "pay.html", "includes/pay-row.html"):
         source = (TEMPLATES / name).read_text(encoding="utf-8").lower()
-        assert "payment_report" not in source
+        assert "paymentreport" not in source
         assert "paymentreport" not in source
 
 

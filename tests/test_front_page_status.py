@@ -274,7 +274,7 @@ def test_the_answered_front_page_only_reads(client, seeded_with_answers):
     assert response.status_code == 200
     sql = [query["sql"] for query in captured.captured_queries]
     assert all(statement.lstrip().upper().startswith("SELECT") for statement in sql)
-    assert len(sql) == 7
+    assert len(sql) == 8
     assert row_counts() == before
     assert not response.cookies
     assert Session.objects.count() == 0

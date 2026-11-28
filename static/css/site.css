@@ -1407,6 +1407,27 @@ a:active {
   display: none;
 }
 
+.payment-report-form .form-field {
+  display: grid;
+  gap: 6px;
+  margin: 18px 0;
+}
+
+.payment-report-form input[type="text"] {
+  width: 100%;
+  min-height: var(--space-target-min);
+  padding: 8px 10px;
+  border: 1px solid var(--color-green-dark);
+  border-radius: 3px;
+  font: inherit;
+}
+
+.payment-report-form ul {
+  margin: 0;
+  padding-left: 22px;
+  color: var(--color-error);
+}
+
 /* ---------- Footer band (FR-6, UX-DR12; DESIGN.md › Footer band) ----------
  * Full-bleed green-dark, cream text, each phone number on its own row of at
  * least 44px. */

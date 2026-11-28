@@ -1,7 +1,7 @@
 {% extends "wedding/base.html" %}
 {% load static money %}
 {% comment %}
-«Slik betaler du», the payment page G7 (Story 2.7; FR-34, FR-64, FR-71,
+«Slik betaler du», the payment page G7 (Stories 2.7 and 5.1; FR-34, FR-64, FR-71,
 AD-12, UX-DR25; DESIGN.md › Payment details, mockups/key-receipt.html). Same
 paper sheet as the receipt, with no nav bar and the footer band kept. A list
 of the amount owed (`guest_balance`), the Vipps number and account number
@@ -11,7 +11,8 @@ button, `hidden` until rsvp-copy.js finds a clipboard in a secure context,
 with `data-copy` (digits only for the amount and the account number), and
 an empty `role="status"` span present at load that the script fills with
 «Kopiert» or «Trykk og hold for å kopiere». Without the script the values
-are still readable. No «Jeg har betalt» until Story 5.1.
+are still readable. A labelled form lets the guest report or correct their
+current payment report.
 {% endcomment %}
 {% block title %}Slik betaler du – Invitasjon{% endblock title %}
 {% block head %}
@@ -31,6 +32,23 @@ are still readable. No «Jeg har betalt» until Story 5.1.
                 {% endif %}
                 {% include "rsvp/includes/pay-row.html" with label="Betalingsmelding" value=payment_message copy=payment_message name="Kopier betalingsmeldingen" only %}
             </dl>
+            {% if payment_report %}
+                <p>Meldt betalt: {{ payment_report.amount|kroner }}, {{ payment_report.reported_at|date:"j. F Y" }}.</p>
+            {% endif %}
+            <h2>{% if payment_report %}Endre betalingsopplysningene{% else %}Har du betalt?{% endif %}</h2>
+            <form method="post" class="payment-report-form" novalidate>
+                {% csrf_token %}
+                {% for field in form %}
+                    <div class="form-field">
+                        {{ field.label_tag }}
+                        {% if field.errors %}<ul class="field-error-list">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                        {{ field }}
+                    </div>
+                {% endfor %}
+                <div class="form-actions">
+                    <button class="button" type="submit">{% if payment_report %}Oppdater betalingsopplysningene{% else %}Jeg har betalt{% endif %}</button>
+                </div>
+            </form>
             <p class="receipt-close">Du kan nå trygt lukke invitasjonen.</p>
             <p class="receipt-back">
                 <a href="{% url 'guests:front_page' code %}">Til invitasjonen</a>
