@@ -47,6 +47,7 @@ Rikke can help a household by using the same answer form guests use, including a
 
 ## Review triage
 
+- **Quality check 2026-11-28:** Re-ran the 4.4/4.5 focused regression suite (174 passed) from the clean `28c4425` checkout, and ran Ruff, djLint and `makemigrations --check`; no regression was found. MT-104 remains the browser check to run manually.
 - **Accepted and patched:** cover first answers and saved edits through the couple route; assert allergy controls follow stored consent; exercise helper POST denial and CSRF recovery; handle an empty household in the running-total endpoint.
 - **Rejected as already covered:** `total()` is wrapped by `admin_required`, which applies `never_cache` to its responses.
 - **Out of scope for this story:** `sensitive_post_parameters` on `total()` is unnecessary because that endpoint only receives attendance, overnight and meal choices, not allergy notes.

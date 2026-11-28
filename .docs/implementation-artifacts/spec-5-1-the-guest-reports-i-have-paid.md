@@ -2,7 +2,7 @@
 title: 'Story 5.1: The guest reports "I have paid"'
 type: 'feature'
 created: '2026-11-28'
-status: 'in-progress'
+status: 'in-review'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '28c4425b0076ff136c44c6c9a7faf0851d02bd48'
@@ -51,12 +51,12 @@ context:
 
 **Execution:**
 
-- [ ] Add the model and migration, with a uniqueness constraint for one report per household and a positive whole-kroner amount.
-- [ ] Add a pure amount parser and test accepted and rejected formats.
-- [ ] Add a guest-authorized service to save or replace a report; test other-household refusal, missing-household refusal, validation and single-row correction.
-- [ ] Add a labelled guest form to the payment page; require POST and preserve form values on errors.
-- [ ] Load reports into status, receipt and payment views; calculate the remaining balance from the report and keep the correction path available when the reported amount covers the total.
-- [ ] Add guest-flow tests, update the manual test plan, and record decisions and test results in the story and session log.
+- [x] Add the model and migration, with a uniqueness constraint for one report per household and a positive whole-kroner amount.
+- [x] Add a pure amount parser and test accepted and rejected formats.
+- [x] Add a guest-authorized service to save or replace a report; test other-household refusal, missing-household refusal, validation and single-row correction.
+- [x] Add a labelled guest form to the payment page; require POST and preserve form values on errors.
+- [x] Load reports into status, receipt and payment views; calculate the remaining balance from the report and keep the correction path available when the reported amount covers the total.
+- [x] Add guest-flow tests, update the manual test plan, and record decisions and test results in the story and session log.
 
 **Acceptance Criteria:**
 
@@ -68,9 +68,17 @@ context:
 
 ## Implementation Notes
 
+- `PaymentReport` is a one-to-one household fact. Corrections update the same row and replace its report time; totals and balances stay derived in `wedding.rules.money`.
+- The payment page remains the correction route even when a report covers the current total. Guest wording calls this «betalingsopplysningene», leaving «betalingsmelding» unambiguous for Story 5.5's household-specific payment reference.
+- The service repeats its validation for direct callers, including strict integer amounts, supported methods and payer-name length. It allows a current report to be corrected after the answer deadline.
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+- Manual review found that «betalingsmelding» was being reused for the guest's payment report, although that term belongs to the separate household payment reference in Story 5.5. The report UI and model metadata now use «betalingsopplysningene» or «betalingsrapport», keeping the two facts distinct.
+- Manual review found that only the form validated report facts. The service now independently rejects non-integer or non-positive amounts, unsupported methods and overlong payer names, with direct-call tests.
+- Manual review retained HEAD support after making the existing payment page accept the report POST, and added a regression test.
 
 ## Verification
 
@@ -84,3 +92,11 @@ context:
 
 **Manual checks:**
 - Run the payment-report manual test from `docs/manual-test-plan.md`, including correction, invalid input and after-deadline reporting.
+
+**Results:**
+- Focused payment-report, receipt, status and settings tests: 101 passed.
+- Full suite: 1766 passed.
+- `uv run ruff check .`: passed.
+- `uv run djlint --check .`: passed, no formatting changes pending.
+- `uv run manage.py makemigrations --check --dry-run`: passed, no changes detected.
+- `git diff --check` and `node --check static/js/settings-confirm.js`: passed.

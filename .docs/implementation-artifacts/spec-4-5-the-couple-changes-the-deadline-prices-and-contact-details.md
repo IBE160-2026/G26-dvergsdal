@@ -79,6 +79,7 @@ context:
 
 ## Review Triage Log
 
+- Quality check 2026-11-28: Re-ran the shared 4.4/4.5 focused regression suite (174 passed) in the clean `28c4425` checkout, with Ruff, djLint and migration checks passing. Added a route test that confirms the saved-settings display rejects POST (405). MT-105 remains the browser check to run manually.
 - Manual review found that the first JavaScript enhancement only labelled a regular section as an alert dialog, rather than opening a modal dialog. Replaced it with a native `<dialog>` so focus is contained, Escape and the safe action return to the form, and the no-JavaScript page remains usable (UX-DR29).
 - Manual review found that a couple service call without a one-time submission ID could bypass the confirmation invariant. `update_settings` now rejects such writes; duplicate-key races return the already-saved row after the losing transaction rolls back.
 - Manual review found that the near-deadline warning used future wording for an already-expired deadline. It now states that unanswered households are already locked out, with a route assertion for both past and current/future dates.

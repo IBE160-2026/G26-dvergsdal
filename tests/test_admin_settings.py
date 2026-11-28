@@ -170,3 +170,10 @@ def test_deadline_change_locks_guests_but_couple_page_remains_editable(seeded_wi
 
     assert "Se hele svaret" in page_text(guest_page.content.decode())
     assert client.get(URL).status_code == 200
+
+
+@pytest.mark.django_db
+def test_settings_saved_page_only_allows_safe_requests(seeded_with_answers):
+    client = log_in_as("testpar")
+
+    assert client.post(f"{URL}lagret/").status_code == 405
