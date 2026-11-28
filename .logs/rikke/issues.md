@@ -116,4 +116,5 @@
 - [ ] 2026-11-28 [story-4-4](942-2026-11-28-09-24-00-story-4-4.md) — kjøre MT-104 manuelt i nettleser, inkludert første svar, allergifelt etter samtykke og helperens avslag
 - [ ] 2026-11-28 [story-4-5](941-2026-11-28-09-40-00-story-4-5-innstillinger.md) — kjøre MT-105 manuelt med JavaScript både aktivert og deaktivert, inkludert dialogfokus, Escape og helperens skriveavslag
 - [ ] 2026-11-28 [story-5-1-betalingsrapport](940-2026-11-28-12-53-00-story-5-1-betalingsrapport.md) — kjøre MT-106 manuelt i nettleser: rapportering, korrigering, ugyldig beløp og rapportering etter svarfristen
-- [ ] 2026-11-28 [story-5-2-betalingsregistrering](939-2026-11-28-12-55-00-story-5-2-betalingsregistrering.md) — kjøre MT-107 manuelt i nettleser: registrering, straksangring, refusjonsgrense, helperavslag og repeatabel seed
+- [x] 2026-11-28 [story-5-2-betalingsregistrering](939-2026-11-28-12-55-00-story-5-2-betalingsregistrering.md) — kjøre MT-107 i nettleser med registrering, straksangring, refusjonsgrense, avslag for hjelper og ny seed (løst 2026-11-28 i Edge med Playwright)
+- [ ] 2026-11-28 [story-5-2-betalingsregistrering](939-2026-11-28-12-55-00-story-5-2-betalingsregistrering.md) — **story 5.3:** vis beregnet husstandsstatus også i registreringsbekreftelsen

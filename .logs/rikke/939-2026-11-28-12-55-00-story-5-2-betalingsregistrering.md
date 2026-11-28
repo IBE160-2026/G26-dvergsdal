@@ -23,3 +23,27 @@ Fortsette den planlagte storyrekken etter Story 5.1.
 ### Åpne punkter
 
 - Kjør MT-107 manuelt i nettleser før merge.
+
+## 2026-11-28 kl. 22:46 — Rikke
+
+### Oppgave
+
+> gjør det og alt annet du mener er best for prosjektet
+
+Rikke ba KI følge opp stikkprøven av de siste storyene. Den hadde avdekket at en avvist refusjon eller angring kunne gi 500.
+
+### Plan
+
+- Rette avslaget og sjekke begge feilstiene med rutetester.
+- Kjøre MT-107 i Edge med en egen testdatabase og avstemme sprintstatusen.
+
+### Resultat
+
+- I `1e44a52` viser avvist refusjon og angring et fokusert feilvarsel. Testene bekrefter at betalingsdataene står og at refusjonsbeløpet beholdes i skjemaet.
+- KI fant også at en URL kunne velge straksangring for en eldre post, og at angremeldingen kunne bli stående under neste avslag. Nå kommer kvitteringene fra økten og vises én gang.
+- 75 relevante tester besto. MT-107 besto med Playwright i Edge uten JavaScript på 393 × 852. Sprintfila ble flyttet fra `backlog` til `review`.
+- Fullpakken ga 1 773 beståtte tester før siste justering av angremeldingen. De 75 testene og den siste Edge-kjøringen dekket også den justeringen.
+
+### Åpne punkter
+
+- Story 5.3 skal også vise beregnet husstandsstatus i registreringsbekreftelsen. Dette er ført inn i epics.
