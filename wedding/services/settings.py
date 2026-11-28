@@ -7,12 +7,14 @@ command sets the fictional ones with the system actor (Story 1.3). Helpers canno
 
 import datetime
 from dataclasses import asdict, dataclass
+from uuid import UUID
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
+from django.utils import timezone
 
 from wedding.actors import Actor, SystemActor
-from wedding.models import Settings
-from wedding.services.exceptions import InvalidSettings
+from wedding.models import Settings, Submission
+from wedding.services.exceptions import InvalidSettings, NotAllowed
 from wedding.services.permissions import require_couple
 
 TEXT_FIELDS = {
@@ -49,21 +51,51 @@ class SettingsValues:
     account_number: str
 
 
-def update_settings(actor: Actor, values: SettingsValues) -> Settings:
+def update_settings(
+    actor: Actor, values: SettingsValues, *, submission: UUID | None = None
+) -> Settings:
     """FR-64, AD-3, AD-10, AD-11, AD-12: replace every value of the settings row.
 
     Only the system actor or a couple account may change settings. Texts are
     stored without edge spaces. A refusal raises `NotAllowed` or `InvalidSettings`
     with nothing written.
     """
-    with transaction.atomic():
-        if not isinstance(actor, SystemActor):
-            require_couple(actor)
-        cleaned = _validated(values)
-        settings_row = Settings.objects.get()
-        for name, value in cleaned.items():
-            setattr(settings_row, name, value)
-        settings_row.save(update_fields=list(cleaned))
+    try:
+        with transaction.atomic():
+            if not isinstance(actor, SystemActor):
+                require_couple(actor)
+                if submission is None:
+                    raise NotAllowed()
+            if submission is not None:
+                previous = Submission.objects.filter(key=submission).first()
+                if previous is not None:
+                    if previous.kind != Submission.SETTINGS or previous.object_id != 1:
+                        raise NotAllowed()
+                    return Settings.objects.get(pk=1)
+            cleaned = _validated(values)
+            settings_row = Settings.objects.get()
+            for name, value in cleaned.items():
+                setattr(settings_row, name, value)
+            settings_row.save(update_fields=list(cleaned))
+            if submission is not None:
+                Submission.objects.create(
+                    key=submission,
+                    kind=Submission.SETTINGS,
+                    object_id=settings_row.pk,
+                    created_at=timezone.now(),
+                )
+    except IntegrityError as error:
+        # A concurrent replay can pass the initial lookup before the other
+        # request commits its unique key. Its transaction, including the
+        # settings update, rolls back; return the winner's saved row.
+        if submission is None:
+            raise
+        previous = Submission.objects.filter(key=submission).first()
+        if previous is None:
+            raise
+        if previous.kind != Submission.SETTINGS or previous.object_id != 1:
+            raise NotAllowed() from error
+        return Settings.objects.get(pk=1)
     return settings_row
 
 

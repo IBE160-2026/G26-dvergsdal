@@ -294,7 +294,8 @@ class Submission(models.Model):
     """
 
     ANSWER = "answer"
-    KINDS = ((ANSWER, "svar"),)
+    SETTINGS = "settings"
+    KINDS = ((ANSWER, "svar"), (SETTINGS, "innstillinger"))
 
     key = models.UUIDField("innsendings-id", unique=True)
     kind = models.CharField("type", max_length=20, choices=KINDS)
