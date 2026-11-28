@@ -11,7 +11,8 @@ from django import forms
 from django.contrib.auth.forms import AuthenticationForm
 from django.core.exceptions import ValidationError
 
-from wedding.models import User
+from wedding.models import Payment, User
+from wedding.rules.money import parse_guest_amount
 from wedding.services.settings import PRICE_FIELDS, TEXT_FIELDS
 
 LOGIN_FAILED = "Brukernavnet eller passordet stemmer ikke. Prøv igjen."
@@ -74,14 +75,40 @@ class SettingsForm(forms.Form):
             self.fields[name].error_messages["required"] = "Fyll inn et navn."
         for field in self.fields.values():
             if isinstance(field, forms.CharField):
-                field.error_messages["max_length"] = (
-                    f"Feltet kan ha høyst {field.max_length} tegn."
-                )
+                field.error_messages["max_length"] = f"Feltet kan ha høyst {field.max_length} tegn."
         self.fields["rsvp_deadline"].error_messages["required"] = "Velg en svarfrist."
         self.fields["rsvp_deadline"].error_messages["invalid"] = "Skriv inn en gyldig dato."
         for name in PRICE_FIELDS:
             self.fields[name].error_messages["min_value"] = "Prisen kan ikke være negativ."
             self.fields[name].error_messages["invalid"] = "Skriv et helt antall kroner."
+
+    def full_clean(self):
+        super().full_clean()
+        for name, field in self.fields.items():
+            if name in self.errors:
+                field.widget.attrs["aria-invalid"] = "true"
+                field.widget.attrs["aria-describedby"] = f"id_{name}-error"
+
+
+class PaymentForm(forms.Form):
+    """The couple's received/refunded fact, parsed as a positive whole-kroner amount."""
+
+    kind = forms.ChoiceField(
+        label="Type betaling",
+        choices=Payment.Kind.choices,
+        widget=forms.RadioSelect,
+    )
+    amount = forms.CharField(label="Beløp (kr)", max_length=30)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["amount"].widget.attrs["inputmode"] = "numeric"
+
+    def clean_amount(self) -> int:
+        amount = parse_guest_amount(self.cleaned_data["amount"])
+        if amount is None:
+            raise forms.ValidationError("Skriv et positivt, helt kronebeløp.")
+        return amount
 
     def full_clean(self):
         super().full_clean()

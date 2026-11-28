@@ -17,6 +17,11 @@ urlpatterns = [
     path("", views.home, name="home"),
     path("tall/<slug:slug>/", views.count_page, name="count"),
     path("gjester/", views.guests_page, name="guests"),
+    path(
+        "husstand/<int:household_id>/betaling/",
+        views.household_payment,
+        name="household-payment",
+    ),
     path("allergier/", views.allergies_page, name="allergies"),
     path("innstillinger/", views.settings_page, name="settings"),
     path("innstillinger/lagret/", views.settings_saved, name="settings-saved"),

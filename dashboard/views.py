@@ -26,7 +26,7 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 
 from dashboard.access import admin_required, safe_next
 from dashboard.counts import HOUSEHOLDS, count_for, count_text, payment_statuses
-from dashboard.forms import AdminLoginForm, SettingsForm
+from dashboard.forms import AdminLoginForm, PaymentForm, SettingsForm
 from dashboard.guest_list import build_allergy_list, build_guest_list
 from dashboard.navigation import frame
 from dashboard.overview import build_overview
@@ -38,14 +38,33 @@ from dashboard.selectors import (
     people_behind,
 )
 from wedding.actors import AdminActor
-from wedding.models import Household, HouseholdAnswer, Settings, User
+from wedding.models import Household, HouseholdAnswer, Payment, Settings, User
 from wedding.selectors import form_prices
+from wedding.services.exceptions import ServiceError
+from wedding.services.payments import register_payment, void_payment
 from wedding.services.settings import SettingsValues, update_settings
 
 SEEN_COOKIE = "admin_seen"
 SEEN_COOKIE_AGE = 30 * 24 * 60 * 60
 EXPIRED_TEXT = "Du ble logget ut fordi du var borte en stund."
 SETTINGS_SIGNING_SALT = "dashboard.settings.confirmation.v1"
+PAYMENT_SIGNING_SALT = "dashboard.payment.confirmation.v1"
+
+
+def _undo_token(
+    household: Household, payment: Payment, *, immediate: bool, confirmed: bool = False
+) -> str:
+    """A household-scoped, one-use undo operation; older rows need a second confirmation."""
+    return signing.dumps(
+        {
+            "household_id": household.pk,
+            "payment_id": payment.pk,
+            "submission": str(uuid4()),
+            "immediate": immediate,
+            "confirmed": confirmed,
+        },
+        salt=PAYMENT_SIGNING_SALT,
+    )
 
 
 def _settings_values(settings_row: Settings) -> SettingsValues:
@@ -291,6 +310,159 @@ def settings_saved(request: HttpRequest) -> HttpResponse:
             "settings": Settings.objects.get(),
             "can_edit": request.user.role == User.Role.COUPLE,
             "saved": True,
+        },
+    )
+
+
+@admin_required
+@require_http_methods(["GET", "POST"])
+def household_payment(request: HttpRequest, household_id: int) -> HttpResponse:
+    """Story 5.2: received/refunded facts and their deliberately small local history."""
+    household = Household.objects.filter(pk=household_id).first()
+    if household is None:
+        raise Http404
+    is_couple = request.user.role == User.Role.COUPLE
+    if request.method == "POST":
+        if not is_couple:
+            raise PermissionDenied
+        action = request.POST.get("action")
+        if action == "confirm":
+            try:
+                payload = signing.loads(
+                    request.POST.get("confirmation", ""),
+                    salt=PAYMENT_SIGNING_SALT,
+                    max_age=60 * 60,
+                )
+                if payload["household_id"] != household.pk:
+                    raise ValueError
+                submission = UUID(payload["submission"])
+                kind = payload["kind"]
+                amount = payload["amount"]
+            except signing.BadSignature, KeyError, TypeError, ValueError:
+                raise PermissionDenied from None
+            try:
+                payment = register_payment(
+                    AdminActor(user=request.user),
+                    household_id=household.pk,
+                    kind=kind,
+                    amount=amount,
+                    submission=submission,
+                )
+            except ServiceError as error:
+                form = PaymentForm(initial={"kind": kind, "amount": amount})
+                form.add_error(None, error.message)
+            else:
+                return redirect(f"{request.path}?registrert={payment.pk}")
+        elif action == "undo":
+            try:
+                payload = signing.loads(
+                    request.POST.get("undo", ""), salt=PAYMENT_SIGNING_SALT, max_age=60 * 60
+                )
+                payment_id = payload["payment_id"]
+                if payload["household_id"] != household.pk:
+                    raise ValueError
+                submission = UUID(payload["submission"])
+                if not (payload.get("immediate") or payload.get("confirmed")):
+                    raise ValueError
+            except signing.BadSignature, KeyError, TypeError, ValueError:
+                raise PermissionDenied from None
+            try:
+                void_payment(
+                    AdminActor(user=request.user),
+                    payment_id=payment_id,
+                    submission=submission,
+                )
+            except ServiceError as error:
+                form = PaymentForm()
+                form.add_error(None, error.message)
+            else:
+                return redirect(f"{request.path}?angret=ja")
+        elif action == "undo-preview":
+            try:
+                payload = signing.loads(
+                    request.POST.get("undo", ""), salt=PAYMENT_SIGNING_SALT, max_age=60 * 60
+                )
+                payment_id = payload["payment_id"]
+                if payload["household_id"] != household.pk or payload.get("immediate"):
+                    raise ValueError
+                UUID(payload["submission"])
+                payment = Payment.objects.get(
+                    pk=payment_id, household=household, voided_at__isnull=True
+                )
+            except (signing.BadSignature, KeyError, TypeError, ValueError, Payment.DoesNotExist):
+                raise PermissionDenied from None
+            confirmation = _undo_token(
+                household, payment, immediate=False, confirmed=True
+            )
+            return render(
+                request,
+                "dashboard/payment_undo_confirm.html",
+                {
+                    **frame(request, "guests"),
+                    "names": ", ".join(household.guests.values_list("name", flat=True)),
+                    "payment": payment,
+                    "confirmation": confirmation,
+                },
+            )
+        else:
+            form = PaymentForm(request.POST)
+            if form.is_valid():
+                values = form.cleaned_data
+                confirmation = signing.dumps(
+                    {
+                        "household_id": household.pk,
+                        "kind": values["kind"],
+                        "amount": values["amount"],
+                        "submission": str(uuid4()),
+                    },
+                    salt=PAYMENT_SIGNING_SALT,
+                )
+                return render(
+                    request,
+                    "dashboard/payment_confirm.html",
+                    {
+                        **frame(request, "guests"),
+                        "household": household,
+                        "names": ", ".join(household.guests.values_list("name", flat=True)),
+                        "values": values,
+                        "confirmation": confirmation,
+                    },
+                )
+    else:
+        form = PaymentForm()
+
+    payment = None
+    if payment_id := request.GET.get("registrert"):
+        payment = Payment.objects.filter(
+            pk=payment_id, household=household, voided_at__isnull=True
+        ).first()
+    history = list(
+        Payment.objects.filter(household=household, voided_at__isnull=True).order_by(
+            "-registered_at", "-pk"
+        )
+    )
+    history_rows = [
+        {
+            "payment": row,
+            "undo": _undo_token(
+                household, row, immediate=payment is not None and row.pk == payment.pk
+            ),
+            "immediate": payment is not None and row.pk == payment.pk,
+        }
+        for row in history
+    ] if is_couple else [{"payment": row} for row in history]
+    return render(
+        request,
+        "dashboard/payment.html",
+        {
+            **frame(request, "guests"),
+            "household": household,
+            "names": ", ".join(household.guests.values_list("name", flat=True)),
+            "form": form,
+            "can_edit": is_couple,
+            "payment": payment,
+            "history_rows": history_rows,
+            "undone": request.GET.get("angret") == "ja",
         },
     )
 

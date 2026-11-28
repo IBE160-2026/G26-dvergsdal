@@ -7,11 +7,14 @@ answer `Submission` rows go first, since `Submission.object_id` is a plain id
 that does not cascade (AD-4, AD-20).
 """
 
+import uuid
+
 from django.db import transaction
 
 from wedding.actors import Actor, SystemActor
-from wedding.models import Household, HouseholdAnswer, Submission, User
+from wedding.models import Household, HouseholdAnswer, Payment, Submission, User
 from wedding.services.exceptions import NotAllowed
+from wedding.services.payments import void_payment
 
 
 def reset_test_data(actor: Actor) -> None:
@@ -34,5 +37,19 @@ def reset_test_data(actor: Actor) -> None:
         Submission.objects.filter(kind=Submission.ANSWER).exclude(
             object_id__in=HouseholdAnswer.objects.values("pk")
         ).delete()
+        # Fixture payments are facts too: model an undo before removing the
+        # disposable fixture rows.  The associated one-time ids go with the
+        # fixture data, never with a real household.
+        test_payments = list(
+            Payment.objects.filter(household__is_test_data=True).order_by("-registered_at", "-pk")
+        )
+        for payment in test_payments:
+            if payment.voided_at is None:
+                void_payment(actor, payment_id=payment.pk, submission=uuid.uuid4())
+        payment_ids = [payment.pk for payment in test_payments]
+        Submission.objects.filter(
+            kind__in=(Submission.PAYMENT, Submission.PAYMENT_VOID), object_id__in=payment_ids
+        ).delete()
+        Payment.objects.filter(pk__in=payment_ids).delete()
         Household.objects.filter(is_test_data=True).delete()
         User.objects.filter(is_test_data=True).delete()

@@ -27,6 +27,7 @@ from wedding.models import (
     Guest,
     Household,
     HouseholdAnswer,
+    Payment,
     PersonAnswer,
     Settings,
     Submission,
@@ -181,6 +182,36 @@ def test_a_second_run_gives_the_same_result_and_leaves_the_couples_household_alo
         "testhjelper",
     }
     assert User.objects.get(username="rikke").is_test_data is False
+
+
+@pytest.mark.django_db
+def test_seeded_payments_match_the_fixture_and_are_replaced_without_touching_real_rows():
+    """Story 5.2: fixture facts are loaded through services and reset only replaces fixtures."""
+    seed()
+    seeded = {
+        (payment.household.guests.first().name, payment.kind, payment.amount)
+        for payment in Payment.objects.all()
+    }
+    assert seeded == {
+        ("Sigmund", "received", 4720),
+        ("Arild", "received", 4000),
+        ("Eva", "received", 2300),
+        ("Eva", "refunded", 200),
+    }
+    real = create_household(make_couple(), [NewGuest("Kari")])
+    from wedding.services.payments import register_payment
+
+    kept = register_payment(
+        make_couple("registrar"),
+        household_id=real.pk,
+        kind="received",
+        amount=500,
+        submission=uuid.uuid4(),
+    )
+    seed()
+    kept.refresh_from_db()
+    assert kept.voided_at is None
+    assert Payment.objects.filter(household__is_test_data=True).count() == 4
 
 
 # Conflicts with data the seed did not make
@@ -468,7 +499,9 @@ def test_a_second_run_keeps_a_real_answer_and_its_submission():
     assert second == first
     assert HouseholdAnswer.objects.get(household=kept) == real
     assert Submission.objects.get(pk=real_submission.pk).object_id == real.pk
-    test_submissions = Submission.objects.exclude(pk=real_submission.pk)
+    test_submissions = Submission.objects.filter(kind=Submission.ANSWER).exclude(
+        pk=real_submission.pk
+    )
     assert test_submissions.count() == 6
     for submission in test_submissions:
         assert HouseholdAnswer.objects.filter(
@@ -629,4 +662,4 @@ def test_a_seed_removes_orphan_answer_submissions_but_keeps_real_ones():
 
     assert not Submission.objects.filter(pk=orphan.pk).exists()
     assert Submission.objects.filter(object_id=real.pk).exists()
-    assert Submission.objects.count() == 7
+    assert Submission.objects.filter(kind=Submission.ANSWER).count() == 7

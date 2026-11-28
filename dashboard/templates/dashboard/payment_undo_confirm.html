@@ -1,0 +1,13 @@
+{% extends "dashboard/admin_base.html" %}
+{% load money %}
+{% block title %}Bekreft angring – Administrasjon{% endblock title %}
+{% block admin_content %}
+    <h1 class="admin-title">Bekreft angring</h1>
+    <p>For {{ names }}: {{ payment.amount|kroner }} registrert som {{ payment.get_kind_display }} blir angret.</p>
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="undo">
+        <input type="hidden" name="undo" value="{{ confirmation }}">
+        <button type="submit">Angre registreringen</button>
+    </form>
+{% endblock admin_content %}

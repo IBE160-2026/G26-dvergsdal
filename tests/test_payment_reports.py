@@ -84,27 +84,30 @@ def test_guest_can_report_after_the_rsvp_deadline(client, seeded_with_answers):
 
 
 def test_unanswered_and_nothing_owed_forged_posts_write_nothing(client, seeded_with_answers):
+    before = PaymentReport.objects.count()
     unanswered = client.post(f"/{MONA}/svar/betal/", {"amount": "900", "method": "vipps"})
     nothing_owed = client.post(f"/{SYNNE}/svar/betal/", {"amount": "900", "method": "vipps"})
     assert unanswered.status_code == 302
     assert nothing_owed.status_code == 302
-    assert PaymentReport.objects.count() == 0
+    assert PaymentReport.objects.count() == before
 
 
 def test_service_refuses_actor_for_another_household(seeded_with_answers):
+    before = PaymentReport.objects.count()
     actor = resolve_code(SIGMUND)
     other = resolve_code(SYNNE)
     forged = GuestActor(guest=actor.guest, household=other.household)
     with pytest.raises(NotAllowed):
         report_payment(forged, amount=900, method="vipps")
-    assert PaymentReport.objects.count() == 0
+    assert PaymentReport.objects.count() == before
 
 
 def test_service_refuses_unanswered_household(seeded_with_answers):
+    before = PaymentReport.objects.count()
     actor = resolve_code(MONA)
     with pytest.raises(NotAllowed):
         report_payment(actor, amount=900, method="vipps")
-    assert PaymentReport.objects.count() == 0
+    assert PaymentReport.objects.count() == before
 
 
 @pytest.mark.parametrize(
@@ -114,6 +117,7 @@ def test_service_refuses_unanswered_household(seeded_with_answers):
 def test_service_refuses_invalid_stored_payment_facts(
     seeded_with_answers, amount, method, payer_name
 ):
+    before = PaymentReport.objects.count()
     with pytest.raises(InvalidPaymentReport):
         report_payment(resolve_code(SIGMUND), amount=amount, method=method, payer_name=payer_name)
-    assert PaymentReport.objects.count() == 0
+    assert PaymentReport.objects.count() == before

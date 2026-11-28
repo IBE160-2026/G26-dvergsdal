@@ -295,7 +295,14 @@ class Submission(models.Model):
 
     ANSWER = "answer"
     SETTINGS = "settings"
-    KINDS = ((ANSWER, "svar"), (SETTINGS, "innstillinger"))
+    PAYMENT = "payment"
+    PAYMENT_VOID = "payment_void"
+    KINDS = (
+        (ANSWER, "svar"),
+        (SETTINGS, "innstillinger"),
+        (PAYMENT, "betaling"),
+        (PAYMENT_VOID, "angret betaling"),
+    )
 
     key = models.UUIDField("innsendings-id", unique=True)
     kind = models.CharField("type", max_length=20, choices=KINDS)
@@ -340,3 +347,33 @@ class PaymentReport(models.Model):
 
     def __str__(self):
         return f"Betalingsrapport for husstand {self.household_id}"
+
+
+class Payment(models.Model):
+    """A received or refunded amount, retained when later voided (Story 5.2)."""
+
+    class Kind(models.TextChoices):
+        RECEIVED = "received", "mottatt"
+        REFUNDED = "refunded", "tilbakebetalt"
+
+    household = models.ForeignKey(Household, on_delete=models.PROTECT, related_name="payments")
+    kind = models.CharField(max_length=10, choices=Kind)
+    amount = models.PositiveIntegerField()
+    # A normal row always names the couple account that registered it.  The
+    # system actor is allowed only while loading disposable fixture data, where
+    # there is deliberately no human registrar.
+    registered_by = models.ForeignKey(
+        User, on_delete=models.PROTECT, related_name="+", null=True, blank=True
+    )
+    registered_at = models.DateTimeField()
+    voided_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = (
+            models.CheckConstraint(
+                condition=models.Q(amount__gt=0), name="payment_amount_positive"
+            ),
+        )
+
+    def __str__(self):
+        return f"{self.get_kind_display()} {self.amount} kr"

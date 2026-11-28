@@ -45,6 +45,12 @@ class InvalidPaymentReport(ServiceError):
     default_message = "Betalingsopplysningene ble ikke lagret."
 
 
+class InvalidPayment(ServiceError):
+    """FR-61, AD-3: a received/refunded payment fact is not valid."""
+
+    default_message = "Betalingen ble ikke lagret."
+
+
 class DeadlinePassed(ServiceError):
     """FR-41, AD-11 (Story 2.6a): a guest sent an answer after the deadline."""
 

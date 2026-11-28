@@ -63,12 +63,10 @@ def test_the_receipt_when_something_is_owed(client, seeded_with_answers):
     assert '<h2 class="receipt-heading">Dette har dere svart</h2>' in html
     assert "Totalt for husstanden: 4 720 kr" in text
     assert "Sigmund: kommer" in text
-    assert "Endre" not in text
-    pay_now = html.index(f'href="/{SIGMUND}/svar/betal/">Betal nå</a>')
-    pay_later = html.index(f'href="/{SIGMUND}/svar/sendt/?betal=senere">Betal senere</a>')
+    assert "Endre betalingsopplysningene" in text
+    pay_now = html.index(f'href="/{SIGMUND}/svar/betal/">Endre betalingsopplysningene</a>')
     closing = html.index("Du kan nå trygt lukke invitasjonen.")
-    assert html.index("Svaret er sendt</h1>") < html.index("Tusen takk") < pay_now
-    assert pay_now < pay_later < closing
+    assert html.index("Svaret er sendt</h1>") < html.index("Tusen takk") < pay_now < closing
     assert f'href="/{SIGMUND}/">Til invitasjonen</a>' in html
     assert "autofocus" not in html
 
@@ -102,9 +100,7 @@ def test_pay_later(client, seeded_with_answers):
     and above the closing line; another value of `betal` shows nothing."""
     html = _sent(client, SIGMUND, "?betal=senere")
     notice = "Den samme lenken viser alltid hva dere har igjen å betale, og hvordan dere betaler."
-    assert notice in html
-    assert re.search(r'class="notice notice--info"[^>]*tabindex="-1" autofocus', html)
-    assert html.index("Betal senere") < html.index(notice) < html.index("Du kan nå trygt")
+    assert notice not in html
     assert "Den samme lenken" not in _sent(client, SIGMUND, "?betal=x")
 
 
@@ -129,7 +125,7 @@ def test_the_payment_page(client, seeded_with_answers):
     assert len(buttons) == 4
     assert all(re.search(r"\shidden\s", button) for button in buttons)
     for name, copy in (
-        ("Kopier beløpet", "4720"),
+        ("Kopier beløpet", "0"),
         ("Kopier Vipps-nummeret", "00000"),
         ("Kopier kontonummeret", "12345678900"),
         ("Kopier betalingsmeldingen", "Bryllup Sigmund og bestemor"),

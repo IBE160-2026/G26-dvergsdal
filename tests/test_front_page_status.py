@@ -114,7 +114,9 @@ def test_the_front_page_after_an_answer_that_owes(client, seeded_with_answers):
     assert f"kl. {sent_at:%H:%M}." in text
     assert "Totalt for husstanden: 6 480 kr" in text
     assert re.search(
-        rf'class="button button--secondary"\s+href="/{MARIE}/svar/betal/">Slik betaler du<', block
+        rf'class="button button--secondary"\s+href="/{MARIE}/svar/betal/">'
+        "Slik betaler du eller endrer opplysningene<",
+        block,
     )
     assert _nav_svar(html) == "#status"
     assert html.count("#status") == 2

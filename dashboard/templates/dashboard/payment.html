@@ -1,0 +1,50 @@
+{% extends "dashboard/admin_base.html" %}
+{% load money %}
+{% block title %}Registrer betaling – Administrasjon{% endblock title %}
+{% block admin_content %}
+    <h1 class="admin-title">Registrer betaling</h1>
+    <p>For {{ names }}.</p>
+    {% if undone %}
+        {% include "wedding/components/notice.html" with variant="success" text="Betalingen er angret." only %}
+    {% endif %}
+    {% if payment %}
+        {% include "wedding/components/notice.html" with variant="success" text="Betalingen er registrert." only %}
+    {% endif %}
+    {% if history_rows %}
+        <section class="admin-panel" aria-label="Registrerte betalinger">
+            <h2>Registrerte betalinger</h2>
+            <ul>
+                {% for row in history_rows %}
+                    <li>
+                        {{ row.payment.get_kind_display|capfirst }}: {{ row.payment.amount|kroner }}.
+                        {% if row.undo %}
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="undo" value="{{ row.undo }}">
+                                <input type="hidden" name="action" value="{% if row.immediate %}undo{% else %}undo-preview{% endif %}">
+                                <button type="submit">Angre registreringen</button>
+                            </form>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+    {% if can_edit %}
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+            {% for field in form %}
+                <div>
+                    {% if field.field.widget.input_type == "radio" %}
+                        <fieldset><legend>{{ field.label }}</legend>{{ field }}</fieldset>
+                    {% else %}
+                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+                    {% endif %}
+                    {% for error in field.errors %}<p id="{{ field.id_for_label }}-error">{{ error }}</p>{% endfor %}
+                </div>
+            {% endfor %}
+            <button type="submit" name="action" value="preview">Se over</button>
+        </form>
+    {% endif %}
+{% endblock admin_content %}

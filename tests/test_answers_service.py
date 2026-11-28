@@ -774,7 +774,12 @@ def test_the_submission_model():
     fields = {field.name for field in Submission._meta.get_fields()}
     assert fields == {"id", "key", "kind", "object_id", "created_at"}
     assert Submission._meta.get_field("key").unique
-    assert [key for key, _ in Submission.KINDS] == [Submission.ANSWER, Submission.SETTINGS]
+    assert [key for key, _ in Submission.KINDS] == [
+        Submission.ANSWER,
+        Submission.SETTINGS,
+        Submission.PAYMENT,
+        Submission.PAYMENT_VOID,
+    ]
     submission = Submission(pk=7, key=uuid.uuid4(), kind=Submission.ANSWER, object_id=1)
     assert str(submission) == "Innsending 7"
 
