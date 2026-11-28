@@ -2,7 +2,7 @@
 title: 'Story 5.1: The guest reports "I have paid"'
 type: 'feature'
 created: '2026-11-28'
-status: 'ready-for-dev'
+status: 'in-progress'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '28c4425b0076ff136c44c6c9a7faf0851d02bd48'
