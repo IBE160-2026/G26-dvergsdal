@@ -77,48 +77,31 @@ from wedding.rsvp.draft import (
     read_draft,
     write_draft,
 )
+from wedding.rsvp.field_context import (
+    _allergy_problems,
+    allergy_fields,
+    days_fields,
+    hike_fields,
+    meal_groups,
+    meals_fields,
+    overnight_fields,
+    who_fields,
+)
 from wedding.rsvp.forms import (
-    ATTENDANCE_CHOICES,
-    NO,
-    PAY_NOTE,
-    WHOLE_CHOICES,
-    WHOLE_FIELD,
-    YES,
     AllergiesForm,
     DaysForm,
     HikeForm,
     MealsForm,
     OvernightForm,
     WhoIsComingForm,
-    allergy_field,
-    allergy_none_field,
-    attendance_field,
-    confirm_field,
-    consent_field,
-    days_field,
-    hike_field,
-    meals_field,
-    note_field,
-    overnight_field,
     posted_respondent,
 )
-from wedding.rsvp.steps import CHECK, CHECK_SLUG, DAYS, KEY_BY_SLUG, STEPS, FormMount
+from wedding.rsvp.steps import CHECK, CHECK_SLUG, KEY_BY_SLUG, STEPS, FormMount
 from wedding.rsvp.summary import FROM_QUERY, check_parts
-from wedding.rules.allergies import (
-    CONFIRM,
-    CONFLICT,
-    EMPTY,
-    NOTE_MAX,
-    allergy_problems,
-    not_saved,
-)
 from wedding.rules.answer import Answer, normalise_answer, present_days
 from wedding.rules.days import (
-    HIKE_ANSWERS,
-    can_stay_overnight,
     day_error,
     joins_hike,
-    offered_meals,
 )
 from wedding.rules.form_steps import (
     first_unfinished,
@@ -127,7 +110,7 @@ from wedding.rules.form_steps import (
     previous_step,
     step_position,
 )
-from wedding.rules.money import CABIN, household_total
+from wedding.rules.money import household_total
 from wedding.selectors import submitted
 from wedding.services.answers import send_answer
 from wedding.services.consent import CONSENT_TEXT_VERSION
@@ -246,16 +229,6 @@ def _days_complete(draft: Draft, members: Members) -> bool:
     )
 
 
-def _allergy_problems(draft: Draft, guest_id: int) -> tuple[str, ...]:
-    """FR-25, FR-27: `allergy_problems` for one member of the draft."""
-    return allergy_problems(
-        draft.alg.get(guest_id, EMPTY),
-        draft.cons.get(guest_id),
-        guest_id in draft.conf,
-        guest_id == draft.resp,
-    )
-
-
 def _hiking(draft: Draft, members: Members) -> Members:
     """FR-17: the coming members present on Friday as (id, name), in household order."""
     present = present_days(_answer(draft, members))
@@ -360,241 +333,6 @@ def _see_other(url: str) -> HttpResponse:
     return response
 
 
-def _who_fields(
-    members: Members, checked: dict[int, bool], show_errors: bool
-) -> tuple[dict[str, object], list[dict[str, str]]]:
-    """FR-13, FR-22: step 1's groups, and its error-summary links.
-
-    One group per member with `checked` pre-selected; with `show_errors`, an
-    error line for each member with no answer in `checked`.
-    """
-    rows, errors = [], []
-    for guest_id, name in members:
-        field = attendance_field(guest_id)
-        coming = checked.get(guest_id)
-        error = WhoIsComingForm.error_text(name) if show_errors and coming is None else ""
-        rows.append(
-            {
-                "name": name,
-                "field": field,
-                "value": "" if coming is None else (YES if coming else NO),
-                "error": error,
-            }
-        )
-        if error:
-            errors.append({"target": f"{field}_{YES}", "text": WhoIsComingForm.summary_text(name)})
-    return {"rows": rows, "choices": ATTENDANCE_CHOICES}, errors
-
-
-def _days_fields(
-    coming: Members,
-    *,
-    whole: bool | None,
-    days: dict[int, list[str]],
-    show_groups: bool,
-    show_errors: bool,
-) -> tuple[dict[str, object], list[dict[str, str]]]:
-    """FR-14, FR-22, FR-70: step 2's day list, «Ja»/«Nei» and day groups, and its errors.
-
-    `show_groups` shows one group of day checkboxes per coming member, ticked
-    from `days`. With `show_errors`, an unanswered «Ja»/«Nei» and every coming
-    member whose set `day_error` refuses get an error line.
-    """
-    whole_error = DaysForm.WHOLE_ERROR if show_errors and whole is None else ""
-    errors = (
-        [{"target": f"{WHOLE_FIELD}_{YES}", "text": DaysForm.WHOLE_SUMMARY}] if whole_error else []
-    )
-    groups = []
-    for guest_id, name in coming if show_groups else ():
-        field = days_field(guest_id)
-        chosen = days.get(guest_id, [])
-        problem = day_error(chosen) if show_errors and whole is False else None
-        error = DaysForm.day_error_text(name, problem) if problem else ""
-        boxes = [
-            {
-                "id": f"{field}_{day.key}",
-                "value": day.key,
-                "label": day.label,
-                "checked": day.key in chosen,
-            }
-            for day in DAYS.values()
-        ]
-        groups.append({"name": name, "field": field, "error": error, "boxes": boxes})
-        if error:
-            errors.append({"target": boxes[0]["id"], "text": DaysForm.day_summary_text(name)})
-    fields = {
-        "day_list": list(DAYS.values()),
-        "whole_field": WHOLE_FIELD,
-        "whole_value": "" if whole is None else (YES if whole else NO),
-        "whole_choices": WHOLE_CHOICES,
-        "whole_error": whole_error,
-        "groups_anchor": DAY_GROUPS_ANCHOR,
-        "show_groups": show_groups,
-        "groups": groups,
-    }
-    return fields, errors
-
-
-def _overnight_fields(
-    coming: Members,
-    *,
-    present: dict,
-    night: dict[int, bool],
-    prices: Prices,
-    show_errors: bool,
-) -> tuple[dict[str, object], list[dict[str, str]]]:
-    """FR-16, FR-22, FR-32, FR-70: step 3's lead, price, groups and errors.
-
-    One group per coming member with «Ja»/«Nei» checked from `night`. With
-    `show_errors`, each member with no answer gets an error line: «Velg «Ja»
-    eller «Nei» …» when their days in `present` allow a stay, and the reason
-    why not otherwise (a refused «Ja» is never saved, so it shows here).
-    """
-    groups, errors = [], []
-    for guest_id, name in coming:
-        field = overnight_field(guest_id)
-        stays = night.get(guest_id)
-        error = ""
-        if show_errors and stays is None:
-            days = present[guest_id]
-            if can_stay_overnight(days):
-                error = OvernightForm.error_text(name)
-            else:
-                error = OvernightForm.blocked_text(name, sorted(days))
-        groups.append(
-            {
-                "name": name,
-                "field": field,
-                "value": "" if stays is None else (YES if stays else NO),
-                "error": error,
-            }
-        )
-        if error:
-            errors.append({"target": f"{field}_{YES}", "text": OvernightForm.summary_text(name)})
-    fields = {
-        "lead": OvernightForm.lead(),
-        "price_label": OvernightForm.PRICE_LABEL,
-        "price_unit": OvernightForm.PRICE_UNIT,
-        "cabin_price": prices[CABIN],
-        "pay_note": PAY_NOTE,
-        "choices": OvernightForm.choices(prices[CABIN]),
-        "groups": groups,
-    }
-    return fields, errors
-
-
-def _meal_groups(coming: Members, present: dict) -> list[tuple[int, str, tuple[str, ...]]]:
-    """FR-15, FR-73: (id, name, offered meal keys) for each coming member offered a meal."""
-    shown = []
-    for guest_id, name in coming:
-        if offered := offered_meals(present[guest_id]):
-            shown.append((guest_id, name, offered))
-    return shown
-
-
-def _meals_fields(
-    coming: Members, *, present: dict, meals: dict[int, list[str]], prices: Prices
-) -> dict[str, object]:
-    """FR-15, FR-32, FR-73: step 4's note, hint and one group per member offered a meal.
-
-    Each group has a checkbox per offered meal with its price, ticked from
-    `meals`. Saturday's lunch and dinner are never asked about.
-    """
-    groups = []
-    for guest_id, name, offered in _meal_groups(coming, present):
-        field = meals_field(guest_id)
-        chosen = meals.get(guest_id, [])
-        boxes = [
-            {
-                "id": f"{field}_{meal}",
-                "value": meal,
-                "label": MealsForm.meal_label(meal, prices[meal]),
-                "checked": meal in chosen,
-            }
-            for meal in offered
-        ]
-        groups.append({"name": name, "field": field, "boxes": boxes})
-    return {"pay_note": PAY_NOTE, "hint": MealsForm.HINT, "groups": groups}
-
-
-def _allergy_fields(
-    coming: Members,
-    *,
-    respondent: int,
-    draft: Draft,
-    show_errors: bool,
-) -> tuple[dict[str, object], list[dict[str, str]]]:
-    """FR-22, FR-25 to FR-28, UX-DR21: step 5's lead, groups, warning and errors.
-
-    One group per coming member, filled from `draft` (after a CSRF failure,
-    a copy with the posted values merged in). The confirmation shows for
-    everyone but the `respondent`. With `show_errors`, each member's
-    problems from `allergy_problems` and a note that was too long get their
-    error lines, and the summary links them in page order. The FR-28
-    warning names whoever has information but no «Ja».
-    """
-    groups, errors = [], []
-    for guest_id, name in coming:
-        entry = draft.alg.get(guest_id, EMPTY)
-        consent = draft.cons.get(guest_id)
-        problems = _allergy_problems(draft, guest_id) if show_errors else ()
-        none_id = allergy_none_field(guest_id)
-        note_id = note_field(guest_id)
-        confirm_id = confirm_field(guest_id)
-        conflict = AllergiesForm.conflict_text(name) if CONFLICT in problems else ""
-        long = AllergiesForm.long_text(name) if show_errors and guest_id in draft.long else ""
-        confirm = AllergiesForm.confirm_text(name) if CONFIRM in problems else ""
-        if conflict:
-            errors.append({"target": none_id, "text": AllergiesForm.conflict_summary(name)})
-        if long:
-            errors.append({"target": note_id, "text": AllergiesForm.long_summary(name)})
-        if confirm:
-            errors.append({"target": confirm_id, "text": AllergiesForm.confirm_summary(name)})
-        field = allergy_field(guest_id)
-        groups.append(
-            {
-                "name": name,
-                "none_field": none_id,
-                "none": entry.none,
-                "field": field,
-                "boxes": [
-                    {
-                        "id": f"{field}_{key}",
-                        "value": key,
-                        "label": label,
-                        "checked": key in entry.cats,
-                    }
-                    for key, label in AllergiesForm.categories()
-                ],
-                "note_field": note_id,
-                "note": entry.note,
-                "note_label": AllergiesForm.note_label(name),
-                "consent_field": consent_field(guest_id),
-                "consent_legend": AllergiesForm.consent_legend(name),
-                "consent_value": "" if consent is None else (YES if consent else NO),
-                "confirm_field": confirm_id if guest_id != respondent else "",
-                "confirm_label": AllergiesForm.confirm_label(name),
-                "confirmed": guest_id in draft.conf,
-                "conflict": conflict,
-                "long": long,
-                "confirm_error": confirm,
-            }
-        )
-    unsaved = set(not_saved([guest_id for guest_id, _ in coming], draft.alg, draft.cons))
-    warning_names = [name for guest_id, name in coming if guest_id in unsaved]
-    fields = {
-        "lead": AllergiesForm.LEAD,
-        "warning": AllergiesForm.warning_text(warning_names) if warning_names else "",
-        "none_label": AllergiesForm.NONE_LABEL,
-        "or_line": AllergiesForm.OR_LINE,
-        "note_hint": AllergiesForm.NOTE_HINT,
-        "note_max": NOTE_MAX,
-        "consent_choices": AllergiesForm.CONSENT_CHOICES,
-        "groups": groups,
-    }
-    return fields, errors
-
-
 def _back_url(request: HttpRequest, mount: FormMount, previous: str | None) -> str:
     """UX-DR18, UX-DR23: «Tilbake»: the check page when opened from it, else the step before."""
     if _from_check(request):
@@ -621,8 +359,8 @@ def _render_step(
 
     The question from the registry as the `h1`, the progress line, the
     respondent line and «Tilbake». `fields` is the step's own context
-    (`_who_fields`, `_days_fields`, `_overnight_fields`, `_meals_fields`,
-    `_allergy_fields`, `_hike_fields`), shown through the registry's
+    (`who_fields`, `days_fields`, `overnight_fields`, `meals_fields`,
+    `allergy_fields`, `hike_fields`), shown through the registry's
     `fields_template`; with fields, the page also has «Fortsett». `errors`
     are the error summary's links. `total`, on the paid steps, is the
     household total from `household_total`, shown with the running total's
@@ -847,7 +585,7 @@ def _who_is_coming(
     respondent = draft.resp if draft is not None else _owner(actor, members)
     if request.method != "POST":
         checked = draft.att if draft is not None else {}
-        fields, errors = _who_fields(members, checked, ERRORS_QUERY in request.GET)
+        fields, errors = who_fields(members, checked, ERRORS_QUERY in request.GET)
         response = _render_step(
             request,
             key="who",
@@ -916,7 +654,7 @@ def _which_days(
     url = mount.url("days")
     coming = _coming(draft, members)
     if request.method != "POST":
-        fields, errors = _days_fields(
+        fields, errors = days_fields(
             coming,
             whole=draft.whole,
             days=draft.days,
@@ -1001,7 +739,7 @@ def _with_posted(
     if step == "overnight":
         posted = OvernightForm(coming, data=request.POST).posted_night()
         return replace(draft, done=list(draft.done), night=draft.night | posted)
-    shown = _meal_groups(coming, present_days(_answer(draft, members)))
+    shown = meal_groups(coming, present_days(_answer(draft, members)))
     posted = MealsForm(shown, data=request.POST).posted_meals()
     kept = {guest_id: meals for guest_id, meals in draft.meals.items() if guest_id not in posted}
     chosen = {guest_id: meals for guest_id, meals in posted.items() if meals}
@@ -1033,7 +771,7 @@ def _paid_step(
         coming = _coming(draft, members)
         present = present_days(_answer(draft, members))
         if step == "overnight":
-            fields, errors = _overnight_fields(
+            fields, errors = overnight_fields(
                 coming,
                 present=present,
                 night=draft.night,
@@ -1041,7 +779,7 @@ def _paid_step(
                 show_errors=ERRORS_QUERY in request.GET,
             )
         else:
-            fields = _meals_fields(coming, present=present, meals=draft.meals, prices=prices)
+            fields = meals_fields(coming, present=present, meals=draft.meals, prices=prices)
             errors = []
         response = _render_step(
             request,
@@ -1087,7 +825,7 @@ def _allergies_step(
     """
     url = mount.url("allergies")
     if request.method != "POST":
-        fields, errors = _allergy_fields(
+        fields, errors = allergy_fields(
             _coming(draft, members),
             respondent=draft.resp,
             draft=draft,
@@ -1118,28 +856,6 @@ def _allergies_step(
     return HttpResponseRedirect(_continue_url(request, mount, members, new, "allergies")), new
 
 
-def _hike_fields(
-    asked: Members, *, hike: dict[int, str], show_errors: bool
-) -> tuple[dict[str, object], list[dict[str, str]]]:
-    """FR-17, FR-22: step 6's lead, one group per member present on Friday, and errors.
-
-    Each group has «Ja», «Nei» and «Kanskje», checked from `hike`; with
-    `show_errors`, each member with no answer gets an error line.
-    """
-    groups, errors = [], []
-    for guest_id, name in asked:
-        field = hike_field(guest_id)
-        error = HikeForm.error_text(name) if show_errors and guest_id not in hike else ""
-        groups.append(
-            {"name": name, "field": field, "value": hike.get(guest_id, ""), "error": error}
-        )
-        if error:
-            errors.append(
-                {"target": f"{field}_{HIKE_ANSWERS[0]}", "text": HikeForm.summary_text(name)}
-            )
-    return {"lead": HikeForm.LEAD, "choices": HikeForm.CHOICES, "groups": groups}, errors
-
-
 def _hike_step(
     request: HttpRequest,
     *,
@@ -1159,7 +875,7 @@ def _hike_step(
     """
     url = mount.url("hike")
     if request.method != "POST":
-        fields, errors = _hike_fields(
+        fields, errors = hike_fields(
             _hiking(draft, members), hike=draft.hike, show_errors=ERRORS_QUERY in request.GET
         )
         response = _render_step(
@@ -1431,7 +1147,7 @@ def render_after_csrf_failure(
     if step == "who":
         saved = draft.att if draft is not None else {}
         checked = saved | WhoIsComingForm(members, data=request.POST).posted_attendance()
-        fields, _ = _who_fields(members, checked, show_errors=False)
+        fields, _ = who_fields(members, checked, show_errors=False)
     elif step == CHECK:
         if draft is None or "who" not in draft.done:
             return None
@@ -1460,7 +1176,7 @@ def render_after_csrf_failure(
         if step == "days":
             form = DaysForm(_coming(draft, members), data=request.POST)
             posted_whole = form.posted_whole()
-            fields, _ = _days_fields(
+            fields, _ = days_fields(
                 _coming(draft, members),
                 whole=draft.whole if posted_whole is None else posted_whole,
                 days=form.posted_days(),
@@ -1472,15 +1188,15 @@ def render_after_csrf_failure(
             coming = _coming(merged, members)
             present = present_days(_answer(merged, members))
             if step == "overnight":
-                fields, _ = _overnight_fields(
+                fields, _ = overnight_fields(
                     coming, present=present, night=merged.night, prices=prices, show_errors=False
                 )
             else:
-                fields = _meals_fields(coming, present=present, meals=merged.meals, prices=prices)
+                fields = meals_fields(coming, present=present, meals=merged.meals, prices=prices)
             total = _total(merged, members, prices)
         elif step == "allergies":
             merged = _with_posted(request, draft, members, step, keep_long=True)
-            fields, _ = _allergy_fields(
+            fields, _ = allergy_fields(
                 _coming(merged, members),
                 respondent=draft.resp if posted is None else posted,
                 draft=merged,
@@ -1488,7 +1204,7 @@ def render_after_csrf_failure(
             )
         elif step == "hike":
             merged = _with_posted(request, draft, members, step)
-            fields, _ = _hike_fields(_hiking(merged, members), hike=merged.hike, show_errors=False)
+            fields, _ = hike_fields(_hiking(merged, members), hike=merged.hike, show_errors=False)
     else:
         return None
     if posted is not None:
