@@ -1,0 +1,107 @@
+---
+title: 'Story 4.5: The couple changes the deadline, prices and contact details'
+type: 'feature'
+created: '2026-11-28'
+status: 'in-review'
+route: 'dispatch'
+review_loop_iteration: 0
+baseline_commit: 'ea053778741443d8b5ae6c1e54692294c3cf8293'
+context:
+  - '{project-root}/.docs/implementation-artifacts/epic-4-context.md'
+  - '{project-root}/.docs/implementation-artifacts/spec-4-4-the-couple-fills-in-or-changes-any-household-s-answer.md'
+---
+
+<frozen-after-approval reason="Rikke delegated continuation through the planned stories">
+
+## Intent
+
+**Problem:** The couple cannot change the wedding settings from the admin area, so real prices, contact details, payment details and the RSVP deadline still require code changes.
+
+**Approach:** Add the A12 settings page for the couple and a read-only view for helpers. Validate all values before showing a confirmation preview; save only on the second, one-time POST.
+
+## Boundaries & Constraints
+
+**Always:** Use `wedding.services.settings.update_settings` for writes and `require_couple` for authorization. Keep validation errors before confirmation. The confirmation repeats the date in words and, for a date in the past or within 14 days, reports the unanswered households that will be locked out. Settings remain one row and derived counts are not stored. The page works without JavaScript; with JavaScript the confirmation uses the project's `role="alertdialog"` pattern, focuses the safe action and supports Escape.
+
+**Never:** Do not let helpers save, save on the preview POST, trust editable values from the confirmation page, or warn about changed household totals (Story 8.4). Do not change the guest deadline rule.
+
+## I/O & Edge-Case Matrix
+
+| Scenario | Input / State | Expected Output / Behavior | Error Handling |
+|----------|--------------|---------------------------|----------------|
+| Valid edit | Couple submits valid settings | Confirmation shows changed values; second POST saves once and returns to settings with success notice | N/A |
+| Invalid values | Negative/fractional price, missing deadline, required contact name empty or overlong text | Bound form shows field errors; settings remain unchanged and no preview appears | Errors identify the field in Norwegian |
+| Near deadline | Preview deadline is today through 14 days from today, or earlier | Confirmation states the deadline in words and the count of unanswered households | N/A |
+| Repeated confirmation | Same signed confirmation is posted twice | First saves; repeat writes nothing further and returns the current settings | Invalid or altered signature is refused without a write |
+| Helper | Helper opens the page or posts either action | Current settings are visible as text; no save controls; write is refused | HTTP 403 |
+
+</frozen-after-approval>
+
+## Code Map
+
+- `dashboard/urls.py`, `dashboard/views.py`, `dashboard/navigation.py` -- add the A12 route, view and active nav link; keep the shared admin frame.
+- `dashboard/forms.py` -- existing admin forms; add typed validation for the Settings fields and field labels.
+- `dashboard/templates/dashboard/admin_base.html` and `static/css/site.css` -- existing admin frame and design tokens for the page and confirmation.
+- `wedding/services/settings.py` -- `SettingsValues` and `update_settings` already validate and write all values atomically; preserve this as the only write path.
+- `wedding/models.py`, `wedding/services/answers.py`, `wedding/services/testdata.py` -- `Submission` currently makes answer sends one-time; generalize its kind for a one-time settings confirmation without changing test-data cleanup semantics.
+- `wedding/models.py` / `wedding/selectors.py` -- `HouseholdAnswer` and `Settings`; count unanswered households for the deadline preview, not in stored settings.
+- `tests/test_settings_service.py`, `tests/test_admin_login.py`, `tests/test_admin_guests_page.py` -- reuse service permission and admin login patterns; add settings route, validation, confirmation, replay and helper coverage.
+
+## Tasks & Acceptance
+
+**Execution:**
+
+- [x] `wedding/models.py` and `wedding/migrations/` -- add the settings confirmation kind to the existing unique submission record so a second POST cannot repeat the write.
+- [x] `wedding/services/settings.py` -- make couple confirmation writes idempotent in the same transaction as the settings save; keep system seeding compatible.
+- [x] `dashboard/forms.py` -- validate required contact names, optional text lengths, a required date and non-negative whole-kroner prices.
+- [x] `dashboard/views.py` and `dashboard/urls.py` -- add a couple-edit/helper-read-only settings route with preview and final-save actions; use signed preview values and count unanswered households only when the deadline is within 14 days or past.
+- [x] `dashboard/templates/dashboard/settings.html` and `settings_confirm.html` -- render labeled fields, field errors, a read-only helper view, preview and success states in the admin frame.
+- [x] `dashboard/navigation.py`, `static/css/site.css`, and `static/js/settings-confirm.js` -- activate the Settings nav and progressively enhance the preview to the approved dialog behavior without breaking the no-JavaScript page.
+- [x] `tests/test_settings_service.py`, `tests/test_admin_settings.py`, and `docs/manual-test-plan.md` -- cover validation, no-write preview, save, replay, helper denial, deadline count and guest/couple behavior after a deadline change.
+
+**Acceptance Criteria:**
+
+- Given valid edits by the couple, when the first POST is submitted, then a confirmation preview shows the changes and no settings or submission row is written; when confirmed, the values are saved once and success is shown.
+- Given an invalid price, empty deadline, invalid text length or empty required contact name, when the couple submits, then field errors appear before confirmation and no values change.
+- Given a deadline in the past or within 14 days, when the preview renders, then it repeats the full date in Norwegian words and shows the number of unanswered households; other deadlines show no lockout count.
+- Given a helper, when settings are opened, then values are plain text without save buttons; any attempted write returns 403 and leaves settings unchanged.
+- Given the examiner moves the deadline to yesterday, when a guest opens a link, then the answer is locked; the couple can still edit that answer through Story 4.4.
+- Given the confirmation page, when JavaScript is disabled, then the preview and confirm/cancel actions still work as a page; when enabled, the preview is an accessible alert dialog with safe-action focus and Escape cancellation.
+
+## Implementation Notes
+
+- The preview signs every validated value and a fresh UUID. The confirmation form posts only that signature; the settings service records its UUID alongside the settings write in the same transaction. Replays return the current row without another write.
+- Helpers use the same route but see only plain text; their POST requests are refused before the signature is examined. The deadline preview counts `Household` rows without a `HouseholdAnswer` and stores no count.
+- JavaScript adds `role="alertdialog"`, focuses «Gå tilbake» and routes Escape to that safe action. Without JavaScript, the confirmation is an ordinary page with working POST and link actions.
+- The existing admin-routing test expected «Innstillinger» to remain plain text. It was updated to assert the active settings link introduced by this story.
+
+## Spec Change Log
+
+## Review Triage Log
+
+- Manual review found that the first JavaScript enhancement only labelled a regular section as an alert dialog, rather than opening a modal dialog. Replaced it with a native `<dialog>` so focus is contained, Escape and the safe action return to the form, and the no-JavaScript page remains usable (UX-DR29).
+- Manual review found that a couple service call without a one-time submission ID could bypass the confirmation invariant. `update_settings` now rejects such writes; duplicate-key races return the already-saved row after the losing transaction rolls back.
+- Manual review found that the near-deadline warning used future wording for an already-expired deadline. It now states that unanswered households are already locked out, with a route assertion for both past and current/future dates.
+- Three independent review attempts did not return findings because the reviewer agents were unavailable; the manual review above supplied the review pass.
+
+## Verification
+
+**Commands:**
+
+- `uv run pytest tests/test_settings_service.py tests/test_admin_settings.py` -- expected: all settings service and route tests pass.
+- `uv run pytest` -- expected: full suite passes.
+- `uv run ruff check .` -- expected: no lint errors.
+- `uv run djlint --check .` -- expected: no template formatting changes.
+- `uv run manage.py makemigrations --check --dry-run` -- expected: no uncreated migrations.
+
+**Results:**
+
+- Focused settings/service/routing tests: 41 passed.
+- Full suite: 1739 passed.
+- `uv run ruff check .`: passed.
+- `uv run djlint --check .`: passed, no formatting changes pending.
+- `uv run manage.py makemigrations --check --dry-run`: passed, no changes detected.
+
+**Manual checks:**
+
+- MT-105 was added to `docs/manual-test-plan.md`; browser checks with JavaScript enabled and disabled remain to be run.
