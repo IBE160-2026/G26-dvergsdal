@@ -438,7 +438,7 @@ def test_a_failed_database_write(client, seeded, monkeypatch, caplog):
     def fails(*_, **__):
         raise OperationalError("database is locked")
 
-    monkeypatch.setattr("wedding.rsvp.views.send_answer", fails)
+    monkeypatch.setattr("wedding.rsvp.views.send.send_answer", fails)
     with caplog.at_level(logging.DEBUG):
         response = _send(client)
     assert response["Location"] == _url(SIGMUND, "se-over") + "?sending=feilet"
@@ -520,7 +520,7 @@ def test_a_same_id_race_lands_on_the_sent_page(client, seeded, monkeypatch):
         real(actor, **kwargs)
         raise IntegrityError("UNIQUE constraint failed")
 
-    monkeypatch.setattr("wedding.rsvp.views.send_answer", races)
+    monkeypatch.setattr("wedding.rsvp.views.send.send_answer", races)
     response = _send(client)
     assert response["Location"] == _url(SIGMUND, "sendt")
     assert response.cookies[COOKIE_NAME]["max-age"] == 0

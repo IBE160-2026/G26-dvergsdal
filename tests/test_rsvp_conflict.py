@@ -87,13 +87,17 @@ def test_no_differences_says_so(seeded_with_answers):
     assert "Arild sendte et svar for husstanden" in notice.text
 
 
-def test_an_actor_without_a_guest_household_gets_the_generic_sentence(seeded_with_answers):
-    """FR-38 (matrix «Non-guest actor»): no name, no list; the couple's text is Story 4.4."""
-    _, members = _arild()
+def test_the_couple_sees_the_latest_sender_and_differences(seeded_with_answers):
+    """FR-38, FR-63: the couple sees the same revision details without an account username."""
+    guest_actor, members = _arild()
     couple = AdminActor(user=User(username="rikke", role=User.Role.COUPLE))
-    notice = conflict_notice(couple, sent_answer(_arild()[0].household), members)
-    assert notice.text == NOT_SENT + "svaret for husstanden er endret etter at du begynte."
-    assert (notice.items, notice.after) == ([], CLOSING)
+    mine = sent_answer(guest_actor.household)
+    notice = conflict_notice(couple, mine, members, guest_actor.household)
+    assert notice.text.startswith(f"{NOT_SENT}Arild sendte et svar for husstanden ")
+    assert notice.text.endswith(SAME)
+    assert notice.items == []
+    assert notice.after == CLOSING
+    assert "rikke" not in notice.text.lower()
 
 
 def test_no_stored_answer_gives_the_generic_sentence(seeded):

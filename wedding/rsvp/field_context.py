@@ -26,7 +26,14 @@ from wedding.rsvp.forms import (
     overnight_field,
 )
 from wedding.rsvp.steps import DAYS
-from wedding.rules.allergies import CONFIRM, CONFLICT, EMPTY, NOTE_MAX, not_saved
+from wedding.rules.allergies import (
+    CONFIRM,
+    CONFLICT,
+    EMPTY,
+    NOTE_MAX,
+    allergy_problems,
+    not_saved,
+)
 from wedding.rules.days import (
     HIKE_ANSWERS,
     can_stay_overnight,
@@ -40,14 +47,12 @@ Prices = dict[str, int]
 DAY_GROUPS_ANCHOR = "velg-dager"
 
 
-def _allergy_problems(draft: Draft, guest_id: int) -> tuple[str, ...]:
+def _allergy_problems(draft: Draft, guest_id: int, *, couple_form: bool = False) -> tuple[str, ...]:
     """FR-25, FR-27: the draft's validation problems for one member."""
-    from wedding.rules.allergies import allergy_problems
-
     return allergy_problems(
         draft.alg.get(guest_id, EMPTY),
         draft.cons.get(guest_id),
-        guest_id in draft.conf,
+        guest_id in draft.conf or couple_form,
         guest_id == draft.resp,
     )
 
@@ -196,13 +201,16 @@ def allergy_fields(
     respondent: int,
     draft: Draft,
     show_errors: bool,
+    couple_form: bool = False,
 ) -> tuple[dict[str, object], list[dict[str, str]]]:
     """FR-22, FR-25 to FR-28, UX-DR21: step 5's groups, warning and errors."""
     groups, errors = [], []
     for guest_id, name in coming:
         entry = draft.alg.get(guest_id, EMPTY)
         consent = draft.cons.get(guest_id)
-        problems = _allergy_problems(draft, guest_id) if show_errors else ()
+        problems = (
+            _allergy_problems(draft, guest_id, couple_form=couple_form) if show_errors else ()
+        )
         none_id = allergy_none_field(guest_id)
         note_id = note_field(guest_id)
         confirm_id = confirm_field(guest_id)
@@ -237,6 +245,13 @@ def allergy_fields(
                 "consent_field": consent_field(guest_id),
                 "consent_legend": AllergiesForm.consent_legend(name),
                 "consent_value": "" if consent is None else (YES if consent else NO),
+                "consent_readonly": couple_form,
+                "can_edit_allergies": not couple_form or consent is True,
+                "consent_text": "Ja, lagring er gitt."
+                if consent is True
+                else "Nei, lagring er ikke gitt."
+                if consent is False
+                else "Samtykke er ikke registrert.",
                 "confirm_field": confirm_id if guest_id != respondent else "",
                 "confirm_label": AllergiesForm.confirm_label(name),
                 "confirmed": guest_id in draft.conf,
@@ -249,7 +264,9 @@ def allergy_fields(
     warning_names = [name for guest_id, name in coming if guest_id in unsaved]
     fields = {
         "lead": AllergiesForm.LEAD,
-        "warning": AllergiesForm.warning_text(warning_names) if warning_names else "",
+        "warning": AllergiesForm.warning_text(warning_names)
+        if warning_names and not couple_form
+        else "",
         "none_label": AllergiesForm.NONE_LABEL,
         "or_line": AllergiesForm.OR_LINE,
         "note_hint": AllergiesForm.NOTE_HINT,

@@ -10,7 +10,7 @@ line; «Velg» is a proposal).
 {% endcomment %}
 <div class="respondent">
     Jeg er <strong>{{ respondent_name }}</strong>
-    {% if members|length > 1 %}
+    {% if show_respondent_switch and members|length > 1 %}
         <span aria-hidden="true">·</span>
         <details class="respondent__switch">
             <summary>

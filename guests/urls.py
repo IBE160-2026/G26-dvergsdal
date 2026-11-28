@@ -15,12 +15,14 @@ taken for a step. «Svaret er sendt» (Story 2.6a, FR-74) is
 `/<code>/svar/sendt/`, also before `<slug>`. After the deadline every step
 address shows the closed page and the total answers 204; an unknown slug
 gives «Vi finner ikke denne siden» either way. `/<code>/personvern/` (Story 7.1) follows.
+The invitation status, receipt and payment views are grouped in
+`guests/status_views.py`; form steps remain in `guests/views.py`.
 """
 
 from django.conf import settings
 from django.urls import URLPattern, path
 
-from guests import views
+from guests import status_views, views
 
 app_name = "guests"
 
@@ -31,13 +33,13 @@ if settings.APP_ENV == "local":
 
 urlpatterns += [
     path("", views.private_invitation, name="private_invitation"),
-    path("<str:code>/", views.front_page, name="front_page"),
+    path("<str:code>/", status_views.front_page, name="front_page"),
     path("<str:code>/program/", views.info_page, {"page": "programme"}, name="programme"),
     path("<str:code>/praktisk/", views.info_page, {"page": "practical"}, name="practical"),
     path("<str:code>/historie/", views.info_page, {"page": "our_story"}, name="our_story"),
     path("<str:code>/svar/", views.rsvp, name="rsvp"),
     path("<str:code>/svar/sum/", views.rsvp_total, name="rsvp_total"),
-    path("<str:code>/svar/sendt/", views.rsvp_sent, name="rsvp_sent"),
-    path("<str:code>/svar/betal/", views.rsvp_pay, name="rsvp_pay"),
+    path("<str:code>/svar/sendt/", status_views.rsvp_sent, name="rsvp_sent"),
+    path("<str:code>/svar/betal/", status_views.rsvp_pay, name="rsvp_pay"),
     path("<str:code>/svar/<str:slug>/", views.rsvp_step, name="rsvp_step"),
 ]
