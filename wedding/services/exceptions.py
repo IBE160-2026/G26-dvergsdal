@@ -39,6 +39,12 @@ class InvalidSettings(ServiceError):
     default_message = "Innstillingene ble ikke lagret."
 
 
+class InvalidPaymentReport(ServiceError):
+    """FR-35, AD-12: a guest payment report has invalid stored facts."""
+
+    default_message = "Betalingsopplysningene ble ikke lagret."
+
+
 class DeadlinePassed(ServiceError):
     """FR-41, AD-11 (Story 2.6a): a guest sent an answer after the deadline."""
 

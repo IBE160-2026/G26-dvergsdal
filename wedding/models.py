@@ -309,3 +309,34 @@ class Submission(models.Model):
 
     def __str__(self):
         return f"Innsending {self.pk}"
+
+
+class PaymentReport(models.Model):
+    """A household's current guest-reported payment fact (Story 5.1, AD-4)."""
+
+    class Method(models.TextChoices):
+        VIPPS = "vipps", "Vipps"
+        BANK = "bank", "Bank"
+
+    household = models.OneToOneField(
+        Household,
+        on_delete=models.CASCADE,
+        related_name="payment_report",
+        verbose_name="husstand",
+    )
+    amount = models.PositiveIntegerField("meldt beløp (kr)")
+    method = models.CharField("betalingsmåte", max_length=10, choices=Method)
+    payer_name = models.CharField("betalt av", max_length=100, blank=True)
+    reported_at = models.DateTimeField("meldt")
+
+    class Meta:
+        constraints = (
+            models.CheckConstraint(
+                condition=models.Q(amount__gt=0), name="payment_report_amount_positive"
+            ),
+        )
+        verbose_name = "betalingsrapport"
+        verbose_name_plural = "betalingsrapporter"
+
+    def __str__(self):
+        return f"Betalingsrapport for husstand {self.household_id}"

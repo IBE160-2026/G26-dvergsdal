@@ -16,6 +16,7 @@ from wedding.models import (
     Guest,
     Household,
     HouseholdAnswer,
+    PaymentReport,
     PersonAnswer,
     Settings,
     Submission,
@@ -138,6 +139,11 @@ def household_answer(household: Household) -> HouseholdAnswer | None:
     One SELECT; nothing from another household.
     """
     return HouseholdAnswer.objects.filter(household=household).first()
+
+
+def household_payment_report(household: Household) -> PaymentReport | None:
+    """AD-4 (Story 5.1): the household's single current report, if any."""
+    return PaymentReport.objects.filter(household=household).first()
 
 
 # The `PersonAnswer` field for each day key, as `send_answer` writes them.

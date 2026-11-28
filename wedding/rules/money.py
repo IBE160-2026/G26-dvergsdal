@@ -16,6 +16,7 @@ less the amount it has reported paid (`guest_balance`); until Story 5.1 adds
 «Jeg har betalt» there is no report, so it is the total.
 """
 
+import re
 from collections.abc import Mapping
 
 from wedding.rules.answer import Answer, normalise_answer
@@ -54,6 +55,25 @@ def guest_balance(total: int, report: int | None) -> int:
     Story 5.1). The receipt offers «Betal nå» only when this is above 0.
     """
     return max(total - (report or 0), 0)
+
+
+_GUEST_AMOUNT = re.compile(
+    r"(?:[0-9]+|[0-9]{1,3}(?:[ \u00a0\u202f][0-9]{3})+)(?:\s*kr)?", re.IGNORECASE
+)
+
+
+def parse_guest_amount(value: str) -> int | None:
+    """Parse positive whole kroner in Norwegian guest-facing formats.
+
+    Accepts ungrouped digits, correctly grouped thousands, and an optional
+    ``kr`` suffix. Decimal and signed notation are deliberately rejected.
+    """
+    text = value.strip()
+    if not text or not _GUEST_AMOUNT.fullmatch(text):
+        return None
+    digits = re.sub(r"[ \u00a0\u202f]|\s*kr$", "", text, flags=re.IGNORECASE)
+    amount = int(digits)
+    return amount if amount > 0 else None
 
 
 # FR-60: a household's payment statuses (Story 3.2; `refund_owed` and the

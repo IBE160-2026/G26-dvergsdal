@@ -8,7 +8,22 @@ household's names.
 import pytest
 
 from wedding.rules.households import payment_message
-from wedding.rules.money import digits_only, guest_balance, payment_status
+from wedding.rules.money import digits_only, guest_balance, parse_guest_amount, payment_status
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [("900", 900), ("900 kr", 900), ("1 450", 1450), ("1\u00a0450 kr", 1450)],
+)
+def test_parse_guest_amount_accepts_whole_kroner(value, expected):
+    assert parse_guest_amount(value) == expected
+
+
+@pytest.mark.parametrize(
+    "value", ["", "0", "-900", "+900", "1.50", "1,50", "abc", "1 45", "900 øre"]
+)
+def test_parse_guest_amount_rejects_invalid_values(value):
+    assert parse_guest_amount(value) is None
 
 
 @pytest.mark.parametrize(
