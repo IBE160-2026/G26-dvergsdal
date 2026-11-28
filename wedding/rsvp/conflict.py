@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from django.utils import dateformat, timezone
 
 from wedding.actors import Actor, GuestActor
+from wedding.models import Household
 from wedding.rsvp.steps import HIKE, MEALS
 from wedding.rsvp.summary import day_names
 from wedding.rsvp.text import join_words
@@ -80,16 +81,21 @@ def _line(difference: diff.Difference, name: str, sender: str) -> str:
     return f"{name}: du svarte {words(difference.mine)}, {sender} sendte {words(difference.sent)}"
 
 
-def conflict_notice(actor: Actor, mine: Answer, members: Sequence[tuple[int, str]]) -> Notice:
+def conflict_notice(
+    actor: Actor,
+    mine: Answer,
+    members: Sequence[tuple[int, str]],
+    household: Household | None = None,
+) -> Notice:
     """FR-38, AD-9, AD-18: why the send was refused, who sent when, and what differs.
 
-    `mine` is the guest's draft as an `Answer`. A guest actor with a stored
-    answer gets «<name> sendte et svar for husstanden <dag dato> kl. <tid>
-    etter at du begynte» (Oslo time) and one line per difference, or `SAME`
-    when there is none. Any other actor, or no stored answer, gets the
-    generic sentence and no list (the couple's mount is Story 4.4).
+    `mine` is the open form's answer as an `Answer`. A stored answer names its
+    author and time (Oslo time) and lists the differences, whether a guest or
+    the couple had the form open. A first-answer race has no previous sender
+    and gets the generic sentence.
     """
-    stored = household_answer(actor.household) if isinstance(actor, GuestActor) else None
+    target = actor.household if isinstance(actor, GuestActor) else household
+    stored = household_answer(target) if target is not None else None
     if stored is None:
         generic = NOT_SENT + "svaret for husstanden er endret etter at du begynte."
         return Notice(generic, after=CLOSING, variant="warning")
@@ -99,7 +105,7 @@ def conflict_notice(actor: Actor, mine: Answer, members: Sequence[tuple[int, str
         f"{dateformat.format(local, 'l j. F Y')} kl. {dateformat.format(local, 'H:i')} "
         "etter at du begynte."
     )
-    found = diff.answer_differences(mine, sent_answer(actor.household))
+    found = diff.answer_differences(mine, sent_answer(target))
     if not found:
         return Notice(f"{text} {SAME}", after=CLOSING, variant="warning")
     names = dict(members)

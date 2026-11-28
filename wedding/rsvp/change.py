@@ -25,24 +25,31 @@ Members = list[tuple[int, str]]
 REVISION_FIELD = "revisjon"
 
 
-def seeded_draft(household: Household, members: Members, respondent: int, now: datetime) -> Draft:
+def seeded_draft(
+    household: Household,
+    members: Members,
+    respondent: int,
+    now: datetime,
+    *,
+    preserve_consent: bool = False,
+) -> Draft:
     """FR-37, AD-8, AD-18: the draft of `household`'s stored answer, started `now` at its revision.
 
     `respondent` is the opener. Attendance, days, cabin, meals, allergies and
     hike come from the stored answer, and every step is done (the caller runs
     `_settled`), unless a member has no stored answer yet (added after it):
     then no step is done and the form opens at step 1 with the others
-    filled in. A stored consent «Ja» or «Nei» is kept only for the current
-    consent text (`CONSENT_TEXT_VERSION`); confirmations are never stored, so
-    nobody carries one over and a respondent who is not the person confirms
-    again on step 5.
+    filled in. A guest form keeps a stored consent «Ja» or «Nei» only for the
+    current consent text (`CONSENT_TEXT_VERSION`); the couple form sets
+    `preserve_consent` because consent is read-only there. Confirmations are
+    never stored.
     """
     stored = sent_answer(household)
     versions = consent_versions(household)
     consent = {
         guest_id: given
         for guest_id, given in stored.consent.items()
-        if versions.get(guest_id) == CONSENT_TEXT_VERSION
+        if preserve_consent or versions.get(guest_id) == CONSENT_TEXT_VERSION
     }
     complete = all(guest_id in stored.attendance for guest_id, _ in members)
     draft = Draft.new(revision=household.revision, respondent=respondent, now=now)

@@ -140,8 +140,9 @@ class HouseholdAnswer(models.Model):
     """A household's sent answer: who sent it and when (Story 2.6a, FR-74, AD-4, AD-9).
 
     Written only by `wedding.services.answers.send_answer`. `sent_by_name`
-    keeps the sender's name as text, so it stays if the guest is removed.
-    Nothing derived is stored: no total and no status.
+    keeps the public author label as text, so it stays if an account or guest
+    is removed. `sent_by_user` records a couple-authored override; guest sends
+    use `sent_by`. Nothing derived is stored: no total and no status.
     """
 
     household = models.OneToOneField(
@@ -153,6 +154,14 @@ class HouseholdAnswer(models.Model):
         null=True,
         related_name="+",
         verbose_name="sendt av",
+    )
+    sent_by_user = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="sendt av bruker",
     )
     sent_by_name = models.CharField("sendt av (navn)", max_length=100)
     sent_at = models.DateTimeField("sendt")
