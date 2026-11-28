@@ -114,3 +114,4 @@
 - [ ] 2026-11-27 [retrospektiv-epic-3](944-2026-11-27-16-00-00-retrospektiv-epic-3.md) — **Rikke:** åpne admin-sidene på en ekte telefon og les [forslag]-ordlyden (brukertesten venter på en pussestory, avgjort 2026-11-27)
 - [x] 2026-11-27 [story-4-1-se-eller-endre-svaret](943-2026-11-27-17-00-00-story-4-1-se-eller-endre-svaret.md) — **story 4.2:** første POST uten utkast seedes ved nyeste revisjon, så et skjema åpnet før en annen sendte kan overskrive uten varsel (løst 2026-11-27, story 4.2: skjulte feltet `revisjon` bærer revisjonen skjemaet ble åpnet ved)
 - [ ] 2026-11-28 [story-4-4](942-2026-11-28-09-24-00-story-4-4.md) — kjøre MT-104 manuelt i nettleser, inkludert første svar, allergifelt etter samtykke og helperens avslag
+- [ ] 2026-11-28 [story-4-5](941-2026-11-28-09-40-00-story-4-5-innstillinger.md) — kjøre MT-105 manuelt med JavaScript både aktivert og deaktivert, inkludert dialogfokus, Escape og helperens skriveavslag
