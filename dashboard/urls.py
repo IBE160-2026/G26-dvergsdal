@@ -10,6 +10,7 @@ from django.urls import path
 from django.views.generic import RedirectView
 
 from dashboard import views
+from dashboard.payment_messages import edit_payment_message
 
 app_name = "dashboard"
 
@@ -22,6 +23,11 @@ urlpatterns = [
         "husstand/<int:household_id>/betaling/",
         views.household_payment,
         name="household-payment",
+    ),
+    path(
+        "husstand/<int:household_id>/betaling/melding/",
+        edit_payment_message,
+        name="payment-message",
     ),
     path("allergier/", views.allergies_page, name="allergies"),
     path("innstillinger/", views.settings_page, name="settings"),

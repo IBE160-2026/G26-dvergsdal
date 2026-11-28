@@ -20,6 +20,7 @@ from django.db import models
 
 from wedding.rules.allergies import NOTE_MAX
 from wedding.rules.days import HIKE_ANSWERS, HIKE_LABELS
+from wedding.rules.households import PAYMENT_MESSAGE_MAX_LENGTH
 
 PHONE_MAX_LENGTH = 30
 
@@ -63,6 +64,9 @@ class Household(models.Model):
 
     revision = models.PositiveIntegerField("revisjon", default=0)
     changed_at = models.DateTimeField("endret", null=True, blank=True)
+    payment_message_override = models.CharField(
+        "justert betalingsmelding", max_length=PAYMENT_MESSAGE_MAX_LENGTH, blank=True, default=""
+    )
     # FR-72, AD-16: made by the seed command; only these are removed by the reset.
     is_test_data = models.BooleanField("testdata", default=False)
 
@@ -297,11 +301,13 @@ class Submission(models.Model):
     SETTINGS = "settings"
     PAYMENT = "payment"
     PAYMENT_VOID = "payment_void"
+    PAYMENT_MESSAGE = "payment_message"
     KINDS = (
         (ANSWER, "svar"),
         (SETTINGS, "innstillinger"),
         (PAYMENT, "betaling"),
         (PAYMENT_VOID, "angret betaling"),
+        (PAYMENT_MESSAGE, "betalingsmelding"),
     )
 
     key = models.UUIDField("innsendings-id", unique=True)

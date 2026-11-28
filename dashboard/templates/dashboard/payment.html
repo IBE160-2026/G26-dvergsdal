@@ -70,4 +70,13 @@
             <button type="submit" name="action" value="preview">Se over</button>
         </form>
     {% endif %}
+    <section class="admin-panel" aria-labelledby="payment-message">
+        <h2 id="payment-message" class="admin-heading">Betalingsmelding</h2>
+        <p>{{ payment_message }}</p>
+        {% if can_edit %}
+            <p class="admin-panel__action">
+                <a href="{% url 'dashboard:payment-message' household.pk %}">Endre betalingsmeldingen</a>
+            </p>
+        {% endif %}
+    </section>
 {% endblock admin_content %}

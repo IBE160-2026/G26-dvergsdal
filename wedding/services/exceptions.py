@@ -51,6 +51,12 @@ class InvalidPayment(ServiceError):
     default_message = "Betalingen ble ikke lagret."
 
 
+class InvalidPaymentMessage(ServiceError):
+    """FR-71: an adjustment cannot be used as the household's payment message."""
+
+    default_message = "Betalingsmeldingen ble ikke lagret."
+
+
 class DeadlinePassed(ServiceError):
     """FR-41, AD-11 (Story 2.6a): a guest sent an answer after the deadline."""
 

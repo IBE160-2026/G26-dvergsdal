@@ -42,6 +42,7 @@ from dashboard.selectors import (
 )
 from wedding.actors import AdminActor
 from wedding.models import Household, HouseholdAnswer, Payment, Settings, User
+from wedding.rules.households import payment_message
 from wedding.rules.summary import answered_households
 from wedding.selectors import form_prices
 from wedding.services.exceptions import ServiceError
@@ -499,13 +500,15 @@ def household_payment(request: HttpRequest, household_id: int) -> HttpResponse:
         else [{"payment": row} for row in history]
     )
     position = household_payment_position(household)
+    names = list(household.guests.values_list("name", flat=True))
     return render(
         request,
         "dashboard/payment.html",
         {
             **frame(request, "payments"),
             "household": household,
-            "names": ", ".join(household.guests.values_list("name", flat=True)),
+            "names": ", ".join(names),
+            "payment_message": payment_message(names, household.payment_message_override),
             "form": form,
             "payment_error": payment_error,
             "can_edit": is_couple,

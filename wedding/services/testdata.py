@@ -50,6 +50,10 @@ def reset_test_data(actor: Actor) -> None:
         Submission.objects.filter(
             kind__in=(Submission.PAYMENT, Submission.PAYMENT_VOID), object_id__in=payment_ids
         ).delete()
+        Submission.objects.filter(
+            kind=Submission.PAYMENT_MESSAGE,
+            object_id__in=Household.objects.filter(is_test_data=True).values("pk"),
+        ).delete()
         Payment.objects.filter(pk__in=payment_ids).delete()
         Household.objects.filter(is_test_data=True).delete()
         User.objects.filter(is_test_data=True).delete()

@@ -14,8 +14,9 @@ from django.db import transaction
 from wedding.actors import Actor, SystemActor
 from wedding.links import is_code_format, new_code
 from wedding.models import PHONE_MAX_LENGTH, Guest, Household
-from wedding.rules.households import household_size_problem
+from wedding.rules.households import household_size_problem, payment_message
 from wedding.services.exceptions import InvalidHousehold
+from wedding.services.payment_messages import ensure_unique_payment_message
 from wedding.services.permissions import require_couple
 
 NAME_MAX_LENGTH = Guest._meta.get_field("name").max_length
@@ -38,8 +39,8 @@ def create_household(actor: Actor, guests: list[NewGuest]) -> Household:
     gets a fresh, unique link code, except that the system actor may set a fixed
     code in the same 22-character format. The household starts at revision 0, and
     one the system actor creates is test data (FR-72, AD-16). Everything is
-    written in one transaction, and a refusal raises `NotAllowed` or
-    `InvalidHousehold` with nothing written.
+    written in one transaction. A refusal, including a duplicate payment
+    message, leaves nothing written.
     """
     with transaction.atomic():
         is_system = isinstance(actor, SystemActor)
@@ -49,6 +50,7 @@ def create_household(actor: Actor, guests: list[NewGuest]) -> Household:
         fixed_codes = [guest.code for guest in guests if guest.code is not None]
         if Guest.objects.filter(code__in=fixed_codes).exists():
             raise InvalidHousehold("Lenkekoden er allerede i bruk.")
+        ensure_unique_payment_message(payment_message([guest.name.strip() for guest in guests]))
         household = Household.objects.create(is_test_data=is_system)
         for guest in guests:
             Guest.objects.create(

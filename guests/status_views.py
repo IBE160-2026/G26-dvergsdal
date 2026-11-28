@@ -135,7 +135,7 @@ def _receipt(actor: GuestActor, sent: HouseholdAnswer, settings: Settings) -> di
         **_sent_money(answer, settings, household_payment_report(actor.household)),
         "anyone_coming": bool(present),
         "speaks_to_one": speaks_to_one(len(members)),
-        "payment_message": payment_message(names),
+        "payment_message": payment_message(names, actor.household.payment_message_override),
     }
 
 
