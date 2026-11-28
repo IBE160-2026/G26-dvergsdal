@@ -905,6 +905,24 @@ a:active {
   margin: 0;
 }
 
+.rsvp__contacts-label {
+  margin: var(--space-3) 0 0;
+}
+
+.rsvp__contacts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rsvp__contacts a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--space-target-min);
+  overflow-wrap: anywhere;
+}
+
 .rsvp .button {
   margin-top: var(--space-4);
 }

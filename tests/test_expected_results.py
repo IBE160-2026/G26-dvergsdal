@@ -2,7 +2,8 @@
 
 FR-54, FR-73, FR-74, NFR-2, AD-16, AD-18, FR-26, FR-30: this module is the one place that
 compares the app with `wedding/fixtures/expected.toml`, the list counted by hand. It checks every
-FR-54 count (the Betaling panel excluded, it waits for Stories 5.3 and 4.3), each household's
+FR-54 count (the Betaling panel excluded until Story 5.3), the deadline lock cases from Story 4.3,
+each household's
 total and each guest's status and allergy state, on three levels: the rules, the count registry
 and the rendered admin pages. No number is written here: they come from `EXPECTED`, from the
 registry in `dashboard/counts.py` and from the keys of seed.toml.
@@ -14,9 +15,11 @@ Synne's withdrawal is applied by the fixture `seeded_with_synne_withdrawal`, so 
 holds with no offset. The seed alone differs by exactly her nut allergy until Story 7.2.
 """
 
+import datetime
 import inspect
 import re
 import tomllib
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -31,9 +34,10 @@ from tests.helpers import (
     main_html,
     page_text,
 )
-from wedding.models import Guest
+from wedding.models import Guest, Settings
 from wedding.rules import allergies, households, summary
 from wedding.rules.allergies import HAS_ALLERGIES, NO_ALLERGIES, NOTHING_STORED
+from wedding.rules.deadline import is_past_deadline
 from wedding.rules.households import COMING, NOT_ANSWERED, NOT_COMING
 from wedding.rules.summary import (
     all_households,
@@ -77,10 +81,10 @@ UNLISTED_DAYS = ("bare-fredag", "bare-sondag", "andre-kombinasjoner")
 # `counts.households` keys with no registry slug: they have their own rule functions.
 HOUSEHOLD_RULES = {"total": all_households, "answered": answered_households}
 PAYMENT_SLUGS = {slug for _, slug, _ in PAYMENTS}
-# What this module leaves out for Stories 5.3 and 4.3 (FR-60, FR-61, FR-41).
+# What this module leaves out for Story 5.3 (FR-60, FR-61).
 LEFT_OUT_COUNTS = {"payment_status_coming"}
 LEFT_OUT_HOUSEHOLD_KEYS = {"received", "payment_status", "report_matches", "missing", "refund"}
-LEFT_OUT_TOP = {"lock"}
+OSLO = ZoneInfo("Europe/Oslo")
 
 
 @pytest.fixture
@@ -347,11 +351,22 @@ def test_expected_toml_adds_up():
     assert all(n <= states[HAS_ALLERGIES] for n in counts_["allergy_categories"].values())
 
 
+def test_deadline_matches_the_hand_worked_lock_cases(seeded):
+    """FR-41, FR-42, AD-11, FR-69: check each expected lock row against the deadline rule."""
+    deadline = Settings.objects.get(pk=1).rsvp_deadline
+    for case in EXPECTED["lock"]:
+        moment = datetime.datetime.combine(
+            deadline + datetime.timedelta(days=case["days_after_deadline"]),
+            datetime.time.fromisoformat(case["time"]),
+            tzinfo=OSLO,
+        )
+        assert is_past_deadline(deadline, moment) is case["locked"], case
+
+
 def test_expected_toml_has_no_section_this_module_leaves_unread():
     """FR-69, SM-2: a new section or key in expected.toml fails until someone decides whether a
-    test reads it. Left out: the payment counts and report matches (Story 5.3) and the lock
-    (Story 4.3)."""
-    assert set(EXPECTED) == {"counts", "households", "guests"} | LEFT_OUT_TOP
+    test reads it. Only the payment counts and report matches (Story 5.3) are still left out."""
+    assert set(EXPECTED) == {"counts", "households", "guests", "lock"}
     assert (
         set(EXPECTED["counts"])
         == {section for section, _ in PLACES.values()} | {"households"} | LEFT_OUT_COUNTS

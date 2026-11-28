@@ -26,6 +26,7 @@ from django.contrib.sessions.models import Session
 from django.core import signing
 from django.db import IntegrityError, OperationalError
 from django.test import Client
+from django.utils import timezone
 
 from tests.helpers import page_text, row_counts, tag_attrs
 from tests.test_rsvp_hike_check import _arild_to_hike, _ids, _sigmund_to_check, _url
@@ -183,6 +184,33 @@ def test_the_deadline_passes_at_send(client, seeded, monkeypatch):
     assert "tel:" in response.content.decode()
     assert HouseholdAnswer.objects.count() == 0
     assert row_counts() == before
+
+
+def test_an_answered_send_that_hits_the_deadline_opens_the_locked_view(
+    client, seeded_with_answers, monkeypatch
+):
+    """FR-42, AD-11: a deadline race refuses the write, clears the draft and lands on G9."""
+    _walk_to_check(client, ARILD)
+    Settings.objects.filter(pk=1).update(
+        rsvp_deadline=timezone.localdate() - datetime.timedelta(days=2)
+    )
+    before = row_counts()
+    with monkeypatch.context() as patcher:
+        # The form request began before the close; the service sees that the deadline passed.
+        patcher.setattr("guests.views.is_past_deadline", lambda *_: False)
+        patcher.setattr("wedding.services.answers.is_past_deadline", lambda *_: True)
+        response = _send(client, ARILD)
+    assert response.status_code == 303
+    assert response["Location"] == _url(ARILD, "sendt")
+    assert response.cookies[COOKIE_NAME]["max-age"] == 0
+    assert row_counts() == before
+
+    locked = client.get(response["Location"])
+    text = page_text(locked.content.decode())
+    assert locked.status_code == 200
+    assert "Hele svaret" in text
+    assert "Fristen gikk ut" in text
+    assert "tel:" in locked.content.decode()
 
 
 def test_a_member_missing_from_step_1_goes_to_step_1(client, seeded):

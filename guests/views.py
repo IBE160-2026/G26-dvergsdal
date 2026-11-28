@@ -14,8 +14,9 @@ total under `/<code>/svar/sum/` (Story 2.3, FR-33) and its sent page under
 Once a household has answered, the front page shows its status block instead
 of the RSVP sheet (Story 2.8, FR-24, FR-34, UX-DR10). Story 4.1 (FR-37,
 FR-38, FR-41): before the deadline the block offers «Se eller endre svar» and
-every form address opens the form with the sent answer filled in; after the
-deadline every form address leads to the status block.
+every form address opens the form with the sent answer filled in. Story 4.3
+(FR-42, AD-11): after the deadline, answered guests reach the read-only answer
+view; unanswered guests see the closed page.
 
 Every guest view only reads (FR-3): one resolver lookup, then selectors. None
 of them touches the session, the messages framework or `request.user`, and
@@ -269,6 +270,16 @@ def _closed(request: HttpRequest, context: dict, mount: FormMount) -> HttpRespon
     return response
 
 
+def _locked_answer(request: HttpRequest, code: str, mount: FormMount) -> HttpResponse:
+    """FR-42, AD-11: redirect to the stored answer and discard any local draft."""
+    response = HttpResponseRedirect(reverse("guests:rsvp_sent", args=[code]))
+    if request.method == "POST":
+        response.status_code = 303
+    if COOKIE_NAME in request.COOKIES:
+        delete_draft(response, mount)
+    return response
+
+
 def _rsvp(request: HttpRequest, code: str, step: str | None) -> HttpResponse:
     """FR-5, FR-41, AD-6, AD-11: the checks every RSVP address shares, then the step.
 
@@ -276,9 +287,10 @@ def _rsvp(request: HttpRequest, code: str, step: str | None) -> HttpResponse:
     step slug (`step` None) gives «Vi finner ikke denne siden». After the
     deadline, GET and POST alike show the closed page and write nothing; so
     does a send `send_answer` refuses with `DeadlinePassed` (FR-41, Story 2.6a).
-    After the deadline a GET or HEAD by a household that has answered goes
-    (302) to the front page's status block, before the closed page (Story 2.8,
-    FR-24, UX-DR10; Story 4.3 builds the locked view); POSTs are untouched.
+    After the deadline every RSVP address by an answered household goes to its
+    read-only answer view (Story 4.3); an unanswered household sees the closed
+    page. A POST that races with the deadline is sent there by the
+    DeadlinePassed handler below.
     Before the deadline every address opens the form for it with the sent
     answer filled in (Story 4.1, FR-37, FR-38): `answered` goes to
     `handle_step` and the info notice «Sist endret av …» to the page context.
@@ -293,10 +305,10 @@ def _rsvp(request: HttpRequest, code: str, step: str | None) -> HttpResponse:
     answer = household_answer(actor.household)
     context = _guest_context(actor, settings, answered=answer is not None)
     past_deadline = is_past_deadline(settings.rsvp_deadline, timezone.now())
-    if past_deadline and answer is not None and request.method in ("GET", "HEAD"):
-        return HttpResponseRedirect(reverse("guests:front_page", args=[code]) + "#status")
     mount = _guest_mount(actor.guest.code)
     if past_deadline:
+        if answer is not None:
+            return _locked_answer(request, code, mount)
         return _closed(request, context, mount)
     if answer is not None:
         context["last_changed"] = last_changed_text(answer)
@@ -312,6 +324,8 @@ def _rsvp(request: HttpRequest, code: str, step: str | None) -> HttpResponse:
             answered=answer is not None,
         )
     except DeadlinePassed:
+        if answer is not None:
+            return _locked_answer(request, code, mount)
         return _closed(request, context, mount)
 
 
@@ -378,11 +392,12 @@ def rsvp_sent(request: HttpRequest, code: str) -> HttpResponse:
     Where «Send svaret» lands. An unknown code gives G1 with 404; a household
     that has sent nothing is sent (302) to step 1. Otherwise «Svaret er
     sendt» with who sent it and when (Oslo time), Rikke's message, the
-    summary of the stored answer, the total and, when something is owed,
-    «Betal nå» and «Betal senere». `?betal=senere` adds the focused notice
-    that the link always shows what is left to pay (only when owed; any
-    other value is ignored). It only reads, so the deadline does not close
-    it. Only GET and HEAD, never cached (AD-15).
+    summary of the stored answer and the total. Before the deadline, it is
+    the receipt with Rikke's message and, when something is owed, «Betal nå»
+    and «Betal senere». After the deadline it is G9: the same answer as a
+    read-only view with the deadline text. `?betal=senere` adds the focused
+    notice only before the deadline. It only reads and is never cached
+    (AD-15).
     """
     actor = resolve_code(code)
     if actor is None:
@@ -392,12 +407,16 @@ def rsvp_sent(request: HttpRequest, code: str) -> HttpResponse:
         return HttpResponseRedirect(reverse("guests:rsvp", args=[code]))
     settings = site_settings()
     receipt = _receipt(actor, sent, settings)
+    locked = is_past_deadline(settings.rsvp_deadline, timezone.now())
     context = (
         _guest_context(actor, settings)
         | receipt
         | {
             "answer": sent,
-            "pay_later": receipt["balance"] > 0 and request.GET.get("betal") == "senere",
+            "pay_later": not locked
+            and receipt["balance"] > 0
+            and request.GET.get("betal") == "senere",
+            "locked": locked,
         }
     )
     return render(request, "rsvp/sent.html", context)
