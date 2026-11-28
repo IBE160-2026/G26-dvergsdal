@@ -41,6 +41,11 @@ household page exists (Story 6.3). No allergy text here: it lives only on the al
                                href="{% url 'admin_rsvp:start' row.household_id %}">Endre svaret</a>
                             <a class="guest-list__answer-link"
                                href="{% url 'dashboard:household-payment' row.household_id %}">Registrer betaling</a>
+                        {% else %}
+                            <a class="guest-list__answer-link"
+                               href="{% url 'admin_rsvp:start' row.household_id %}">Se svaret</a>
+                            <a class="guest-list__answer-link"
+                               href="{% url 'dashboard:household-payment' row.household_id %}">Se betalingen</a>
                         {% endif %}
                     </li>
                 {% endfor %}
