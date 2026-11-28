@@ -19,8 +19,10 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 
 from wedding.rules.allergies import NOTE_MAX
+from wedding.rules.attention import CHANGED, MISSING_ALLERGY, PAYMENT_MISMATCH
 from wedding.rules.days import HIKE_ANSWERS, HIKE_LABELS
-from wedding.rules.households import PAYMENT_MESSAGE_MAX_LENGTH
+from wedding.rules.households import NOT_ANSWERED, PAYMENT_MESSAGE_MAX_LENGTH
+from wedding.rules.money import REFUND_OWED
 
 PHONE_MAX_LENGTH = 30
 
@@ -383,3 +385,53 @@ class Payment(models.Model):
 
     def __str__(self):
         return f"{self.get_kind_display()} {self.amount} kr"
+
+
+class AttentionMark(models.Model):
+    """FR-56, AD-19: when the couple handled one reason for a guest or household."""
+
+    class Kind(models.TextChoices):
+        PAYMENT_MISMATCH = PAYMENT_MISMATCH, "betalingen stemmer ikke"
+        REFUND_OWED = REFUND_OWED, "skal ha penger tilbake"
+        NOT_ANSWERED = NOT_ANSWERED, "har ikke svart ennå"
+        MISSING_ALLERGY = MISSING_ALLERGY, "mangler allergiopplysninger"
+        CHANGED = CHANGED, "endret svar"
+
+    kind = models.CharField("årsak", max_length=20, choices=Kind)
+    guest = models.ForeignKey(
+        Guest, on_delete=models.CASCADE, related_name="+", null=True, blank=True
+    )
+    household = models.ForeignKey(
+        Household, on_delete=models.CASCADE, related_name="+", null=True, blank=True
+    )
+    handled_at = models.DateTimeField("håndtert")
+
+    class Meta:
+        constraints = (
+            models.CheckConstraint(
+                condition=(
+                    models.Q(kind=MISSING_ALLERGY, guest__isnull=False, household__isnull=True)
+                    | models.Q(
+                        kind__in=(PAYMENT_MISMATCH, REFUND_OWED, NOT_ANSWERED, CHANGED),
+                        guest__isnull=True,
+                        household__isnull=False,
+                    )
+                ),
+                name="attention_mark_matching_subject",
+            ),
+            models.UniqueConstraint(fields=("kind", "guest"), name="attention_mark_guest_unique"),
+            models.UniqueConstraint(
+                fields=("kind", "household"), name="attention_mark_household_unique"
+            ),
+        )
+
+    def __str__(self):
+        return f"{self.get_kind_display()} ({self.subject_id})"
+
+    @property
+    def subject_id(self) -> int:
+        return self.guest_id if self.kind == self.Kind.MISSING_ALLERGY else self.household_id
+
+    @property
+    def key(self) -> tuple[str, int]:
+        return self.kind, self.subject_id

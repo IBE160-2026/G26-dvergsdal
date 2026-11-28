@@ -57,6 +57,12 @@ class InvalidPaymentMessage(ServiceError):
     default_message = "Betalingsmeldingen ble ikke lagret."
 
 
+class InvalidAttentionMark(ServiceError):
+    """FR-56, AD-19: the selected follow-up item has no valid subject."""
+
+    default_message = "Oppfølgingspunktet er ikke tilgjengelig lenger."
+
+
 class DeadlinePassed(ServiceError):
     """FR-41, AD-11 (Story 2.6a): a guest sent an answer after the deadline."""
 
