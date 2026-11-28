@@ -7,6 +7,8 @@ the «No slash» and «Unknown admin path» rows: `/admin/`, `/admin` and
 frame, the session and the nav.
 """
 
+import re
+
 import pytest
 from django.conf import settings
 from django.test import Client
@@ -97,8 +99,9 @@ def test_the_frame_is_on_every_admin_page_for_a_logged_in_admin(db):
         assert 'class="admin-nav__logout">Logg ut</button>' in html
         assert "Svar</a>" not in html
         assert 'href="/admin/gjester/"' in html
-        for word in ("Betalinger", "Innstillinger"):
+        for word in ("Betalinger",):
             assert f">{word}</a>" not in html
+        assert re.search(r'href="/admin/innstillinger/"[^>]*>Innstillinger</a>', html)
     home = admin.get("/admin/").content.decode()
     assert 'href="/admin/" aria-current="page">Oversikt</a>' in " ".join(home.split())
     assert "admin-page" in home

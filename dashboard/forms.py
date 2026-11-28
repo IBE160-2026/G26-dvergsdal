@@ -7,10 +7,12 @@ sentence, so the page never says which usernames exist.
 
 from typing import ClassVar
 
+from django import forms
 from django.contrib.auth.forms import AuthenticationForm
 from django.core.exceptions import ValidationError
 
 from wedding.models import User
+from wedding.services.settings import PRICE_FIELDS, TEXT_FIELDS
 
 LOGIN_FAILED = "Brukernavnet eller passordet stemmer ikke. Prøv igjen."
 
@@ -33,3 +35,57 @@ class AdminLoginForm(AuthenticationForm):
         super().confirm_login_allowed(user)
         if user.role not in User.Role.values:
             raise ValidationError(self.error_messages["invalid_login"], code="invalid_login")
+
+
+class SettingsForm(forms.Form):
+    """FR-64: every settings value, checked before the couple sees confirmation."""
+
+    contact_1_name = forms.CharField(label=TEXT_FIELDS["contact_1_name"], max_length=100)
+    contact_1_phone = forms.CharField(
+        label=TEXT_FIELDS["contact_1_phone"], max_length=30, required=False
+    )
+    contact_2_name = forms.CharField(label=TEXT_FIELDS["contact_2_name"], max_length=100)
+    contact_2_phone = forms.CharField(
+        label=TEXT_FIELDS["contact_2_phone"], max_length=30, required=False
+    )
+    price_cabin_weekend = forms.IntegerField(label="Prisen for hytte hele helgen (kr)", min_value=0)
+    price_friday_dinner = forms.IntegerField(
+        label=PRICE_FIELDS["price_friday_dinner"] + " (kr)", min_value=0
+    )
+    price_saturday_breakfast = forms.IntegerField(
+        label=PRICE_FIELDS["price_saturday_breakfast"] + " (kr)", min_value=0
+    )
+    price_sunday_breakfast = forms.IntegerField(
+        label=PRICE_FIELDS["price_sunday_breakfast"] + " (kr)", min_value=0
+    )
+    rsvp_deadline = forms.DateField(
+        label="Svarfrist", widget=forms.DateInput(attrs={"type": "date"})
+    )
+    vipps_number = forms.CharField(label=TEXT_FIELDS["vipps_number"], max_length=20, required=False)
+    account_number = forms.CharField(
+        label=TEXT_FIELDS["account_number"], max_length=20, required=False
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs["class"] = "settings-form__input"
+        for name in ("contact_1_name", "contact_2_name"):
+            self.fields[name].error_messages["required"] = "Fyll inn et navn."
+        for field in self.fields.values():
+            if isinstance(field, forms.CharField):
+                field.error_messages["max_length"] = (
+                    f"Feltet kan ha høyst {field.max_length} tegn."
+                )
+        self.fields["rsvp_deadline"].error_messages["required"] = "Velg en svarfrist."
+        self.fields["rsvp_deadline"].error_messages["invalid"] = "Skriv inn en gyldig dato."
+        for name in PRICE_FIELDS:
+            self.fields[name].error_messages["min_value"] = "Prisen kan ikke være negativ."
+            self.fields[name].error_messages["invalid"] = "Skriv et helt antall kroner."
+
+    def full_clean(self):
+        super().full_clean()
+        for name, field in self.fields.items():
+            if name in self.errors:
+                field.widget.attrs["aria-invalid"] = "true"
+                field.widget.attrs["aria-describedby"] = f"id_{name}-error"

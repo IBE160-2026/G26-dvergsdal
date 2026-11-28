@@ -11,17 +11,22 @@ du var borte en stund.» once, and the cookie is then deleted. Logout deletes it
 too, so a deliberate logout shows no such text.
 """
 
+from uuid import UUID, uuid4
+
 from django.conf import settings
 from django.contrib.auth import logout
 from django.contrib.auth.views import LoginView
+from django.core import signing
+from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_POST, require_safe
+from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from dashboard.access import admin_required, safe_next
 from dashboard.counts import HOUSEHOLDS, count_for, count_text, payment_statuses
-from dashboard.forms import AdminLoginForm
+from dashboard.forms import AdminLoginForm, SettingsForm
 from dashboard.guest_list import build_allergy_list, build_guest_list
 from dashboard.navigation import frame
 from dashboard.overview import build_overview
@@ -32,12 +37,32 @@ from dashboard.selectors import (
     households_behind,
     people_behind,
 )
-from wedding.models import User
+from wedding.actors import AdminActor
+from wedding.models import Household, HouseholdAnswer, Settings, User
 from wedding.selectors import form_prices
+from wedding.services.settings import SettingsValues, update_settings
 
 SEEN_COOKIE = "admin_seen"
 SEEN_COOKIE_AGE = 30 * 24 * 60 * 60
 EXPIRED_TEXT = "Du ble logget ut fordi du var borte en stund."
+SETTINGS_SIGNING_SALT = "dashboard.settings.confirmation.v1"
+
+
+def _settings_values(settings_row: Settings) -> SettingsValues:
+    return SettingsValues(
+        **{name: getattr(settings_row, name) for name in SettingsValues.__dataclass_fields__}
+    )
+
+
+def _settings_form_data(values: SettingsValues) -> dict[str, object]:
+    data = vars(values).copy()
+    data["rsvp_deadline"] = values.rsvp_deadline.isoformat()
+    return data
+
+
+def _unanswered_household_count() -> int:
+    answered = HouseholdAnswer.objects.values("household_id")
+    return Household.objects.exclude(pk__in=answered).count()
 
 
 class AdminLoginView(LoginView):
@@ -188,6 +213,85 @@ def allergies_page(request: HttpRequest) -> HttpResponse:
         request,
         "dashboard/allergies.html",
         {**frame(request), "allergy_list": allergy_list},
+    )
+
+
+@admin_required
+@require_http_methods(["GET", "POST"])
+def settings_page(request: HttpRequest) -> HttpResponse:
+    """FR-64, Story 4.5: couple edits after preview; helpers only read settings."""
+    settings_row = Settings.objects.get()
+    is_couple = request.user.role == User.Role.COUPLE
+    if request.method == "POST":
+        if not is_couple:
+            raise PermissionDenied
+        action = request.POST.get("action")
+        if action == "confirm":
+            try:
+                payload = signing.loads(
+                    request.POST.get("confirmation", ""),
+                    salt=SETTINGS_SIGNING_SALT,
+                    max_age=60 * 60,
+                )
+                submission = UUID(payload.pop("submission"))
+            except signing.BadSignature, KeyError, TypeError, ValueError:
+                raise PermissionDenied from None
+            form = SettingsForm(data=payload)
+            if not form.is_valid():
+                raise PermissionDenied
+            values = SettingsValues(**form.cleaned_data)
+            update_settings(AdminActor(user=request.user), values, submission=submission)
+            return redirect("dashboard:settings-saved")
+        form = SettingsForm(request.POST)
+        if action == "preview" and form.is_valid():
+            values = SettingsValues(**form.cleaned_data)
+            confirmation = signing.dumps(
+                _settings_form_data(values) | {"submission": str(uuid4())},
+                salt=SETTINGS_SIGNING_SALT,
+            )
+            deadline_delta = (values.rsvp_deadline - timezone.localdate()).days
+            close_soon = deadline_delta <= 14
+            unanswered = _unanswered_household_count() if close_soon else None
+            return render(
+                request,
+                "dashboard/settings_confirm.html",
+                {
+                    **frame(request, "settings"),
+                    "values": values,
+                    "confirmation": confirmation,
+                    "close_soon": close_soon,
+                    "deadline_passed": deadline_delta < 0,
+                    "unanswered": unanswered,
+                },
+            )
+    else:
+        form = SettingsForm(initial=_settings_form_data(_settings_values(settings_row)))
+    return render(
+        request,
+        "dashboard/settings.html",
+        {
+            **frame(request, "settings"),
+            "settings": settings_row,
+            "form": form,
+            "can_edit": is_couple,
+            "saved": request.GET.get("lagret") == "ja",
+        },
+    )
+
+
+@admin_required
+@require_safe
+def settings_saved(request: HttpRequest) -> HttpResponse:
+    """The one-time settings confirmation returns to the current values with a notice."""
+    return render(
+        request,
+        "dashboard/settings.html",
+        {
+            **frame(request, "settings"),
+            "settings": Settings.objects.get(),
+            "can_edit": request.user.role == User.Role.COUPLE,
+            "saved": True,
+        },
     )
 
 

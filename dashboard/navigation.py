@@ -27,7 +27,7 @@ NAV_ITEMS = (
     NavItem("home", "Oversikt", "dashboard:home"),
     NavItem("guests", "Gjester", "dashboard:guests"),
     NavItem("payments", "Betalinger"),
-    NavItem("settings", "Innstillinger"),
+    NavItem("settings", "Innstillinger", "dashboard:settings"),
 )
 
 
