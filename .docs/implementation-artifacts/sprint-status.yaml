@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-16-2026 13:02
-last_updated: 11-28-2026 12:51
+last_updated: 11-28-2026 22:46
 project: AI'll handle it
 project_key: NOKEY
 tracking_system: file-system
@@ -81,7 +81,7 @@ development_status:
 
   epic-5: in-progress
   5-1-the-guest-reports-i-have-paid: review
-  5-2-the-couple-registers-money-received-and-refunded: backlog
+  5-2-the-couple-registers-money-received-and-refunded: review
   5-3-payment-status-and-the-payments-list: backlog
   5-4-the-guest-sees-what-remains-or-will-be-refunded: backlog
   5-5-the-couple-adjusts-a-payment-message: backlog

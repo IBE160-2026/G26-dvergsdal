@@ -1195,6 +1195,8 @@ So that the site knows who has paid.
 
 ### Story 5.3: Payment status and the payments list
 
+*Implementation follow-up from Story 5.2 (2026-11-28):* use the derived household status in the registration preview as well as on the payments list, so the payment confirmation can name the resulting status from the same rule. The current preview identifies the operation and amount.
+
 As Rikke,
 I want each household's payment status worked out from the money, and mismatches marked,
 So that I know who to remind and who to pay back.

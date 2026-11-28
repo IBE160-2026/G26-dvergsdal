@@ -4,11 +4,14 @@
 {% block admin_content %}
     <h1 class="admin-title">Registrer betaling</h1>
     <p>For {{ names }}.</p>
+    {% if payment_error %}
+        {% include "wedding/components/notice.html" with variant="error" text=payment_error focus=True only %}
+    {% endif %}
     {% if undone %}
         {% include "wedding/components/notice.html" with variant="success" text="Betalingen er angret." only %}
     {% endif %}
     {% if payment %}
-        {% include "wedding/components/notice.html" with variant="success" text="Betalingen er registrert." only %}
+        <p>Registrert: {{ payment.get_kind_display }} {{ payment.amount|kroner }}.</p>
     {% endif %}
     {% if history_rows %}
         <section class="admin-panel" aria-label="Registrerte betalinger">

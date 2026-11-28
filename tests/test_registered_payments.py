@@ -6,7 +6,7 @@ import pytest
 
 from tests.helpers import log_in_as, make_admin
 from wedding.actors import SYSTEM
-from wedding.models import Payment, Submission, User
+from wedding.models import Household, Payment, Submission, User
 from wedding.services.exceptions import InvalidPayment, NotAllowed
 from wedding.services.payments import register_payment, void_payment
 
@@ -90,7 +90,6 @@ def test_a_repeated_submission_returns_the_same_row_and_undo_voids_instead_of_de
 
 def test_couple_confirms_and_undoes_a_payment_in_the_small_household_flow(seeded_with_answers):
     client = log_in_as("testpar")
-    from wedding.models import Household
 
     household = Household.objects.get(guests__name="Sigmund")
     path = f"/admin/husstand/{household.pk}/betaling/"
@@ -112,13 +111,10 @@ def test_couple_confirms_and_undoes_a_payment_in_the_small_household_flow(seeded
 def test_an_older_payment_needs_undo_confirmation_and_helpers_cannot_post(seeded_with_answers):
     couple = log_in_as("testpar")
     helper = log_in_as("testhjelper")
-    from wedding.models import Household
 
     household = Household.objects.get(guests__name="Sigmund")
     path = f"/admin/husstand/{household.pk}/betaling/"
-    helper_post = helper.post(
-        path, {"action": "preview", "kind": "received", "amount": "300"}
-    )
+    helper_post = helper.post(path, {"action": "preview", "kind": "received", "amount": "300"})
     assert helper_post.status_code == 403
     page = couple.get(path)
     older = page.context["history_rows"][0]
@@ -132,3 +128,37 @@ def test_an_older_payment_needs_undo_confirmation_and_helpers_cannot_post(seeded
     assert saved.status_code == 302
     payment.refresh_from_db()
     assert payment.voided_at is not None
+
+
+def test_oversized_refund_explains_the_rejection_and_keeps_the_amount(seeded_with_answers):
+    client = log_in_as("testpar")
+    household = Household.objects.get(guests__name="Eva")
+    path = f"/admin/husstand/{household.pk}/betaling/"
+    before = list(household.payments.values())
+    preview = client.post(path, {"action": "preview", "kind": "refunded", "amount": "2101"})
+    response = client.post(
+        path, {"action": "confirm", "confirmation": preview.context["confirmation"]}
+    )
+
+    assert response.status_code == 200
+    assert "Refusjonen kan ikke være større enn mottatt beløp." in response.content.decode()
+    assert response.context["form"]["amount"].value() == 2101
+    assert list(household.payments.values()) == before
+
+
+def test_undo_refusal_is_explained_and_keeps_the_receipt(seeded_with_answers):
+    client = log_in_as("testpar")
+    household = Household.objects.get(guests__name="Eva")
+    path = f"/admin/husstand/{household.pk}/betaling/"
+    receipt = household.payments.get(kind=Payment.Kind.RECEIVED)
+    page = client.get(path + f"?registrert={receipt.pk}")
+    row = next(row for row in page.context["history_rows"] if row["payment"] == receipt)
+    assert not row["immediate"]
+    assert client.get(path + "?registrert=ugyldig").status_code == 200
+    preview = client.post(path, {"action": "undo-preview", "undo": row["undo"]})
+    response = client.post(path, {"action": "undo", "undo": preview.context["confirmation"]})
+
+    assert response.status_code == 200
+    assert "en refusjon fortsatt må dekkes" in response.content.decode()
+    receipt.refresh_from_db()
+    assert receipt.voided_at is None

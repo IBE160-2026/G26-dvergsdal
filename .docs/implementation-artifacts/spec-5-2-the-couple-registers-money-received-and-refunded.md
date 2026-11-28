@@ -41,6 +41,9 @@ context:
 
 ## Implementation Notes
 
+- Follow-up review (2026-11-28): a service refusal could crash when the view attached an error to an unbound form. The view now uses the shared error notice, retaining the submitted refund amount. Success messages use the session once, so a URL cannot enable immediate undo for an older payment or show an obsolete success message on a failed submission.
+- The confirmation currently identifies the transaction type. Displaying the projected household status is tracked under Story 5.3, where the household payment state is assembled from the ledger and RSVP total.
+
 ## Review Triage Log
 
 - `medium` / patch — the first review found that an older active registration could not be selected and confirmed before undo. The household-local history now exposes active rows only; the just-created row can be immediately undone, while any older row opens a confirmation. This is not Story 5.3's cross-household payment list.
@@ -57,3 +60,4 @@ context:
 - `uv run pytest tests/test_registered_payments.py tests/test_seed_testdata.py tests/test_only_services_write.py` -- 38 passed before review fixes; after the fixes, `uv run pytest tests/test_registered_payments.py tests/test_seed_testdata.py` -- 38 passed.
 - `uv run pytest tests/test_answers_service.py tests/test_front_page_status.py tests/test_payment_reports.py tests/test_rsvp_receipt.py` -- 121 passed after their fixture expectations were updated for seeded payment facts.
 - `uv run pytest` -- 1,771 passed after review fixes.
+- Follow-up: 75 focused tests passed, including the two refusal regressions. MT-107 passed in Edge at 393 × 852 with JavaScript disabled and an isolated database.

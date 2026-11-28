@@ -322,6 +322,7 @@ def household_payment(request: HttpRequest, household_id: int) -> HttpResponse:
     if household is None:
         raise Http404
     is_couple = request.user.role == User.Role.COUPLE
+    payment_error = None
     if request.method == "POST":
         if not is_couple:
             raise PermissionDenied
@@ -350,9 +351,10 @@ def household_payment(request: HttpRequest, household_id: int) -> HttpResponse:
                 )
             except ServiceError as error:
                 form = PaymentForm(initial={"kind": kind, "amount": amount})
-                form.add_error(None, error.message)
+                payment_error = error.message
             else:
-                return redirect(f"{request.path}?registrert={payment.pk}")
+                request.session["registered_payment"] = payment.pk
+                return redirect("dashboard:household-payment", household_id=household.pk)
         elif action == "undo":
             try:
                 payload = signing.loads(
@@ -374,9 +376,10 @@ def household_payment(request: HttpRequest, household_id: int) -> HttpResponse:
                 )
             except ServiceError as error:
                 form = PaymentForm()
-                form.add_error(None, error.message)
+                payment_error = error.message
             else:
-                return redirect(f"{request.path}?angret=ja")
+                request.session["undone_payment_household"] = household.pk
+                return redirect("dashboard:household-payment", household_id=household.pk)
         elif action == "undo-preview":
             try:
                 payload = signing.loads(
@@ -432,10 +435,18 @@ def household_payment(request: HttpRequest, household_id: int) -> HttpResponse:
         form = PaymentForm()
 
     payment = None
-    if payment_id := request.GET.get("registrert"):
+    undone = (
+        request.method == "GET"
+        and request.session.get("undone_payment_household") == household.pk
+    )
+    if undone:
+        request.session.pop("undone_payment_household")
+    if request.method == "GET" and (payment_id := request.session.get("registered_payment")):
         payment = Payment.objects.filter(
             pk=payment_id, household=household, voided_at__isnull=True
         ).first()
+        if payment is not None:
+            request.session.pop("registered_payment")
     history = list(
         Payment.objects.filter(household=household, voided_at__isnull=True).order_by(
             "-registered_at", "-pk"
@@ -459,10 +470,11 @@ def household_payment(request: HttpRequest, household_id: int) -> HttpResponse:
             "household": household,
             "names": ", ".join(household.guests.values_list("name", flat=True)),
             "form": form,
+            "payment_error": payment_error,
             "can_edit": is_couple,
             "payment": payment,
             "history_rows": history_rows,
-            "undone": request.GET.get("angret") == "ja",
+            "undone": undone,
         },
     )
 
