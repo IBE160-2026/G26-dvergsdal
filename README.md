@@ -72,11 +72,17 @@ Terminalen der serveren kjører, viser `/[code]/` i stedet for lenkekoden, for e
 
 Logg inn med dem på <http://127.0.0.1:8000/admin/logg-inn/> (se [Admin](#admin)).
 
-`seed.toml` inneholder også de planlagte svarene, allergiene, samtykkene og betalingene. Svarene, allergiene og samtykkene sendes gjennom sendetjenesten som om gjesten svarte selv (story 2.6d). Betalingene og Synnes tilbaketrukne samtykke lastes inn i senere stories (5.2 og 7.2). Fasiten for disse dataene, regnet ut for hånd før koden som regner dem ut, ligger i [wedding/fixtures/expected.toml](wedding/fixtures/expected.toml); commit-meldingen til fila forklarer hvordan tallene ble kontrollert.
+`seed.toml` inneholder svar, allergier, samtykker, betalingsrapporter og registrerte betalinger. Seed-kommandoen bruker de samme tjenestene som appen. Synnes tilbaketrukne samtykke blir lagt inn i Story 7.2. Fasiten er regnet ut for hånd, og commit-meldingen forklarer hvordan den ble kontrollert. [Fasit](wedding/fixtures/expected.toml)
 
 ## Admin
 
-Brudeparet og hjelperne logger inn på <http://127.0.0.1:8000/admin/logg-inn/> med brukernavn og passord. Etter innloggingen kommer de til Oversikt på `/admin/`, med menyen Oversikt · Gjester · Betalinger · Innstillinger · Logg ut. Foreløpig er bare Oversikt en side, og den viser bare hvem som er logget inn; Gjester, Betalinger og Innstillinger står som ren tekst til sidene deres er bygd. Uten innlogging sender alle adresser under `/admin/` deg til innloggingssiden. Økten varer i 20 timer etter siste bruk og slutter å gjelde da; innloggingssiden sier da «Du ble logget ut fordi du var borte en stund.» Kjør `seed_testdata` først og logg inn med `testpar` eller `testhjelper` (se [Testdata](#testdata)).
+Brudeparet og hjelperne logger inn med brukernavn og passord på `/admin/logg-inn/`. Etter innlogging åpnes Oversikt, med lenker til Gjester, Betalinger og Innstillinger. Uten innlogging sender sidene under `/admin/` deg til innloggingssiden. Økten varer i 20 timer fra siste bruk. Kjør `seed_testdata` og logg inn med `testpar` eller `testhjelper`. [Testdata](#testdata)
+
+Under **Betalinger** ser du gjeldende totalsum, registrert netto, manglende betaling og refusjon per husstand. Brudeparet kan registrere betalinger, angre en registrering eller endre betalingsmeldingen. En gjests kvittering bruker gjestens egen betalingsrapport for å vise hvor mye som gjenstår eller skal betales tilbake.
+
+**Trenger oppfølging** viser de første to punktene på Oversikt. Brudeparet kan merke punkter som håndtert, angre på samme side og se håndterte punkter fra «Vis håndterte».
+
+På **Gjester** kan du søke med hele eller deler av navnet og åpne husstandens svar, kontaktopplysninger og betalinger. Brudeparet kan kopiere en gjestelenke fra husstandssiden.
 
 Det finnes ingen selvregistrering, ingen «glemt passord» og ikke Djangos egen admin-side, og `createsuperuser` brukes ikke. Ekte kontoer lages bare på maskinen der appen kjører, med:
 
@@ -131,14 +137,14 @@ uv run manage.py shell -c "from wedding.models import Settings; import datetime;
 
 ### Manuell test av parets svar
 
-Etter `uv run manage.py seed_testdata` kan du sette fristen to dager tilbake med kommandoen over, logge inn som `testpar` og åpne «Endre svaret» fra Gjester. På allergisteget står samtykket som tekst; allergifelt kan bare endres for personer med lagret «Ja». Send svaret og åpne gjestelenken for å kontrollere at den viser «Sendt av Rikke og Valdemar». Logg inn som `testhjelper` og prøv samme adresse direkte; den skal gi 403. Kjør `uv run manage.py seed_testdata` etterpå. Full sjekkliste står i [MT-104](docs/manual-test-plan.md#mt-104).
+Etter `uv run manage.py seed_testdata` kan du sette fristen to dager tilbake med kommandoen over, logge inn som `testpar` og åpne «Endre svaret» fra Gjester. På allergisteget vises samtykket som tekst. Du kan endre allergifeltene for personer med lagret «Ja». Send svaret og åpne gjestelenken for å kontrollere at den viser «Sendt av Rikke og Valdemar». Logg inn som `testhjelper`, åpne «Se svaret» og kontroller at de innsendte svarene og totalsummen vises som tekst. Et POST-forsøk som hjelper skal gi 403. Kjør `uv run manage.py seed_testdata` etterpå. [Manuell testplan](docs/manual-test-plan.md)
 
 ### Fasit-testene
 
 Tallene brudeparet ser, skal stemme med en liste som er regnet ut for hånd: [wedding/fixtures/expected.toml](wedding/fixtures/expected.toml). Listen er talt opp fra testdataene i `seed.toml` og reglene i kravene, ikke regnet ut av appen: Claude talte, en annen agent talte på nytt uten å se tallene, og Rikke kontrollerte et utvalg for hånd. [tests/test_expected_results.py](tests/test_expected_results.py) er beviset på at appen og listen er enige:
 
-- Hver telling på Oversikt (husstander og personer som kommer, dager, overnatting, måltider, allergier og fjelltur) er sammenlignet med listen, på reglene, på tellingsregisteret og på de ferdige sidene (Oversikt, tellesidene, Gjester og allergilisten). Betaling-panelet kommer i Story 5.3.
-- Hver husstands totalsum og hver gjests status og allergitilstand er sammenlignet med listen.
+- Tellingene på Oversikt, inkludert betalingspanelet, sammenlignes med fasiten på regelnivå, i tellingsregisteret og på de ferdige sidene.
+- Hver husstands totalsum, betalinger, status og rapportavvik kontrolleres mot fasiten. Det samme gjelder hver gjests oppmøtestatus og allergitilstand.
 - De fire håndregnede låsetidspunktene i `expected.toml` testes mot samme deadline-regel som svarflyten bruker.
 - Vakttester sørger for at listen selv henger sammen med `seed.toml` og med seg selv, og at en ny del av listen ikke blir stående uten en test.
 

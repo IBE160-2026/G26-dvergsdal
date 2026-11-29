@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-16-2026 13:02
-last_updated: 11-28-2026 22:46
+last_updated: 11-29-2026 07:55
 project: AI'll handle it
 project_key: NOKEY
 tracking_system: file-system
@@ -82,16 +82,16 @@ development_status:
   epic-5: in-progress
   5-1-the-guest-reports-i-have-paid: review
   5-2-the-couple-registers-money-received-and-refunded: review
-  5-3-payment-status-and-the-payments-list: backlog
-  5-4-the-guest-sees-what-remains-or-will-be-refunded: backlog
-  5-5-the-couple-adjusts-a-payment-message: backlog
+  5-3-payment-status-and-the-payments-list: review
+  5-4-the-guest-sees-what-remains-or-will-be-refunded: review
+  5-5-the-couple-adjusts-a-payment-message: review
   epic-5-retrospective: optional
 
-  epic-6: backlog
-  6-1-helpers-see-everything-and-change-nothing: backlog
-  6-2-needs-attention-at-the-top: backlog
-  6-3-find-a-guest-and-copy-their-link: backlog
-  6-4-add-and-edit-households: backlog
+  epic-6: in-progress
+  6-1-helpers-see-everything-and-change-nothing: review
+  6-2-needs-attention-at-the-top: review
+  6-3-find-a-guest-and-copy-their-link: review
+  6-4-add-and-edit-households: in-progress
   6-5-remove-a-household-or-a-person: backlog
   6-6-slow-down-repeated-login-attempts: backlog
   epic-6-retrospective: optional

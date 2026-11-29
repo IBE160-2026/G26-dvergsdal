@@ -10,6 +10,8 @@ Loggen gjør KI-bruken sporbar for sensor (kriterium 1 i [sensorveiledningen](..
 
 En samlet liste over tilfeller der jeg har presisert, avvist eller rettet KI. Detaljene står i hver logg.
 
+- **Krevde fasitkontroll for betaling** (2026-11-28): Jeg ba KI gjenbruke betalingsstatusregelen med aktive betalinger og svarstatus, sjekke liste, avvik og oversiktstall mot fasiten og vise resultatstatus i bekreftelsen. [Logg](937-2026-11-29-07-55-00-betalingsliste-og-oppfolging.md)
+
 - **Avviste `git init`** (2026-09-23): KI opprettet et git-repo på eget initiativ. Jeg ba den angre, fordi repoet skulle kobles til gruppens repo på GitHub. [Logg](999-2026-09-23-18-41-07-product-brief.md)
 - **Fjernet KI-funksjonene** (2026-09-26): Briefen sa at emnet krevde en KI-funksjon. Jeg rettet det, og fjernet KI-assistenten fordi den koster penger å drifte. [Logg](998-2026-09-26-12-49-07-fjern-ki-funksjoner.md)
 - **Krevde ny gjennomgang** (2026-10-23): KI mente briefen var ferdig. Jeg ba om en grundig gjennomgang, som fant motsigelser og hull. [Logg](996-2026-10-23-22-05-34-brief-etter-tilbakemelding.md)

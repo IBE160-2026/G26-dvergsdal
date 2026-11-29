@@ -1223,6 +1223,8 @@ So that I know who to remind and who to pay back.
 **When** the expected-results tests run
 **Then** every payment status, report match and the Betaling summary panel equal `expected.toml`
 
+*Implementation notes (2026-11-28, Story 5.3):* Betalinger is `/admin/betalinger/`. Mottatt is net of refunds. Mangler and Skal betales tilbake sum each household's amount separately so they cannot cancel each other. The payment panel on Oversikt counts coming households and links to mismatched households. Both admin roles can read the list and details. The registration preview derives its result from the same position. The full follow-up workflow is Story 6.2.
+
 ### Story 5.4: The guest sees what remains or will be refunded
 
 As onkel Arild,
@@ -1249,6 +1251,8 @@ So that I always know where we stand.
 **When** they compute the amounts
 **Then** they use only `guest_balance`, never the couple's registered payments (AD-12)
 
+*Implementation notes (2026-11-28, Story 5.4):* The rule returns a signed difference for the shared guest status text. When a report covers the full total, the payment details page still permits report correction and hides the amounts and instructions that could prompt a second payment. The corresponding admin follow-up item belongs to Story 6.2.
+
 ### Story 5.5: The couple adjusts a payment message
 
 As Rikke,
@@ -1268,6 +1272,8 @@ So that every payment can be matched to the right household.
 **When** Rikke tries to save it
 **Then** she is warned before saving, and the warning names the other household (FR-71, UX-DR46)
 **And** the same duplicate check runs when a household is added (Story 6.4) and when the seed command runs
+
+*Implementation notes (2026-11-28, Story 5.5):* A10 is `/admin/husstand/<id>/betaling/melding/`. An exact duplicate of an effective message keeps the field and names the other household. The couple must choose a distinct message before saving. Creation and the seed use the same check. The write has a submission ID so a replay cannot restore a superseded message.
 
 ## Epic 6: The couple manages the guest list and follows up
 
@@ -1291,6 +1297,8 @@ So that I can help with planning without risk of mistakes.
 **Given** a forged POST from a helper to any admin write
 **When** it reaches the service
 **Then** `require_couple` refuses it, and a test covers every admin write service (NFR-4, AD-10)
+
+*Implementation notes (2026-11-28, Story 6.1):* Helpers open the current household answer over the admin RSVP routes. They see the recorded values, total and unanswered state as text. Gjester provides «Se svaret» and «Se betalingen». Service tests cover every couple write available at this point; later stories extend the coverage.
 
 ### Story 6.2: "Needs attention" at the top
 
@@ -1325,6 +1333,8 @@ So that nothing slips.
 **When** the panel renders
 **Then** it reads «Ingenting trenger oppfølging nå» with a check icon, and «Vis håndterte» below
 
+*Implementation notes (2026-11-28, Story 6.2):* Red payment mismatches move from the payment summary into the first panel. The panel shows two items by default. The reported excess is included before the couple registers a receipt. Later recorded refunds reduce the reported excess. The handled list shows current reasons with a handled mark. A newer event reopens the reason, and an undo is scoped to the exact mark. At 360 × 560 the answer progress text ended at y=506 in Edge.
+
 ### Story 6.3: Find a guest and copy their link
 
 As Rikke,
@@ -1351,6 +1361,8 @@ So that I can send it again when she has lost it.
 **Given** Rikke on a 360px phone
 **When** she finds a guest, copies the link and checks whether they have answered
 **Then** each task fits one screen (FR-48)
+
+*Implementation notes (2026-11-29, Story 6.3):* Gjester searches the loaded roster with NFC normalization and Unicode case folding. A6 is `/admin/husstand/<id>/`. Households in Gjester, count pages and follow-up link there. A search result shows that person's answer status and gives the couple a shortcut to the person's copy control. Helpers receive the household answers, contact details and payment information without invitation codes.
 
 ### Story 6.4: Add and edit households
 
