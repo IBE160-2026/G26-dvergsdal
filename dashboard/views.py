@@ -17,6 +17,7 @@ from django.conf import settings
 from django.contrib.auth import logout
 from django.core import signing
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
@@ -165,18 +166,19 @@ def home(request: HttpRequest) -> HttpResponse:
 
     The couple and a helper see the same data. Only the couple can handle follow-up items.
     """
-    facts = guest_facts()
-    totals = household_totals(facts, form_prices())
-    positions = payment_positions(totals, answered_households(facts))
     recent = request.session.pop("attention_recent", None) if request.method == "GET" else None
-    attention = attention_context(
-        request,
-        facts,
-        positions,
-        guest_names(),
-        show_all=request.GET.get("oppfolging") == "alle",
-        recent=tuple(recent) if recent else None,
-    )
+    with transaction.atomic():
+        facts = guest_facts()
+        totals = household_totals(facts, form_prices())
+        positions = payment_positions(totals, answered_households(facts))
+        attention = attention_context(
+            request,
+            facts,
+            positions,
+            guest_names(),
+            show_all=request.GET.get("oppfolging") == "alle",
+            recent=tuple(recent) if recent else None,
+        )
     overview = build_overview(facts, totals, positions)
     return render(
         request,
@@ -198,22 +200,24 @@ def count_page(request: HttpRequest, slug: str) -> HttpResponse:
         count = count_for(slug)
     except KeyError:
         raise Http404 from None
-    facts = guest_facts()
-    statuses = {}
-    if slug in {payment_slug for _, payment_slug, _ in PAYMENTS}:
-        totals = household_totals(facts, form_prices())
-        statuses = payment_statuses(
-            facts, totals, payment_positions(totals, answered_households(facts))
-        )
-    ids = count.ids(facts, statuses)
     by_household = count.kind == HOUSEHOLDS
+    with transaction.atomic():
+        facts = guest_facts()
+        statuses = {}
+        if slug in {payment_slug for _, payment_slug, _ in PAYMENTS}:
+            totals = household_totals(facts, form_prices())
+            statuses = payment_statuses(
+                facts, totals, payment_positions(totals, answered_households(facts))
+            )
+        ids = count.ids(facts, statuses)
+        rows = households_behind(ids) if by_household else people_behind(ids)
     return render(
         request,
         "dashboard/count.html",
         {
             **frame(request, "home"),
             "heading": f"{count.title}: {count_text(count.kind, len(ids))}",
-            "rows": households_behind(ids) if by_household else people_behind(ids),
+            "rows": rows,
             "by_household": by_household,
             "empty_text": "Ingen husstander." if by_household else "Ingen personer.",
         },
@@ -227,10 +231,11 @@ def guests_page(request: HttpRequest) -> HttpResponse:
 
     The couple and a helper can search the same guest names and open the household page.
     """
-    facts = guest_facts()
-    names = guest_names()
-    totals = household_totals(facts, form_prices())
-    positions = payment_positions(totals, answered_households(facts))
+    with transaction.atomic():
+        facts = guest_facts()
+        names = guest_names()
+        totals = household_totals(facts, form_prices())
+        positions = payment_positions(totals, answered_households(facts))
     guest_list = build_guest_list(facts, names, totals, positions)
     return render(
         request,
@@ -252,10 +257,13 @@ def guests_page(request: HttpRequest) -> HttpResponse:
 @require_safe
 def payments_page(request: HttpRequest) -> HttpResponse:
     """Story 5.3: the household payment list, available to both admin roles."""
-    facts = guest_facts()
-    totals = household_totals(facts, form_prices())
-    positions = payment_positions(totals, answered_households(facts))
-    payments = build_payments_list(facts, guest_names().households, positions)
+    # Keep names and positions in the same snapshot if a household is removed.
+    with transaction.atomic():
+        facts = guest_facts()
+        totals = household_totals(facts, form_prices())
+        positions = payment_positions(totals, answered_households(facts))
+        names = guest_names().households
+    payments = build_payments_list(facts, names, positions)
     return render(
         request, "dashboard/payments.html", {**frame(request, "payments"), "payments": payments}
     )
@@ -269,7 +277,10 @@ def allergies_page(request: HttpRequest) -> HttpResponse:
     Name, categories and note of every coming guest whose allergy data is stored with consent;
     `allergy_list` is the one rule that decides, the same one behind Oversikt's count.
     """
-    allergy_list = build_allergy_list(guest_facts(), guest_names())
+    with transaction.atomic():
+        facts = guest_facts()
+        names = guest_names()
+    allergy_list = build_allergy_list(facts, names)
     return render(
         request,
         "dashboard/allergies.html",

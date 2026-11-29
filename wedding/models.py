@@ -127,6 +127,7 @@ class Settings(models.Model):
     price_friday_dinner = models.PositiveIntegerField("pris for middag fredag (kr)")
     price_saturday_breakfast = models.PositiveIntegerField("pris for frokost lørdag (kr)")
     price_sunday_breakfast = models.PositiveIntegerField("pris for frokost søndag (kr)")
+    prices_changed_at = models.DateTimeField("prisene endret", null=True, blank=True)
     rsvp_deadline = models.DateField("svarfrist")
     vipps_number = models.CharField("Vipps-nummer", max_length=20, blank=True)
     account_number = models.CharField("kontonummer", max_length=20, blank=True)

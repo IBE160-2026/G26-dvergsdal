@@ -43,7 +43,8 @@ context:
 - A household can have multiple reasons at once. The item identity is its reason and guest or household ID.
 - A refund from a guest's report is provisional until registered money settles it. Deduct refunds registered since the report and combine the remainder with the refund from the ledger so the household has one refund item.
 - Event times use existing answer, consent, report and ledger facts. An unanswered household has no answer event and remains handled until its condition changes.
-- A settings submission invalidates refund marks whose totals may have changed. The settings write currently records one time for all fields.
+- The settings service records `prices_changed_at` only when a price changes, so saving contacts or the RSVP deadline leaves refund marks intact. The migration leaves the prior change time unknown because earlier submissions did not identify changed fields.
+- Overview, handled items, guest, payment, count and allergy lists read related facts and names in one short transaction. Rendering runs afterward. A separate writer can remove a household without leaving old IDs paired with a newer roster in the response.
 - The JavaScript replaces only the acted-on row so other undo controls stay on the same screen. A normal form POST redirects back and shows the last undo once. An undo token names the exact mark timestamp.
 
 ## Verification
