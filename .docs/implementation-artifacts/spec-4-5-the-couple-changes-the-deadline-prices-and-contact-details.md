@@ -123,3 +123,9 @@ context:
 **P2 · Contact and price validation.** Require digits in a non-empty phone so the footer can form a dialable number. Apply the supported whole-kroner storage bound to settings prices at the form and service, with normal field errors and no preview for out-of-range prices. Keep the approved zero-price case.
 
 **P2 · Confirm the focus return.** Extend MT-105 to assert that cancel and Escape restore focus to «Se over endringene». Add explicit restoration if a supported browser loses the trigger.
+
+## Follow-up from deferred work · 2026-11-29
+
+- [ ] **Before local user testing · P1.** Apply Rikke’s approved zero-price behavior to every programme meal row (free wording instead of self-payment). Verify mixed prices, zero and positive amounts. Coordinate the RSVP wording with Story 2.3 and content with Story 7.4. [DW-14](deferred-work.md#dw-14)
+- [ ] **Before local user testing · P1.** Reject a supplied contact phone without any digit through both settings form and service. Check form feedback and that the previous value remains intact. [DW-22](deferred-work.md#dw-22)
+- [ ] **Before local user testing · P1.** Handle the maximum supported deadline at the settings boundary or in the Oslo deadline rule. Prove that settings and guest/status routes remain usable at the upper boundary without changing the normal lock rule. [DW-35](deferred-work.md#dw-35)

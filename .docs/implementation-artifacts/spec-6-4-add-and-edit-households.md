@@ -46,3 +46,7 @@ FR-49, FR-71, AD-3, AD-8, AD-9, AD-20, UX-DR44. The couple alone may write. A se
 - **AC4, invalid entry keeps typed values — met.** The template renders a linked summary and field errors with the bound inputs. `test_invalid_fields_are_named_and_entered_contacts_are_kept` checks missing name, invalid email and retained values. The earlier Edge run exercised focus, cancel and Escape. The error-summary focus enhancement uses JavaScript while validation and error text work on the server.
 
 No additional implementation defect was identified for these acceptance criteria. Story 6.1 records the gap in direct helper-denial tests for `update_household`. The review reran the household editor and follow-up tests and used the recorded browser run for interaction evidence.
+
+## Follow-up from deferred work · 2026-11-29
+
+- [ ] **Before local user testing · P2.** Verify duplicate display names in a single household across the add/edit form and RSVP legends, errors and summaries. Support distinct field labels or an explanatory admin warning; avoid making real same-name guests impossible to invite. [DW-33](deferred-work.md#dw-33)

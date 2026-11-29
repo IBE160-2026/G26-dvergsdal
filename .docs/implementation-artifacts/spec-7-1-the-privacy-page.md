@@ -51,3 +51,8 @@ Gjennomgått mot Story 7.1 i [epics.md](../planning-artifacts/epics.md), i krite
 
 De ti testtilfellene i `tests/test_privacy_page.py` bestod. Edge 158 viste den private personvernsiden uten vannrett rulling i 360 × 560, 320 × 568 og 180 × 320 CSS-piksler. Skjermleser og mobilnettleser gjenstår.
 
+## Follow-up from deferred work · 2026-11-29
+
+- [ ] **Before local user testing · P1.** Explain that the browser draft may contain unsent allergy answers even without consent, the 90-day maximum, and how clearing/submitting the draft changes retention. Match the actual cookie and database behavior together with Story 7.3 changes. [DW-47](deferred-work.md#dw-47)
+- [ ] **Before sharing real data · P1.** Document the minimum allergy details needed by Hardingasete and agree on access, transfer and deletion before any handoff. Keep the existing consent gate; a print/export feature is a separate decision and does not follow from this task. [DW-82](deferred-work.md#dw-82)
+- [ ] **Cross-reference.** Coordinate draft wording with Story 7.3 and the minimum-data handoff with the consent-gated allergy list in Story 3.4.

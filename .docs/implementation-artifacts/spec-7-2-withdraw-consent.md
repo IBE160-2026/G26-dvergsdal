@@ -59,3 +59,6 @@ Gjennomgått mot Story 7.2 i [epics.md](../planning-artifacts/epics.md), i krite
 
 Gjennomgangen kjørte `tests/test_consent_withdrawal.py` og `tests/test_expected_results.py` med bestått resultat. Nettleserverifisering av dialogen avhenger av at den bygges.
 
+## Follow-up from deferred work · 2026-11-29
+
+- [ ] **Before course hand-in · P3.** Update the expected-results README passage to describe the current seeded withdrawal and remove the obsolete fixture claim. The withdrawal and fixture removal are already covered by `test_seed_testdata.py`. [DW-59](deferred-work.md#dw-59)

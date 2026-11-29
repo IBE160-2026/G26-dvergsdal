@@ -94,3 +94,10 @@ Gjennomgått mot Story 7.4 i [epics.md](../planning-artifacts/epics.md), i krite
 
 Testmodulene for programmet, praktisk informasjon, infosider og personvern bestod.
 
+## Follow-up from deferred work · 2026-11-29
+
+- [ ] **When the address is confirmed · P2.** Keep the existing Hardingasete search, no-referrer link and privacy note until an exact venue address is confirmed. Then update the destination and verify no invitation code is passed to the map service. [DW-11](deferred-work.md#dw-11)
+- [ ] **Before hand-in and when facts are confirmed · P2.** Track each unconfirmed programme fact in the PRD, use deliberate placeholders and consistent singular/plural wording, and update the ceremony time in both places from the same approved fact. Do not substitute mockup times for missing factual details. [DW-12](deferred-work.md#dw-12)
+- [ ] **Before hand-in · P2.** Extend the placeholder guard to guest pages beyond the two updated pages. Preserve `[stilling]` on Vår historie and the specific markers approved on 29 November for the programme and practical page; remove only the corresponding exceptions as facts are confirmed. [DW-37](deferred-work.md#dw-37)
+- [ ] **Known facts before hand-in · P2.** Align the RSVP `DAYS` descriptions with facts already confirmed in the programme and verify the day names, dates and descriptions together. Add the remaining details once programme copy is confirmed. [DW-39](deferred-work.md#dw-39)
+- [ ] **When content is confirmed · P2.** Fill schedule, address and transport from the approved content source. Apply the existing 10 December fallback to unresolved times. Treat content confirmation as independent of hosting. [DW-88](deferred-work.md#dw-88)

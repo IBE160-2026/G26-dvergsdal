@@ -244,3 +244,7 @@ Status: done
 **Verification:** `uv run pytest` 940 passed; ruff check, ruff format --check and djlint clean; MT-1 (2.2), MT-27, MT-28 (keyboard-only steps 1–2) and MT-29 (360/180px and 20px text, normal and error state) run by Claude with Playwright in Edge 158 after the patches.
 
 **Residual risks:** new texts and the step-2 layout were [forslag] and are avgjort av Claude 2026-11-23 (MT-27 still shows them in a browser); FR-75's removal of later choices covers only days until Story 2.3; the fragment `#velg-dager` lingers in the address after step 2.
+
+## Follow-up from deferred work · 2026-11-29
+
+- [ ] **Only if user testing reproduces it · P3.** Check whether the inherited day fragment causes disorientation or unwanted scrolling on the next step. Change the redirect behavior only if observed. [DW-42](deferred-work.md#dw-42)

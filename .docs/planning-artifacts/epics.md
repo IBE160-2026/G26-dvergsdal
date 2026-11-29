@@ -1667,6 +1667,12 @@ So that nobody can find a guest's invitation by trying codes.
 **Then** for the next 15 minutes every request with a link code from that address is answered only after a delay of 1 second, using the shared limiter from Story 6.6, so guessing is slowed (NFR-4)
 **And** a valid code still opens its invitation from a limited address, only later, so a family on shared Wi-Fi is never locked out; a test covers it
 
+## Follow-up stories from the 29 November review
+
+- [Pretest polish and device checks](../implementation-artifacts/spec-pretest-polish.md) delivers the polish agreed on 27 November before the local usability test. The app findings that can be verified locally remain in their feature stories.
+- [Hosting and launch verification](../implementation-artifacts/spec-hosting-and-launch-verification.md) delivers the previously deferred production checks for the selected host and a test hostname. The usability test remains local and uses fictional data.
+- The [triage and source index](../implementation-artifacts/deferred-work.md) records the owning story, priority, trigger, and evidence for each reviewed entry. Confirmation of programme facts is governed by Story 7.4 and the content source.
+
 ## Requirements Inventory (reference)
 
 The requirements as the stories use them, summarised from the PRD, which wins on any difference. Each FR ends with the stories that build it.

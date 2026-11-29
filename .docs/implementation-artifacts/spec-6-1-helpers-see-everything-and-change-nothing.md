@@ -46,3 +46,7 @@ context:
 - [ ] **P2 · Complete the helper service denial tests.** Cover `update_household`, `remove_invitation`, `rotate_guest_link` and `register_consent` in the service test matrix and assert they leave records untouched.
 
 The review reran the HTTP and service tests. The existing DOM tests verify the read-only labels and absence of controls. A new screen-reader pass was outside this review.
+
+## Follow-up from deferred work · 2026-11-29
+
+- [ ] **When next editing admin framing · P3.** Keep helper read-only wording and error-page access behavior consistent if touching admin framing. The note contrast is in the pretest polish story. [DW-76](deferred-work.md#dw-76)

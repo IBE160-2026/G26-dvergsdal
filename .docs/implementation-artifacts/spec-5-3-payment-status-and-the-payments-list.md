@@ -68,3 +68,7 @@ Use current prices and the real household answer marker. Derive the position on 
 **P2 · The confirmation consequence can become stale.** The projected status uses the shared position correctly when the preview is rendered. The follow-up belongs to Story 5.2's confirmation write, where a current answer, price or ledger change needs to invalidate a changed consequence.
 
 **P3 · Extend defensive and ordering coverage.** A negative net cannot be created by the current ledger service. Pin the pure rule for legacy or inconsistent facts where refunded exceeds received, including its zero-total case. Add a sort case spanning «Ikke betalt» and a fully refunded «Ingenting å betale» row with active ledger entries. Existing seed-order assertions cover the other ranks.
+
+## Follow-up from deferred work · 2026-11-29
+
+- [ ] **When next editing payment rules · P3.** The Betaling panel already has real receipt/refund and count assertions and the service prevents negative net. Add a pure-rule assertion of the existing fallback for inconsistent historical totals only if such totals are supported as input. [DW-74](deferred-work.md#dw-74)

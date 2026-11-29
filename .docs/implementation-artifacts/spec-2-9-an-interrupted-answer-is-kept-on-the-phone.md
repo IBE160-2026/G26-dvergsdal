@@ -180,3 +180,8 @@ Status: done
 **Verification:** `uv run pytest` 1338 passed; ruff and djlint clean; MT-59 to MT-64 run by Claude with Playwright 1.56.1 in Edge after the patches, including a simulated browser restart (only cookies with expires > 0 kept), keyboard only, 360 and 180px at 16 and 20px text.
 
 **Residual risks:** whether a real phone or Messenger drops the session cookie when the app is closed is untested; if it does not, the guest lands on the step with all answers filled in rather than the offer (the answer is still kept).
+
+## Follow-up from deferred work · 2026-11-29
+
+- [ ] **Device check before user testing.** Close and reopen the invitation in mobile Safari and Messenger’s in-app browser with a fictional draft. Record whether «Vil du fortsette der du slapp?» appears or draft choices remain on the resumed step. [DW-64](deferred-work.md#dw-64)
+- [ ] **User-testing follow-up · P3.** Include the expired Draft offer behavior with Story 2.1’s Back/CSRF observation. Revisit if repeated submission or recovery confusion affects a participant. [DW-66](deferred-work.md#dw-66)
