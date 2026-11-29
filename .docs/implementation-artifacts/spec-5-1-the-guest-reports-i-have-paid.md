@@ -93,6 +93,18 @@ context:
 **Manual checks:**
 - Run the payment-report manual test from `docs/manual-test-plan.md`, including correction, invalid input and after-deadline reporting.
 
+## Acceptance review (2026-11-29)
+
+1. [Migration 0012](../../wedding/migrations/0012_paymentreport.py) creates one report per household and a positive amount check. The [payment view](../../guests/status_views.py) and [form](../../wedding/rsvp/payment_forms.py) prefill the unpaid amount and offer Vipps, bank and optional payer name. MT-106 exercises the first-report UI and [test_payment_rules.py](../../tests/test_payment_rules.py) covers the listed amount formats and invalid input.
+2. The [service](../../wedding/services/payment_reports.py) saves the amount, method, payer and current time for the link's household. [test_payment_reports.py](../../tests/test_payment_reports.py) verifies the saved fields, fresh timestamp and invitation status. The shared status template formats the report date, also exercised by MT-106.
+3. The correction test checks that the same row remains and the old facts are replaced. A bound invalid correction leaves the stored facts intact.
+4. The HTTP test covers a report POST after the deadline. MT-106 covers after-deadline correction.
+5. The view only offers a first report when the household has an answer and owes money. The no-balance tests exercise unanswered and no-cost households without writes. The direct service test also checks its household boundary.
+
+**P2 · Guest report amounts can exceed storage.** The form's 30-character limit and the service's positive-integer check both permit numbers beyond the `PositiveIntegerField` storage range. A report that passes validation can fail in the database. Apply a shared bound at the form and service, with a field error and unchanged prior report on failure. Cover the highest accepted amount and the first rejected amount.
+
+MT-106 records the mobile no-JavaScript browser pass. The amount-bound case remains a follow-up.
+
 **Results:**
 - Focused payment-report, receipt, status and settings tests: 101 passed.
 - Full suite: 1766 passed.

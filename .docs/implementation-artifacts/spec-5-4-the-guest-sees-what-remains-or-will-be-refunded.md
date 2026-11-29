@@ -34,3 +34,12 @@ context:
 
 - `uv run pytest tests/test_payment_rules.py tests/test_payment_reports.py tests/test_rsvp_receipt.py tests/test_front_page_status.py` passed with 96 tests.
 - Ruff and djLint passed for the changed Python and template files.
+
+## Acceptance review (2026-11-29)
+
+1. [The shared status template](../../wedding/rsvp/templates/rsvp/includes/payment-report-status.html) shows the remaining sum on the invitation, receipt and payment details. [test_payment_reports.py](../../tests/test_payment_reports.py) checks all three routes after a price change, including the remaining amount offered for copying. MT-109 records the mobile browser check.
+2. The same HTTP test checks the refund message on all three routes. A second test records a changed answer and checks that the refund persists on a locked receipt. [The attention rule](../../wedding/rules/attention.py) and [its tests](../../tests/test_attention_rules.py) cover the admin follow-up owned by Story 6.2, including reduction or disappearance after a registered refund.
+3. An exact report yields no remaining amount or refund and no new payment instructions. The HTTP cases cover that state on the three routes and [test_payment_rules.py](../../tests/test_payment_rules.py) covers each sign of the difference.
+4. [`_sent_money`](../../guests/status_views.py) uses `guest_balance(total, report.amount)` for the displayed balance. The locked receipt test sets the report to a different amount from the ledger and asserts the report-derived outcome.
+
+No new acceptance finding. The sprint record lists this story as `review`. The pre-existing spec frontmatter has `done` from the build.
