@@ -41,4 +41,5 @@ context:
 
 - Withdrawals are keyed to the resulting household revision. This lets stale drafts discard the affected guest's stored allergy text even after a later genuine consent, while preserving draft entries from other guests.
 - The confirmation records a one-use submission. Retrying one after fresh consent returns the earlier withdrawal and leaves the newly permitted data intact.
+- The allergy step submits the revision it displayed. If the same browser has acquired a newer draft since a withdrawal, the older page's fields for that person are still excluded. Other guests' edits and new information already present in the current draft are preserved. The HTTP regression covers a stale tab, a newer cookie and an actual final submission.
 

@@ -28,7 +28,7 @@ when the connection breaks, resets the button and shows the hidden
 {% block title %}Se over svaret før du sender – Invitasjon{% endblock title %}
 {% block head %}
     {% if exit_url %}
-        <script src="{% static 'js/rsvp-leave.js' %}" defer></script>
+        {% include "rsvp/includes/leave-assets.html" only %}
     {% endif %}
     <script src="{% static 'js/rsvp-send.js' %}" defer></script>
 {% endblock head %}
@@ -38,6 +38,7 @@ when the connection breaks, resets the button and shows the hidden
               id="rsvp-form"
               method="post"
               novalidate
+              {% if has_pending_draft %}data-rsvp-pending{% endif %}
               data-send-form>
             {% csrf_token %}
             <input type="hidden" name="innsending" value="{{ submission }}">

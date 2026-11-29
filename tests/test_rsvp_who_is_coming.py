@@ -145,7 +145,7 @@ def test_the_page_follows_the_approved_order(client, seeded):
         "<legend>Sigmund</legend>",
         "<legend>bestemor</legend>",
         'value="continue">Fortsett</button>',
-        'class="button button--secondary" href="/test-sigmund0000000000/#svar">Tilbake</a>',
+        "data-rsvp-exit>Til invitasjonen</button>",
         "<footer",
     ]
     positions = [html.index(mark) for mark in marks]
@@ -440,7 +440,8 @@ def test_the_hike_step_shows_where_the_guest_is(client, seeded):
     assert '<p class="form-progress">Steg 6 av 6: Fjelltur fredag</p>' in html
     assert _title(html) == "Steg 6 av 6: Fjelltur fredag \N{EN DASH} Invitasjon"
     assert "Jeg er Sigmund · Bytt hvem som svarer" in page_text(html)
-    assert f'href="{ALLERGIES}">Tilbake</a>' in html
+    assert 'name="action" value="back">Tilbake</button>' in " ".join(html.split())
+    assert client.post(HIKE, {"action": "back"})["Location"] == ALLERGIES
     assert len(re.findall(r'name="hike_\d+"', html)) == 6
     assert re.findall(r'<script[^>]+src="([^"]+)"', html) == ["/static/js/rsvp-leave.js"]
 
@@ -755,3 +756,34 @@ def test_leaving_step_one_keeps_a_partial_answer_without_sending(client, seeded)
     assert response["Location"] == f"/{SIGMUND}/"
     assert _draft(response)["att"] == {str(sigmund): True}
     assert _draft(response)["done"] == []
+
+
+def test_leaving_an_empty_first_step_creates_no_draft(client, seeded):
+    response = client.post(STEP_1, {"action": "leave"})
+
+    assert response.status_code == 303
+    assert COOKIE_NAME not in response.cookies
+    assert COOKIE_NAME not in client.cookies
+
+
+def test_back_from_days_preserves_choice_without_completing_the_step(client, seeded):
+    sigmund, bestemor = _ids(SIGMUND)
+    client.post(STEP_1, {f"attendance_{sigmund}": "yes", f"attendance_{bestemor}": "yes"})
+
+    response = client.post(DAYS, {"action": "back", "whole": "yes"})
+
+    assert response.status_code == 303
+    assert response["Location"] == STEP_1
+    assert _draft(response)["whole"] is True
+    assert "days" not in _draft(response)["done"]
+
+
+def test_autosave_keeps_the_draft_through_reload_and_refuses_allergy_fields(client, seeded):
+    sigmund, bestemor = _ids(SIGMUND)
+    client.post(STEP_1, {f"attendance_{sigmund}": "yes", f"attendance_{bestemor}": "yes"})
+
+    saved = client.post(DAYS, {"action": "autosave", "whole": "yes"})
+    assert saved.status_code == 204
+    assert _draft(saved)["whole"] is True
+    assert checked_radios(client.get(DAYS).content.decode())["whole"] == "yes"
+    assert client.post(ALLERGIES, {"action": "autosave"}).status_code == 400

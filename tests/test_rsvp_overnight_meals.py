@@ -144,13 +144,14 @@ def test_open_overnight(client, seeded, django_assert_num_queries):
         "bryllupsdagen dekker vi." in text
     )
     assert f"Ja, hytte hele helgen {DASH} 1 500 kr" in text
+    assert re.search(r"<details>\s*<summary>Les mer om hyttene</summary>", html)
     assert _total(html) == "0 kr"
     assert html.count("<script") == 2
     assert re.search(r'<script src="/static/js/rsvp-total\.js" defer></script>', html)
     assert '<p class="visually-hidden" role="status" id="total-status"></p>' in html
     assert f'data-total-url="{_url(SIGMUND, "sum")}?steg=overnatting"' in html
     assert {k for k in checked_radios(html) if k.startswith("overnight_")} == set()
-    assert f'href="{_url(SIGMUND, "dager")}">Tilbake</a>' in html
+    assert 'value="back">Tilbake</button>' in html
 
 
 def test_both_stay(client, seeded):

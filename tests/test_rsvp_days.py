@@ -141,7 +141,7 @@ def test_the_page_follows_the_order(client, seeded):
         'id="whole_yes"',
         'id="whole_no"',
         'value="continue">Fortsett</button>',
-        f'href="{_url(ARILD)}">Tilbake</a>',
+        'value="back">Tilbake</button>',
     ]
     positions = [html.index(mark) for mark in marks]
     assert positions == sorted(positions)
