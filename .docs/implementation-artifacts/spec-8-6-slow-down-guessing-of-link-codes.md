@@ -45,7 +45,7 @@ Full suite: uv run pytest -- 1,949 passed.
 
 uv run ruff check ., Ruff formatting checks for the changed Python files, uv run djlint --check ., uv run python manage.py makemigrations --check --dry-run, and git diff --check -- passed.
 
-Manual MT-124 is documented but not yet run. The local database currently reports a missing wedding_consent.channel column even though migration 0024 is marked applied.
+MT-124 passed in Edge with isolated fixture data. After the limit took effect, a valid link returned 200 after 1.09 seconds and an unknown link returned 404 after 1.05 seconds. The valid link returned after 0.05 seconds once the test clock advanced by 901 seconds. The separate-address case is covered by the HTTP tests.
 
 ## Verification
 

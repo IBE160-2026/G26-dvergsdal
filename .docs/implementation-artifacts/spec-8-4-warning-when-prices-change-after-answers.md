@@ -73,6 +73,6 @@ context:
 - `uv run pytest` -- 1,944 passed.
 - `uv run ruff check .`, `uv run ruff format --check dashboard/views.py wedding/rules/price_changes.py tests/test_price_changes.py tests/test_admin_settings.py`, `uv run djlint --check .`, `uv run python manage.py makemigrations --check --dry-run`, and `git diff --check` -- passed.
 
-**Manual checks:** MT-122 is documented in `docs/manual-test-plan.md`. Automated HTTP tests cover the preview and stale-confirmation behaviors. Browser check was attempted locally but blocked by a Django `OperationalError` in the existing development database after applying migrations; no settings confirmation was submitted.
+**Manual checks:** MT-122 passed in Edge at 360 × 560 with JavaScript off and isolated fixture data. The price change affected four households. Also verified the zero result, contact-only preview, unchanged stored price and rejection after a household revision changed.
 
 </frozen-after-approval>
