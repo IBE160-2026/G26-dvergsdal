@@ -682,9 +682,9 @@ def test_the_whole_flow_writes_nothing_and_uses_no_session(client, seeded, monke
         assert all(statement.lstrip().upper().startswith("SELECT") for statement in sql)
         assert "private" in response["Cache-Control"]
         assert "no-store" in response["Cache-Control"]
-    assert re.findall(r'<script[^>]+src="([^"]+)"', response.content.decode()) == [
-        "/static/js/rsvp-leave.js"
-    ]
+        assert re.findall(r'<script[^>]+src="([^"]+)"', response.content.decode()) == [
+            "/static/js/rsvp-leave.js"
+        ]
         assert "sessionid" not in response.cookies
         assert "messages" not in response.cookies
     assert "Jeg er Sigmund" in page_text(response.content.decode())
