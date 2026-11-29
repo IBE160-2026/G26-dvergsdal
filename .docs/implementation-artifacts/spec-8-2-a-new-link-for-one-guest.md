@@ -83,3 +83,5 @@ Reviewed implementation at `abebc12`. AC numbers follow the order above.
 | 5. Replay is safe | The prior-submission branch and HTTP replay test preserve the issued code and single retirement. Helper and CSRF checks exercise the surrounding permission gates. |
 
 **Browser check.** MT-120 supplement. At 360 × 560 in Edge with an authenticated fictional couple and JavaScript disabled, opened and confirmed rotation using keyboard activation and read the success notice. Old and other member links are covered by the HTTP tests.
+
+- [ ] **P2, confirmation accessibility.** The documented tier-2 dialog for rotating a personal link is a separate confirmation page in both modes. Verify and restore the safe-action focus on opening, focus return on cancellation and focus on the announced result as required by the Epic 8 context. Keep the full-page JavaScript-disabled path verified above.

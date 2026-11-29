@@ -85,3 +85,5 @@ Reviewed implementation at `abebc12`. AC numbers follow the order above.
 
 - [ ] **P1, consent verification.** Extend the request test through the existing couple RSVP flow and assert the new allergy is stored, then cover the refused-to-GIVEN case and no write after an intervening consent change.
 **Browser check.** MT-121 supplement. At 360 × 560 in Edge with an authenticated fictional couple and JavaScript disabled, selected Telefon, opened and confirmed consent using keyboard activation, and read the channel-specific result.
+
+- [ ] **P2, confirmation accessibility.** The documented tier-2 dialog for recording consent is a separate confirmation page in both modes. Verify and restore the safe-action focus on opening, focus return on cancellation and focus on the announced result as required by the Epic 8 context. Keep the full-page JavaScript-disabled path verified above.
