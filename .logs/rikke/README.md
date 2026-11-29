@@ -10,6 +10,8 @@ Loggen gjør KI-bruken sporbar for sensor (kriterium 1 i [sensorveiledningen](..
 
 En samlet liste over tilfeller der jeg har presisert, avvist eller rettet KI. Detaljene står i hver logg.
 
+- **Styrte rekkefølgen og statusen for review** (2026-11-29): Jeg ba KI kontrollere de 23 storyene mot akseptansekriteriene før utsatt arbeid ble fordelt. Sprintstatus skulle stå på review. KI brukte subagenter, dokumenterte funn og fordelte oppfølgingen etter hva som kan testes lokalt og hva som avhenger av hosting. [Logg](933-2026-11-29-23-18-09-review-og-utsatt-arbeid.md)
+
 - **Krevde fasitkontroll for betaling** (2026-11-28): Jeg ba KI gjenbruke betalingsstatusregelen med aktive betalinger og svarstatus, sjekke liste, avvik og oversiktstall mot fasiten og vise resultatstatus i bekreftelsen. [Logg](937-2026-11-29-07-55-00-betalingsliste-og-oppfolging.md)
 
 - **Avviste `git init`** (2026-09-23): KI opprettet et git-repo på eget initiativ. Jeg ba den angre, fordi repoet skulle kobles til gruppens repo på GitHub. [Logg](999-2026-09-23-18-41-07-product-brief.md)
