@@ -91,8 +91,9 @@ def attention_items(
     prices_changed_at: datetime | None = None,
 ) -> tuple[AttentionItem, ...]:
     """FR-36, FR-56, FR-61, AD-19: derive items from their latest relevant facts."""
-    unanswered = set(households_by_state(facts, NOT_ANSWERED))
-    unanswered.update(fact.household_id for fact in facts if fact.coming is None)
+    unanswered = set(households_by_state(facts, NOT_ANSWERED)) | {
+        fact.household_id for fact in facts if fact.coming is None
+    }
     items = [
         AttentionItem(
             NOT_ANSWERED, household_id, events.get(household_id, AttentionEvents()).expanded_at
