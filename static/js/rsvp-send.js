@@ -42,6 +42,9 @@
   }
 
   form.addEventListener("submit", function (event) {
+    if (event.submitter && event.submitter.value === "leave") {
+      return;
+    }
     event.preventDefault();
     if (busy) {
       return;

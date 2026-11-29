@@ -442,7 +442,7 @@ def test_the_hike_step_shows_where_the_guest_is(client, seeded):
     assert "Jeg er Sigmund · Bytt hvem som svarer" in page_text(html)
     assert f'href="{ALLERGIES}">Tilbake</a>' in html
     assert len(re.findall(r'name="hike_\d+"', html)) == 6
-    assert "<script" not in html
+    assert re.findall(r'<script[^>]+src="([^"]+)"', html) == ["/static/js/rsvp-leave.js"]
 
 
 def test_a_later_frame_opens_only_after_the_steps_before_it(client, seeded):
@@ -682,7 +682,9 @@ def test_the_whole_flow_writes_nothing_and_uses_no_session(client, seeded, monke
         assert all(statement.lstrip().upper().startswith("SELECT") for statement in sql)
         assert "private" in response["Cache-Control"]
         assert "no-store" in response["Cache-Control"]
-        assert "<script" not in response.content.decode()
+    assert re.findall(r'<script[^>]+src="([^"]+)"', response.content.decode()) == [
+        "/static/js/rsvp-leave.js"
+    ]
         assert "sessionid" not in response.cookies
         assert "messages" not in response.cookies
     assert "Jeg er Sigmund" in page_text(response.content.decode())
@@ -744,3 +746,12 @@ def test_every_day_name_and_date_is_the_programme_s():
             rf'<p class="programme-day__date">\s*{re.escape(day.date)}',
             programme,
         ), day.label
+
+def test_leaving_step_one_keeps_a_partial_answer_without_sending(client, seeded):
+    sigmund, _ = _ids(SIGMUND)
+    response = client.post(STEP_1, {"action": "leave", f"attendance_{sigmund}": "yes"})
+
+    assert response.status_code == 303
+    assert response["Location"] == f"/{SIGMUND}/"
+    assert _draft(response)["att"] == {str(sigmund): True}
+    assert _draft(response)["done"] == []

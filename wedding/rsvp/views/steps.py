@@ -597,7 +597,20 @@ def handle_step(
         page_context = page_context | {"opened_revision": draft.rev}
     before = _present(draft, members)
     arguments = {"mount": mount, "members": members, "draft": draft, "page_context": page_context}
-    if step == "who":
+    exit_url = page_context.get("exit_url")
+    if request.method == "POST" and request.POST.get("action") == "leave" and exit_url:
+        response = _see_other(exit_url)
+        if step == "who":
+            new = _switched(request, _merged(draft, actor, members, household), members)
+        elif draft is not None and step == "days":
+            new = _days_switched(request, draft, members)
+        elif draft is not None and step in ("overnight", "meals", "allergies", "hike"):
+            new = _switch_respondent(request, _with_posted(request, draft, members, step), members)
+            if step == "allergies":
+                new.cv = CONSENT_TEXT_VERSION
+        else:
+            new = None
+    elif step == "who":
         response, new = _who_is_coming(request, actor=actor, household=household, **arguments)
     else:
         response, new = _later_step(

@@ -40,6 +40,9 @@ and swaps in the fragment; without JavaScript the next page shows the total.
 {% endcomment %}
 {% block title %}{% if errors %}Feil: {% endif %}{{ progress }} – Invitasjon{% endblock title %}
 {% block head %}
+    {% if exit_url %}
+        <script src="{% static 'js/rsvp-leave.js' %}" defer></script>
+    {% endif %}
     {% if total is not None %}
         <script src="{% static 'js/rsvp-total.js' %}" defer></script>
     {% elif key == "allergies" and has_fields %}
@@ -49,6 +52,7 @@ and swaps in the fragment; without JavaScript the next page shows the total.
 {% block content %}
     <main class="column form-page">
         <form class="paper-sheet form-sheet"
+              id="rsvp-form"
               method="post"
               novalidate
               {% if total is not None %}data-total-url="{{ total_url }}"{% endif %}>
@@ -81,8 +85,16 @@ and swaps in the fragment; without JavaScript the next page shows the total.
                     <button class="button" type="submit" name="action" value="continue">Fortsett</button>
                 {% endif %}
                 <a class="button button--secondary" href="{{ back_url }}">Tilbake</a>
+                {% if exit_url %}<button class="button button--secondary"
+                                         type="submit"
+                                         name="action"
+                                         value="leave"
+                                         data-rsvp-exit>Til invitasjonen</button>{% endif %}
             </div>
         </form>
     </main>
+    {% if exit_url %}
+        {% include "rsvp/includes/leave.html" %}
+    {% endif %}
     {% include "wedding/components/footer-band.html" %}
 {% endblock content %}
