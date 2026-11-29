@@ -1,0 +1,47 @@
+{% extends "dashboard/admin_base.html" %}
+{% load static %}
+{% block head %}
+    <link rel="stylesheet" href="{% static 'css/admin-household-edit.css' %}">
+{% endblock head %}
+{% block title %}Bekreft endringer – Administrasjon{% endblock title %}
+{% block admin_content %}
+    <h1 class="admin-title">Se over endringene</h1>
+    <section class="admin-panel settings-confirm"
+             data-household-confirm
+             aria-labelledby="household-confirm-title">
+        <h2 id="household-confirm-title">Lagre endringene for {{ names }}?</h2>
+        {% if changes %}
+            <dl class="settings-values">
+                {% for field, before, after in changes %}
+                    <dt>{{ field }}</dt>
+                    <dd>
+                        {{ before|default:"Ikke oppgitt" }} → {{ after|default:"Ikke oppgitt" }}
+                    </dd>
+                {% endfor %}
+            </dl>
+        {% endif %}
+        {% if new_people %}
+            <h3>Nye personer</h3>
+            <ul>
+                {% for person in new_people %}
+                    <li>{{ person.name }}{% if person.phone %} · {{ person.phone }}{% endif %}{% if person.email %} · {{ person.email }}{% endif %}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        {% if old_message != new_message %}
+            <p>Betalingsmeldingen endres fra «{{ old_message }}» til «{{ new_message }}».</p>
+        {% endif %}
+        {% if not changes and not new_people %}<p>Ingen opplysninger er endret.</p>{% endif %}
+        <form class="settings-confirm__actions" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="confirmation" value="{{ confirmation }}">
+            <button class="button button--secondary"
+                    data-household-cancel
+                    type="submit"
+                    name="action"
+                    value="back">Avbryt</button>
+            <button class="button" type="submit" name="action" value="confirm">Bekreft og lagre</button>
+        </form>
+    </section>
+    <script src="{% static 'js/admin-household-edit.js' %}" defer></script>
+{% endblock admin_content %}

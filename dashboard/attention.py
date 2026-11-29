@@ -73,6 +73,11 @@ class AttentionRow:
 
 def _events() -> dict[int, AttentionEvents]:
     reports = dict(PaymentReport.objects.values_list("household_id", "reported_at"))
+    expansions = dict(
+        Submission.objects.filter(kind=Submission.HOUSEHOLD_EXPANDED)
+        .order_by("created_at", "pk")
+        .values_list("object_id", "created_at")
+    )
     ledger_at: dict[int, datetime] = {}
     refunded: dict[int, int] = {}
     for household_id, kind, amount, registered_at, voided_at in Payment.objects.values_list(
@@ -92,6 +97,7 @@ def _events() -> dict[int, AttentionEvents]:
     return {
         household_id: AttentionEvents(
             answered_at=sent_at,
+            expanded_at=expansions.get(household_id),
             changed_at=changed_at,
             reported_at=reports.get(household_id),
             ledger_changed_at=ledger_at.get(household_id),

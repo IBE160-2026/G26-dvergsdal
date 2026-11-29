@@ -1,13 +1,17 @@
 """Story 6.2: attention panel, persistence and read-only access through HTTP."""
 
 import re
+from uuid import uuid4
 
 import pytest
 from django.urls import reverse
 
 from tests.helpers import log_in_as, log_in_as_new_couple, page_text
-from wedding.models import AttentionMark
+from wedding.actors import AdminActor
+from wedding.models import AttentionMark, Guest, User
 from wedding.rules.attention import PAYMENT_MISMATCH
+from wedding.rules.households import NOT_ANSWERED
+from wedding.services.households import NewGuest, profile_version, update_household
 
 pytestmark = pytest.mark.django_db
 
@@ -74,3 +78,27 @@ def test_empty_attention_panel_still_links_to_handled_items(local_env):
     text = page_text(response.content.decode())
     assert "Ingenting trenger oppfølging nå" in text
     assert "Vis håndterte" in text
+
+
+def test_adding_an_unanswered_guest_adds_an_attention_item(seeded_with_answers):
+    client = log_in_as("testpar")
+    home = reverse("dashboard:home") + "?oppfolging=alle"
+    household = Guest.objects.get(name="Arild").household
+    key = f"{NOT_ANSWERED}-{household.pk}"
+    assert key not in {row.key for row in _items(client.get(home))}
+
+    members = list(household.guests.all())
+    update_household(
+        AdminActor(User.objects.get(username="testpar")),
+        household_id=household.pk,
+        guests=[
+            *(NewGuest(member.name, member.phone, member.email) for member in members),
+            NewGuest("Ny gjest"),
+        ],
+        version=profile_version(household, members),
+        submission=uuid4(),
+    )
+
+    row = next(row for row in _items(client.get(home)) if row.key == key)
+    assert row.label == "Ikke svart"
+    assert row.detail_url == reverse("dashboard:household", args=[household.pk])

@@ -12,6 +12,9 @@
         <a class="count-back" href="{% url 'dashboard:guests' %}">Alle gjester</a>
     </p>
     <h1 class="admin-title">{{ names|default:"Husstand" }}</h1>
+    {% if saved %}
+        {% include "wedding/components/notice.html" with variant="success" text="Husstanden er lagret." live=True only %}
+    {% endif %}
     <section class="admin-panel" aria-labelledby="household-answer">
         <h2 class="admin-heading" id="household-answer">Svar</h2>
         {% if sent %}
@@ -93,5 +96,10 @@
     <section class="admin-panel" aria-labelledby="household-members">
         <h2 class="admin-heading" id="household-members">Husstanden</h2>
         {% with size=contacts|length %}<p>{{ size }} gjest{{ size|pluralize:"er" }}</p>{% endwith %}
+        {% if not read_only %}
+            <p class="admin-panel__action">
+                <a href="{% url 'dashboard:household-edit' household_id %}">Endre navn og kontaktinfo</a>
+            </p>
+        {% endif %}
     </section>
 {% endblock admin_content %}

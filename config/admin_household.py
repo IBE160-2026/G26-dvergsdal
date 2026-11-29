@@ -57,12 +57,16 @@ def household_detail(request: HttpRequest, household_id: int) -> HttpResponse:
 
     answered_ids = (household_id,) if sent else ()
     position = payment_positions({household_id: total}, answered_ids)[household_id]
+    saved = request.method == "GET" and request.session.get("household_saved") == household_id
+    if saved:
+        request.session.pop("household_saved")
     return render(
         request,
         "dashboard/household.html",
         frame(request, "guests")
         | {
             "household_id": household_id,
+            "saved": saved,
             "names": household_names([name for _, name in members]),
             "sent": sent,
             "changed_at": household.changed_at,
