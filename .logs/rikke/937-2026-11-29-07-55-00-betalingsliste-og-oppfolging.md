@@ -30,7 +30,10 @@ Brukeren ba om å holde kontekstvinduet lite med parallelt arbeid, og delegerte 
 - Story 6.6 begrenser feil ved innlogging. En ren arbeidskopi med låste avhengigheter startet med README-stegene. Et sjette ugyldig forsøk på samme brukernavn svarte 429.
 - Story 7.1–7.3 la til personvern med retur til utkastet, tilbaketrekking av samtykke og en dialog som bevarer utkast ved eksplisitt avgang. Seed bruker tilbaketrekkingstjenesten for Synne. Tallfasiten er uendret. Edge-verifikasjonen av avgang dekket fokus, Escape og bevaring av et ufullstendig svar.
 
+- Hele testpakken ga 1 891 beståtte. Den siste testen hadde en utdatert forventning til skript på et delvis svar og besto etter retting. Den ekstra regresjonstesten for avgang på kontrollsiden besto også. Edge bekreftet at avgang fra kontrollsiden ikke sender svaret.
+
 ### Åpne punkter
 
 - Story 7.3 trenger fysisk test i iOS Safari og Messenger. Nettleserens lukkevarsel er utelatt fordi det samme varselet ville slått inn ved vanlig oppdatering.
 - Story 7.4 har manglende opplysninger om programtider, adresse og transport i innholdsutkastet.
+
