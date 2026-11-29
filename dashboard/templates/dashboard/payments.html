@@ -20,7 +20,7 @@
     </section>
     {% if payments.rows %}
         <section class="admin-panel" aria-label="Husstandenes betalinger">
-            <ul class="guest-list">
+            <ul class="guest-list admin-mobile-list">
                 {% for row in payments.rows %}
                     <li>
                         <a class="guest-list__names"
@@ -38,6 +38,36 @@
                     </li>
                 {% endfor %}
             </ul>
+            <div class="admin-desktop-table-wrap">
+                <table class="admin-desktop-table">
+                    <caption class="visually-hidden">Betalingsstatus per husstand</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Husstand</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Totalt</th>
+                            <th scope="col">Mottatt</th>
+                            <th scope="col">Meldt betalt</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in payments.rows %}
+                            <tr>
+                                <th scope="row"><a href="{% url 'dashboard:household-payment' row.household_id %}">{{ row.names }}</a></th>
+                                <td>
+                                    {% if row.position.report_matches is False %}
+                                        {% include "dashboard/_payment_mismatch.html" %}
+                                    {% endif %}
+                                    {% include "dashboard/_payment_status.html" with label=row.label position=row.position only %}
+                                </td>
+                                <td>{{ row.position.total|kroner }}</td>
+                                <td>{{ row.position.net|kroner }}</td>
+                                <td>{% if row.position.reported %}{{ row.position.reported|kroner }}{% else %}–{% endif %}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
         </section>
     {% endif %}
 {% endblock admin_content %}

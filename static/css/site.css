@@ -2155,6 +2155,19 @@ a.guest-list__names {
   color: var(--color-ink-muted);
 }
 
+.admin-desktop-table-wrap { display: none; }
+
+@media (min-width: 60em) {
+  .admin-mobile-list { display: none; }
+  .admin-desktop-table-wrap { display: block; overflow-x: auto; }
+  .admin-desktop-table { width: 100%; border-collapse: collapse; text-align: left; }
+  .admin-desktop-table th,
+  .admin-desktop-table td { padding: var(--space-2); border-bottom: 1px solid var(--color-divider); vertical-align: top; }
+  .admin-desktop-table thead th { font-weight: 600; }
+  .admin-desktop-table tbody th { font-weight: 600; }
+  .admin-table-actions a { display: inline-flex; align-items: center; min-height: var(--space-target-min); margin-right: var(--space-2); }
+}
+
 /* UX-DR17: a status tag is outlined, with an icon and a word; colour is never the only signal. */
 .status-tag {
   display: inline-flex;
