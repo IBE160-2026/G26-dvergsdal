@@ -78,6 +78,7 @@ the heading (avgjort av Claude in Story 2.7). No form and no script.
             {% if payment_report and balance <= 0 %}
                 <p><a href="{% url 'guests:rsvp_pay' code %}">Endre betalingsopplysningene</a></p>
             {% endif %}
+            {% include "rsvp/includes/withdrawal.html" %}
             <p class="receipt-close">Du kan nå trygt lukke invitasjonen.</p>
             <p class="receipt-back">
                 <a href="{% url 'guests:front_page' code %}">Til invitasjonen</a>

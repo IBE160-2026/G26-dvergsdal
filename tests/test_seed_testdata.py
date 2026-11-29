@@ -390,7 +390,8 @@ def test_first_run_sends_an_answer_for_every_household_but_mona():
     assert Submission.objects.filter(kind=Submission.ANSWER).count() == 6
     mona = Guest.objects.get(name="Mona").household
     for household in Household.objects.all():
-        assert household.revision == (0 if household == mona else 1)
+        revisions = {mona.pk: 0, Guest.objects.get(name="Synne").household_id: 2}
+        assert household.revision == revisions.get(household.pk, 1)
     assert not PersonAnswer.objects.filter(guest__household=mona).exists()
     assert PersonAnswer.objects.count() == 12
 
@@ -423,14 +424,13 @@ def test_allergies_are_stored_only_for_guests_who_said_yes():
     seed()
 
     stored = {a.guest.name: a for a in Allergy.objects.select_related("guest")}
-    assert set(stored) == {"Sigmund", "bestemor", "Arild", "Eva", "Jonas", "Synne"}
+    assert set(stored) == {"Sigmund", "bestemor", "Arild", "Eva", "Jonas"}
     for name in ("Sigmund", "Arild", "Jonas"):
         assert stored[name].none, name
     assert stored["bestemor"].gluten
     assert stored["Eva"].shellfish
     assert stored["Eva"].other
     assert stored["Eva"].note == "Tåler ikke koriander."
-    assert stored["Synne"].nuts
 
 
 @pytest.mark.django_db
@@ -438,8 +438,11 @@ def test_consents_are_given_or_refused_by_the_respondent():
     """FR-26, FR-27, FR-29, FR-68, AD-18: matrix row "Consents"."""
     seed()
 
-    events = {c.guest.name: c for c in Consent.objects.select_related("guest", "given_by")}
-    given = {"Sigmund", "bestemor", "Arild", "Eva", "Jonas", "Synne"}
+    events = {
+        c.guest.name: c
+        for c in Consent.objects.select_related("guest", "given_by").exclude(guest__name="Synne")
+    }
+    given = {"Sigmund", "bestemor", "Arild", "Eva", "Jonas"}
     assert set(events) == given | {"Filippa", "Ida"}
     for name in given:
         assert events[name].event == Consent.GIVEN, name
@@ -448,6 +451,14 @@ def test_consents_are_given_or_refused_by_the_respondent():
     assert events["Filippa"].given_by.name == "Arild"
     assert events["Ida"].given_by.name == "Jonas"
     assert {c.text_version for c in events.values()} == {CONSENT_TEXT_VERSION}
+    synne = Guest.objects.select_related("household").get(name="Synne")
+    given_event, withdrawn = synne.consents.order_by("at", "pk")
+    assert given_event.event == Consent.GIVEN
+    assert withdrawn.event == Consent.WITHDRAWN
+    assert withdrawn.given_by == synne
+    assert withdrawn.text_version == CONSENT_TEXT_VERSION
+    assert synne.household.revision == withdrawn.withdrawn_revision
+    assert synne.household.changed_at == withdrawn.at
 
 
 @pytest.mark.django_db

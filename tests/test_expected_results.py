@@ -11,8 +11,7 @@ registry in `dashboard/counts.py` and from the keys of seed.toml.
 `now`: no rule behind the counts takes a clock, so no test here passes one (a test fails the day
 one does, see `test_no_rule_behind_the_counts_takes_now`).
 
-Synne's withdrawal is applied by the fixture `seeded_with_synne_withdrawal`, so the whole list
-holds with no offset. The seed alone differs by exactly her nut allergy until Story 7.2.
+The seed applies Synne's withdrawal through the production service (Story 7.2).
 """
 
 import datetime
@@ -28,7 +27,6 @@ from dashboard.counts import ALLERGY_NAMES, COUNTS, HIKE_NAMES, MEALS, PAYMENTS,
 from dashboard.selectors import guest_facts, household_totals, payment_positions
 from tests.helpers import (
     FIXTURES,
-    SYNNE_UNTIL_7_2,
     load_expected,
     log_in_as,
     main_html,
@@ -86,7 +84,7 @@ OSLO = ZoneInfo("Europe/Oslo")
 
 
 @pytest.fixture
-def facts(seeded_with_synne_withdrawal):
+def facts(seeded_with_answers):
     return guest_facts()
 
 
@@ -226,30 +224,8 @@ def test_no_rule_behind_the_counts_takes_now():
             assert "now" not in inspect.signature(function).parameters, f"counts.{name}"
 
 
-def test_the_seed_alone_differs_from_expected_only_by_synne_until_7_2(seeded_with_answers):
-    """FR-26, FR-30, AD-18: without the withdrawal the app shows Synne's nut allergy: one nut
-    category and one `has_allergies` more, one `nothing_stored` fewer, every other number equal.
-    Story 7.2 loads the withdrawal in the seed: delete this test, the fixture
-    `seeded_with_synne_withdrawal` and `SYNNE_UNTIL_7_2` then."""
-    facts = guest_facts()
-    actual = actual_numbers(facts)
-    differences = {
-        slug: number - expected_for(slug)
-        for slug, number in actual.items()
-        if slug not in UNLISTED_DAYS and number != expected_for(slug)
-    }
-
-    assert differences == {
-        ALLERGY_NAMES["nuts"][0]: SYNNE_UNTIL_7_2,
-        "allergi-har": SYNNE_UNTIL_7_2,
-        "allergi-ingen-lagret": -SYNNE_UNTIL_7_2,
-    }
-    assert sum(actual[slug] for slug in UNLISTED_DAYS) == unlisted_expected()
-    assert guest_id("synne") in allergy_state_ids(facts, HAS_ALLERGIES)
-
-
 @pytest.fixture
-def couple(seeded_with_synne_withdrawal):
+def couple(seeded_with_answers):
     """FR-46: the couple's logged-in client, the seed data and Synne's withdrawal loaded."""
     return log_in_as("testpar")
 

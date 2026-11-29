@@ -246,8 +246,8 @@ def test_the_receipt_shows_partial_days_and_consent(client, seeded_with_answers)
     seed does not withdraw consent yet (Story 7.2), so the line reads «ja»."""
     text = page_text(_sent(client, SYNNE))
     assert "Synne: lørdag 27. mai" in text
-    assert "Synne: nøtter" in text
-    assert "Samtykke for Synne: ja" in text
+    assert "Synne: nøtter" not in text
+    assert "Samtykke for Synne: ja" not in text
 
 
 def test_sent_answer_partial_days_and_withdrawn_consent(seeded):

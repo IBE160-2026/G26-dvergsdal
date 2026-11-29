@@ -280,6 +280,8 @@ class Consent(models.Model):
     )
     given_by_name = models.CharField("svart av (navn)", max_length=100)
     text_version = models.CharField("versjon av samtykketeksten", max_length=20)
+    # Story 7.2: verify whether an existing draft predates this particular withdrawal.
+    withdrawn_revision = models.PositiveIntegerField(null=True, blank=True)
 
     class Meta:
         ordering = ("at", "pk")
@@ -309,6 +311,7 @@ class Submission(models.Model):
     HOUSEHOLD_EXPANDED = "household_expanded"
     HOUSEHOLD_REMOVED = "household_removed"
     GUEST_REMOVED = "guest_removed"
+    CONSENT_WITHDRAWN = "consent_withdrawn"
     KINDS = (
         (ANSWER, "svar"),
         (SETTINGS, "innstillinger"),
@@ -320,6 +323,7 @@ class Submission(models.Model):
         (HOUSEHOLD_EXPANDED, "ny person i husstand"),
         (HOUSEHOLD_REMOVED, "fjernet husstand"),
         (GUEST_REMOVED, "fjernet gjest"),
+        (CONSENT_WITHDRAWN, "trukket samtykke"),
     )
 
     key = models.UUIDField("innsendings-id", unique=True)

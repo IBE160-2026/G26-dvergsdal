@@ -88,6 +88,9 @@
                  aria-labelledby="samtykke-overskrift">
             <h2 id="samtykke-overskrift">Trekke samtykket</h2>
             <p>Du kan trekke samtykket til allergiopplysninger når som helst, også etter svarfristen. Ta kontakt med brudeparet, så sletter vi allergiopplysningene. Har kjøkkenet allerede fått dem, ber vi kjøkkenet om å slette dem også.</p>
+            {% if code %}
+                {% include "rsvp/includes/withdrawal.html" %}
+            {% endif %}
         </section>
         <p class="info-page__bottom">
             <a class="button button--on-green" href="{{ back_url }}">{{ back_label }}</a>

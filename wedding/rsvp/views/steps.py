@@ -69,6 +69,7 @@ from wedding.rsvp.views.common import (
 )
 from wedding.rsvp.views.draft_offer import _answer_offer, _render_offer
 from wedding.rsvp.views.send import _render_check, _send, _submission
+from wedding.rsvp.withdrawal import clear_withdrawn_allergies
 
 
 def _switch_respondent(request: HttpRequest, draft: Draft, members: Members) -> Draft:
@@ -562,6 +563,8 @@ def handle_step(
     send needs a real cookie draft.
     """
     draft, broken, changed = read_draft(request, _member_ids(members), _owner(actor, members))
+    if draft is not None and draft.rev < household.revision:
+        draft = clear_withdrawn_allergies(draft, household)
     if request.method == "POST" and request.POST.get("action") in (RESUME, RESTART):
         response = _answer_offer(
             request,

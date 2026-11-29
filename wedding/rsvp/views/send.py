@@ -45,6 +45,7 @@ from wedding.rsvp.views.common import (
     timezone,
     uuid,
 )
+from wedding.rsvp.withdrawal import clear_withdrawn_allergies
 
 
 def _phones(contacts: list[dict[str, str]]) -> str:
@@ -155,6 +156,7 @@ def _send(
     except TotalChanged:
         return _see_other(f"{check_url}?{SENDING_QUERY}={SEND_TOTAL}"), None
     except RevisionConflict as conflict:
+        draft = clear_withdrawn_allergies(draft, household)
         if isinstance(actor, AdminActor):
             new = replace(
                 draft,
@@ -162,7 +164,7 @@ def _send(
                 cons=dict(sent_answer(household).consent),
             )
         else:
-            new = replace(draft, rev=conflict.revision, cons={}, conf=[])
+            new = replace(draft, rev=conflict.revision, cons={}, conf=[], cv=None)
         return _see_other(f"{check_url}?{SENDING_QUERY}={SEND_CHANGED}"), new
     except ConsentTextChanged:
         new = replace(draft, cons={}, conf=[], cv=None)
