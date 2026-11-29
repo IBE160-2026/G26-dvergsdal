@@ -33,3 +33,16 @@ context:
 
 - `uv run pytest tests/test_admin_rsvp.py tests/test_admin_helpers.py tests/test_only_services_write.py tests/test_architecture_imports.py` passed with 35 tests.
 - Ruff and djLint passed for the changed Python and template files.
+
+## Acceptance Review (2026-11-29)
+
+- **AC1, shared read-only pages — partially met.** `dashboard/navigation.py` and `dashboard/templates/dashboard/admin_base.html` put the read-only message under Admin navigation. `tests/test_admin_helpers.py` verifies the overview, counts, guests, allergies, settings, payments and payment history, and `tests/test_admin_rsvp.py` covers the answer routes and unanswered state. The older helper answer view has a consent-filtering gap below.
+- **AC2, no invitation codes or copy controls — met.** The same HTTP tests assert neither appears in the helper responses. `config/admin_household.py` defers `code` and never builds the `links` list for helpers. `test_helper_can_read_household_and_never_receives_codes` also checks the household detail page.
+- **AC3, every write denied at the service — implementation met, test coverage incomplete.** `require_couple` protects the original six writes named by `test_every_couple_service_refuses_a_helper_actor`. Later services have the same guard. Direct service tests also cover both attention actions and guest moves. The tests for `update_household`, `remove_invitation`, `rotate_guest_link` and `register_consent` stop at the route guard on helper requests, so they do not establish the service-level denial. The RSVP HTTP tests cover both editing endpoints.
+
+### Review Findings
+
+- [ ] **P1 · Filter the helper RSVP summary by current allergy consent.** `config/admin_rsvp.py:33` passes `sent_answer()` to `receipt_parts()` with only `normalise_answer()`. This normalization drops entries for guests who are not coming but retains a stale allergy row for a coming guest even without current consent. The household detail independently filters such rows, and `test_household_suppresses_a_stale_allergy_row_when_consent_withdrawn` verifies that protection only there. Reuse the consent-filtered stored-answer read across the admin summaries and cover the helper route with a stale-data regression test before using real records.
+- [ ] **P2 · Complete the helper service denial tests.** Cover `update_household`, `remove_invitation`, `rotate_guest_link` and `register_consent` in the service test matrix and assert they leave records untouched.
+
+The review reran the HTTP and service tests. The existing DOM tests verify the read-only labels and absence of controls. A new screen-reader pass was outside this review.
