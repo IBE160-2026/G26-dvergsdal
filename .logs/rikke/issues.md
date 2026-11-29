@@ -1,8 +1,8 @@
 # Åpne punkter
 
-- [ ] 2026-11-29 [epic-8-story-8-4-til-8-6](934-2026-11-29-13-10-00-epic-8-story-8-4-til-8-6.md) — kjøre MT-122 manuelt når lokal utviklingsdatabase samsvarer med migrasjon 0024 (wedding_consent.channel mangler selv om migrasjonen er markert kjørt)
-- [ ] 2026-11-29 [epic-8-story-8-4-til-8-6](934-2026-11-29-13-10-00-epic-8-story-8-4-til-8-6.md) — kjøre MT-123 visuelt ved mobil- og PC-bredde
-- [ ] 2026-11-29 [epic-8-story-8-4-til-8-6](934-2026-11-29-13-10-00-epic-8-story-8-4-til-8-6.md) — kjøre MT-124 og måle ettsekundsventingen i nettleser
+- [x] 2026-11-29 [epic-8-story-8-4-til-8-6](934-2026-11-29-13-10-00-epic-8-story-8-4-til-8-6.md) — kjøre MT-122 manuelt når lokal utviklingsdatabase samsvarer med migrasjon 0024 (wedding_consent.channel mangler selv om migrasjonen er markert kjørt) (løst 2026-11-29 i Edge)
+- [x] 2026-11-29 [epic-8-story-8-4-til-8-6](934-2026-11-29-13-10-00-epic-8-story-8-4-til-8-6.md) — kjøre MT-123 visuelt ved mobil- og PC-bredde (løst 2026-11-29 i Edge)
+- [x] 2026-11-29 [epic-8-story-8-4-til-8-6](934-2026-11-29-13-10-00-epic-8-story-8-4-til-8-6.md) — kjøre MT-124 og måle ettsekundsventingen i nettleser (løst 2026-11-29 i Edge)
 
 - [x] 2026-09-23 [product-brief](999-2026-09-23-18-41-07-product-brief.md) — avklare om emnet krever en KI-funksjon i appen (løst 2026-09-26)
 - [x] 2026-09-26 [fjern-ki-funksjoner](998-2026-09-26-12-49-07-fjern-ki-funksjoner.md) — vente på tilbakemelding fra faglærer på briefen (løst 2026-10-23)
