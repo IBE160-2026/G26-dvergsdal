@@ -9,6 +9,9 @@ No allergy text here: it lives only on the allergy list
 {% block title %}Gjester – Administrasjon{% endblock title %}
 {% block admin_content %}
     <h1 class="admin-title">Gjester</h1>
+    {% if removal_notice %}
+        {% include "wedding/components/notice.html" with variant="success" text=removal_notice live=True focus=True only %}
+    {% endif %}
     {% if answer_saved %}
         {% include "wedding/components/notice.html" with variant="success" text="Svaret er lagret." only %}
     {% endif %}

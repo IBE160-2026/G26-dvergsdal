@@ -214,7 +214,10 @@ def _household_editor(request, household_id=None):
         raise PermissionDenied
     household = get_object_or_404(Household, pk=household_id) if household_id is not None else None
     members = list(household.guests.defer("code")) if household else []
-    initial = [{field: getattr(member, field) for field, _ in FIELDS} for member in members]
+    initial = [
+        {"guest_id": member.pk, **{field: getattr(member, field) for field, _ in FIELDS}}
+        for member in members
+    ]
     version = profile_version(household, members) if household else None
     if request.method == "GET":
         state = signing.dumps(

@@ -14,6 +14,7 @@ from dashboard import views
 from dashboard.attention import change_attention, handled_attention
 from dashboard.household_edit import add_household, edit_household
 from dashboard.payment_messages import edit_payment_message
+from dashboard.removals import remove_invitation_view
 
 app_name = "dashboard"
 
@@ -26,6 +27,12 @@ urlpatterns = [
     path("gjester/ny/", add_household, name="household-add"),
     path("husstand/<int:household_id>/", household_detail, name="household"),
     path("husstand/<int:household_id>/endre/", edit_household, name="household-edit"),
+    path("husstand/<int:household_id>/fjern/", remove_invitation_view, name="household-remove"),
+    path(
+        "husstand/<int:household_id>/gjest/<int:guest_id>/fjern/",
+        remove_invitation_view,
+        name="guest-remove",
+    ),
     path("betalinger/", views.payments_page, name="payments"),
     path(
         "husstand/<int:household_id>/betaling/",

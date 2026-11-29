@@ -1,0 +1,38 @@
+{% extends "dashboard/admin_base.html" %}
+{% load static %}
+{% block title %}Fjern fra gjestelisten – Administrasjon{% endblock title %}
+{% block head %}
+    <script src="{% static 'js/household-removal.js' %}" defer></script>
+{% endblock head %}
+{% block admin_content %}
+    <section class="admin-panel settings-confirm"
+             data-removal-panel
+             aria-labelledby="removal-title">
+        <h1 id="removal-title" tabindex="-1">Fjerne {{ name }}?</h1>
+        <p id="removal-description">
+            {% if whole_household %}
+                Gjestene i husstanden, svarene deres og lenkene deres blir fjernet.
+            {% else %}
+                Personen, svaret og lenken blir fjernet fra husstanden.
+            {% endif %}
+        </p>
+        <form class="settings-form" method="post" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="confirmation" value="{{ confirmation }}">
+            {% if form.non_field_errors %}<div role="alert">{{ form.non_field_errors }}</div>{% endif %}
+            <div class="settings-form__field">{{ form.word.as_field_group }}</div>
+            <div class="settings-confirm__actions">
+                <a class="button button--secondary"
+                   href="{{ cancellation_url }}"
+                   data-removal-cancel>Avbryt</a>
+                <button class="button button--destructive" type="submit">
+                    {% if whole_household %}
+                        Fjern husstanden
+                    {% else %}
+                        Fjern personen
+                    {% endif %}
+                </button>
+            </div>
+        </form>
+    </section>
+{% endblock admin_content %}

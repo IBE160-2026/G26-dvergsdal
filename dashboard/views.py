@@ -241,6 +241,9 @@ def guests_page(request: HttpRequest) -> HttpResponse:
             "guest_list": guest_list,
             "can_edit_answers": request.user.role == User.Role.COUPLE,
             "answer_saved": request.GET.get("svar") == "lagret",
+            "removal_notice": request.session.pop("removal_notice", None)
+            if request.method == "GET"
+            else None,
         },
     )
 

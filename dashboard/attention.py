@@ -80,9 +80,9 @@ def _events() -> dict[int, AttentionEvents]:
     )
     ledger_at: dict[int, datetime] = {}
     refunded: dict[int, int] = {}
-    for household_id, kind, amount, registered_at, voided_at in Payment.objects.values_list(
-        "household_id", "kind", "amount", "registered_at", "voided_at"
-    ):
+    for household_id, kind, amount, registered_at, voided_at in Payment.objects.exclude(
+        household_id=None
+    ).values_list("household_id", "kind", "amount", "registered_at", "voided_at"):
         event_at = voided_at or registered_at
         if household_id not in ledger_at or event_at > ledger_at[household_id]:
             ledger_at[household_id] = event_at

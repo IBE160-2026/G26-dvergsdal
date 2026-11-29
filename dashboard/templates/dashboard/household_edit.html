@@ -47,7 +47,7 @@
         {% endif %}
         <div data-household-people>
             {% for person in formset %}
-                {% include "dashboard/_household_person_fields.html" with person=person number=forloop.counter show_errors=show_errors only %}
+                {% include "dashboard/_household_person_fields.html" with person=person number=forloop.counter show_errors=show_errors household=household existing_people=formset.initial_form_count only %}
             {% endfor %}
         </div>
         {% if is_stale %}

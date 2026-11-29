@@ -100,6 +100,10 @@
             <p class="admin-panel__action">
                 <a href="{% url 'dashboard:household-edit' household_id %}">Endre navn og kontaktinfo</a>
             </p>
+            <p class="admin-panel__action">
+                <a id="fjern-husstanden"
+                   href="{% url 'dashboard:household-remove' household_id %}">Fjern husstanden</a>
+            </p>
         {% endif %}
     </section>
 {% endblock admin_content %}
