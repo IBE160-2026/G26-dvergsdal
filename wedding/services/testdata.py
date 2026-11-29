@@ -10,6 +10,7 @@ that does not cascade (AD-4, AD-20).
 import uuid
 
 from django.db import transaction
+from django.db.models import Q
 
 from wedding.actors import Actor, SystemActor
 from wedding.models import Household, HouseholdAnswer, Payment, Submission, User
@@ -41,7 +42,9 @@ def reset_test_data(actor: Actor) -> None:
         # disposable fixture rows.  The associated one-time ids go with the
         # fixture data, never with a real household.
         test_payments = list(
-            Payment.objects.filter(household__is_test_data=True).order_by("-registered_at", "-pk")
+            Payment.objects.filter(
+                Q(household__is_test_data=True) | Q(removed_household_is_test_data=True)
+            ).order_by("-registered_at", "-pk")
         )
         for payment in test_payments:
             if payment.voided_at is None:

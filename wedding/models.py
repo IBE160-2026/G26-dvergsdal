@@ -307,6 +307,8 @@ class Submission(models.Model):
     HOUSEHOLD_CREATED = "household_created"
     HOUSEHOLD_EDITED = "household_edited"
     HOUSEHOLD_EXPANDED = "household_expanded"
+    HOUSEHOLD_REMOVED = "household_removed"
+    GUEST_REMOVED = "guest_removed"
     KINDS = (
         (ANSWER, "svar"),
         (SETTINGS, "innstillinger"),
@@ -316,6 +318,8 @@ class Submission(models.Model):
         (HOUSEHOLD_CREATED, "ny husstand"),
         (HOUSEHOLD_EDITED, "redigert husstand"),
         (HOUSEHOLD_EXPANDED, "ny person i husstand"),
+        (HOUSEHOLD_REMOVED, "fjernet husstand"),
+        (GUEST_REMOVED, "fjernet gjest"),
     )
 
     key = models.UUIDField("innsendings-id", unique=True)
@@ -370,7 +374,12 @@ class Payment(models.Model):
         RECEIVED = "received", "mottatt"
         REFUNDED = "refunded", "tilbakebetalt"
 
-    household = models.ForeignKey(Household, on_delete=models.PROTECT, related_name="payments")
+    household = models.ForeignKey(
+        Household, on_delete=models.PROTECT, related_name="payments", null=True
+    )
+    # Story 6.5: an explicitly removed invitation leaves only its numeric ID on voided rows.
+    removed_household_id = models.PositiveBigIntegerField(null=True)
+    removed_household_is_test_data = models.BooleanField(default=False)
     kind = models.CharField(max_length=10, choices=Kind)
     amount = models.PositiveIntegerField()
     # A normal row always names the couple account that registered it.  The
@@ -386,6 +395,21 @@ class Payment(models.Model):
         constraints = (
             models.CheckConstraint(
                 condition=models.Q(amount__gt=0), name="payment_amount_positive"
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        household__isnull=False,
+                        removed_household_id__isnull=True,
+                        removed_household_is_test_data=False,
+                    )
+                    | models.Q(
+                        household__isnull=True,
+                        removed_household_id__isnull=False,
+                        voided_at__isnull=False,
+                    )
+                ),
+                name="payment_household_or_voided_history",
             ),
         )
 
