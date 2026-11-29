@@ -96,14 +96,21 @@ _PROTOCOL_RELATIVE = re.compile(
 )
 
 
-def _loads_only_own_host(html: str, scheme: str = "http") -> None:
+def _loads_only_own_host(
+    html: str, scheme: str = "http", allowed_hosts: tuple[str, ...] = ()
+) -> None:
     """AD-15, NFR-4: every `://` in `html` starts the test client's own address with
     the request's own scheme (the og:image is absolute, from the request host),
     and no URL attribute or CSS `url()` is protocol-relative (`//other.site/`),
     which would load from another site."""
     own = f"{scheme}://{OWN_HOST}/"
     addresses = re.findall(r"""[\w+.-]*://[^/\s"'<>]*/?""", html)
-    assert [address for address in addresses if address != own] == []
+    assert [
+        address
+        for address in addresses
+        if address != own
+        and not any(address.startswith(f"https://{host}/") for host in allowed_hosts)
+    ] == []
     assert not _PROTOCOL_RELATIVE.search(html)
 
 

@@ -70,7 +70,10 @@ def test_info_page_frame(
     assert "<footer" in html
     assert 'href="tel:+4700000101"' in html
     assert "<script" not in html
-    assert_loads_only_own_host(html)
+    if path == "praktisk/":
+        assert_loads_only_own_host(html, allowed_hosts=("www.google.com",))
+    else:
+        assert_loads_only_own_host(html)
 
 
 @pytest.mark.parametrize("path", PAGES)

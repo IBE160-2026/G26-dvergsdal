@@ -60,6 +60,8 @@ def test_the_invitation_page_has_context_and_only_the_configured_back_links(
     assert response.context["back_url"] == reverse("guests:front_page", args=[SIGMUND])
     assert "Rikke og Valdemar har felles ansvar" in text
     assert "Hardingasete" in text
+    assert "Google Maps" in text
+    assert "Googles personvernregler" in text
     assert "tel:" in html
     for phrase in (
         "berettigede interesse",

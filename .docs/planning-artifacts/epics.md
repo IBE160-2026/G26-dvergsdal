@@ -1549,11 +1549,11 @@ So that I can plan the weekend.
 
 **Acceptance Criteria:**
 
-**Given** the couple's final texts and times, delivered by Rikke and Valdemar before this story starts
+**Given** the couple's final texts and times, delivered by Rikke and Valdemar before this story starts, with missing facts explicitly marked if they are not yet known
 **When** the Programme and Practical information pages render
-**Then** the placeholders are replaced, the programme marks what costs money and what to bring, and practical information covers every FR-10 topic (FR-9, FR-10)
+**Then** known facts replace old mockup placeholders, the programme marks what costs money and what to bring, practical information covers every FR-10 topic, and unknown values remain clear square-bracket placeholders such as `[tid]` (FR-9, FR-10)
 
-**Given** the full text
+**Given** the full text and clearly marked unknown details
 **When** the pages are checked at 360 × 560, 320 × 568 and 180 × 320
 **Then** there is no horizontal scroll and the check is recorded in the manual test plan
 
@@ -1567,10 +1567,9 @@ So that I can plan the weekend.
 
 **Given** the guest pages after the full text is in
 **When** the tests run
-**Then** a test fails if any guest page still contains a square-bracket placeholder such as «[14:00]» or «[adresse]», so no placeholder reaches a guest
-**And** the one exception is «[stilling]» on Vår historie, which the test allows until Rikke's job title is decided *(added 2026-11-23: Rikke decided the placeholder stays through the course submission, since the title is not decided before then; see `deferred-work.md`)*
+**Then** a test fails if any guest page contains an editorial question marker such as `[? ...]`; descriptive placeholders are allowed only for facts the couple has not supplied, including «[stilling]» on Vår historie *(changed 2026-11-29 at Rikke's explicit request; see the PRD change log and Story 7.4 spec)*
 
-*(Changed 2026-11-20 in Story 1.6: the map button from `mockups/info-praktisk.html` moved here, since there is no real address yet and no map service decided; the placeholder test was added so the placeholders that Story 1.6 keeps on Praktisk informasjon cannot be forgotten. See `deferred-work.md`.)*
+*(Changed 2026-11-20 in Story 1.6: the map button from `mockups/info-praktisk.html` moved here, since there is no real address yet and no map service decided. On 2026-11-29 Rikke authorized visible placeholders for missing facts; until the street address is confirmed, the map search uses only the known venue name.)*
 
 ## Epic 8: Cut-first extras (T3)
 
