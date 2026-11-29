@@ -42,7 +42,7 @@
   }
 
   form.addEventListener("submit", function (event) {
-    if (event.submitter && event.submitter.value === "leave") {
+    if (event.submitter !== button) {
       return;
     }
     event.preventDefault();
