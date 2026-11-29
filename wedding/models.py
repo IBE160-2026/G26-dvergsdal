@@ -304,12 +304,18 @@ class Submission(models.Model):
     PAYMENT = "payment"
     PAYMENT_VOID = "payment_void"
     PAYMENT_MESSAGE = "payment_message"
+    HOUSEHOLD_CREATED = "household_created"
+    HOUSEHOLD_EDITED = "household_edited"
+    HOUSEHOLD_EXPANDED = "household_expanded"
     KINDS = (
         (ANSWER, "svar"),
         (SETTINGS, "innstillinger"),
         (PAYMENT, "betaling"),
         (PAYMENT_VOID, "angret betaling"),
         (PAYMENT_MESSAGE, "betalingsmelding"),
+        (HOUSEHOLD_CREATED, "ny husstand"),
+        (HOUSEHOLD_EDITED, "redigert husstand"),
+        (HOUSEHOLD_EXPANDED, "ny person i husstand"),
     )
 
     key = models.UUIDField("innsendings-id", unique=True)
