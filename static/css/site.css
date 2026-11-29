@@ -2158,6 +2158,7 @@ a.guest-list__names {
 .admin-desktop-table-wrap { display: none; }
 
 @media (min-width: 60em) {
+  .admin-main--wide-list { max-width: 72rem; }
   .admin-mobile-list { display: none; }
   .admin-desktop-table-wrap { display: block; overflow-x: auto; }
   .admin-desktop-table { width: 100%; border-collapse: collapse; text-align: left; }
@@ -2165,6 +2166,11 @@ a.guest-list__names {
   .admin-desktop-table td { padding: var(--space-2); border-bottom: 1px solid var(--color-divider); vertical-align: top; }
   .admin-desktop-table thead th { font-weight: 600; }
   .admin-desktop-table tbody th { font-weight: 600; }
+  .admin-desktop-table tbody th a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--space-target-min);
+  }
   .admin-table-actions a { display: inline-flex; align-items: center; min-height: var(--space-target-min); margin-right: var(--space-2); }
 }
 

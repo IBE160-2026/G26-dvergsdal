@@ -1,6 +1,7 @@
 {% extends "dashboard/admin_base.html" %}
 {% load money %}
 {% block title %}Betalinger – Administrasjon{% endblock title %}
+{% block admin_main_modifier %}{% if payments.rows %} admin-main--wide-list{% endif %}{% endblock admin_main_modifier %}
 {% block admin_content %}
     <h1 class="admin-title">Betalinger</h1>
     <p class="guest-summary">{{ payments.coming }} som kommer</p>

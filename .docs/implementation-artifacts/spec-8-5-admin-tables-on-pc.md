@@ -32,5 +32,7 @@ context:
 
 ## Verification
 
-`uv run pytest tests/test_admin_guests_page.py tests/test_admin_payments.py` -- 26 passed. `uv run ruff check .`, `uv run ruff format --check tests/test_admin_guests_page.py tests/test_admin_payments.py`, `uv run djlint --check dashboard/templates/dashboard/guests.html dashboard/templates/dashboard/payments.html`, and `git diff --check` -- passed. Manual viewport check MT-123 remains to be performed; responsive switching is covered by the CSS breakpoint and server-rendered markup tests.
+`uv run pytest tests/test_admin_guests_page.py tests/test_admin_payments.py` -- 26 passed. `uv run ruff check .`, `uv run ruff format --check tests/test_admin_guests_page.py tests/test_admin_payments.py`, `uv run djlint --check dashboard/templates/dashboard/guests.html dashboard/templates/dashboard/payments.html`, and `git diff --check` -- passed.
+
+The Edge check found that both desktop tables were still confined to a 480 px column. At 60em and above, the two list views now use a 72rem maximum and keep household links at least 44 px tall. MT-123 passed at 360, 960 and 1440 px, including keyboard focus, amounts, statuses and empty states. The table area measured 904 px at 960 px and 1096 px at 1440 px. The focused regression run passed all 207 tests.
 </frozen-after-approval>
