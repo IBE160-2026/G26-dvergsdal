@@ -51,3 +51,17 @@ Rikke can help a household by using the same answer form guests use, including a
 - **Accepted and patched:** cover first answers and saved edits through the couple route; assert allergy controls follow stored consent; exercise helper POST denial and CSRF recovery; handle an empty household in the running-total endpoint.
 - **Rejected as already covered:** `total()` is wrapped by `admin_required`, which applies `never_cache` to its responses.
 - **Out of scope for this story:** `sensitive_post_parameters` on `total()` is unnecessary because that endpoint only receives attendance, overnight and meal choices, not allergy notes.
+
+## Acceptance review (2026-11-29)
+
+1. Gjester and the household detail both link to the shared mount in [config/admin_rsvp.py](../../config/admin_rsvp.py). [test_admin_rsvp.py](../../tests/test_admin_rsvp.py) covers prefilled answers, a first answer and an edit after the deadline.
+2. The logged-out request goes to login. Helpers read the answer via `_read_answer` and cannot post to the answer or total routes. The tests exercise these entry points and the direct service rejects a helper.
+3. The prefilled view test checks the respondent label and absence of «Bytt». The send tests verify that the receipt names «Rikke og Valdemar» and that the account is recorded as author.
+4. The route tests check that consent controls are absent and allergy controls follow stored consent. [test_answers_service.py](../../tests/test_answers_service.py) checks allowed allergy edits, refusal without consent and preservation of history.
+5. Service tests verify `changed_at` for first and changed answers and refusal without writes for both directions of a stale revision. The shared [send view](../../wedding/rsvp/views/send.py) and [notice builder](../../wedding/rsvp/conflict.py) connect that refusal to the user-facing text.
+6. Service tests cover the couple permission, guest lock, couple override, replay, current total and stale revision. HTTP coverage independently exercises the couple mount after the deadline.
+7. Route tests check the restored POST values, focused 403 notice, no write and 204 total response for an empty household.
+
+**P2 · Conflict notice coverage.** Add HTTP regression cases for a guest send followed by the couple's stale send, and a couple override followed by a stale guest send while the guest route is open. Follow the redirect and assert the actual notice, the public couple label and unchanged answer and revision. The current two tests assert the service exception and stored author. In the guest case the service test uses a closed deadline, so it cannot establish what the open guest route renders.
+
+MT-104 records a browser pass for the couple flow. Its historical helper GET expectation predates Story 6.1. Use MT-111 and the current route tests for read-only helper GET, and retain the write-refusal checks.

@@ -106,3 +106,20 @@ context:
 **Manual checks:**
 
 - MT-105 was added to `docs/manual-test-plan.md`; browser checks with JavaScript enabled and disabled remain to be run.
+
+## Acceptance review (2026-11-29)
+
+1. [`settings_page`](../../dashboard/views.py) signs the validated preview. [`update_settings`](../../wedding/services/settings.py) saves settings and the one-time submission atomically. HTTP tests prove first POST no-write and replay safety. The saved-view form and stale preview findings below affect the complete workflow.
+2. [SettingsForm](../../dashboard/forms.py) and [test_admin_settings.py](../../tests/test_admin_settings.py) cover the specified negative and fractional prices, required deadline and contact name, and text lengths. Phone validation and the supported price range remain open.
+3. [The preview template](../../dashboard/templates/dashboard/settings_confirm.html) formats the Norwegian date in words. HTTP tests cover offsets −1, 0, +14 and +15 days and the count boundary.
+4. The helper sees values as text. View and service tests each verify write refusal.
+5. The deadline test checks that the guest sees the locked receipt after saving yesterday's date. Story 4.4 route tests and MT-104 cover a real couple edit after the deadline.
+6. [The enhancement](../../static/js/settings-confirm.js) opens a native alert dialog and focuses the safe action. The server preview is a standalone confirmation page. MT-105 now records the two browser modes and Escape. It does not record the focused element on return, and the handler delegates restoration to browser history.
+
+**P1 · A stale contact or deadline preview can overwrite prices.** The payload contains all settings, and the current-price check only applies if a price impact was shown originally. If prices change after a contact-only preview, that older confirmation can restore them without showing the affected households. Protect the baseline for every confirmation and cover concurrent edits across settings fields. Cross-reference Story 8.4 for the impact preview.
+
+**P2 · The saved page omits the edit fields.** The successful redirect uses `settings_saved`, which sets `can_edit` without passing the initialized form. [The template](../../dashboard/templates/dashboard/settings.html) then renders a submit button and no editable fields. Verify a followed redirect and a second edit in the HTTP test.
+
+**P2 · Contact and price validation.** Require digits in a non-empty phone so the footer can form a dialable number. Apply the supported whole-kroner storage bound to settings prices at the form and service, with normal field errors and no preview for out-of-range prices. Keep the approved zero-price case.
+
+**P2 · Confirm the focus return.** Extend MT-105 to assert that cancel and Escape restore focus to «Se over endringene». Add explicit restoration if a supported browser loses the trigger.
