@@ -1,6 +1,7 @@
 """Shared rolling rate limits backed by the Django DatabaseCache (NFR-4)."""
 
 from collections.abc import Sequence
+from contextvars import ContextVar
 from dataclasses import dataclass, replace
 from ipaddress import ip_address
 from math import ceil
@@ -68,6 +69,37 @@ class _State:
         return int(len(self.failures) + len(self.pending) >= threshold)
 
 
+@dataclass
+class LinkRequest:
+    """Request-local deduplication for resolver calls made by error handlers too."""
+
+    address: str
+    seen_codes: set[str]
+
+
+_link_request: ContextVar[LinkRequest | None] = ContextVar("guest_link_request", default=None)
+
+
+def begin_link_request(address: str):
+    """Set the address used by code resolution for this request; return reset token."""
+    return _link_request.set(LinkRequest(address=address, seen_codes=set()))
+
+
+def end_link_request(token) -> None:
+    _link_request.reset(token)
+
+
+def record_unknown_link_code(code: str, *, threshold: int = 20) -> None:
+    """Count a failed code resolution once per request, without storing the code."""
+    context = _link_request.get()
+    if context is None or code in context.seen_codes:
+        return
+    context.seen_codes.add(code)
+    attempt, _ = reserve_attempt((Limit("guest-link", context.address, threshold),))
+    if attempt is not None:
+        finish_attempt(attempt, failed=True)
+
+
 def _state(value: tuple | None, now: float) -> _State:
     return _State(*value).at(now) if value else _State()
 
@@ -77,6 +109,13 @@ def _store(cache, key: str, state: _State) -> None:
         cache.set(key, (state.failures, state.pending, state.blocked_until), _CACHE_SECONDS)
     else:
         cache.delete(key)
+
+
+def is_blocked(limit: Limit) -> bool:
+    """Return whether a rolling limit is currently locked, without reserving a slot."""
+    cache = caches[CACHE_ALIAS]
+    state = _state(cache.get(limit._key()), time())
+    return bool(state.blocked_until)
 
 
 @transaction.atomic

@@ -104,7 +104,7 @@ def test_open(client, seeded, django_assert_num_queries):
     days with dates and what happens, «Ja»/«Nei» with nothing chosen, no day
     checkbox yet, in four SELECTs (Story 2.8 adds the answer check)."""
     _arild_to_step_2(client)
-    with django_assert_num_queries(4):
+    with django_assert_num_queries(5):
         response = client.get(_url(ARILD, "dager"))
     assert response.status_code == 200
     html = response.content.decode()
@@ -457,7 +457,7 @@ def test_the_flow_writes_nothing_and_is_never_cached(client, seeded, monkeypatch
             response = getattr(client, method)(path, data)
         assert response.status_code == status, (method, path)
         sql = [query["sql"] for query in captured.captured_queries]
-        assert len(sql) == 4, (method, path, sql)
+        assert len(sql) == 5, (method, path, sql)
         assert all(statement.lstrip().upper().startswith("SELECT") for statement in sql)
         assert "private" in response["Cache-Control"]
         assert "no-store" in response["Cache-Control"]

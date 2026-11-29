@@ -151,7 +151,7 @@ def test_without_a_digit_in_either_phone_the_footer_still_links_to_privacy(clien
 
 @pytest.mark.parametrize(("path", "queries"), [("", 4), *((path, 3) for path in INFO_PATHS)])
 def test_opening_a_guest_page_never_writes(client, seeded, path, queries):
-    """FR-2, FR-3 over HTTP: a GET of the front page runs four SELECTs (the
+    """FR-2, FR-3 over HTTP: a GET of the front page runs five SELECTs (the
     resolver, the household's guest names, the settings row, the answer check of
     Story 2.8) and of an info page three (the resolver, the settings row, the
     answer check), and nothing else: it creates and changes no row (household revisions
@@ -162,7 +162,7 @@ def test_opening_a_guest_page_never_writes(client, seeded, path, queries):
         response = client.get(f"/{SIGMUND}/{path}")
     assert response.status_code == 200
     sql = [query["sql"] for query in captured.captured_queries]
-    assert len(sql) == queries
+    assert len(sql) == queries + 1  # the shared link-rate-limit cache check
     assert all(statement.lstrip().upper().startswith("SELECT") for statement in sql)
     assert row_counts() == before
     assert list(Household.objects.values_list("id", "revision")) == revisions

@@ -11,6 +11,7 @@ import secrets
 
 from wedding.actors import GuestActor
 from wedding.models import DeactivatedGuestLink, Guest
+from wedding.services.rate_limits import record_unknown_link_code
 
 CODE_LENGTH = 22
 CODE_BYTES = 16
@@ -53,5 +54,7 @@ def resolve_code(code: object) -> GuestActor | None:
     try:
         guest = Guest.objects.select_related("household").get(code=code)
     except Guest.DoesNotExist:
+        if isinstance(code, str) and _CODE_PATTERN.fullmatch(code):
+            record_unknown_link_code(code)
         return None
     return GuestActor(guest=guest, household=guest.household)

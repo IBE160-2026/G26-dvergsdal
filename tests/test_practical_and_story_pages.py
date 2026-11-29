@@ -93,7 +93,7 @@ def _mockup_parts() -> dict[str, str]:
 
 
 def _get(client, django_assert_num_queries, path: str) -> str:
-    with django_assert_num_queries(3):
+    with django_assert_num_queries(4):
         response = client.get(f"/{CODE}/{path}")
     assert response.status_code == 200
     return response.content.decode()
@@ -232,7 +232,7 @@ def test_practical_map_link_and_one_person_copy(client, practical, django_assert
     assert "Hardingasete" in attrs["href"]
     assert CODE not in attrs["href"]
     assert "Godt å vite" not in main
-    with django_assert_num_queries(3):
+    with django_assert_num_queries(4):
         one = client.get(f"/{SYNNE}/praktisk/").content.decode()
     assert page_text(main_html(one)) == page_text(main)
 

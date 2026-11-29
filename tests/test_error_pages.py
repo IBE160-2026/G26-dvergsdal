@@ -120,12 +120,12 @@ def _assert_reachable(html: str) -> None:
 # 404 (FR-5, FR-6)
 
 
-@pytest.mark.parametrize(("path", "queries"), [("/hei/x/", 0), (f"/{UNKNOWN}/svar/", 1)])
+@pytest.mark.parametrize(("path", "queries"), [("/hei/x/", 0), (f"/{UNKNOWN}/svar/", 18)])
 @pytest.mark.parametrize("seed", [True, False], ids=["seeded", "empty"])
 def test_404_without_a_valid_code_is_g1(request, django_assert_num_queries, path, queries, seed):
     """FR-5: an address that is not a page and does not start with a valid code
-    gives 404 and G1, byte for byte the page on `/`, after one lookup for a
-    well-formed code and none otherwise, also on an empty, migrated database."""
+    gives 404 and G1, byte for byte the page on `/`. A well-formed unknown code
+    also records its failed attempt in the shared rate-limit cache."""
     if seed:
         request.getfixturevalue("seeded")
     bare = _get("/").content.decode()
@@ -140,8 +140,8 @@ def test_404_without_a_valid_code_is_g1(request, django_assert_num_queries, path
 def test_404_under_a_valid_link_shows_the_phones(seeded, django_assert_num_queries, path):
     """FR-5, FR-6: under a valid link the 404 says «Vi finner ikke denne siden»,
     has the back button to the invitation and the footer band with both phones,
-    after two queries (the resolver and the settings row)."""
-    with django_assert_num_queries(2):
+    after three queries (rate-limit check, resolver and settings row)."""
+    with django_assert_num_queries(3):
         response = _get(path)
     assert response.status_code == 404
     html = response.content.decode()

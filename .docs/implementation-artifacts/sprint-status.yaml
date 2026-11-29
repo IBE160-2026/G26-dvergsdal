@@ -109,7 +109,7 @@ development_status:
   8-3-the-couple-registers-consent-given-by-phone: review
   8-4-warning-when-prices-change-after-households-have-answered: review
   8-5-the-admin-pages-on-a-pc-screen: review
-  8-6-slow-down-guessing-of-link-codes: backlog
+  8-6-slow-down-guessing-of-link-codes: review
   epic-8-retrospective: optional
 action_items:
   - id: "epic-1-retro-item-1-rikke-approve-or-reject-the-30px-hero-sp"
