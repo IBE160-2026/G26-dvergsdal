@@ -331,6 +331,17 @@ def test_a_format_4_draft_is_deleted(client, seeded):
 # The check page
 
 
+def test_leaving_the_check_page_does_not_send(client, seeded):
+    _sigmund_to_check(client)
+    before = row_counts()
+    response = client.post(_url(SIGMUND, "se-over"), {"action": "leave"})
+
+    assert response.status_code == 303
+    assert response["Location"] == f"/{SIGMUND}/"
+    assert row_counts() == before
+    assert client.get(_url(SIGMUND, "se-over")).status_code == 200
+
+
 def test_the_check_page_in_order(client, seeded):
     """FR-21, FR-33 (AC): the notice before the `h1`, the six blocks in step order
     with each person's answer, the total equal to `household_total`, «Send
