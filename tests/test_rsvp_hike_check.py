@@ -371,9 +371,9 @@ def test_the_check_page_in_order(client, seeded):
     assert form.index("Send svaret") < form.index(">Tilbake</a>")
     assert f'href="{_url(SIGMUND, "fjelltur")}">Tilbake</a>' in html
     assert "Jeg er" not in text
-    # Story 2.6a: the only script is the busy state of «Send svaret».
     assert re.findall(r"<script[^>]*>", html) == [
-        '<script src="/static/js/rsvp-send.js" defer></script>'[:-9]
+        '<script src="/static/js/rsvp-leave.js" defer>',
+        '<script src="/static/js/rsvp-send.js" defer>',
     ]
     # AD-8: no hidden field holds an answer; Story 2.6c adds the one-time
     # submission id and the total shown (AD-7, AD-20).

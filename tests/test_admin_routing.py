@@ -103,7 +103,7 @@ def test_the_frame_is_on_every_admin_page_for_a_logged_in_admin(db):
     home = admin.get("/admin/").content.decode()
     assert 'href="/admin/" aria-current="page">Oversikt</a>' in " ".join(home.split())
     assert "admin-page" in home
-    assert "<script" not in home
+    assert re.findall(r'<script[^>]+src="([^"]+)"', home) == ["/static/js/admin-attention.js"]
 
 
 def test_guest_pages_render_no_nav_session_or_user(seeded):

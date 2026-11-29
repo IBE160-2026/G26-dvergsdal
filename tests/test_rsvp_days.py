@@ -463,7 +463,7 @@ def test_the_flow_writes_nothing_and_is_never_cached(client, seeded, monkeypatch
         assert "no-store" in response["Cache-Control"]
         # Story 2.3: only the paid steps load the running total's script.
         scripts = 1 if path.endswith("/overnatting/") else 0
-        assert response.content.decode().count("<script") == scripts
+        assert response.content.decode().count("<script") == scripts + int(status == 200)
         assert "sessionid" not in response.cookies
         assert "messages" not in response.cookies
     assert row_counts() == before

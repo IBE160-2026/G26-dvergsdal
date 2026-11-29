@@ -201,7 +201,8 @@ def test_the_locked_answer_view_is_read_only_and_keeps_contacts(client, seeded_w
     assert "tel:" in html
     assert "Se eller endre svar" not in html
     assert 'name="action"' not in html
-    assert "<form" not in html
+    assert html.count("<form") == 1
+    assert "/personvern/#trekke-samtykket" in html
 
 
 def test_after_the_deadline_an_answered_household_keeps_its_status(client, seeded_with_answers):

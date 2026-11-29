@@ -1478,6 +1478,8 @@ So that I can trust the invitation with our information.
 **Then** it is a button that first saves what is typed on the step to the draft (without checking it) and then opens the privacy page
 **And** «Tilbake» from the privacy page returns to the same step with everything kept (UX-DR21)
 
+*Implementation notes (2026-11-29, Story 7.1):* The public page is `/personvern/`. A valid invitation links to its own privacy page. The consent button saves the draft using the existing step handler and preserves the return path to the check page when applicable.
+
 ### Story 7.2: Withdraw consent
 
 As bestemor,
@@ -1509,6 +1511,8 @@ So that I decide over my own health information.
 **When** it runs
 **Then** it now applies the withdrawn consent in `seed.toml` through `withdraw_consent`, and the expected-results tests assert that household
 
+*Implementation notes (2026-11-29, Story 7.2):* The seed now withdraws Synne's consent through the same service as the guest flow. The withdrawal stores its resulting revision so later attempts from old drafts discard the affected data. The expected-results values match the seed directly.
+
 ### Story 7.3: "Read more" inside the form and the leave warning
 
 As bestefar Sigmund,
@@ -1532,6 +1536,8 @@ So that I don't lose my place or think I have answered when I haven't.
 **When** the guest uses it
 **Then** no leave warning is shown, since the answer is kept (FR-78)
 **And** the manual test plan records the warning on iOS Safari and in Messenger's in-app browser
+
+*Implementation notes (2026-11-29, Story 7.3):* The invitation exit opens a dialog and preserves the draft on confirmation. Ordinary refresh remains unprompted. The browser API does not reliably distinguish tab closure from a toolbar reload, so no native close prompt is registered. Edge was verified and the iOS Safari and Messenger checks remain open.
 
 ### Story 7.4: The full text of the programme and practical information
 

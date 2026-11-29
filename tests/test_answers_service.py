@@ -618,6 +618,7 @@ def test_the_allergy_models_store_facts_only():
         "given_by_user",
         "given_by_name",
         "text_version",
+        "withdrawn_revision",
     }
     assert [key for key, _ in Consent.EVENTS] == ["given", "refused", "withdrawn"]
 
@@ -779,6 +780,13 @@ def test_the_submission_model():
         Submission.SETTINGS,
         Submission.PAYMENT,
         Submission.PAYMENT_VOID,
+        Submission.PAYMENT_MESSAGE,
+        Submission.HOUSEHOLD_CREATED,
+        Submission.HOUSEHOLD_EDITED,
+        Submission.HOUSEHOLD_EXPANDED,
+        Submission.HOUSEHOLD_REMOVED,
+        Submission.GUEST_REMOVED,
+        Submission.CONSENT_WITHDRAWN,
     ]
     submission = Submission(pk=7, key=uuid.uuid4(), kind=Submission.ANSWER, object_id=1)
     assert str(submission) == "Innsending 7"

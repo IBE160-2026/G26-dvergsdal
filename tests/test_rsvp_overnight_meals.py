@@ -145,7 +145,7 @@ def test_open_overnight(client, seeded, django_assert_num_queries):
     )
     assert f"Ja, hytte hele helgen {DASH} 1 500 kr" in text
     assert _total(html) == "0 kr"
-    assert html.count("<script") == 1
+    assert html.count("<script") == 2
     assert re.search(r'<script src="/static/js/rsvp-total\.js" defer></script>', html)
     assert '<p class="visually-hidden" role="status" id="total-status"></p>' in html
     assert f'data-total-url="{_url(SIGMUND, "sum")}?steg=overnatting"' in html
@@ -174,7 +174,7 @@ def test_both_stay(client, seeded):
         assert label in text
     assert "Kryss av for måltidene hver person skal ha. Det er greit å ikke velge noen." in text
     assert "Lunsj" not in page_text("".join(groups))
-    assert html.count("<script") == 1
+    assert html.count("<script") == 2
 
 
 def test_missing(client, seeded):
@@ -498,7 +498,7 @@ def test_the_flow_writes_nothing_and_is_never_cached(client, seeded):
         html = response.content.decode()
         paid = method == "get" and path.split("?")[0] in (over, meals)
         allergies = method == "get" and path == _url(SIGMUND, "allergier")
-        assert html.count("<script") == (1 if paid or allergies else 0), path
+        assert html.count("<script") == int(status == 200) + int(paid or allergies), path
         if total is not None:
             assert _total(html) == total, path
             assert f"{total.replace(' ', NBSP)}</strong>" in html

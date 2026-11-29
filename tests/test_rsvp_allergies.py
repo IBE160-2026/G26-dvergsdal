@@ -171,8 +171,10 @@ def test_exactly_one_script(client, seeded):
     """UX-DR21: step 5 has exactly one script, rsvp-allergies.js, deferred."""
     _sigmund_to_allergies(client)
     html = client.get(_url(SIGMUND, "allergier")).content.decode()
-    assert html.count("<script") == 1
-    assert re.search(r'<script src="/static/js/rsvp-allergies\.js" defer></script>', html)
+    assert re.findall(r'<script[^>]+src="([^"]+)"', html) == [
+        "/static/js/rsvp-leave.js",
+        "/static/js/rsvp-allergies.js",
+    ]
 
 
 def test_enter_submits_as_fortsett(client, seeded):
