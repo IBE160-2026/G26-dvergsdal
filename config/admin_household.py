@@ -60,6 +60,11 @@ def household_detail(request: HttpRequest, household_id: int) -> HttpResponse:
     saved = request.method == "GET" and request.session.get("household_saved") == household_id
     if saved:
         request.session.pop("household_saved")
+    move_notice = request.session.get("move_notice")
+    if request.method == "GET" and move_notice and move_notice["household_id"] == household_id:
+        request.session.pop("move_notice")
+    else:
+        move_notice = None
     return render(
         request,
         "dashboard/household.html",
@@ -67,6 +72,7 @@ def household_detail(request: HttpRequest, household_id: int) -> HttpResponse:
         | {
             "household_id": household_id,
             "saved": saved,
+            "move_notice": move_notice["text"] if move_notice else None,
             "names": household_names([name for _, name in members]),
             "sent": sent,
             "changed_at": household.changed_at,
@@ -76,6 +82,7 @@ def household_detail(request: HttpRequest, household_id: int) -> HttpResponse:
             "contacts": [
                 {
                     "name": guest.name,
+                    "id": guest.pk,
                     "phone": guest.phone,
                     "tel": tel_number(guest.phone),
                     "email": guest.email,

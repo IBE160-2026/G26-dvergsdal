@@ -1,0 +1,218 @@
+"""Story 8.1: moving a guest retains person data and clears their old answer."""
+
+from uuid import uuid4
+
+import pytest
+from django.test import Client
+from django.urls import reverse
+from django.utils import timezone
+
+from tests.helpers import log_in_as, make_admin, page_text
+from wedding.models import (
+    Allergy,
+    Consent,
+    Guest,
+    Household,
+    HouseholdAnswer,
+    PersonAnswer,
+    Submission,
+    User,
+)
+from wedding.rules.households import household_names
+from wedding.services.exceptions import InvalidHousehold, InvalidPaymentMessage, NotAllowed
+from wedding.services.households import NewGuest, create_household, profile_version
+from wedding.services.moves import move_guest
+
+pytestmark = pytest.mark.django_db
+
+
+def _move_args(source, target, guest, submission=None):
+    source_members = list(source.guests.all())
+    target_members = list(target.guests.all())
+    return {
+        "source_household_id": source.pk,
+        "target_household_id": target.pk,
+        "guest_id": guest.pk,
+        "source_version": profile_version(source, source_members),
+        "target_version": profile_version(target, target_members),
+        "source_revision": source.revision,
+        "target_revision": target.revision,
+        "submission": submission or uuid4(),
+    }
+
+
+def test_move_keeps_guest_owned_and_household_owned_data_and_replays_once():
+    couple = make_admin(User.Role.COUPLE)
+    source = create_household(couple, [NewGuest("Ada"), NewGuest("Bjørn")])
+    target = create_household(couple, [NewGuest("Cora")])
+    guest = source.guests.get(name="Ada")
+    target_guest = target.guests.get()
+    for person in (guest, target_guest):
+        PersonAnswer.objects.create(guest=person, coming=True)
+    Allergy.objects.create(guest=guest, nuts=True, note="Spor")
+    Consent.objects.create(
+        guest=guest,
+        event=Consent.GIVEN,
+        at=timezone.now(),
+        given_by=guest,
+        given_by_name=guest.name,
+        text_version="v1",
+    )
+    source_answer = HouseholdAnswer.objects.create(
+        household=source, sent_by=guest, sent_by_name=guest.name, sent_at=timezone.now()
+    )
+    target_answer = HouseholdAnswer.objects.create(
+        household=target,
+        sent_by=target_guest,
+        sent_by_name=target_guest.name,
+        sent_at=timezone.now(),
+    )
+    args = _move_args(source, target, guest)
+    original_code = guest.code
+    move_guest(couple, **args)
+    move_guest(couple, **args)
+
+    guest.refresh_from_db()
+    source.refresh_from_db()
+    target.refresh_from_db()
+    assert guest.household_id == target.pk
+    assert guest.code == original_code
+    assert not PersonAnswer.objects.filter(guest=guest).exists()
+    assert PersonAnswer.objects.filter(guest=target_guest).exists()
+    assert Allergy.objects.get(guest=guest).note == "Spor"
+    assert Consent.objects.filter(guest=guest, event=Consent.GIVEN).exists()
+    assert source_answer.pk == source.answer.pk
+    assert source.answer.sent_by_id == guest.pk
+    assert target_answer.pk == target.answer.pk
+    assert source.revision == args["source_revision"] + 1
+    assert target.revision == args["target_revision"] + 1
+    assert (
+        Submission.objects.filter(key=args["submission"], kind=Submission.GUEST_MOVED).count() == 1
+    )
+
+
+def test_invalid_moves_and_helper_leave_households_unchanged():
+    couple = make_admin(User.Role.COUPLE)
+    source = create_household(couple, [NewGuest("Alma")])
+    target = create_household(couple, [NewGuest("Birk")])
+    guest = source.guests.get()
+    args = _move_args(source, target, guest)
+    with pytest.raises(InvalidHousehold, match="kan ikke stå tom"):
+        move_guest(couple, **args)
+    with pytest.raises(InvalidHousehold, match="annen husstand"):
+        move_guest(couple, **(args | {"target_household_id": source.pk}))
+    with pytest.raises(NotAllowed):
+        move_guest(make_admin(User.Role.HELPER, username="helper-service-test"), **args)
+    assert guest.household_id == source.pk
+    assert source.revision == target.revision == 0
+    assert not Submission.objects.filter(key=args["submission"]).exists()
+
+
+def test_wrong_guest_and_missing_target_are_refused_without_writes():
+    couple = make_admin(User.Role.COUPLE)
+    source = create_household(couple, [NewGuest("Ada"), NewGuest("Bo")])
+    target = create_household(couple, [NewGuest("Cora")])
+    guest = source.guests.get(name="Ada")
+    target_guest = target.guests.get()
+    args = _move_args(source, target, guest)
+    with pytest.raises(InvalidHousehold, match="tilhører ikke"):
+        move_guest(couple, **(args | {"guest_id": target_guest.pk}))
+    with pytest.raises(InvalidHousehold, match="finnes ikke lenger"):
+        move_guest(couple, **(args | {"target_household_id": 999999}))
+    assert guest.household_id == source.pk
+    assert source.revision == target.revision == 0
+    assert not Submission.objects.filter(key=args["submission"]).exists()
+
+
+def test_target_capacity_and_stale_profiles_are_refused():
+    couple = make_admin(User.Role.COUPLE)
+    source = create_household(couple, [NewGuest("Ada"), NewGuest("Bo")])
+    target = create_household(couple, [NewGuest(f"Target {i}") for i in range(8)])
+    guest = source.guests.get(name="Ada")
+    args = _move_args(source, target, guest)
+    with pytest.raises(InvalidHousehold, match="høyst 8"):
+        move_guest(couple, **args)
+    target.guests.first().delete()
+    first = target.guests.first()
+    first.name = "Changed"
+    first.save()
+    with pytest.raises(InvalidHousehold, match="Mål-husstanden har endret seg"):
+        move_guest(couple, **args)
+    assert guest.household_id == source.pk
+    assert not Submission.objects.filter(key=args["submission"]).exists()
+
+
+def test_effective_payment_message_collision_refuses_move():
+    couple = make_admin(User.Role.COUPLE)
+    source = create_household(couple, [NewGuest("Ada"), NewGuest("Bo")])
+    target = create_household(couple, [NewGuest("Cora")])
+    create_household(couple, [NewGuest("Bo")])
+    guest = source.guests.get(name="Ada")
+    args = _move_args(source, target, guest)
+    with pytest.raises(InvalidPaymentMessage, match="brukes allerede av Bo"):
+        move_guest(couple, **args)
+    assert guest.household_id == source.pk
+    assert not Submission.objects.filter(key=args["submission"]).exists()
+
+
+def test_equal_resulting_source_and_target_messages_are_refused():
+    couple = make_admin(User.Role.COUPLE)
+    source = create_household(couple, [NewGuest("Ada"), NewGuest("Bo")])
+    target = create_household(couple, [NewGuest("Cora")])
+    source.payment_message_override = "Delt melding"
+    target.payment_message_override = "Delt melding"
+    source.save(update_fields=["payment_message_override"])
+    target.save(update_fields=["payment_message_override"])
+    guest = source.guests.get(name="Ada")
+    args = _move_args(source, target, guest)
+    with pytest.raises(InvalidPaymentMessage, match="blir lik for begge husstandene"):
+        move_guest(couple, **args)
+    assert guest.household_id == source.pk
+    assert not Submission.objects.filter(key=args["submission"]).exists()
+
+
+def test_move_confirmation_requires_couple_and_redirects_to_destination(seeded_with_answers):
+    couple = log_in_as("testpar")
+    helper = log_in_as("testhjelper")
+    guest = Guest.objects.get(name="Mona")
+    source_id = guest.household_id
+    target = Household.objects.exclude(pk=source_id).first()
+    path = reverse("dashboard:guest-move", args=[source_id, guest.pk])
+    assert helper.get(path).status_code == 403
+    page = couple.get(path)
+    assert page.status_code == 200
+    reviewed = couple.post(path, {"target_id": str(target.pk)})
+    assert reviewed.status_code == 200
+    assert not reviewed.context["form"].errors, reviewed.context["form"].errors
+    assert reviewed.context["confirmation"]
+    assert "Personens svar på oppmøte nullstilles" in page_text(reviewed.content.decode())
+    target_name = household_names(list(target.guests.values_list("name", flat=True)))
+    assert f"til {target_name}?" in page_text(reviewed.content.decode())
+    assert "Bekreft flytting" in reviewed.content.decode()
+    confirmation = reviewed.context["confirmation"]
+    response = couple.post(path, {"confirmation": confirmation}, follow=True)
+    assert response.redirect_chain[0][0] == reverse("dashboard:household", args=[target.pk])
+    assert f"{guest.name} er flyttet til husstanden." in response.content.decode()
+    guest.refresh_from_db()
+    assert guest.household_id == target.pk
+    assert "Flytt Mona" not in couple.get(path).content.decode()
+
+
+def test_move_confirmation_post_is_csrf_protected(seeded_with_answers):
+    guest = Guest.objects.get(name="Mona")
+    target = Household.objects.exclude(pk=guest.household_id).first()
+    client = Client(enforce_csrf_checks=True)
+    client.force_login(User.objects.get(username="testpar"))
+    path = reverse("dashboard:guest-move", args=[guest.household_id, guest.pk])
+    review = client.get(path)
+    assert review.status_code == 200
+    token = client.cookies["csrftoken"].value
+    selection = client.post(path, {"target_id": str(target.pk), "csrfmiddlewaretoken": token})
+    assert selection.status_code == 200
+    confirmation = selection.context["confirmation"]
+    assert client.post(path, {"confirmation": confirmation}).status_code == 403
+    saved = client.post(
+        path,
+        {"confirmation": confirmation, "csrfmiddlewaretoken": token},
+    )
+    assert saved.status_code == 302

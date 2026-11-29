@@ -312,6 +312,7 @@ class Submission(models.Model):
     HOUSEHOLD_EXPANDED = "household_expanded"
     HOUSEHOLD_REMOVED = "household_removed"
     GUEST_REMOVED = "guest_removed"
+    GUEST_MOVED = "guest_moved"
     CONSENT_WITHDRAWN = "consent_withdrawn"
     KINDS = (
         (ANSWER, "svar"),
@@ -324,12 +325,15 @@ class Submission(models.Model):
         (HOUSEHOLD_EXPANDED, "ny person i husstand"),
         (HOUSEHOLD_REMOVED, "fjernet husstand"),
         (GUEST_REMOVED, "fjernet gjest"),
+        (GUEST_MOVED, "flyttet gjest"),
         (CONSENT_WITHDRAWN, "trukket samtykke"),
     )
 
     key = models.UUIDField("innsendings-id", unique=True)
     kind = models.CharField("type", max_length=20, choices=KINDS)
     object_id = models.PositiveBigIntegerField("id for det som ble lagret")
+    source_household_id = models.PositiveBigIntegerField(null=True, blank=True)
+    target_household_id = models.PositiveBigIntegerField(null=True, blank=True)
     created_at = models.DateTimeField("tidspunkt")
 
     class Meta:
