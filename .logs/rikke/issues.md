@@ -121,3 +121,6 @@
 - [ ] 2026-11-29 [betalingsliste og oppfølging](937-2026-11-29-07-55-00-betalingsliste-og-oppfolging.md) — Story 7.3: gjenta MT-117 i iOS Safari og Messenger.
 - [ ] 2026-11-29 [betalingsliste og oppfølging](937-2026-11-29-07-55-00-betalingsliste-og-oppfolging.md) — Story 7.4: innholdsutkastet mangler bekreftede programtider, adresse og transportopplysninger.
 
+- [ ] 2026-11-29 [kvalitetssikring](936-2026-11-29-09-24-03-kvalitetssikring-story-5-3-til-7-3.md) — Story 7.2: en gammel allergifane kan skrive tilbake tilbaketrukket samtykke og allergidata når nettleseren har en nyere utkastcookie.
+- [ ] 2026-11-29 [kvalitetssikring](936-2026-11-29-09-24-03-kvalitetssikring-story-5-3-til-7-3.md) — Story 7.3: avgang fra tomt skjema oppretter utkast, og Tilbake kan miste nylig valgte felt.
+- [ ] 2026-11-29 [kvalitetssikring](936-2026-11-29-09-24-03-kvalitetssikring-story-5-3-til-7-3.md) — Admin: verifiser gjenåpning av refusjon ved kontaktendring og konsistent lesing ved samtidig fjerning.
