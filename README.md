@@ -30,7 +30,7 @@ uv run manage.py runserver
 
 Åpne <http://127.0.0.1:8000/> i nettleseren. Den viser siden for ugyldige lenker, «Dette er en privat invitasjon», fordi invitasjonen bare åpnes med en personlig lenke; fyll inn testdata (se [Testdata](#testdata)) og åpne en testlenke for å se den. Stilprøven ligger på <http://127.0.0.1:8000/stil/>. Stopp serveren med `Ctrl+C`.
 
-`uv sync` installerer Python 3.14 og de låste versjonene i `uv.lock`. `migrate` lager den lokale databasen `db.sqlite3`, som git ignorerer.
+`uv sync` installerer Python 3.14 og de låste versjonene i `uv.lock`. `migrate` lager den lokale databasen `db.sqlite3` og cachetabellen for innloggingsgrensen. Git ignorerer databasen.
 
 ## Testdata
 
@@ -72,7 +72,7 @@ Terminalen der serveren kjører, viser `/[code]/` i stedet for lenkekoden, for e
 
 Logg inn med dem på <http://127.0.0.1:8000/admin/logg-inn/> (se [Admin](#admin)).
 
-`seed.toml` inneholder svar, allergier, samtykker, betalingsrapporter og registrerte betalinger. Seed-kommandoen bruker de samme tjenestene som appen. Synnes tilbaketrukne samtykke blir lagt inn i Story 7.2. Fasiten er regnet ut for hånd, og commit-meldingen forklarer hvordan den ble kontrollert. [Fasit](wedding/fixtures/expected.toml)
+`seed.toml` inneholder svar, allergier, samtykker, Synnes tilbaketrekking, betalingsrapporter og registrerte betalinger. Seed-kommandoen bruker de samme tjenestene som appen. Fasiten er regnet ut for hånd, og commit-meldingen forklarer hvordan den ble kontrollert. [Fasit](wedding/fixtures/expected.toml)
 
 ## Admin
 
@@ -83,6 +83,8 @@ Under **Betalinger** ser du gjeldende totalsum, registrert netto, manglende beta
 **Trenger oppfølging** viser de første to punktene på Oversikt. Brudeparet kan merke punkter som håndtert, angre på samme side og se håndterte punkter fra «Vis håndterte».
 
 På **Gjester** kan du søke med hele eller deler av navnet og åpne husstandens svar, kontaktopplysninger og betalinger. Brudeparet kan kopiere en gjestelenke fra husstandssiden.
+
+Brudeparet kan også legge til og redigere husstander. For å fjerne en person eller husstand må paret bekrefte med «FJERN» og først angre eventuelle aktive betalingsregistreringer.
 
 Det finnes ingen selvregistrering, ingen «glemt passord» og ikke Djangos egen admin-side, og `createsuperuser` brukes ikke. Ekte kontoer lages bare på maskinen der appen kjører, med:
 

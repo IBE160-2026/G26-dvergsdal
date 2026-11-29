@@ -439,3 +439,6 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 ## Plan note (2026-11-27)
 
 - A polish story is planned after epic 4/5, before the usability test (Rikke, 2026-11-27: «ja»): Impeccable `critique` and `audit` on the guest and admin pages, the double-colon headings, the `:target` highlight, muted-note contrast, and the px breakpoints in site.css.
+- source_spec: `.docs/planning-artifacts/epics.md` (Story 7.4)
+  summary: The final programme and practical copy still await confirmed schedule, travel and address details in `programmet-og-praktisk.md`.
+  evidence: The source is marked draft and leaves ceremony time, venue street address and transport unanswered. The fallback for unconfirmed times begins on 10 December 2026.

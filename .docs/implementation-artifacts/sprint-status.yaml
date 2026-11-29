@@ -91,15 +91,15 @@ development_status:
   6-1-helpers-see-everything-and-change-nothing: review
   6-2-needs-attention-at-the-top: review
   6-3-find-a-guest-and-copy-their-link: review
-  6-4-add-and-edit-households: in-progress
-  6-5-remove-a-household-or-a-person: backlog
-  6-6-slow-down-repeated-login-attempts: backlog
+  6-4-add-and-edit-households: review
+  6-5-remove-a-household-or-a-person: review
+  6-6-slow-down-repeated-login-attempts: review
   epic-6-retrospective: optional
 
-  epic-7: backlog
-  7-1-the-privacy-page: backlog
-  7-2-withdraw-consent: backlog
-  7-3-read-more-inside-the-form-and-the-leave-warning: backlog
+  epic-7: in-progress
+  7-1-the-privacy-page: review
+  7-2-withdraw-consent: review
+  7-3-read-more-inside-the-form-and-the-leave-warning: review
   7-4-the-full-text-of-the-programme-and-practical-information: backlog
   epic-7-retrospective: optional
 

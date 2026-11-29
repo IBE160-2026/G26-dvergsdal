@@ -1393,6 +1393,8 @@ So that the guest list is right before invitations go out.
 **When** the form is sent
 **Then** the error summary and field errors appear, and everything typed is kept
 
+*Implementation notes (2026-11-29, Story 6.4):* The couple adds households at `/admin/gjester/ny/` and edits at `/admin/husstand/<id>/endre/`. The signed preview shows changes, including the effective payment message. The save rechecks the roster and message in the transaction. Adding a guest bumps the RSVP revision and timestamps a follow-up reason until all guests have an answer.
+
 ### Story 6.5: Remove a household or a person
 
 As Rikke,
@@ -1419,6 +1421,8 @@ So that people who are no longer invited disappear from the numbers.
 **Given** a household or guest with payments that are not voided
 **When** removal is attempted
 **Then** it is refused with an explanation (AD-4)
+
+*Implementation notes (2026-11-29, Story 6.5):* The couple confirms with `FJERN` on a separate page that becomes a dialog when JavaScript is available. Removal is blocked while any household payment is active. A voided payment keeps its original household ID in the ledger after the guest records are removed. Used submission IDs prevent replay from recreating a removed household.
 
 ### Story 6.6: Slow down repeated login attempts
 
