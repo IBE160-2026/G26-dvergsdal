@@ -1457,6 +1457,12 @@ a:active {
   min-height: var(--space-target-min);
 }
 
+.guest-privacy-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-target-min);
+}
+
 /* ---------- Info-page frame (FR-11, UX-DR11; DESIGN.md › Info pages, Back link, Info page title) ----------
  * The back link 10px below the nav bar, the italic title with a cream
  * hairline, and the outlined back button 14px below the content. */

@@ -228,9 +228,7 @@ def test_a_lookup_that_raises_falls_back(seeded, monkeypatch, caplog, path, stat
 
 
 def test_valid_link_without_phones_keeps_the_back_button(seeded):
-    """FR-6: with no phone to call there is no footer, but the back button stays,
-    and the 500 and CSRF pages say line B, since there is nothing below to
-    message."""
+    """FR-6, FR-66: keep the back button and privacy link without phone numbers."""
     Settings.objects.filter(pk=1).update(contact_1_phone="", contact_2_phone="")
     for path, heading in (
         (f"/{SIGMUND}/feil/", SERVER_ERROR),
@@ -239,7 +237,7 @@ def test_valid_link_without_phones_keeps_the_back_button(seeded):
         html = _get(path).content.decode()
         assert _heading(html) == heading
         assert BACK_LINK.search(html)
-        assert "<footer" not in html
+        assert f'href="/{SIGMUND}/personvern/"' in html.split("<footer", 1)[1]
         assert "tel:" not in html
     assert LINE_B in page_text(_get(f"/{SIGMUND}/feil/").content.decode())
     response = _post(f"/{SIGMUND}/")
@@ -247,7 +245,7 @@ def test_valid_link_without_phones_keeps_the_back_button(seeded):
     html = response.content.decode()
     assert _heading(html) == CSRF_FAILURE
     assert BACK_LINK.search(html)
-    assert "<footer" not in html
+    assert f'href="/{SIGMUND}/personvern/"' in html.split("<footer", 1)[1]
     assert "tel:" not in html
     assert LINE_B in page_text(html)
     assert LINE_A not in page_text(html)

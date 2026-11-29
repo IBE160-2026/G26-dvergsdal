@@ -368,6 +368,10 @@ def _allergies_step(
     new = _switch_respondent(request, _with_posted(request, draft, members, "allergies"), members)
     # AD-18 (Story 2.6c): the consent text this step showed, checked at send.
     new.cv = CONSENT_TEXT_VERSION
+    if request.POST.get("action") == "privacy" and (
+        privacy_url := page_context.get("privacy_step_url")
+    ):
+        return _see_other(_keep_from(request, privacy_url, query="steg=allergier")), new
     if request.POST.get("action") == SWITCH:
         return HttpResponseRedirect(_keep_from(request, url)), new
     if "allergies" not in new.done:

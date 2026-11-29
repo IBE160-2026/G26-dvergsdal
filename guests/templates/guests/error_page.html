@@ -35,10 +35,11 @@ renders byte for byte as it did before it had a frame.
                  class="private-invitation__flowers">
             {% block message %}{% endblock message %}
         </div>
+        {% block below_sheet %}{% endblock below_sheet %}
 {% if code %}        <p class="error-page__back">
             <a class="button button--on-green" href="{% url 'guests:front_page' code %}">Tilbake til invitasjonen</a>
         </p>
 {% endif %}    </main>
-{% if contacts %}    {% include "wedding/components/footer-band.html" %}
+{% if contacts or code %}    {% include "wedding/components/footer-band.html" %}
 {% endif %}{% endblock content %}
 {# djlint:on #}
