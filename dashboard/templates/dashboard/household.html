@@ -1,0 +1,97 @@
+{% extends "dashboard/admin_base.html" %}
+{% load money static %}
+{% block title %}{{ names|default:"Husstand" }} – Administrasjon{% endblock title %}
+{% block head %}
+    <link rel="stylesheet" href="{% static 'css/admin-household.css' %}">
+    {% if links %}
+        <script src="{% static 'js/rsvp-copy.js' %}" defer></script>
+    {% endif %}
+{% endblock head %}
+{% block admin_content %}
+    <p class="count-back-line">
+        <a class="count-back" href="{% url 'dashboard:guests' %}">Alle gjester</a>
+    </p>
+    <h1 class="admin-title">{{ names|default:"Husstand" }}</h1>
+    <section class="admin-panel" aria-labelledby="household-answer">
+        <h2 class="admin-heading" id="household-answer">Svar</h2>
+        {% if sent %}
+            {% include "rsvp/includes/sent-line.html" with answer=sent only %}
+            {% if changed_at %}<p>Endret {{ changed_at|date:"j. F Y" }}.</p>{% endif %}
+            <details class="household-answers">
+                <summary>Se hva alle har svart</summary>
+                <ul class="receipt-summary">
+                    {% for part in parts %}
+                        <li class="receipt-summary__item">
+                            <h3>{{ part.name }}</h3>
+                            {% for line in part.lines %}
+                                <p>{{ line.text|linebreaksbr }}</p>
+                            {% endfor %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </details>
+        {% else %}
+            <p>Husstanden har ikke svart ennå.</p>
+        {% endif %}
+        {% if contacts %}
+            <ul class="guest-list" aria-label="Kontaktopplysninger">
+                {% for member in contacts %}
+                    <li>
+                        <span class="guest-list__names">{{ member.name }}</span>
+                        {% if sent and not member.answered %}<span class="status-tag">Ikke svart</span>{% endif %}
+                        {% if member.tel %}
+                            <a class="count-back" href="tel:{{ member.tel }}">{{ member.phone }}</a>
+                        {% endif %}
+                        {% if member.email %}
+                            <a class="count-back" href="mailto:{{ member.mailto }}">{{ member.email }}</a>
+                        {% endif %}
+                        {% if not member.tel and not member.email %}
+                            <span class="guest-list__line">Ingen kontaktopplysninger lagret.</span>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+            {% if not read_only %}
+                <a class="button button--secondary"
+                   href="{% url 'admin_rsvp:start' household_id %}">Endre svaret</a>
+            {% endif %}
+        {% endif %}
+    </section>
+    <section class="admin-panel" aria-labelledby="household-payment">
+        <h2 class="admin-heading" id="household-payment">Betaling</h2>
+        {% if position.answered %}<p>Totalt {{ position.total|kroner }}.</p>{% endif %}
+        {% include "dashboard/_payment_status.html" with label=payment_label position=position only %}
+        <p><a class="count-back"
+              href="{% url 'dashboard:household-payment' household_id %}">Se betalingene</a></p>
+    </section>
+    {% if links %}
+        <section class="admin-panel" aria-labelledby="household-links">
+            <h2 class="admin-heading" id="household-links">Lenker</h2>
+            <dl class="pay-list">
+                {% for link in links %}
+                    <div class="pay-list__row" id="lenke-{{ link.id }}" tabindex="-1">
+                        <dt>{{ link.name }}</dt>
+                        <dd>
+                            <div data-copy-fallback>
+                                <span class="pay-list__value" data-copy-value>{{ link.url }}</span>
+                            </div>
+                            <span data-copy-unavailable>Trykk og hold for å kopiere</span>
+                            <span class="pay-list__copy">
+                                <button class="button button--secondary"
+                                        type="button"
+                                        hidden
+                                        aria-label="Kopier lenke til {{ link.name }}"
+                                        data-copy="{{ link.url }}">Kopier lenke</button>
+                                <span class="copy-status" role="status"></span>
+                            </span>
+                        </dd>
+                    </div>
+                {% endfor %}
+            </dl>
+        </section>
+    {% endif %}
+    <section class="admin-panel" aria-labelledby="household-members">
+        <h2 class="admin-heading" id="household-members">Husstanden</h2>
+        {% with size=contacts|length %}<p>{{ size }} gjest{{ size|pluralize:"er" }}</p>{% endwith %}
+    </section>
+{% endblock admin_content %}

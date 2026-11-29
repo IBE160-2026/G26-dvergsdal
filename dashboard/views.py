@@ -29,6 +29,7 @@ from dashboard.attention import attention_context
 from dashboard.counts import HOUSEHOLDS, PAYMENTS, count_for, count_text, payment_statuses
 from dashboard.forms import AdminLoginForm, PaymentForm, SettingsForm
 from dashboard.guest_list import build_allergy_list, build_guest_list
+from dashboard.guest_search import guest_search_context
 from dashboard.navigation import frame
 from dashboard.overview import build_overview
 from dashboard.payments import build_payments_list, status_label
@@ -224,8 +225,7 @@ def count_page(request: HttpRequest, slug: str) -> HttpResponse:
 def guests_page(request: HttpRequest) -> HttpResponse:
     """FR-48, FR-57, UX-DR42, UX A4 (Story 3.4): Gjester, one row per household, unanswered first.
 
-    Each row carries the anchor `husstand-<id>` that the household links on the count pages
-    point to (the household page A6 is Story 6.3). The couple and a helper see the same page.
+    The couple and a helper can search the same guest names and open the household page.
     """
     facts = guest_facts()
     names = guest_names()
@@ -237,6 +237,7 @@ def guests_page(request: HttpRequest) -> HttpResponse:
         "dashboard/guests.html",
         {
             **frame(request, "guests"),
+            **guest_search_context(request.GET.get("q", ""), facts, names),
             "guest_list": guest_list,
             "can_edit_answers": request.user.role == User.Role.COUPLE,
             "answer_saved": request.GET.get("svar") == "lagret",

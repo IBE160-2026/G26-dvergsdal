@@ -2,9 +2,8 @@
 {% comment %}
 A4, Gjester (Story 3.4; FR-48, FR-57, UX-DR42, UX-DR49). The count line comes from the view
 model, never from the template. One row per household, households that have not answered
-first; the tag «Ikke svart» is text plus icon, never colour alone (UX-DR17). Each `li` has the
-id `husstand-<household id>`, which the household links on the count pages point to until the
-household page exists (Story 6.3). No allergy text here: it lives only on the allergy list
+first; the tag «Ikke svart» is text plus icon (UX-DR17). Each name opens the household page.
+No allergy text here: it lives only on the allergy list
 (FR-58). The texts are [forslag] (EXPERIENCE › A4).
 {% endcomment %}
 {% block title %}Gjester – Administrasjon{% endblock title %}
@@ -14,44 +13,48 @@ household page exists (Story 6.3). No allergy text here: it lives only on the al
         {% include "wedding/components/notice.html" with variant="success" text="Svaret er lagret." only %}
     {% endif %}
     <p class="guest-summary">{{ guest_list.summary }}</p>
+    {% include "dashboard/guest_search.html" %}
     <p class="count-back-line">
         <a class="count-back" href="{% url 'dashboard:allergies' %}">Allergilisten</a>
     </p>
-    <section class="admin-panel" aria-label="Husstander">
-        {% if guest_list.rows %}
-            <ul class="guest-list">
-                {% for row in guest_list.rows %}
-                    <li id="husstand-{{ row.household_id }}">
-                        <span class="guest-list__names">{{ row.names }}</span>
-                        {% if not row.answered %}
-                            <span class="status-tag">
-                                {% include "wedding/components/state-icon.html" with variant="warning" class="status-tag__icon" only %}
-                                Ikke svart
-                            </span>
-                        {% endif %}
-                        {% if row.payment.report_matches is False %}
-                            {% include "dashboard/_payment_mismatch.html" %}
-                        {% endif %}
-                        {% if row.answered and row.payment %}
-                            {% include "dashboard/_payment_status.html" with label=row.payment_label position=row.payment only %}
-                        {% endif %}
-                        <span class="guest-list__line">{{ row.line }}</span>
-                        {% if can_edit_answers %}
-                            <a class="guest-list__answer-link"
-                               href="{% url 'admin_rsvp:start' row.household_id %}">Endre svaret</a>
-                            <a class="guest-list__answer-link"
-                               href="{% url 'dashboard:household-payment' row.household_id %}">Registrer betaling</a>
-                        {% else %}
-                            <a class="guest-list__answer-link"
-                               href="{% url 'admin_rsvp:start' row.household_id %}">Se svaret</a>
-                            <a class="guest-list__answer-link"
-                               href="{% url 'dashboard:household-payment' row.household_id %}">Se betalingen</a>
-                        {% endif %}
-                    </li>
-                {% endfor %}
-            </ul>
-        {% else %}
-            <p>Ingen husstander ennå.</p>
-        {% endif %}
-    </section>
+    {% if not search_query %}
+        <section class="admin-panel" aria-label="Husstander">
+            {% if guest_list.rows %}
+                <ul class="guest-list">
+                    {% for row in guest_list.rows %}
+                        <li id="husstand-{{ row.household_id }}">
+                            <a class="guest-list__names"
+                               href="{% url 'dashboard:household' row.household_id %}">{{ row.names }}</a>
+                            {% if not row.answered %}
+                                <span class="status-tag">
+                                    {% include "wedding/components/state-icon.html" with variant="warning" class="status-tag__icon" only %}
+                                    Ikke svart
+                                </span>
+                            {% endif %}
+                            {% if row.payment.report_matches is False %}
+                                {% include "dashboard/_payment_mismatch.html" %}
+                            {% endif %}
+                            {% if row.answered and row.payment %}
+                                {% include "dashboard/_payment_status.html" with label=row.payment_label position=row.payment only %}
+                            {% endif %}
+                            <span class="guest-list__line">{{ row.line }}</span>
+                            {% if can_edit_answers %}
+                                <a class="guest-list__answer-link"
+                                   href="{% url 'admin_rsvp:start' row.household_id %}">Endre svaret</a>
+                                <a class="guest-list__answer-link"
+                                   href="{% url 'dashboard:household-payment' row.household_id %}">Registrer betaling</a>
+                            {% else %}
+                                <a class="guest-list__answer-link"
+                                   href="{% url 'admin_rsvp:start' row.household_id %}">Se svaret</a>
+                                <a class="guest-list__answer-link"
+                                   href="{% url 'dashboard:household-payment' row.household_id %}">Se betalingen</a>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p>Ingen husstander ennå.</p>
+            {% endif %}
+        </section>
+    {% endif %}
 {% endblock admin_content %}

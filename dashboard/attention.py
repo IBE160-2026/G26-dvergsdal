@@ -145,7 +145,7 @@ def _row(
         if item.kind in (PAYMENT_MISMATCH, REFUND_OWED):
             url = reverse("dashboard:household-payment", args=[item.subject_id])
         else:
-            url = reverse("dashboard:guests") + f"#husstand-{item.subject_id}"
+            url = reverse("dashboard:household", args=[item.subject_id])
     return AttentionRow(
         key=f"{item.kind}-{item.subject_id}",
         kind=item.kind,

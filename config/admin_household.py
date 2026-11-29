@@ -1,0 +1,96 @@
+"""Mount the stored RSVP summary in the admin household page (Story 6.3, FR-57, UX-DR43)."""
+
+from dataclasses import replace
+from urllib.parse import quote
+
+from django.http import HttpRequest, HttpResponse
+from django.shortcuts import get_object_or_404, render
+from django.urls import reverse
+from django.views.decorators.http import require_safe
+
+from dashboard.access import admin_required
+from dashboard.navigation import frame
+from dashboard.payments import status_label
+from dashboard.selectors import payment_positions
+from wedding.models import Household, User
+from wedding.rsvp.summary import receipt_parts
+from wedding.rules.answer import normalise_answer, present_days
+from wedding.rules.contacts import tel_number
+from wedding.rules.form_steps import form_steps
+from wedding.rules.households import household_names
+from wedding.rules.money import household_total
+from wedding.selectors import form_prices, household_answer, sent_answer
+
+
+@admin_required
+@require_safe
+def household_detail(request: HttpRequest, household_id: int) -> HttpResponse:
+    """Show the saved answer, contacts and payment position for one household."""
+    household = get_object_or_404(Household, pk=household_id)
+    can_copy = request.user.role == User.Role.COUPLE
+    guests = list(household.guests.all() if can_copy else household.guests.defer("code"))
+    members = [(guest.pk, guest.name) for guest in guests]
+    sent = household_answer(household)
+    answer = normalise_answer(sent_answer(household)) if sent is not None else None
+    parts = []
+    total = 0
+    if answer is not None:
+        # A stale allergy row must never bypass the current consent.
+        answer = replace(
+            answer,
+            allergies={
+                guest_id: entry
+                for guest_id, entry in answer.allergies.items()
+                if answer.consent.get(guest_id) is True
+            },
+        )
+        present = present_days(answer)
+        answered_members = [member for member in members if member[0] in answer.attendance]
+        steps = form_steps(
+            [answer.attendance[guest_id] for guest_id, _ in answered_members],
+            [present.get(guest_id) for guest_id, _ in answered_members],
+        )
+        parts = receipt_parts(
+            answer, members=answered_members, respondent=sent.sent_by_id or 0, steps=steps
+        )
+        total = household_total(answer, form_prices())
+
+    answered_ids = (household_id,) if sent else ()
+    position = payment_positions({household_id: total}, answered_ids)[household_id]
+    return render(
+        request,
+        "dashboard/household.html",
+        frame(request, "guests")
+        | {
+            "household_id": household_id,
+            "names": household_names([name for _, name in members]),
+            "sent": sent,
+            "changed_at": household.changed_at,
+            "parts": parts,
+            "position": position,
+            "payment_label": status_label(position),
+            "contacts": [
+                {
+                    "name": guest.name,
+                    "phone": guest.phone,
+                    "tel": tel_number(guest.phone),
+                    "email": guest.email,
+                    "mailto": quote(guest.email, safe="@"),
+                    "answered": answer is not None and guest.pk in answer.attendance,
+                }
+                for guest in guests
+            ],
+            "links": [
+                {
+                    "id": guest.pk,
+                    "name": guest.name,
+                    "url": request.build_absolute_uri(
+                        reverse("guests:front_page", args=[guest.code])
+                    ),
+                }
+                for guest in guests
+            ]
+            if can_copy
+            else [],
+        },
+    )

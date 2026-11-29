@@ -9,6 +9,7 @@ for anyone else), so `/admin/program/` never falls through to a guest page.
 from django.urls import path
 from django.views.generic import RedirectView
 
+from config.admin_household import household_detail
 from dashboard import views
 from dashboard.attention import change_attention, handled_attention
 from dashboard.payment_messages import edit_payment_message
@@ -21,6 +22,7 @@ urlpatterns = [
     path("oppfolging/haandtert/", handled_attention, name="attention-handled"),
     path("tall/<slug:slug>/", views.count_page, name="count"),
     path("gjester/", views.guests_page, name="guests"),
+    path("husstand/<int:household_id>/", household_detail, name="household"),
     path("betalinger/", views.payments_page, name="payments"),
     path(
         "husstand/<int:household_id>/betaling/",
