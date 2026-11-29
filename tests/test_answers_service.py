@@ -613,6 +613,7 @@ def test_the_allergy_models_store_facts_only():
         "id",
         "guest",
         "event",
+        "channel",
         "at",
         "given_by",
         "given_by_user",
@@ -796,6 +797,7 @@ def test_the_submission_model():
         Submission.GUEST_REMOVED,
         Submission.GUEST_MOVED,
         Submission.GUEST_LINK_ROTATED,
+        Submission.CONSENT_REGISTERED,
         Submission.CONSENT_WITHDRAWN,
     ]
     submission = Submission(pk=7, key=uuid.uuid4(), kind=Submission.ANSWER, object_id=1)

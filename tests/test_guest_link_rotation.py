@@ -5,8 +5,10 @@ from unittest.mock import patch
 import pytest
 from django.test import Client
 from django.urls import reverse
+from django.utils import timezone
 
 from tests.helpers import log_in_as, main_html
+from wedding.actors import SYSTEM
 from wedding.models import (
     Allergy,
     Consent,
@@ -16,6 +18,7 @@ from wedding.models import (
     Submission,
     User,
 )
+from wedding.services.households import NewGuest, create_household
 
 pytestmark = pytest.mark.django_db
 
@@ -74,9 +77,7 @@ def test_couple_can_rotate_one_guest_link_and_old_link_is_private(seeded_with_an
 def test_a_retired_code_is_never_used_as_a_replacement(seeded_with_answers):
     guest = Guest.objects.get(name="bestemor")
     review = log_in_as("testpar").get(_rotation_url(guest))
-    with patch(
-        "wedding.services.link_rotation.new_code", side_effect=[guest.code, "z" * 22]
-    ) as create:
+    with patch("wedding.links.new_code", side_effect=[guest.code, "z" * 22]) as create:
         response = log_in_as("testpar").post(
             _rotation_url(guest), {"confirmation": review.context["confirmation"]}
         )
@@ -84,6 +85,16 @@ def test_a_retired_code_is_never_used_as_a_replacement(seeded_with_answers):
     guest.refresh_from_db()
     assert response.status_code == 302
     assert guest.code == "z" * 22
+    assert create.call_count == 2
+
+
+def test_new_households_never_receive_a_retired_code(seeded_with_answers):
+    retired = "x" * 22
+    DeactivatedGuestLink.objects.create(code=retired, deactivated_at=timezone.now())
+    with patch("wedding.links.new_code", side_effect=[retired, "y" * 22]) as create:
+        household = create_household(SYSTEM, [NewGuest("Nytt navn")])
+
+    assert household.guests.get().code == "y" * 22
     assert create.call_count == 2
 
 

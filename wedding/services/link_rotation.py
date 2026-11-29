@@ -6,7 +6,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from wedding.actors import Actor
-from wedding.links import new_code
+from wedding.links import new_available_code
 from wedding.models import DeactivatedGuestLink, Guest, Household, Submission
 from wedding.services.exceptions import InvalidHousehold, NotAllowed
 from wedding.services.households import profile_version
@@ -51,12 +51,7 @@ def rotate_guest_link(
         guest=guest,
         deactivated_at=timezone.now(),
     )
-    replacement = new_code()
-    while (
-        Guest.objects.filter(code=replacement).exists()
-        or DeactivatedGuestLink.objects.filter(code=replacement).exists()
-    ):
-        replacement = new_code()
+    replacement = new_available_code()
     Guest.objects.filter(pk=guest.pk).update(code=replacement)
     Submission.objects.create(
         key=submission,

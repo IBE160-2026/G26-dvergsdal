@@ -273,20 +273,35 @@ class Allergy(models.Model):
 class Consent(models.Model):
     """One consent event for a guest's allergy data (Story 2.6b, FR-26, FR-29, AD-18).
 
-    Append-only: given, refused or withdrawn (Story 7.2), when, by whom (the
-    respondent guest, or a user for the couple's override in Story 4.4, and
-    the name as text, kept if they are removed) and `CONSENT_TEXT_VERSION`.
+    Append-only: given, refused or withdrawn (Story 7.2), when, through which
+    channel, by whom (the respondent guest or a user for the couple's override
+    and phone registration) and `CONSENT_TEXT_VERSION`.
     """
 
     GIVEN = "given"
     REFUSED = "refused"
     WITHDRAWN = "withdrawn"
     EVENTS = ((GIVEN, "gitt"), (REFUSED, "nektet"), (WITHDRAWN, "trukket tilbake"))
+    WEBSITE = "website"
+    PHONE = "phone"
+    SMS = "sms"
+    EMAIL = "email"
+    IN_PERSON = "in_person"
+    OTHER = "other"
+    CHANNELS = (
+        (WEBSITE, "Nettside"),
+        (PHONE, "Telefon"),
+        (SMS, "SMS"),
+        (EMAIL, "E-post"),
+        (IN_PERSON, "Personlig"),
+        (OTHER, "Annet"),
+    )
 
     guest = models.ForeignKey(
         Guest, on_delete=models.CASCADE, related_name="consents", verbose_name="gjest"
     )
     event = models.CharField("hendelse", max_length=10, choices=EVENTS)
+    channel = models.CharField("kanal", max_length=12, choices=CHANNELS, default=WEBSITE)
     at = models.DateTimeField("tidspunkt")
     given_by = models.ForeignKey(
         Guest,
@@ -337,6 +352,7 @@ class Submission(models.Model):
     GUEST_REMOVED = "guest_removed"
     GUEST_MOVED = "guest_moved"
     GUEST_LINK_ROTATED = "guest_link_rotated"
+    CONSENT_REGISTERED = "consent_registered"
     CONSENT_WITHDRAWN = "consent_withdrawn"
     KINDS = (
         (ANSWER, "svar"),
@@ -351,6 +367,7 @@ class Submission(models.Model):
         (GUEST_REMOVED, "fjernet gjest"),
         (GUEST_MOVED, "flyttet gjest"),
         (GUEST_LINK_ROTATED, "ny gjestelenke"),
+        (CONSENT_REGISTERED, "registrert samtykke"),
         (CONSENT_WITHDRAWN, "trukket samtykke"),
     )
 

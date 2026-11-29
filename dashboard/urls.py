@@ -12,6 +12,7 @@ from django.views.generic import RedirectView
 from config.admin_household import household_detail
 from dashboard import views
 from dashboard.attention import change_attention, handled_attention
+from dashboard.consent_registration import register_consent_view
 from dashboard.household_edit import add_household, edit_household
 from dashboard.link_rotation import rotate_guest_link_view
 from dashboard.moves import move_guest_view
@@ -44,6 +45,11 @@ urlpatterns = [
         "husstand/<int:household_id>/gjest/<int:guest_id>/ny-lenke/",
         rotate_guest_link_view,
         name="guest-link-rotate",
+    ),
+    path(
+        "husstand/<int:household_id>/gjest/<int:guest_id>/samtykke/",
+        register_consent_view,
+        name="consent-register",
     ),
     path("betalinger/", views.payments_page, name="payments"),
     path(

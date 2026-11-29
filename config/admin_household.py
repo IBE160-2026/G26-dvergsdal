@@ -12,7 +12,7 @@ from dashboard.access import admin_required
 from dashboard.navigation import frame
 from dashboard.payments import status_label
 from dashboard.selectors import payment_positions
-from wedding.models import Household, User
+from wedding.models import Consent, Household, User
 from wedding.rsvp.summary import receipt_parts
 from wedding.rules.answer import normalise_answer, present_days
 from wedding.rules.contacts import tel_number
@@ -57,6 +57,14 @@ def household_detail(request: HttpRequest, household_id: int) -> HttpResponse:
 
     answered_ids = (household_id,) if sent else ()
     position = payment_positions({household_id: total}, answered_ids)[household_id]
+    latest_consent = {}
+    if can_copy:
+        for guest_id, event in (
+            Consent.objects.filter(guest__in=guests)
+            .order_by("at", "pk")
+            .values_list("guest_id", "event")
+        ):
+            latest_consent[guest_id] = event
     saved = request.method == "GET" and request.session.get("household_saved") == household_id
     if saved:
         request.session.pop("household_saved")
@@ -74,6 +82,15 @@ def household_detail(request: HttpRequest, household_id: int) -> HttpResponse:
         request.session.pop("link_rotated_notice")
     else:
         link_rotated_notice = None
+    consent_notice = request.session.get("consent_registered_notice")
+    if (
+        request.method == "GET"
+        and consent_notice
+        and consent_notice["household_id"] == household_id
+    ):
+        request.session.pop("consent_registered_notice")
+    else:
+        consent_notice = None
     return render(
         request,
         "dashboard/household.html",
@@ -86,6 +103,12 @@ def household_detail(request: HttpRequest, household_id: int) -> HttpResponse:
                 f"Ny lenke til {link_rotated_notice['name']} er laget. "
                 "Den gamle lenken virker ikke lenger."
                 if link_rotated_notice
+                else None
+            ),
+            "consent_notice": (
+                f"Samtykke for {consent_notice['guest_name']} er registrert via "
+                f"{consent_notice['channel']}."
+                if consent_notice
                 else None
             ),
             "names": household_names([name for _, name in members]),
@@ -103,6 +126,7 @@ def household_detail(request: HttpRequest, household_id: int) -> HttpResponse:
                     "email": guest.email,
                     "mailto": quote(guest.email, safe="@"),
                     "answered": answer is not None and guest.pk in answer.attendance,
+                    "consent_active": latest_consent.get(guest.pk) == Consent.GIVEN,
                 }
                 for guest in guests
             ],

@@ -66,6 +66,7 @@ def withdraw_consent(
     withdrawal = Consent.objects.create(
         guest=target,
         event=Consent.WITHDRAWN,
+        channel=Consent.WEBSITE,
         at=at,
         given_by=author,
         given_by_name=author.name,

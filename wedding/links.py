@@ -10,7 +10,7 @@ import re
 import secrets
 
 from wedding.actors import GuestActor
-from wedding.models import Guest
+from wedding.models import DeactivatedGuestLink, Guest
 
 CODE_LENGTH = 22
 CODE_BYTES = 16
@@ -29,6 +29,17 @@ def new_code() -> str:
     retry; the unique constraint on `Guest.code` is the backstop.
     """
     return secrets.token_urlsafe(CODE_BYTES)
+
+
+def new_available_code() -> str:
+    """Generate a code absent from active guests and the permanent retired-code registry."""
+    while True:
+        candidate = new_code()
+        if Guest.objects.filter(code=candidate).exists():
+            continue
+        if DeactivatedGuestLink.objects.filter(code=candidate).exists():
+            continue
+        return candidate
 
 
 def resolve_code(code: object) -> GuestActor | None:

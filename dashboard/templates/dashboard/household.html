@@ -21,6 +21,9 @@
     {% if link_rotated_notice %}
         {% include "wedding/components/notice.html" with variant="success" text=link_rotated_notice live=True focus=True only %}
     {% endif %}
+    {% if consent_notice %}
+        {% include "wedding/components/notice.html" with variant="success" text=consent_notice live=True focus=True only %}
+    {% endif %}
     <section class="admin-panel" aria-labelledby="household-answer">
         <h2 class="admin-heading" id="household-answer">Svar</h2>
         {% if sent %}
@@ -45,7 +48,7 @@
         {% if contacts %}
             <ul class="guest-list" aria-label="Kontaktopplysninger">
                 {% for member in contacts %}
-                    <li>
+                    <li id="samtykke-{{ member.id }}">
                         <span class="guest-list__names">{{ member.name }}</span>
                         {% if not read_only %}<a class="count-back"
                                                  href="{% url 'dashboard:guest-move' household_id member.id %}">Flytt {{ member.name }} til en annen husstand</a>{% endif %}
@@ -58,6 +61,10 @@
                         {% endif %}
                         {% if not member.tel and not member.email %}
                             <span class="guest-list__line">Ingen kontaktopplysninger lagret.</span>
+                        {% endif %}
+                        {% if not read_only and not member.consent_active %}
+                            <a class="count-back"
+                               href="{% url 'dashboard:consent-register' household_id member.id %}">Registrer samtykke for {{ member.name }}</a>
                         {% endif %}
                     </li>
                 {% endfor %}
