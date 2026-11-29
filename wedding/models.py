@@ -106,6 +106,29 @@ class Guest(models.Model):
         return self.name
 
 
+class DeactivatedGuestLink(models.Model):
+    """A retired guest link that must never be issued again (Story 8.2, FR-53)."""
+
+    code = models.CharField("deaktivert lenkekode", max_length=22, unique=True)
+    guest = models.ForeignKey(
+        Guest,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="deactivated_links",
+        verbose_name="gjest",
+    )
+    deactivated_at = models.DateTimeField("deaktivert tidspunkt")
+
+    class Meta:
+        ordering = ("deactivated_at", "pk")
+        verbose_name = "deaktivert gjestelenke"
+        verbose_name_plural = "deaktiverte gjestelenker"
+
+    def __str__(self):
+        return f"Deaktivert lenke {self.pk}"
+
+
 class Settings(models.Model):
     """The one row of settings: contacts, prices, deadline and payment details.
 
@@ -313,6 +336,7 @@ class Submission(models.Model):
     HOUSEHOLD_REMOVED = "household_removed"
     GUEST_REMOVED = "guest_removed"
     GUEST_MOVED = "guest_moved"
+    GUEST_LINK_ROTATED = "guest_link_rotated"
     CONSENT_WITHDRAWN = "consent_withdrawn"
     KINDS = (
         (ANSWER, "svar"),
@@ -326,6 +350,7 @@ class Submission(models.Model):
         (HOUSEHOLD_REMOVED, "fjernet husstand"),
         (GUEST_REMOVED, "fjernet gjest"),
         (GUEST_MOVED, "flyttet gjest"),
+        (GUEST_LINK_ROTATED, "ny gjestelenke"),
         (CONSENT_WITHDRAWN, "trukket samtykke"),
     )
 

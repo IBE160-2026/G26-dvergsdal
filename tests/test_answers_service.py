@@ -795,6 +795,7 @@ def test_the_submission_model():
         Submission.HOUSEHOLD_REMOVED,
         Submission.GUEST_REMOVED,
         Submission.GUEST_MOVED,
+        Submission.GUEST_LINK_ROTATED,
         Submission.CONSENT_WITHDRAWN,
     ]
     submission = Submission(pk=7, key=uuid.uuid4(), kind=Submission.ANSWER, object_id=1)

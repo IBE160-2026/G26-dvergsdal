@@ -65,6 +65,15 @@ def household_detail(request: HttpRequest, household_id: int) -> HttpResponse:
         request.session.pop("move_notice")
     else:
         move_notice = None
+    link_rotated_notice = request.session.get("link_rotated_notice")
+    if (
+        request.method == "GET"
+        and link_rotated_notice
+        and link_rotated_notice["household_id"] == household_id
+    ):
+        request.session.pop("link_rotated_notice")
+    else:
+        link_rotated_notice = None
     return render(
         request,
         "dashboard/household.html",
@@ -73,6 +82,12 @@ def household_detail(request: HttpRequest, household_id: int) -> HttpResponse:
             "household_id": household_id,
             "saved": saved,
             "move_notice": move_notice["text"] if move_notice else None,
+            "link_rotated_notice": (
+                f"Ny lenke til {link_rotated_notice['name']} er laget. "
+                "Den gamle lenken virker ikke lenger."
+                if link_rotated_notice
+                else None
+            ),
             "names": household_names([name for _, name in members]),
             "sent": sent,
             "changed_at": household.changed_at,

@@ -18,6 +18,9 @@
     {% if move_notice %}
         {% include "wedding/components/notice.html" with variant="success" text=move_notice live=True focus=True only %}
     {% endif %}
+    {% if link_rotated_notice %}
+        {% include "wedding/components/notice.html" with variant="success" text=link_rotated_notice live=True focus=True only %}
+    {% endif %}
     <section class="admin-panel" aria-labelledby="household-answer">
         <h2 class="admin-heading" id="household-answer">Svar</h2>
         {% if sent %}
@@ -92,6 +95,7 @@
                                         data-copy="{{ link.url }}">Kopier lenke</button>
                                 <span class="copy-status" role="status"></span>
                             </span>
+                            <p><a href="{% url 'dashboard:guest-link-rotate' household_id link.id %}">Lag ny lenke til {{ link.name }}</a></p>
                         </dd>
                     </div>
                 {% endfor %}

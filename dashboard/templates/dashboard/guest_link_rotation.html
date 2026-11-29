@@ -1,0 +1,18 @@
+{% extends "dashboard/admin_base.html" %}
+{% block title %}Ny lenke til {{ name }} – Administrasjon{% endblock title %}
+{% block admin_content %}
+    <section class="admin-panel settings-confirm" aria-labelledby="rotation-title">
+        <h1 id="rotation-title" tabindex="-1">Lage ny lenke til {{ name }}?</h1>
+        <p>{{ name }}s gamle lenke slutter å virke. De andre i husstanden beholder sine.</p>
+        <p>Hvis den gamle lenken har kommet på avveie, kan bare den nye åpne invitasjonen.</p>
+        {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+        <form class="settings-form" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="confirmation" value="{{ confirmation }}">
+            <div class="settings-confirm__actions">
+                <a class="button button--secondary" href="{{ cancellation_url }}">Avbryt</a>
+                <button class="button button--primary" type="submit">Lag ny lenke</button>
+            </div>
+        </form>
+    </section>
+{% endblock admin_content %}
