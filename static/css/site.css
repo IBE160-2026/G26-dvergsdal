@@ -2178,6 +2178,45 @@ a.guest-list__names {
   flex-basis: 100%;
 }
 
+.attention-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attention-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-2);
+  border-bottom: 1px solid var(--color-divider);
+  overflow-wrap: anywhere;
+}
+
+.attention-button {
+  min-height: var(--space-target-min);
+  padding-inline: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.attention-links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+}
+
+.attention-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-target-min);
+}
+
 /* UX A5, FR-58 (Story 3.4): the allergy list. Name, categories and the note on their own lines;
  * the note keeps the guest's line breaks and wraps anywhere, so long words never scroll. */
 .allergy-list {

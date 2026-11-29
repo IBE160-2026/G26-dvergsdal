@@ -25,12 +25,13 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from dashboard.access import admin_required, safe_next
+from dashboard.attention import attention_context
 from dashboard.counts import HOUSEHOLDS, PAYMENTS, count_for, count_text, payment_statuses
 from dashboard.forms import AdminLoginForm, PaymentForm, SettingsForm
 from dashboard.guest_list import build_allergy_list, build_guest_list
 from dashboard.navigation import frame
 from dashboard.overview import build_overview
-from dashboard.payments import build_payments_list, payment_mismatches, status_label
+from dashboard.payments import build_payments_list, status_label
 from dashboard.selectors import (
     guest_facts,
     guest_names,
@@ -161,17 +162,25 @@ def logout_view(request: HttpRequest) -> HttpResponse:
 def home(request: HttpRequest) -> HttpResponse:
     """FR-46, FR-54, UX A2, UX-DR39, UX-DR40 (Story 3.2): Oversikt, the Svar panel and the summary.
 
-    The attention list at the top is Story 6.2. The couple and a helper see the same numbers.
+    The couple and a helper see the same data. Only the couple can handle follow-up items.
     """
     facts = guest_facts()
     totals = household_totals(facts, form_prices())
     positions = payment_positions(totals, answered_households(facts))
-    mismatches = payment_mismatches(guest_names().households, positions)
-    overview = build_overview(facts, totals, positions, mismatches)
+    recent = request.session.pop("attention_recent", None) if request.method == "GET" else None
+    attention = attention_context(
+        request,
+        facts,
+        positions,
+        guest_names(),
+        show_all=request.GET.get("oppfolging") == "alle",
+        recent=tuple(recent) if recent else None,
+    )
+    overview = build_overview(facts, totals, positions)
     return render(
         request,
         "dashboard/home.html",
-        {**frame(request, "home"), "overview": overview},
+        {**frame(request, "home"), **attention, "overview": overview},
     )
 
 

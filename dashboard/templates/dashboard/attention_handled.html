@@ -1,0 +1,19 @@
+{% extends "dashboard/admin_base.html" %}
+{% block title %}Håndtert oppfølging – Administrasjon{% endblock title %}
+{% block admin_content %}
+    <h1 class="admin-title">Håndtert oppfølging</h1>
+    <p class="count-back-line">
+        <a class="count-back" href="{% url 'dashboard:home' %}">Tilbake til Oversikt</a>
+    </p>
+    <section class="admin-panel" aria-label="Håndterte punkter">
+        {% if attention_rows %}
+            <ul class="attention-list">
+                {% for row in attention_rows %}
+                    {% include "dashboard/overview/_attention_row.html" %}
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>Ingen håndterte punkter.</p>
+        {% endif %}
+    </section>
+{% endblock admin_content %}

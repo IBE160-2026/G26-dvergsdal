@@ -10,12 +10,15 @@ from django.urls import path
 from django.views.generic import RedirectView
 
 from dashboard import views
+from dashboard.attention import change_attention, handled_attention
 from dashboard.payment_messages import edit_payment_message
 
 app_name = "dashboard"
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("oppfolging/", change_attention, name="attention-change"),
+    path("oppfolging/haandtert/", handled_attention, name="attention-handled"),
     path("tall/<slug:slug>/", views.count_page, name="count"),
     path("gjester/", views.guests_page, name="guests"),
     path("betalinger/", views.payments_page, name="payments"),

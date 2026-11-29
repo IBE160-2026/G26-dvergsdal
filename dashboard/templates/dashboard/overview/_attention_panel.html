@@ -1,0 +1,25 @@
+<section class="admin-panel attention-panel"
+         id="attention"
+         aria-labelledby="attention-title">
+    <h2 class="admin-heading" id="attention-title">Trenger oppfølging ({{ attention_count }})</h2>
+    {% if attention_rows %}
+        <ul class="attention-list">
+            {% for row in attention_rows %}
+                {% include "dashboard/overview/_attention_row.html" %}
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>
+            {% include "wedding/components/state-icon.html" with variant="success" class="status-tag__icon" only %}
+            Ingenting trenger oppfølging nå
+        </p>
+    {% endif %}
+    <div class="attention-links">
+        {% if attention_all %}
+            <a href="{% url 'dashboard:home' %}#attention">Vis færre</a>
+        {% elif attention_count > 2 %}
+            <a href="{% url 'dashboard:home' %}?oppfolging=alle#attention">Vis alle {{ attention_count }}</a>
+        {% endif %}
+        <a href="{% url 'dashboard:attention-handled' %}">Vis håndterte</a>
+    </div>
+</section>

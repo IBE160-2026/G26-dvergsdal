@@ -1,4 +1,5 @@
 {% extends "dashboard/admin_base.html" %}
+{% load static %}
 {% comment %}
 Oversikt, the admin home A2 (Stories 3.1 and 3.2; FR-46, FR-54, UX-DR34, UX-DR39,
 UX-DR40). Under the title: the place for «Trenger oppfølging» (Story 6.2), the Svar
@@ -6,9 +7,14 @@ panel, then the six summary panels in the order of the epics. Every count above 
 link to its page (Story 3.3). The texts are [forslag] (EXPERIENCE › A2).
 {% endcomment %}
 {% block title %}Oversikt – Administrasjon{% endblock title %}
+{% block head %}
+    {% if attention_can_edit %}
+        <script src="{% static 'js/admin-attention.js' %}" defer></script>
+    {% endif %}
+{% endblock head %}
 {% block admin_content %}
     <h1 class="admin-title">Oversikt</h1>
-    {% include "dashboard/overview/_attention.html" %}
+    {% include "dashboard/overview/_attention_panel.html" %}
     {% include "dashboard/overview/_progress.html" with progress=overview.progress %}
     {% for panel in overview.panels %}
         {% include "dashboard/overview/_panel.html" with panel=panel %}
