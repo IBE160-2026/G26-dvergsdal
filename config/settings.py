@@ -121,6 +121,15 @@ DATABASES = {
     }
 }
 
+CACHES = {
+    "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
+    "rate_limits": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "wedding_rate_limits",
+        "OPTIONS": {"MAX_ENTRIES": 4096, "CULL_FREQUENCY": 4},
+    },
+}
+
 
 # Users: the couple and helpers log in; guests never do (AD-10).
 

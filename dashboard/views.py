@@ -15,7 +15,6 @@ from uuid import UUID, uuid4
 
 from django.conf import settings
 from django.contrib.auth import logout
-from django.contrib.auth.views import LoginView
 from django.core import signing
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpRequest, HttpResponse
@@ -30,6 +29,7 @@ from dashboard.counts import HOUSEHOLDS, PAYMENTS, count_for, count_text, paymen
 from dashboard.forms import AdminLoginForm, PaymentForm, SettingsForm
 from dashboard.guest_list import build_allergy_list, build_guest_list
 from dashboard.guest_search import guest_search_context
+from dashboard.login_limits import ThrottledLoginView
 from dashboard.navigation import frame
 from dashboard.overview import build_overview
 from dashboard.payments import build_payments_list, status_label
@@ -91,7 +91,7 @@ def _unanswered_household_count() -> int:
     return Household.objects.exclude(pk__in=answered).count()
 
 
-class AdminLoginView(LoginView):
+class AdminLoginView(ThrottledLoginView):
     """FR-46, NFR-4, AD-13: the login page at `/admin/logg-inn/` (UX A1: error and expired)."""
 
     template_name = "dashboard/login.html"
