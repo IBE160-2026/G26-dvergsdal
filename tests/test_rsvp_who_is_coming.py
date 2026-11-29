@@ -746,6 +746,7 @@ def test_every_day_name_and_date_is_the_programme_s():
             programme,
         ), day.label
 
+
 def test_leaving_step_one_keeps_a_partial_answer_without_sending(client, seeded):
     sigmund, _ = _ids(SIGMUND)
     response = client.post(STEP_1, {"action": "leave", f"attendance_{sigmund}": "yes"})

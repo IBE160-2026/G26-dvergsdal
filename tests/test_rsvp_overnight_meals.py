@@ -498,7 +498,7 @@ def test_the_flow_writes_nothing_and_is_never_cached(client, seeded):
         html = response.content.decode()
         paid = method == "get" and path.split("?")[0] in (over, meals)
         allergies = method == "get" and path == _url(SIGMUND, "allergier")
-        assert html.count("<script") == int(status == 200) + int(paid or allergies), path
+        assert html.count("<script") == int(method == "get") + int(paid or allergies), path
         if total is not None:
             assert _total(html) == total, path
             assert f"{total.replace(' ', NBSP)}</strong>" in html
