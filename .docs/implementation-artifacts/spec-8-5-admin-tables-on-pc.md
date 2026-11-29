@@ -36,3 +36,15 @@ context:
 
 The Edge check found that both desktop tables were still confined to a 480 px column. At 60em and above, the two list views now use a 72rem maximum and keep household links at least 44 px tall. MT-123 passed at 360, 960 and 1440 px, including keyboard focus, amounts, statuses and empty states. The table area measured 904 px at 960 px and 1096 px at 1440 px. The focused regression run passed all 207 tests.
 </frozen-after-approval>
+
+## Code review — 2026-11-29
+
+Reviewed implementation at `abebc12`. AC numbers follow the order above.
+
+| Acceptance criterion | Evidence and verdict |
+| --- | --- |
+| 1. Semantic PC tables | Both templates render captions, scoped row/column headers and existing data. The HTTP tests assert table markup and representative headings; MT-123 records Edge at 960 and 1440 px. |
+| 2. Phone list | The CSS shows the phone list below 60em and the table at/above it. MT-123 records the 360 px layout and keyboard checks. |
+| 3. Details, actions and empty states | Same view models supply both variants. Existing tests cover amounts, statuses, links and empty states, and MT-123 checked their presentation. The desktop fragment issue below leaves part of the existing navigation broken. |
+
+- [ ] **P2, desktop navigation.** Return links and the after-save redirect still target `#husstand-<id>`; that ID exists only on the hidden phone list at PC width. The table uses `husstand-tabell-<id>`. Restore an anchor that works in both layouts and verify the target lands on the right visible household after navigating from counts and after saving. The existing response tests assert URL/ID literals only. `dashboard/templates/dashboard/guests.html`, `tests/test_admin_rsvp.py`.

@@ -70,3 +70,18 @@ context:
 - `uv run ruff check .`, `uv run djlint --check .`, `uv run python manage.py makemigrations --check --dry-run` -- pass (105 focused tests).
 
 **Manual checks:** Authenticated browser review was unavailable because the local admin redirects to sign-in. Automated HTTP tests cover channel selection, confirmation, success feedback, CSRF, and helper denial; keyboard and JavaScript-disabled checks remain for review.
+
+## Code review — 2026-11-29
+
+Reviewed implementation at `abebc12`. AC numbers follow the order above.
+
+| Acceptance criterion | Evidence and verdict |
+| --- | --- |
+| 1. Capture actor, channel, version and time | `register_consent` appends one GIVEN event, and `test_couple_records_channel_actor_text_version_and_time` asserts all fields after the signed HTTP flow. |
+| 2. No duplicate active event | The service refuses when latest is GIVEN; `test_active_consent_cannot_be_registered_twice` asserts unchanged count and feedback. |
+| 3. Refusal/withdrawal history survives | The service appends without deleting previous events. The withdrawal-to-GIVEN path asserts the full prior history; a latest REFUSED-to-GIVEN case has no dedicated assertion. |
+| 4. Role, stale state and replay | The view and service gate writes; tests assert helper's GET denial, CSRF, stale profile with unchanged event count, and confirmed POST replay. Add explicit helper POST and latest-consent-change cases if expanding this coverage. |
+| 5. Recording allergy data afterwards | The registration test checks active consent and the appearance of the allergy input. `wedding/services/answers.py::_apply_couple_allergies` is the persistence path, but the two-step registration-and-save contract is unproven by the registration test. |
+
+- [ ] **P1, consent verification.** Extend the request test through the existing couple RSVP flow and assert the new allergy is stored, then cover the refused-to-GIVEN case and no write after an intervening consent change.
+**Browser check.** MT-121 supplement. At 360 × 560 in Edge with an authenticated fictional couple and JavaScript disabled, selected Telefon, opened and confirmed consent using keyboard activation, and read the channel-specific result.

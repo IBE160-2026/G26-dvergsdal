@@ -76,3 +76,19 @@ A move changes membership and derived totals, so use the protection-tier-2 confi
 - `uv run ruff check .` and `uv run djlint --check .` -- checks pass.
 
 **Manual checks:** The admin URL redirected to the sign-in page in the local browser, so the authenticated layout, keyboard path and JavaScript-disabled flow were not manually exercised. HTTP tests verify couple-only access, CSRF-protected POST, confirmation content, destination redirect and success feedback.
+
+## Code review — 2026-11-29
+
+Reviewed implementation at `abebc12`. AC numbers follow the order above.
+
+| Acceptance criterion | Evidence and verdict |
+| --- | --- |
+| 1. Move/reset/retain; both revisions | `wedding/services/moves.py::move_guest` moves the existing row atomically and deletes only its PersonAnswer. `test_move_keeps_guest_owned_and_household_owned_data_and_replays_once` asserts both revisions, same code and retained consent/allergy. |
+| 2. Last member | The service returns an explanatory refusal before any write; `test_invalid_moves_and_helper_leave_households_unchanged` covers the guard. |
+| 3. Capacity, stale confirmation, helper and duplicate message | Guards precede writes. The service tests cover size, stale profile, third-household and equal source/target message collisions. HTTP tests cover role and CSRF; the stale/collision error display was not exercised in the browser. |
+| 4. Keep other answers and household payments | The retention test checks both HouseholdAnswer rows, the destination PersonAnswer and the source ledger/report. Target-side payment/report and an unaffected source PersonAnswer are not asserted explicitly. |
+| 5. Repeated confirmation | Service replay preserves the move and revisions in the retention test. The HTTP view returns 404 for that same POST because its source-membership lookup runs before the replay branch. |
+
+- [ ] **P1, RSVP follow-up.** Have the real confirmation endpoint return the completed result on replay, even though the guest is no longer in the source household. Assert destination, single submission and unchanged revisions in a request test. `dashboard/moves.py::move_guest_view`.
+- [ ] **P1, admin follow-up.** A move can leave the destination with a newly unanswered member while its Needs attention item stays handled. Verify both households against the underlying answer and attention rules. See Story 6.2 and `Submission.GUEST_MOVED`.
+**Browser check.** At 360 × 560 in Edge with an authenticated fictional couple and JavaScript disabled, selected a destination, opened and confirmed the move using keyboard activation, and read the destination success notice. The rejection messages still lack browser evidence.

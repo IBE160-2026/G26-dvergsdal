@@ -69,3 +69,17 @@ context:
 - `uv run ruff check .`, targeted `ruff format --check`, `uv run djlint --check .`, and `uv run python manage.py makemigrations --check --dry-run` -- pass.
 
 **Manual checks:** The local browser redirected the admin URL to sign-in. Authenticated visual and keyboard checks were not performed; HTTP tests cover the confirmation, action, and success message.
+
+## Code review — 2026-11-29
+
+Reviewed implementation at `abebc12`. AC numbers follow the order above.
+
+| Acceptance criterion | Evidence and verdict |
+| --- | --- |
+| 1. Rotate one link and retire the old one | `wedding/services/link_rotation.py::rotate_guest_link` stores the retired code and replaces only the selected guest's code in one transaction. The main HTTP test asserts both states. |
+| 2. Old link is indistinguishable from unknown | Both resolve through the generic invitation fallback. The HTTP test compares 404 status and main HTML and confirms no old token or guest name is shown. |
+| 3. Reject stale confirmation | The service compares profile, revision and the expected code. A changed profile is tested with a no-write assertion; a second admin tab rotating the same guest is not explicitly tested. |
+| 4. Other records stay unchanged | The rotation test checks the other guests' codes and household/answer snapshots. `new_available_code` also excludes both active and retired codes, with tests for rotation and ordinary new households. |
+| 5. Replay is safe | The prior-submission branch and HTTP replay test preserve the issued code and single retirement. Helper and CSRF checks exercise the surrounding permission gates. |
+
+**Browser check.** MT-120 supplement. At 360 × 560 in Edge with an authenticated fictional couple and JavaScript disabled, opened and confirmed rotation using keyboard activation and read the success notice. Old and other member links are covered by the HTTP tests.

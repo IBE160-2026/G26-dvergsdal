@@ -51,3 +51,17 @@ MT-124 passed in Edge with isolated fixture data. After the limit took effect, a
 
 Commands and manual/security checks are recorded after implementation.
 </frozen-after-approval>
+
+## Code review — 2026-11-29
+
+Reviewed implementation at `abebc12`. AC numbers follow the order above.
+
+| Acceptance criterion | Evidence and verdict |
+| --- | --- |
+| 1. Window and threshold | The shared limiter starts the 15-minute lock on the twentieth failure. The middleware delays subsequent code-path requests by one second; `test_twenty_unknown_codes_delay_later_valid_code_but_allow_it` and MT-124 verify it. |
+| 2. Valid code still opens | The middleware continues routing after delay; the tests and MT-124 show valid 200 and unknown 404 after delay. |
+| 3. Expiry, separate IP and forwarded headers | Separate-address and clock-expiry tests pass in the recorded suite. Static inspection confirms it takes the server-observed address and ignores forwarded headers. The guest-link tests lack a direct assertion of that contract. |
+| 4. Request behavior and no stored codes | Request tests exercise actual resolution with sleep patched; MT-124 records timing. Static inspection shows deduplication uses request-local state and the shared cache stores hashed address keys and timestamps/counters. The tests do not inspect persisted state to verify this privacy property. |
+
+- [ ] **P2, local verification.** Add direct guest-link test coverage for the trusted address, malformed path exclusion, one recorded failure per request and code-free persisted state, using the current defensive test fixtures.
+- [ ] **Hosting validation.** Verify that the deployed server receives the intended client address through the selected trusted proxy setup. Also validate cache retention and timing at the configured worker capacity with the Story 6.6 follow-up.

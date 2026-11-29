@@ -76,3 +76,18 @@ context:
 **Manual checks:** MT-122 passed in Edge at 360 × 560 with JavaScript off and isolated fixture data. The price change affected four households. Also verified the zero result, contact-only preview, unchanged stored price and rejection after a household revision changed.
 
 </frozen-after-approval>
+
+## Code review — 2026-11-29
+
+Reviewed implementation at `abebc12`. AC numbers follow the order above.
+
+| Acceptance criterion | Evidence and verdict |
+| --- | --- |
+| 1. Shared calculation and write-free preview | `changed_total_count` compares two calls to `household_total` per stored answer. Unit tests count each household once; the settings HTTP test and MT-122 show preview performs no write. |
+| 2. Zero impact | HTTP tests cover unused prices and no answered households, including the zero message. |
+| 3. Contact-only preview | The view suppresses the warning and the focused HTTP test asserts its absence. Post-preview changes expose the issue below. |
+| 4. Rerun if prices or answers change | Price previews sign price values and household revisions and compare them while confirming. Tests assert changed price/revision yields a fresh preview. A contact-only preview skips these guards even though its token carries all prices. |
+| 5. Helper and replay | Existing role and completed-submission checks are retained; the settings tests exercise both. |
+
+- [ ] **P1, payment/settings integrity.** A contact/deadline preview opened before another price save can restore the old prices without a price-impact preview. Reuse the stale-settings follow-up in Story 4.5. Cover the two-tab case and verify no silent loss of concurrent settings or price changes. See `dashboard/views.py::settings_page` and `wedding/services/settings.py::update_settings`.
+- [ ] **P2, false stale results.** The price-preview token includes revisions for all households; an unrelated revision can reject an otherwise unchanged preview. Test which changes must invalidate the price calculation and keep the lock and snapshot consistent. MT-122 covers the documented width and JS-off behavior.
