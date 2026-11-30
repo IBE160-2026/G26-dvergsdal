@@ -50,8 +50,12 @@ Det ble ikke endret noen kode i denne økten.
 
 Hver PR-beskrivelse sier at Codex bygde koden og lenker til denne loggen. Ingen PR er merget, fordi storiene venter på Rikkes godkjenning. Videre arbeid fortsetter på `epic/8-ekstra`. Den lokale grenen `codex/story-8-1-move-guest` peker på samme commit og kan slettes.
 
+**Dokumentasjon av verktøybyttet** (Rikke: «ja»): Under arbeidet viste git-historikken at Claude laget story 4.2 (PR #56) 27. november. Codex begynte med 4.3 den 28. november. Reviewen over hadde regnet 4.2 med til Codex, og det er rettet. Commit `959b8e2`:
+- `.logs/rikke/README.md` har fått avsnittet «KI-verktøy», en tabell over hvilket verktøy som laget hva, og et nytt eksempel øverst i lista over styring av KI.
+- `README.md` lenker til tabellen under Dokumentasjon.
+- Beskrivelsene i PR #57–#61 er rettet til «28. og 29. november».
+
 ### Åpne punkter
 
-- Dokumentere at Codex bygde story 4.3–8.6 mens Claude var utilgjengelig: i KI-styringsindeksen `.logs/rikke/README.md`, i README og som grunnlag for refleksjonsrapporten.
 - Merge PR #56 og #57–#61 i den rekkefølgen etter at Rikke har godkjent storiene.
 - Rikke godkjenner eller avviser de 23 storiene som står i `review`, med utgangspunkt i nettleserflytene.
