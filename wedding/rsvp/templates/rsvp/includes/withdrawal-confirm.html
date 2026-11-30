@@ -1,0 +1,24 @@
+{# Story 7.2 follow-up (FR-30, UX-DR32): nothing is deleted until «Slett allergiopplysningene». #}
+{# withdrawal-confirm.js moves this block into a modal <dialog role="alertdialog">; without JavaScript it stays in the sheet. #}
+<div role="group"
+     data-withdrawal-dialog
+     aria-labelledby="withdrawal-confirm-heading"
+     aria-describedby="withdrawal-confirm-copy">
+    <h3 id="withdrawal-confirm-heading">Trekke samtykket for {{ confirm.name }}?</h3>
+    <p id="withdrawal-confirm-copy">
+        Allergiopplysningene til {{ confirm.name }} slettes. Kjøkkenet får ikke vite om dem.
+    </p>
+    <div class="form-actions">
+        <a class="button button--secondary"
+           data-withdrawal-cancel
+           href="{{ confirm.cancel_url }}">Avbryt</a>
+        <form method="post"
+              action="{% url 'guests:privacy' code %}#trekke-samtykket">
+            {% csrf_token %}
+            <input type="hidden" name="guest" value="{{ confirm.guest }}">
+            <input type="hidden" name="submission" value="{{ confirm.submission }}">
+            <input type="hidden" name="confirm" value="1">
+            <button class="button" type="submit">Slett allergiopplysningene</button>
+        </form>
+    </div>
+</div>

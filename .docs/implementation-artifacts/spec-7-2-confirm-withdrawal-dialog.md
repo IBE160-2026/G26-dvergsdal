@@ -2,7 +2,7 @@
 title: 'Story 7.2 follow-up: confirm before withdrawing consent'
 type: 'bugfix'
 created: '2026-11-30'
-status: 'ready-for-dev'
+status: 'done'
 baseline_commit: '574f36521a592d23565aaa47a96c7411abf0fec7'
 route: 'dispatch'
 review_loop_iteration: 1
@@ -84,7 +84,9 @@ KEEP from the first implementation (reverted in review loop 1 only because of th
 - **`?bekreft` on the trigger form.** A link to the same address with only a different `#fragment` is a same-page jump, so «Avbryt» to `personvern/#trekke-samtykket` from the confirmation (also posted to `personvern/#trekke-samtykket`) only scrolled and left the dialog standing. The list's form now posts to `personvern/?bekreft#trekke-samtykket`; the view ignores the query, and only `confirm=1` decides ask or delete. Found in the Playwright run, covered by `test_the_question_has_an_address_of_its_own`.
 - **Focus after load.** The browser focuses the `#trekke-samtykket` section after the deferred script has opened the modal, which left focus on `<body>` behind it. `withdrawal-confirm.js` puts focus back on «Avbryt» on `load`.
 - **`role="alertdialog"` comes from the script**, as in `settings-confirm.js`. Without JavaScript the block stays inside the sheet as a labelled `role="group"`, since a non-modal alertdialog would be wrong.
-- **Shared dialog CSS.** `rsvp-leave.css` now styles `dialog.guest-dialog`; the leave dialog (`leave.html`) uses that class too. The file name is kept so the leave-warning pages and their tests are untouched.
+- **Shared dialog CSS.** `static/css/rsvp-leave.css` is renamed to `static/css/guest-dialog.css` and styles `dialog.guest-dialog`; `leave.html`, `leave-assets.html` and the privacy page use it (review loop 1, finding 4).
+- **Stale own guest (review loop 1).** On the ask step an id that is in the household (`household_members`) but not in `withdrawable_guests` gives the notice «Samtykket er ikke lenger aktivt.» and the current list instead of 403; only a foreign id gives 403. The text is a constant in `guests/privacy.py` matching the `ServiceError` from `withdraw_consent`, which is not changed. Covered by `test_an_own_guest_already_withdrawn_elsewhere_gets_a_notice` for both ask and confirm.
+- **Refocus guard (review loop 1).** The `load` refocus only moves focus to «Avbryt» when focus is not already inside the dialog.
 - **Receipt test.** `tests/test_front_page_status.py` now expects the trigger form's `?bekreft` address.
 - **AD-15 link check.** `tests/test_guest_privacy.py` treats `{{ confirm.cancel_url }}` as internal, like `back_url`, because the view builds it with `reverse`.
 
@@ -110,6 +112,25 @@ Review pass 1 (2026-11-30): Blind Hunter (BH), Edge Case Hunter (EC), Verificati
 | 12 | BH: the confirmation could render without a `code` | false | `withdrawal_confirm` is only set on the coded path; the public path raises `PermissionDenied` on POST |
 | 13 | BH: the planning files are missing from the reviewed diff | false | The spec is the claims file by design; `.gitignore` and the epic context are not part of this change |
 | 14 | BH: MT-125 lacks a PC width, forced colours, a screen reader and a human run | low | Real gaps in manual coverage; screen reader and a human run need Rikke's devices. defer to the pretest polish story's device checks |
+
+Review pass 2 (2026-11-30, after loop 1):
+
+| # | Finding | Verdict | Evidence / route |
+|---|---|---|---|
+| 15 | BH, EC: in Chromium a modal opened without user activation can close on Escape without a cancelable `cancel`, leaving no question and no buttons | medium | `withdrawal-confirm.js` only navigated from `cancel` and the backdrop click. patch: a one-time `leave()` also runs on `close` |
+| 16 | BH: the tests never check the hidden `guest` and `submission` rendered in the confirm form | medium | `_confirm_fields` read them from `response.context`. patch: the ask test asserts both hidden inputs in the HTML |
+| 17 | VG: the rename to `guest-dialog.css` is untested on both pages, and nothing checks the file exists | medium | No test referenced the stylesheet or the class. patch: link, class and `finders.find` asserted on the confirmation page and an RSVP step page |
+| 18 | BH: `NO_LONGER_ACTIVE` repeats the service's literal | low | Only cosmetic drift; the fix edits `withdraw_consent`, which Never forbids. Rejected |
+| 19 | BH: without JS, focus is not moved to the confirmation block | low | The section is the fragment target and the question is its first content; screen reader plus no JS is rare. Rejected |
+| 20 | BH, EC: the spec's task text still says 403 and `rsvp-leave.css` | false | The fix would edit this build's spec; the Boundaries, matrix and Design Notes carry the current decisions. Rejected |
+| 21 | BH: MT-125 covers only phone width, forced colours and reduced motion | carried | Same as #14: deferred to the pretest polish device checks |
+| 22 | BH: the MT-125 result cell is hard to audit | low | Documentation style; the bugs found are in this log and the session log. Rejected |
+| 23 | BH: `withdrawable_guests` is queried twice on ask | low | Negligible cost; a withdrawal between the two reads gives a correct newer list. Rejected |
+| 24 | BH: a confirm from the receipt ends on Personvern | carried | Same as #5: intended, written in Boundaries |
+| 25 | BH: no JS test; `aria-modal` redundant | carried | Same as #7 and #9 |
+| 26 | BH: `confirm` other than "1" shows the question again | false | Intended: only `confirm=1` deletes; anything else is the safe ask path |
+| 27 | EC: an own guest with GIVEN consent but nothing stored gets «ikke lenger aktivt» on ask while a forged confirm would withdraw | low | The button is only rendered for withdrawable guests, so ask for such a guest needs a forged POST; the result is harmless. Rejected |
+| 28 | EC: a synthesized click at 0,0 on the dialog counts as a backdrop tap | low | Keyboard and assistive clicks target the buttons, not the dialog element. Rejected |
 
 ## Verification
 

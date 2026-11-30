@@ -444,6 +444,8 @@ def test_the_hike_step_shows_where_the_guest_is(client, seeded):
     assert client.post(HIKE, {"action": "back"})["Location"] == ALLERGIES
     assert len(re.findall(r'name="hike_\d+"', html)) == 6
     assert re.findall(r'<script[^>]+src="([^"]+)"', html) == ["/static/js/rsvp-leave.js"]
+    assert '<link rel="stylesheet" href="/static/css/guest-dialog.css">' in html
+    assert '<dialog class="guest-dialog paper-sheet"' in html
 
 
 def test_a_later_frame_opens_only_after_the_steps_before_it(client, seeded):
