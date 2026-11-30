@@ -74,9 +74,17 @@ Svaret gjaldt spørsmålet «Skal jeg starte med P1-rettingene?». Det er rundt 
 - **Funn i KI-teksten:** Claude skrev først «senest etter 90 dager». Blind Hunter viste at informasjonskapselen signeres på nytt ved hver lagring, så de 90 dagene regnes fra siste lagring. Påstanden ville gitt gjestene feil informasjon. Den er rettet, og en test låser formuleringen til `MAX_AGE`. Delte nettlesere og `rsvp_visit` manglet også.
 - Underveis ble 7.1-arbeidet flyttet til egen worktree. Testfila måtte oppdateres til `main` etter 7.3-rettingen, ellers ville 7.3-testene blitt slettet.
 
+
+**6.1: hjelperens svarvisning følger gjeldende samtykke** ([spec](../../.docs/implementation-artifacts/spec-6-1-helper-summary-follows-consent.md), oneshot)
+
+- Samtykkefilteret ligger nå i én felles funksjon, `wedding.selectors.consented_sent_answer`, som både husstandssiden og hjelperens svarvisning bruker.
+- **Kvalitetssikring:** Den nye testen ble mutasjonssjekket. Den feilet med den gamle koden og besto med rettelsen.
+  - Blind Hunter fant at testen likevel kunne bestå av feil grunn, fordi den ikke sjekket at allergien vises før tilbaketrekkingen. Det er rettet.
+  - Under mutasjonssjekken tilbakestilte `git checkout` den ukommitterte rettelsen ved et uhell. Den ble hentet fra en sikkerhetskopi tatt rett før, og testene ble kjørt på nytt.
+
 ### Åpne punkter
 
 - Rikke: se ordlyden i dialogen. «Kjøkkenet får ikke vite om dem» stemmer ikke med personvernsiden når kjøkkenet allerede har fått listen (deferred-work.md, knyttet til DW-82).
 - Rikke: kjør MT-125 på telefonen med VoiceOver, og se at Escape og «Avbryt» lukker dialogen.
 - `.gitignore` har to ukommitterte linjer (`.vercel`, `.env*`) som ikke kommer fra Claude. Rikke bør sjekke dem, fordi `.env*` også treffer `.env.example`.
-- Resten av gruppe A (6.1, 6.3, 6.6 ×2 og 6.5) og hele gruppe B gjenstår.
+- Resten av gruppe A (6.3, 6.6 ×2 og 6.5) og hele gruppe B gjenstår.

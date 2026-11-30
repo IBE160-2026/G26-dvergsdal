@@ -16,16 +16,16 @@ from wedding.rsvp.change import last_changed_text
 from wedding.rsvp.steps import KEY_BY_SLUG, FormMount
 from wedding.rsvp.summary import receipt_parts
 from wedding.rsvp.views import handle_step, render_after_csrf_failure, render_total
-from wedding.rules.answer import normalise_answer, present_days
+from wedding.rules.answer import present_days
 from wedding.rules.form_steps import form_steps
 from wedding.rules.households import household_names
 from wedding.rules.money import household_total
 from wedding.selectors import (
+    consented_sent_answer,
     footer_contacts,
     form_prices,
     household_answer,
     household_members,
-    sent_answer,
     site_settings,
 )
 
@@ -40,7 +40,7 @@ def _read_answer(request: HttpRequest, household: Household) -> HttpResponse:
         "back_url": f"{reverse('dashboard:guests')}#husstand-{household.pk}",
     }
     if sent is not None:
-        answer = normalise_answer(sent_answer(household))
+        answer = consented_sent_answer(household)
         present = present_days(answer)
         steps = form_steps(
             [answer.attendance.get(guest_id, False) for guest_id, _ in members],

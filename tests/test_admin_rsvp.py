@@ -5,6 +5,7 @@ import re
 
 import pytest
 from django.test import Client
+from django.utils import timezone
 
 from tests.helpers import checked_radios, log_in_as, main_html, page_text, tag_attrs
 from wedding.models import Consent, Household, HouseholdAnswer, PersonAnswer, Settings
@@ -153,6 +154,27 @@ def test_a_helper_reads_the_answer_instead_of_getting_edit_controls(seeded_with_
     assert "Totalt for husstanden: 4 720 kr" in text
     assert re.search(r"<(?:form|input|button)\b", main) is None
     assert f'href="/admin/gjester/#husstand-{household.pk}"' in main
+
+
+def test_a_helper_never_sees_a_stale_allergy_row_after_consent_is_withdrawn(seeded_with_answers):
+    """Story 6.1 follow-up (P1): the helper summary reads the consent-filtered answer.
+
+    A withdrawal event without the row deleted is the stale state; the household page has
+    the same guard (tests/test_admin_household_details.py).
+    """
+    household = HouseholdAnswer.objects.select_related("household").first().household
+    bestemor = household.guests.get(name="bestemor")
+    helper = log_in_as("testhjelper")
+    assert "bestemor: gluten" in page_text(main_html(helper.get(_url(household)).content.decode()))
+    Consent.objects.create(
+        guest=bestemor, event=Consent.WITHDRAWN, at=timezone.now(), given_by_name="bestemor"
+    )
+
+    text = page_text(main_html(helper.get(_url(household)).content.decode()))
+
+    assert "Svar fra Sigmund og bestemor" in text
+    assert "gluten" not in text
+    assert "Totalt for husstanden: 4 720 kr" in text
 
 
 def test_a_helper_can_see_that_a_household_has_not_answered(seeded_with_answers):
