@@ -2,7 +2,7 @@
 title: 'The couple registers consent given by phone'
 type: 'feature'
 created: '2026-11-29'
-status: 'review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'c7d03c9'

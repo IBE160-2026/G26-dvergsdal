@@ -2,7 +2,7 @@
 title: 'Story 6.4: Add and edit households'
 type: 'feature'
 created: '2026-11-29'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 baseline_commit: '0dd8a38f936e0937310d7c91233203dbc0ccb056'
 ---

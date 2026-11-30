@@ -2,7 +2,7 @@
 title: 'Slow down guessing of link codes'
 type: 'feature'
 created: '2026-11-29'
-status: 'review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '2a12532'

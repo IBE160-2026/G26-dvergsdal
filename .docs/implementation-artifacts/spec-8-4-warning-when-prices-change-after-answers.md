@@ -2,7 +2,7 @@
 title: 'Warning when prices change after households have answered'
 type: 'feature'
 created: '2026-11-29'
-status: 'review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '268ad39'

@@ -2,7 +2,7 @@
 title: 'Story 4.5: The couple changes the deadline, prices and contact details'
 type: 'feature'
 created: '2026-11-28'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'ea053778741443d8b5ae6c1e54692294c3cf8293'

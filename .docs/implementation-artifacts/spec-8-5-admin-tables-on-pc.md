@@ -2,7 +2,7 @@
 title: 'The admin pages on a PC screen'
 type: 'feature'
 created: '2026-11-29'
-status: 'review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'c0ef93a'

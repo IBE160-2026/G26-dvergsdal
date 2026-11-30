@@ -2,7 +2,7 @@
 title: 'Read more inside the form and the leave warning'
 type: 'feature'
 created: '2026-11-29'
-status: 'in-review'
+status: 'done'
 ---
 
 ## Implementation Notes

@@ -2,7 +2,7 @@
 title: 'Programme and practical information with honest missing-detail markers'
 type: 'feature'
 created: '2026-11-29'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 context:

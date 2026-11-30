@@ -2,7 +2,7 @@
 title: 'Payment status and the payments list'
 type: 'feature'
 created: '2026-11-28'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 baseline_commit: '631e1bfa26183fdb2566cd82966ae7b1aedef386'
 ---

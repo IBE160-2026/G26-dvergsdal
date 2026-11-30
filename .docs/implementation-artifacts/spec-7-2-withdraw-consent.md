@@ -2,7 +2,7 @@
 title: 'Story 7.2: Withdraw consent'
 type: 'feature'
 created: '2026-11-29'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 context:
   - '{project-root}/.docs/planning-artifacts/epics.md'

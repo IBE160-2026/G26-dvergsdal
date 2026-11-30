@@ -2,7 +2,7 @@
 title: 'Story 7.1: The privacy page'
 type: 'feature'
 created: '2026-11-29'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 baseline_commit: '98a3436ea0b8a522d0e73687ede83df5c2a008a3'
 ---

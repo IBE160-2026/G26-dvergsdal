@@ -2,7 +2,7 @@
 title: 'Move a guest to another household'
 type: 'feature'
 created: '2026-11-29'
-status: 'review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '9b9d073099c28c4d2e51a0496952c8195f0cba5a'

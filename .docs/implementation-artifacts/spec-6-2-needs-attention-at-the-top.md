@@ -2,7 +2,7 @@
 title: 'Story 6.2: Needs attention at the top'
 type: 'feature'
 created: '2026-11-28'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 context:
   - '{project-root}/.docs/planning-artifacts/epics.md'
