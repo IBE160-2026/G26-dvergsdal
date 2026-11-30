@@ -61,4 +61,4 @@ Gjennomgangen kjørte `tests/test_consent_withdrawal.py` og `tests/test_expected
 
 ## Follow-up from deferred work · 2026-11-29
 
-- [ ] **Before course hand-in · P3.** Update the expected-results README passage to describe the current seeded withdrawal and remove the obsolete fixture claim. The withdrawal and fixture removal are already covered by `test_seed_testdata.py`. [DW-59](deferred-work.md#dw-59)
+- [x] **Before course hand-in · P3.** *(Done 2026-11-30, PR #63.)* Update the expected-results README passage to describe the current seeded withdrawal and remove the obsolete fixture claim. The withdrawal and fixture removal are already covered by `test_seed_testdata.py`. [DW-59](deferred-work.md#dw-59)

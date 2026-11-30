@@ -132,5 +132,5 @@ Review pass 1 (2026-11-16): Blind Hunter (B), Edge Case Hunter (E), Verification
 
 ## Follow-up from deferred work · 2026-11-29
 
-- [ ] **Before course hand-in · P2.** Shorten the README status paragraph and retain precise instructions for dependencies, test data, setup, tests and environment settings. Check the four documented CI commands from a clean install. [DW-80](deferred-work.md#dw-80)
-- [ ] **Before hand-in · P2.** Restore the repository-wide format gate. On the reviewed revision Ruff lint passed, but Ruff formatting flagged five generated migrations (0011–0013, 0023–0024) and `wedding/rsvp/payment_forms.py`. Run the four README check commands again after the scoped formatting fix.
+- [x] **Before course hand-in · P2.** *(Done 2026-11-30, PR #63: status rewritten, clean-clone run green. The long «Svarskjemaet» paragraph is still open.)* Shorten the README status paragraph and retain precise instructions for dependencies, test data, setup, tests and environment settings. Check the four documented CI commands from a clean install. [DW-80](deferred-work.md#dw-80)
+- [x] **Before hand-in · P2.** *(Done 2026-11-30 in `af26923`.)* Restore the repository-wide format gate. On the reviewed revision Ruff lint passed, but Ruff formatting flagged five generated migrations (0011–0013, 0023–0024) and `wedding/rsvp/payment_forms.py`. Run the four README check commands again after the scoped formatting fix.

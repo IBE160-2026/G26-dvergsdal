@@ -141,4 +141,5 @@
 - [x] 2026-11-30 [review av Codex-arbeidet](932-2026-11-30-10-12-53-review-av-codex-arbeidet.md) — Få story 4.2–8.6 inn i `main` via PR-er, gjerne én per epic, og avgjør hva som skjer med PR #56. (løst 2026-11-30: PR #57–#61 opprettet som kjede over #56)
 - [x] 2026-11-30 [review av Codex-arbeidet](932-2026-11-30-10-12-53-review-av-codex-arbeidet.md) — **Rikke:** godkjenn eller avvis de 23 storiene som står i `review`. (løst 2026-11-30: godkjent av Rikke)
 - [x] 2026-11-30 [review av Codex-arbeidet](932-2026-11-30-10-12-53-review-av-codex-arbeidet.md) — Merge PR #56, #57, #58, #59, #60 og #61 i den rekkefølgen etter at Rikke har godkjent storiene. (løst 2026-11-30, merget til `main` i `160b0c1`)
-- [ ] 2026-11-30 [review av Codex-arbeidet](932-2026-11-30-10-12-53-review-av-codex-arbeidet.md) — Oppdater README-beskrivelsen av testdata etter Story 7.2. Dette er resten av formatpunktet fra 29.11.
+- [x] 2026-11-30 [review av Codex-arbeidet](932-2026-11-30-10-12-53-review-av-codex-arbeidet.md) — Oppdater README-beskrivelsen av testdata etter Story 7.2. Dette er resten av formatpunktet fra 29.11. (løst 2026-11-30, PR #63)
+- [ ] 2026-11-30 [readme og rydding](931-2026-11-30-11-15-14-readme-og-rydding-etter-epic-8.md) — Del det lange avsnittet under «Svarskjemaet» i README (P2, Story 1.1).
