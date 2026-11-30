@@ -12,7 +12,8 @@ for everyone but the respondent, the confirmation. A conflict's error line
 sits under the person's legend; a missing confirmation's under its
 checkbox. rsvp-allergies.js makes «Ingen …» exclusive with the categories;
 without it the server's conflict error does. The texts come from
-AllergiesForm.
+AllergiesForm. On the guest mount a plain line says when the answers are kept:
+this step is never autosaved, because it holds health data (Story 7.3).
 {% endcomment %}
 {% if warning %}
     {% include "wedding/components/notice.html" with variant="warning" text=warning only %}
@@ -27,6 +28,7 @@ AllergiesForm.
                 value="privacy"
                 formnovalidate>Personvern</button>
     </p>
+    <p class="form-note">Det du skriver her, blir tatt vare på når du trykker «Fortsett» eller «Personvern».</p>
 {% endif %}
 {% for group in groups %}
     <fieldset class="form-group allergy-group"

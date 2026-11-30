@@ -519,3 +519,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 - source_spec: `.docs/implementation-artifacts/spec-7-2-confirm-withdrawal-dialog.md`
   summary: MT-125 (the withdrawal dialog) was run only by the AI agent in Edge at 360 × 560. A PC width, forced colours, a screen reader reading the alertdialog, and a run by a person remain.
   evidence: Review pass 1 of the 7.2 follow-up (2026-11-30). Belongs with the device and screen-reader checks in `spec-pretest-polish.md`.
+
+- source_spec: `.docs/implementation-artifacts/spec-7-3-no-silent-loss-from-the-form.md`
+  summary: The `pagehide` beacon in `rsvp-leave.js` does not abort an autosave `fetch` that is still in flight, so if the older request's response is processed after the beacon, the draft cookie could end up with the older snapshot.
+  evidence: maybe-false, would be medium. Found by Blind Hunter and Edge Case Hunter in the 7.3 follow-up review (2026-11-30). It is unclear whether browsers apply `Set-Cookie` from a fetch that is cancelled by navigation. Settle it with a Playwright run that throttles the network, changes a field, waits 250 ms and then reloads at once. If the stale value comes back, abort the in-flight controller before sending the beacon.

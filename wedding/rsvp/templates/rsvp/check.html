@@ -89,5 +89,5 @@ when the connection breaks, resets the button and shows the hidden
     {% if exit_url %}
         {% include "rsvp/includes/leave.html" %}
     {% endif %}
-    {% include "wedding/components/footer-band.html" %}
+    {% include "wedding/components/footer-band.html" with privacy_via_form=True %}
 {% endblock content %}

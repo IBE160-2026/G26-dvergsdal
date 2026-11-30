@@ -37,9 +37,34 @@ Svaret gjaldt spørsmålet «Skal jeg starte med P1-rettingene?». Det er rundt 
   - Etter rettelsene: de berørte testfilene besto. Den siste kjøringen av hele pakken ble stoppet av Claude Code fordi maskinen nesten var tom for minne, så CI på PR-en er den fulle kontrollen.
   - MT-125 er kjørt med Playwright i Edge med og uten JavaScript. Escape-rettelsen er ikke kjørt på nytt i nettleser.
 
+
+**7.3: ingen stille tap fra svarskjemaet** ([spec](../../.docs/implementation-artifacts/spec-7-3-no-silent-loss-from-the-form.md))
+
+- Spec `a98f71c`, implementering og review `e9989ab`.
+- Hva som er endret:
+  - «Personvern» i bunnfeltet lagrer steget og fører tilbake til det.
+  - En autolagring som venter, sendes når siden skjules.
+  - Allergisteget sier når svarene tas vare på.
+- **KI-styring:** Claude valgte å ikke autolagre helseopplysninger, selv om det ville løst problemet raskest. Allergisteget sier i stedet når svarene lagres. Beslutningen står i specen og i EXPERIENCE.md.
+  - Underveis brøt subagentens `:active`-regel en designtest. Den ble fjernet, og testen ble stående.
+  - Reviewen fant 14 punkter. Tre ble rettet: en docstring som motsa seg selv, et notat i EXPERIENCE.md, og en test som beviser at sending virker etter en tur innom Personvern.
+  - Ett mulig kappløp er utsatt: beacon og en autolagring som allerede er sendt. Ett funn var falskt: `_settled` fjerner allerede svar som ikke gjelder.
+- Verifisering: berørte testfiler (310) og lint er grønne, og MT-126 er kjørt i Edge med og uten JS. Hele testpakken kjøres i CI.
+
+
+**Feil i prosessen: to økter i samme mappe** (oppdaget 13:50)
+
+- **Hva skjedde:** Klokken 13:43 byttet en annen Claude-økt (hosting, `ai-ll-handle-it-72`) den felles arbeidsmappen til `docs/hosting-beslutninger-og-demo`, mens denne økten jobbet med 7.3. De tre 7.3-commitene havnet på den grenen, og PR #66 merget derfor bare spec-commiten.
+- **Hvordan det ble oppdaget:** Testfila manglet 7.3-testene under arbeidet med neste punkt. `git reflog` viste byttet.
+- **Hvordan det ble rettet:**
+  - Commitene er plukket over på `fix/7-3-retting` fra `main` (`1b03528`, `c94bcb6`, `c0f27e1`), og lenken i 7.3-specen peker nå på riktig hash.
+  - Den andre økten har fått beskjed om ikke å merge de tre commitene fra sin gren.
+  - Begge øktene jobber nå i hver sin git-worktree: denne i `AI'll handle it P1`, hosting i `hosting-wt`.
+- **Læring:** Når to KI-økter kjører samtidig, må hver ha sin egen worktree. Sjekk at PR-en faktisk inneholder implementasjonen før merge, med `gh pr view --json commits`.
+
 ### Åpne punkter
 
 - Rikke: se ordlyden i dialogen. «Kjøkkenet får ikke vite om dem» stemmer ikke med personvernsiden når kjøkkenet allerede har fått listen (deferred-work.md, knyttet til DW-82).
 - Rikke: kjør MT-125 på telefonen med VoiceOver, og se at Escape og «Avbryt» lukker dialogen.
 - `.gitignore` har to ukommitterte linjer (`.vercel`, `.env*`) som ikke kommer fra Claude. Rikke bør sjekke dem, fordi `.env*` også treffer `.env.example`.
-- Resten av gruppe A (7.3, 7.1, 6.1, 6.3, 6.6 ×2 og 6.5) og hele gruppe B gjenstår.
+- Resten av gruppe A (7.1, 6.1, 6.3, 6.6 ×2 og 6.5) og hele gruppe B gjenstår.

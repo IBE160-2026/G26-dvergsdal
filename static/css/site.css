@@ -1463,6 +1463,23 @@ a:active {
   min-height: var(--space-target-min);
 }
 
+/* Story 7.3: on a form page «Personvern» is a submit button that looks like the link. */
+button.guest-privacy-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+button.guest-privacy-link:hover {
+  text-decoration-thickness: 2px;
+}
+
 /* ---------- Info-page frame (FR-11, UX-DR11; DESIGN.md › Info pages, Back link, Info page title) ----------
  * The back link 10px below the nav bar, the italic title with a cream
  * hairline, and the outlined back button 14px below the content. */

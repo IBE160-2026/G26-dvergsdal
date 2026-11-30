@@ -154,6 +154,19 @@ CHECK_SLUG = "se-over"
 # Every slug under the base address, to the step key (or CHECK) it opens.
 KEY_BY_SLUG = {step.slug: step.key for step in STEPS.values() if step.slug} | {CHECK_SLUG: CHECK}
 
+# Story 7.3: the `steg` a form page passes to the privacy page, so its back link
+# returns there. Step 1 has no slug in its address, so it gets this one.
+WHO_RETURN_SLUG = "hvem-kommer"
+RETURN_KEY_BY_SLUG = KEY_BY_SLUG | {WHO_RETURN_SLUG: "who"}
+
+
+def return_slug(key: str) -> str:
+    """Story 7.3: the `steg` for step `key` (or CHECK) in `RETURN_KEY_BY_SLUG`."""
+    if key == CHECK:
+        return CHECK_SLUG
+    return STEPS[key].slug or WHO_RETURN_SLUG
+
+
 # AD-7, Story 2.3: the running total's address under the base address.
 TOTAL_SLUG = "sum"
 
