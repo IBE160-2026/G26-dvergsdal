@@ -6,6 +6,7 @@ view built on them never writes either (FR-3).
 """
 
 from collections.abc import Iterable
+from dataclasses import replace
 from uuid import UUID
 
 from django.db.models import Exists, OuterRef
@@ -23,7 +24,7 @@ from wedding.models import (
     User,
 )
 from wedding.rules.allergies import ALLERGY_KEYS, AllergyEntry, has_allergy_info
-from wedding.rules.answer import Answer
+from wedding.rules.answer import Answer, normalise_answer
 from wedding.rules.contacts import tel_number
 from wedding.rules.days import DAY_KEYS, MEAL_KEYS, WHOLE_WEEKEND
 from wedding.rules.money import CABIN
@@ -196,6 +197,25 @@ def sent_answer(household: Household) -> Answer:
         consent=consent,
         confirmed=frozenset(),
         hike={row.guest_id: row.hike for row in coming if row.hike},
+    )
+
+
+def consented_sent_answer(household: Household) -> Answer:
+    """Story 6.1 follow-up (FR-46, AD-9): the stored answer as admin pages may show it.
+
+    Normalised, and with an allergy row kept only for a guest whose latest consent event
+    is «given», so a stale row can never bypass the current consent. Every admin view that
+    shows a household's answer reads through this one function (the admin totals in
+    `dashboard/` use `sent_answer` directly, since they never show allergies).
+    """
+    answer = normalise_answer(sent_answer(household))
+    return replace(
+        answer,
+        allergies={
+            guest_id: entry
+            for guest_id, entry in answer.allergies.items()
+            if answer.consent.get(guest_id) is True
+        },
     )
 
 

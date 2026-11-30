@@ -1,6 +1,5 @@
 """Mount the stored RSVP summary in the admin household page (Story 6.3, FR-57, UX-DR43)."""
 
-from dataclasses import replace
 from urllib.parse import quote
 
 from django.http import HttpRequest, HttpResponse
@@ -14,12 +13,12 @@ from dashboard.payments import status_label
 from dashboard.selectors import payment_positions
 from wedding.models import Consent, Household, User
 from wedding.rsvp.summary import receipt_parts
-from wedding.rules.answer import normalise_answer, present_days
+from wedding.rules.answer import present_days
 from wedding.rules.contacts import tel_number
 from wedding.rules.form_steps import form_steps
 from wedding.rules.households import household_names
 from wedding.rules.money import household_total
-from wedding.selectors import form_prices, household_answer, sent_answer
+from wedding.selectors import consented_sent_answer, form_prices, household_answer
 
 
 @admin_required
@@ -31,19 +30,10 @@ def household_detail(request: HttpRequest, household_id: int) -> HttpResponse:
     guests = list(household.guests.all() if can_copy else household.guests.defer("code"))
     members = [(guest.pk, guest.name) for guest in guests]
     sent = household_answer(household)
-    answer = normalise_answer(sent_answer(household)) if sent is not None else None
+    answer = consented_sent_answer(household) if sent is not None else None
     parts = []
     total = 0
     if answer is not None:
-        # A stale allergy row must never bypass the current consent.
-        answer = replace(
-            answer,
-            allergies={
-                guest_id: entry
-                for guest_id, entry in answer.allergies.items()
-                if answer.consent.get(guest_id) is True
-            },
-        )
         present = present_days(answer)
         answered_members = [member for member in members if member[0] in answer.attendance]
         steps = form_steps(
