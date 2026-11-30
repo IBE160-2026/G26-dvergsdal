@@ -16,6 +16,7 @@ from config.env import (
     LOCAL_SECRET_KEY,
     production_problems,
     read_bool,
+    read_database,
     read_list,
     read_str,
     refusal_message,
@@ -106,21 +107,12 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 
 
-# Database: SQLite everywhere, through the ORM only (AD-5). Short IMMEDIATE
-# transactions and WAL let readers and one writer work side by side; requests
-# are deliberately not wrapped in transactions (no ATOMIC_REQUESTS).
+# Database: the local SQLite file unless DATABASE_URL names PostgreSQL, which is
+# what the hosted site uses (AD-5). Through the ORM only. The SQLite options give
+# short IMMEDIATE transactions and WAL; requests are deliberately not wrapped in
+# transactions (no ATOMIC_REQUESTS).
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
-        "OPTIONS": {
-            "timeout": 20,
-            "init_command": "PRAGMA journal_mode=WAL;",
-            "transaction_mode": "IMMEDIATE",
-        },
-    }
-}
+DATABASES = {"default": read_database(os.environ, sqlite_path=BASE_DIR / "db.sqlite3")}
 
 CACHES = {
     "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},

@@ -18,3 +18,30 @@
 - [ ] **After hosting is chosen · P1.** Assert noindex headers at every production response boundary including the host’s HTTP-to-HTTPS redirects. [DW-07](deferred-work.md#dw-07)
 - [ ] **After a test hostname is available.** Run MT-10 for the real Messenger/SMS preview with a fictitious invite, after settings/log guards are in place. Treat local metadata and Messenger draft persistence as separate checks. [DW-08](deferred-work.md#dw-08)
 - [ ] **After hosting is chosen · P1.** Set and document production secrets/host/TLS origins, run deployment checks, and gate access until fixture data and migration placeholders are cleared. Validate actual origins/cookies and an end-to-end synthetic RSVP before admitting real guest data. [DW-24](deferred-work.md#dw-24)
+
+## Decisions · 2026-11-30
+
+Rikke's answers to the open hosting questions, given while preparing the first test on a real phone.
+
+- **Domain.** Rikke owns it.
+- **Who has access to the hosting accounts, the database and backups.** Rikke and Valdemar (the groom), and nobody else. This narrows the earlier plan, which left the question open. It covers the hosting side only: the helper role inside the app (PRD, read-only view) is a separate question and is unchanged until Rikke decides otherwise.
+- **Vercel Hobby.** Rikke accepts the Hobby plan for the couple's private wedding.
+- **Still open before real guest data.** The EU/EEA region for functions and database, restore rehearsal and the data processing agreement. The real site is expected to use Vercel with a hosted PostgreSQL in an EU region, which changes the production rule in AD-5; that change is made in the architecture when the story is built, not before.
+
+## Hosting decision · 2026-11-30
+
+**Why.** The project's Vercel deployment has no database (`db.sqlite3` is not in git and Vercel has no durable disk), so every guest link there ended on "Dette er en privat invitasjon". Rikke wants the site ready for the real wedding and does not want to pay. A first idea, a throw-away demo database in `/tmp` seeded at start-up, was dropped: it would have been built and then replaced.
+
+**Decision.** Vercel Hobby runs the app; PostgreSQL at Neon (free plan, EU region) stores the answers. The engine follows `DATABASE_URL`: unset means SQLite, so `uv run manage.py migrate` and the test commands in the README are unchanged. AD-5 is updated with the reason. A domain name of its own would cost money and is not needed now; the `vercel.app` address is free.
+
+**Facts checked.** Neon's free plan has 1 GB per project and 100 compute hours a month without a card ([limits](https://neon.com/faqs/free-plan-limits-and-quotas)). Its restore window is short, 6 hours to 1 day depending on the source ([history window](https://neon.com/docs/postgres/backup-restore/history-window)), so the couple's own backups are needed. Whether Postgres can be created in Frankfurt on the free plan is checked when the project is made.
+
+**Steps.**
+- [x] Settings read `DATABASE_URL` through `config/env.py` (AD-14); `.env.example` and tests cover it.
+- [ ] The suite runs on SQLite and on PostgreSQL; differences found are fixed and written down.
+- [x] Neon project in an EU region (`eu-central-1`, Frankfurt), connected to Vercel as `DATABASE_URL`; Vercel functions pinned to `fra1` in `vercel.json`. The deployment is checked after the merge.
+- [ ] `migrate` runs against Neon, the couple's accounts are made on the host (no test data, `seed_testdata` still refuses production).
+- [ ] Scheduled dump kept outside the hosting account, restore rehearsed on fictional data.
+- [ ] README: how the site is deployed, which variables Vercel needs.
+- [ ] A second Vercel project with its own free Neon database and fictional data, for the assessor.
+- [ ] Manual tests on a real phone (MT-10 Messenger, leave warning, VoiceOver), recorded in `docs/manual-test-plan.md`.
