@@ -156,7 +156,7 @@ Utført av Rikke på iPhone mot `https://g26-dvergsdal.vercel.app/` (Vercel Hobb
 | Test | Id | Resultat |
 | ---- | -- | -------- |
 | Papirarket vises i Safari på iPhone | MT-11 | Bestått. |
-| Admin-sidene på telefonen er lesbare | MT-123 | **Feilet:** Rikke får ikke åpnet admin på telefonen mot `https://g26-dvergsdal.vercel.app/`. Årsak ikke funnet ennå. |
+| Admin-sidene på telefonen er lesbare | MT-123 | Bestått på `https://g26-dvergsdal.vercel.app/admin/`. Et første forsøk samme dag feilet, trolig på grunn av feil adresse (ikke undersøkt videre). |
 | «Vil du fortsette der du slapp?» etter at Messenger er lukket helt og lenken åpnes igjen | MT-59, DW-64 | **Feilet i Messenger:** spørsmålet kom ikke, og siden så ut som første gang. **Bestått i Safari:** spørsmålet kommer. Funksjonen virker, men Messengers innebygde nettleser beholder ikke informasjonskapslene (`rsvp_draft`, `rsvp_visit`) når appen lukkes helt. Se DW-64. |
 | Varsel om å forlate skjemaet i Safari og Messenger | MT-117 | Bestått i begge. |
 | VoiceOver sier «Kopiert» på betalingssiden | MT-52 | Ikke rapportert ennå. |
