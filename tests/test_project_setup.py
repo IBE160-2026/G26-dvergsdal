@@ -13,6 +13,7 @@ from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.db import migrations
 
+from config.env import read_database
 from wedding.models import User
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -61,14 +62,17 @@ def test_time_zone_and_language():
 
 
 def test_sqlite_options_and_no_atomic_requests():
-    """AD-5: busy timeout, WAL, IMMEDIATE transactions, and no request-wide transactions."""
-    database = settings.DATABASES["default"]
-    assert database["ENGINE"] == "django.db.backends.sqlite3"
-    options = database["OPTIONS"]
+    """AD-5: busy timeout, WAL, IMMEDIATE transactions, and no request-wide transactions.
+
+    The SQLite options are read from an empty environment, so the check holds
+    when the suite runs on PostgreSQL too (DATABASE_URL set); the last line
+    checks whichever engine is in use.
+    """
+    options = read_database({}, sqlite_path=BASE_DIR / "db.sqlite3")["OPTIONS"]
     assert options["timeout"] > 0
     assert "journal_mode=WAL" in options["init_command"]
     assert options["transaction_mode"] == "IMMEDIATE"
-    assert database["ATOMIC_REQUESTS"] is False
+    assert settings.DATABASES["default"]["ATOMIC_REQUESTS"] is False
 
 
 def test_static_files_are_self_hosted_through_whitenoise():
