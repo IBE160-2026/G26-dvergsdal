@@ -202,8 +202,9 @@ Appen trenger ingen innstillinger for å kjøre lokalt: alt har trygge standardv
 | `DEBUG` | `true` | `false` | Djangos feilsøkingssider. |
 | `SECRET_KEY` | en fast nøkkel bare for lokal bruk | ingen brukbar: den lokale nøkkelen godtas ikke | Signeringsnøkkel. Produksjon må ha sin egen lange, tilfeldige nøkkel. |
 | `ALLOWED_HOSTS` | `localhost,127.0.0.1,[::1]` | tom: må settes | Kommaseparerte domenenavn nettsiden svarer på. |
+| `DATABASE_URL` | tom: den lokale filen `db.sqlite3` | adressen til PostgreSQL-databasen | `postgresql://bruker:passord@vert/database?sslmode=require`. Tom betyr SQLite, som kommandoene over bruker. Adressen inneholder passordet og skal aldri committes eller limes inn i chat. |
 
-Med `APP_ENV=production` nekter appen å starte hvis `DEBUG` er på, `SECRET_KEY` mangler eller er den lokale nøkkelen, eller `ALLOWED_HOSTS` er tom. Meldingen sier hva som må rettes.
+Med `APP_ENV=production` nekter appen å starte hvis `DEBUG` er på, `SECRET_KEY` mangler eller er den lokale nøkkelen, eller `ALLOWED_HOSTS` er tom. Meldingen sier hva som må rettes. En `DATABASE_URL` som ikke er en PostgreSQL-adresse nektes også, uten å gjenta adressen i meldingen.
 
 Slik bruker du en egen innstillingsfil (valgfritt):
 
@@ -214,10 +215,36 @@ uv run --env-file .env manage.py runserver
 
 `.env` holdes ute av git og skal aldri committes.
 
+## Publisere på Vercel og Neon
+
+Den ekte siden kjører på [Vercel](https://vercel.com) (Hobby, gratis) med en PostgreSQL-database hos [Neon](https://neon.com) (gratis, region Frankfurt). Vercel har ingen varig disk, derfor brukes ikke SQLite der. Begrunnelsen står i [AD-5](.docs/planning-artifacts/architecture/architecture-aill-handle-it-2026-11-16/ARCHITECTURE-SPINE.md) og [hosting-storyen](.docs/implementation-artifacts/spec-hosting-and-launch-verification.md). Sensor trenger ikke dette for å kjøre appen: kommandoene under [Installere og starte](#installere-og-starte) bruker SQLite.
+
+Sett disse miljøvariablene i Vercel (Settings → Environment Variables → Production). `DATABASE_URL` og `SECRET_KEY` legges inn som «Sensitive»:
+
+| Variabel | Verdi |
+|---|---|
+| `APP_ENV` | `production` |
+| `DEBUG` | `false` |
+| `SECRET_KEY` | en lang, tilfeldig nøkkel: `uv run python -c "import secrets; print(secrets.token_urlsafe(50))"` |
+| `ALLOWED_HOSTS` | domenet, for eksempel `g26-dvergsdal.vercel.app` |
+| `DATABASE_URL` | tilkoblingsadressen fra Neon (Connection string) |
+
+`vercel.json` legger funksjonene i Frankfurt (`fra1`). Deretter lages tabellene og kontoene fra en maskin med tilgang til databasen. Sett `DATABASE_URL` i terminalen først, så den aldri havner i en fil:
+
+```powershell
+$env:DATABASE_URL = 'lim-inn-adressen-her'
+uv run manage.py migrate
+uv run manage.py createcachetable
+uv run manage.py create_admin <brukernavn> --role couple
+```
+
+Lukk terminalvinduet etterpå. Nye versjoner publiseres av Vercel når en pull request slås sammen i `main`. Endres en miljøvariabel, må siden deployes på nytt. `migrate` lager også innstillingene med plassholdere (alle priser 0 kr): brudeparet må fylle dem ut under **Innstillinger** i admin før noen svarer. Neons gratisnivå har bare kort gjenopprettingshistorikk, så sikkerhetskopiering er ikke løst ennå; se hosting-storyen.
+
 ## Mappestruktur
 
 ```text
 .
+├── vercel.json               Vercel: funksjonene kjører i Frankfurt (fra1)
 ├── config/                   Django-innstillinger, rot-URL-er, WSGI/ASGI, mellomvare og loggfilter
 │   ├── env.py                Leser miljøvariabler og vakten for produksjon
 │   ├── middleware.py         Mellomvare: X-Robots-Tag: noindex på hvert svar
