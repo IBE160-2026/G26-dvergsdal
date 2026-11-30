@@ -3,6 +3,9 @@
 {% block title %}Innstillinger – Administrasjon{% endblock title %}
 {% block admin_content %}
     <h1 class="admin-title">Innstillinger</h1>
+    {% if stale_price_preview %}
+        {% include "wedding/components/notice.html" with variant="error" text="Prisene eller svarene har endret seg siden forhåndsvisningen. Se over endringene på nytt før dere lagrer." live=True only %}
+    {% endif %}
     {% if saved %}
         {% include "wedding/components/notice.html" with variant="success" text="Innstillingene er lagret." focus=True only %}
     {% endif %}

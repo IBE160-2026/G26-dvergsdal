@@ -29,6 +29,7 @@ from wedding.models import (
     Household,
     Payment,
     PaymentReport,
+    Settings,
     Submission,
     User,
 )
@@ -111,14 +112,9 @@ def _events() -> dict[int, AttentionEvents]:
 
 def _snapshot(facts: Sequence[GuestFacts], positions: Mapping[int, PaymentPosition]):
     consent = dict(Consent.objects.order_by("at", "pk").values_list("guest_id", "at"))
-    last_settings = (
-        Submission.objects.filter(kind=Submission.SETTINGS)
-        .order_by("-created_at")
-        .values_list("created_at", flat=True)
-        .first()
-    )
+    prices_changed_at = Settings.objects.values_list("prices_changed_at", flat=True).get(pk=1)
     items = attention_items(
-        facts, positions, _events(), consent_changed_at=consent, prices_changed_at=last_settings
+        facts, positions, _events(), consent_changed_at=consent, prices_changed_at=prices_changed_at
     )
     marks = {mark.key: mark.handled_at for mark in AttentionMark.objects.all()}
     return items, marks
@@ -201,11 +197,12 @@ def attention_context(
 @admin_required
 @require_safe
 def handled_attention(request: HttpRequest) -> HttpResponse:
-    facts = guest_facts()
-    positions = payment_positions(
-        household_totals(facts, form_prices()), answered_households(facts)
-    )
-    context = attention_context(request, facts, positions, guest_names(), handled_page=True)
+    with transaction.atomic():
+        facts = guest_facts()
+        positions = payment_positions(
+            household_totals(facts, form_prices()), answered_households(facts)
+        )
+        context = attention_context(request, facts, positions, guest_names(), handled_page=True)
     return render(
         request, "dashboard/attention_handled.html", {**frame(request, "home"), **context}
     )

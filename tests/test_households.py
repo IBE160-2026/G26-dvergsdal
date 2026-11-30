@@ -288,7 +288,7 @@ def test_a_failure_halfway_leaves_no_household_behind(monkeypatch):
     """AD-3: the service is one transaction, so a failing second guest undoes the first."""
     create_household(SYSTEM, [NewGuest("Sigmund", code=FIXED_CODE)])
     fresh_codes = iter(["Brand_new-code-for-k01", FIXED_CODE])  # the second one collides
-    monkeypatch.setattr("wedding.services.households.new_code", lambda: next(fresh_codes))
+    monkeypatch.setattr("wedding.services.households.new_available_code", lambda: next(fresh_codes))
 
     with pytest.raises(IntegrityError):
         create_household(SYSTEM, [NewGuest("Kari"), NewGuest("Ola")])

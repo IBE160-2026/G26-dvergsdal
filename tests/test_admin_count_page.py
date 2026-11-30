@@ -2,7 +2,7 @@
 
 Every slug in the registry is opened on the seed data: the rows equal the number on
 Oversikt and the length of the rule's tuple, and the numbers expected.toml lists are
-read from it (with Story 3.2's named offset for the allergy counts).
+read from it.
 """
 
 import re
@@ -17,7 +17,6 @@ from dashboard.overview import build_overview
 from dashboard.selectors import guest_facts, household_totals, payment_positions
 from tests.helpers import (
     HELPER_LINE,
-    SYNNE_UNTIL_7_2,
     log_in_as,
     log_in_as_new_couple,
     main_html,
@@ -31,8 +30,7 @@ EXPECTED = tomllib.loads(
         encoding="utf-8"
     )
 )["counts"]
-# slug -> the value expected.toml lists for it (Synne's offset until Story 7.2 loads her
-# withdrawal).
+# slug -> the value expected.toml lists for it.
 KNOWN = {
     "kommer-personer": EXPECTED["people"]["coming"],
     "kommer-husstander": EXPECTED["households"]["coming"],
@@ -46,10 +44,10 @@ KNOWN = {
     "tur-ja": EXPECTED["hike"]["yes"],
     "tur-kanskje": EXPECTED["hike"]["maybe"],
     "tur-nei": EXPECTED["hike"]["no"],
-    "allergi-notter": EXPECTED["allergy_categories"]["nuts"] + SYNNE_UNTIL_7_2,
+    "allergi-notter": EXPECTED["allergy_categories"]["nuts"],
     "allergi-skalldyr": EXPECTED["allergy_categories"]["shellfish"],
-    "allergi-har": EXPECTED["allergy_states"]["has_allergies"] + SYNNE_UNTIL_7_2,
-    "allergi-ingen-lagret": EXPECTED["allergy_states"]["nothing_stored"] - SYNNE_UNTIL_7_2,
+    "allergi-har": EXPECTED["allergy_states"]["has_allergies"],
+    "allergi-ingen-lagret": EXPECTED["allergy_states"]["nothing_stored"],
 }
 
 

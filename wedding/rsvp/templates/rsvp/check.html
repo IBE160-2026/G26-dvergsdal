@@ -27,13 +27,18 @@ when the connection breaks, resets the button and shows the hidden
 {% endcomment %}
 {% block title %}Se over svaret før du sender – Invitasjon{% endblock title %}
 {% block head %}
+    {% if exit_url %}
+        {% include "rsvp/includes/leave-assets.html" only %}
+    {% endif %}
     <script src="{% static 'js/rsvp-send.js' %}" defer></script>
 {% endblock head %}
 {% block content %}
     <main class="column form-page">
         <form class="paper-sheet form-sheet"
+              id="rsvp-form"
               method="post"
               novalidate
+              {% if has_pending_draft %}data-rsvp-pending{% endif %}
               data-send-form>
             {% csrf_token %}
             <input type="hidden" name="innsending" value="{{ submission }}">
@@ -73,8 +78,16 @@ when the connection breaks, resets the button and shows the hidden
             <div class="form-actions">
                 <button class="button" type="submit" name="action" value="send">Send svaret</button>
                 <a class="button button--secondary" href="{{ back_url }}">Tilbake</a>
+                {% if exit_url %}<button class="button button--secondary"
+                                         type="submit"
+                                         name="action"
+                                         value="leave"
+                                         data-rsvp-exit>Til invitasjonen</button>{% endif %}
             </div>
         </form>
     </main>
+    {% if exit_url %}
+        {% include "rsvp/includes/leave.html" %}
+    {% endif %}
     {% include "wedding/components/footer-band.html" %}
 {% endblock content %}

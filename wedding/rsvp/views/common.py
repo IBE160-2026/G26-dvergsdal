@@ -394,6 +394,7 @@ def _render_step(
             "show_respondent_switch": not page_context.get("couple_form", False),
             "members": [{"id": guest_id, "name": name} for guest_id, name in members],
             "back_url": _back_url(request, mount, previous),
+            "back_to_invitation": previous is None and not _from_check(request),
             "errors": errors or [],
             "csrf_failed": csrf_failed,
         }

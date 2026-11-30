@@ -1,7 +1,6 @@
 """The allergy list, admin page A5, with the seed data (Story 3.4; FR-58, UX-DR48, AD-18, FR-26).
 
-Counts come from expected.toml (with Synne's named offset until Story 7.2) and from Oversikt's own
-number; consent is checked against the seed file, never with names written here.
+Counts come from expected.toml and Oversikt; consent is checked against the seed file.
 """
 
 import datetime
@@ -14,7 +13,6 @@ from django.test import Client
 from tests.helpers import (
     FIXTURES,
     HELPER_LINE,
-    SYNNE_UNTIL_7_2,
     load_expected,
     log_in_as,
     log_in_as_new_couple,
@@ -57,9 +55,8 @@ def page(seeded_with_answers):
 
 
 def test_the_list_is_as_long_as_the_has_allergies_count(page):
-    """FR-58, AD-18: one `li` per guest: expected.toml `has_allergies` plus Synne's offset, and
-    the number Oversikt shows for «Har allergier eller matbehov»."""
-    expected = EXPECTED["counts"]["allergy_states"]["has_allergies"] + SYNNE_UNTIL_7_2
+    """FR-58, AD-18: one `li` per guest counted in both expected.toml and Oversikt."""
+    expected = EXPECTED["counts"]["allergy_states"]["has_allergies"]
     oversikt = page_text(log_in_as("testpar").get("/admin/").content.decode())
 
     assert len(items(page)) == expected
@@ -83,7 +80,7 @@ def test_nothing_about_a_guest_without_consent_is_on_the_page(page):
     silent = [
         key
         for key, state in EXPECTED["guests"].items()
-        if state.get("allergy_state") in ("nothing_stored", "no_allergies") and key != "synne"
+        if state.get("allergy_state") in ("nothing_stored", "no_allergies")
     ]
     assert silent
 
@@ -110,9 +107,7 @@ def test_a_withdrawn_consent_removes_the_guest_and_the_note(seeded_with_answers)
 
     assert "Eva" not in page_text(main_html(html))
     assert "koriander" not in html
-    assert len(items(html)) == (
-        EXPECTED["counts"]["allergy_states"]["has_allergies"] + SYNNE_UNTIL_7_2 - 1
-    )
+    assert len(items(html)) == EXPECTED["counts"]["allergy_states"]["has_allergies"] - 1
 
 
 def test_a_note_with_markup_is_shown_as_text(seeded_with_answers):

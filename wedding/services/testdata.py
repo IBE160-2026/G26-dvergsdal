@@ -13,7 +13,7 @@ from django.db import transaction
 from django.db.models import Q
 
 from wedding.actors import Actor, SystemActor
-from wedding.models import Household, HouseholdAnswer, Payment, Submission, User
+from wedding.models import Consent, Household, HouseholdAnswer, Payment, Submission, User
 from wedding.services.exceptions import NotAllowed
 from wedding.services.payments import void_payment
 
@@ -37,6 +37,10 @@ def reset_test_data(actor: Actor) -> None:
         ).delete()
         Submission.objects.filter(kind=Submission.ANSWER).exclude(
             object_id__in=HouseholdAnswer.objects.values("pk")
+        ).delete()
+        test_consents = Consent.objects.filter(guest__household__is_test_data=True).values("pk")
+        Submission.objects.filter(
+            kind=Submission.CONSENT_WITHDRAWN, object_id__in=test_consents
         ).delete()
         # Fixture payments are facts too: model an undo before removing the
         # disposable fixture rows.  The associated one-time ids go with the

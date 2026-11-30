@@ -631,10 +631,11 @@ def test_a_changed_answer_is_sent_and_marks_the_household(client, seeded_with_an
         assert "4 980 kr" in page_text(client.get(page).content.decode()).replace("\xa0", " ")
 
 
-def test_an_unchanged_answer_re_sent_keeps_changed_at_empty(client, seeded_with_answers):
+def test_an_unchanged_answer_re_sent_keeps_the_existing_changed_marker(client, seeded_with_answers):
     """FR-39, AD-19 (matrix «Identical re-send»): Synne's «Fortsett» on every
     step shown and a send moves the revision and the time, not `changed_at`."""
-    revision = _household(SYNNE).revision
+    initial = _household(SYNNE)
+    revision = initial.revision
     sent_at = HouseholdAnswer.objects.get(household=_household(SYNNE)).sent_at
     html = _walk_to_check(client, SYNNE)
     assert (
@@ -643,7 +644,7 @@ def test_an_unchanged_answer_re_sent_keeps_changed_at_empty(client, seeded_with_
     )
     household = _household(SYNNE)
     assert household.revision == revision + 1
-    assert household.changed_at is None
+    assert household.changed_at == initial.changed_at
     assert HouseholdAnswer.objects.get(household=household).sent_at > sent_at
 
 

@@ -18,7 +18,7 @@ from django.db.models import F
 from django.utils import timezone
 
 from wedding.actors import Actor, SystemActor
-from wedding.links import is_code_format, new_code
+from wedding.links import is_code_format, new_available_code
 from wedding.models import PHONE_MAX_LENGTH, Guest, Household, Submission
 from wedding.rules.households import household_size_problem, payment_message
 from wedding.services.exceptions import InvalidHousehold, NotAllowed
@@ -45,7 +45,9 @@ def _details(guest: NewGuest) -> dict[str, str]:
 
 
 def _create_guest(household: Household, guest: NewGuest) -> None:
-    Guest.objects.create(household=household, code=guest.code or new_code(), **_details(guest))
+    Guest.objects.create(
+        household=household, code=guest.code or new_available_code(), **_details(guest)
+    )
 
 
 def _record_submission(key: UUID, kind: str, household_id: int) -> None:

@@ -23,6 +23,7 @@ from django.conf import settings
 from django.urls import URLPattern, path
 
 from guests import status_views, views
+from guests.privacy import privacy_page
 
 app_name = "guests"
 
@@ -33,10 +34,12 @@ if settings.APP_ENV == "local":
 
 urlpatterns += [
     path("", views.private_invitation, name="private_invitation"),
+    path("personvern/", privacy_page, name="privacy_public"),
     path("<str:code>/", status_views.front_page, name="front_page"),
     path("<str:code>/program/", views.info_page, {"page": "programme"}, name="programme"),
     path("<str:code>/praktisk/", views.info_page, {"page": "practical"}, name="practical"),
     path("<str:code>/historie/", views.info_page, {"page": "our_story"}, name="our_story"),
+    path("<str:code>/personvern/", privacy_page, name="privacy"),
     path("<str:code>/svar/", views.rsvp, name="rsvp"),
     path("<str:code>/svar/sum/", views.rsvp_total, name="rsvp_total"),
     path("<str:code>/svar/sendt/", status_views.rsvp_sent, name="rsvp_sent"),

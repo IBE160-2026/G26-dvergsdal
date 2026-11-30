@@ -613,11 +613,13 @@ def test_the_allergy_models_store_facts_only():
         "id",
         "guest",
         "event",
+        "channel",
         "at",
         "given_by",
         "given_by_user",
         "given_by_name",
         "text_version",
+        "withdrawn_revision",
     }
     assert [key for key, _ in Consent.EVENTS] == ["given", "refused", "withdrawn"]
 
@@ -772,13 +774,31 @@ def test_the_submission_model():
     """AD-20, AD-4 (Story 2.6c): the id, the kind, what was written and when;
     `str()` without a name."""
     fields = {field.name for field in Submission._meta.get_fields()}
-    assert fields == {"id", "key", "kind", "object_id", "created_at"}
+    assert fields == {
+        "id",
+        "key",
+        "kind",
+        "object_id",
+        "source_household_id",
+        "target_household_id",
+        "created_at",
+    }
     assert Submission._meta.get_field("key").unique
     assert [key for key, _ in Submission.KINDS] == [
         Submission.ANSWER,
         Submission.SETTINGS,
         Submission.PAYMENT,
         Submission.PAYMENT_VOID,
+        Submission.PAYMENT_MESSAGE,
+        Submission.HOUSEHOLD_CREATED,
+        Submission.HOUSEHOLD_EDITED,
+        Submission.HOUSEHOLD_EXPANDED,
+        Submission.HOUSEHOLD_REMOVED,
+        Submission.GUEST_REMOVED,
+        Submission.GUEST_MOVED,
+        Submission.GUEST_LINK_ROTATED,
+        Submission.CONSENT_REGISTERED,
+        Submission.CONSENT_WITHDRAWN,
     ]
     submission = Submission(pk=7, key=uuid.uuid4(), kind=Submission.ANSWER, object_id=1)
     assert str(submission) == "Innsending 7"

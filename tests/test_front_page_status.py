@@ -201,7 +201,8 @@ def test_the_locked_answer_view_is_read_only_and_keeps_contacts(client, seeded_w
     assert "tel:" in html
     assert "Se eller endre svar" not in html
     assert 'name="action"' not in html
-    assert "<form" not in html
+    assert html.count("<form") == 1
+    assert "/personvern/#trekke-samtykket" in html
 
 
 def test_after_the_deadline_an_answered_household_keeps_its_status(client, seeded_with_answers):
@@ -276,7 +277,7 @@ def test_the_answered_front_page_only_reads(client, seeded_with_answers):
     assert response.status_code == 200
     sql = [query["sql"] for query in captured.captured_queries]
     assert all(statement.lstrip().upper().startswith("SELECT") for statement in sql)
-    assert len(sql) == 8
+    assert len(sql) == 9  # one read of the shared link-rate-limit cache
     assert row_counts() == before
     assert not response.cookies
     assert Session.objects.count() == 0

@@ -1,6 +1,8 @@
 """Story 6.2: attention panel, persistence and read-only access through HTTP."""
 
 import re
+from dataclasses import replace
+from datetime import timedelta
 from uuid import uuid4
 
 import pytest
@@ -8,10 +10,11 @@ from django.urls import reverse
 
 from tests.helpers import log_in_as, log_in_as_new_couple, page_text
 from wedding.actors import AdminActor
-from wedding.models import AttentionMark, Guest, User
+from wedding.models import AttentionMark, Guest, Settings, User
 from wedding.rules.attention import PAYMENT_MISMATCH
 from wedding.rules.households import NOT_ANSWERED
 from wedding.services.households import NewGuest, profile_version, update_household
+from wedding.services.settings import SettingsValues, update_settings
 
 pytestmark = pytest.mark.django_db
 
@@ -102,3 +105,42 @@ def test_adding_an_unanswered_guest_adds_an_attention_item(seeded_with_answers):
     row = next(row for row in _items(client.get(home)) if row.key == key)
     assert row.label == "Ikke svart"
     assert row.detail_url == reverse("dashboard:household", args=[household.pk])
+
+
+def test_only_a_real_price_change_reopens_a_handled_refund(seeded_with_answers, monkeypatch):
+    client = log_in_as("testpar")
+    home = reverse("dashboard:home") + "?oppfolging=alle"
+
+    def eva_refund():
+        return next(
+            (
+                row
+                for row in _items(client.get(home))
+                if row.kind == "refund_owed" and row.name == "Eva"
+            ),
+            None,
+        )
+
+    refund = eva_refund()
+    assert refund.amount == 260
+    client.post(
+        reverse("dashboard:attention-change"), {"item": refund.token, "show_all": "1"}, follow=True
+    )
+    assert eva_refund() is None
+
+    actor = AdminActor(User.objects.get(username="testpar"))
+    current = Settings.objects.get()
+    values = SettingsValues(
+        **{field: getattr(current, field) for field in SettingsValues.__dataclass_fields__}
+    )
+    changed_at = AttentionMark.objects.get().handled_at + timedelta(seconds=1)
+    monkeypatch.setattr("wedding.services.settings.timezone.now", lambda: changed_at)
+    contact_only = replace(values, contact_1_name="Nytt kontaktnavn")
+    saved = update_settings(actor, contact_only, submission=uuid4())
+    assert saved.prices_changed_at == current.prices_changed_at
+    assert eva_refund() is None
+
+    cheaper_cabin = replace(contact_only, price_cabin_weekend=values.price_cabin_weekend - 100)
+    saved = update_settings(actor, cheaper_cabin, submission=uuid4())
+    assert saved.prices_changed_at == changed_at
+    assert eva_refund().amount == 360

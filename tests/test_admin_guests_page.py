@@ -49,6 +49,14 @@ def test_the_counts_and_one_row_per_household_come_from_expected_toml(page):
     assert len(rows_of(page)) == households == Household.objects.count()
 
 
+def test_pc_table_has_headers_and_the_phone_list_remains_available(page):
+    assert '<table class="admin-desktop-table">' in page
+    assert '<th scope="col">Husstand</th>' in page
+    assert '<th scope="col">Kommer</th>' in page
+    assert '<ul class="guest-list admin-mobile-list">' in page
+    assert "Husstander og svarstatus" in page
+
+
 def test_the_household_not_answered_is_first_with_the_tag(page):
     """FR-57, UX-DR17: «Ikke svart» as tag (icon and word) on mona's household only, which is
     first, with the unanswered line."""

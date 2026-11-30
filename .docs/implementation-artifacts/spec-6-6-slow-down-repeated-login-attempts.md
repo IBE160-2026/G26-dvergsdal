@@ -54,3 +54,21 @@ Use the server's remote address, and record no cleartext identifiers or entered 
 - `uv run pytest tests/test_admin_login_limits.py tests/test_admin_login.py tests/test_only_services_write.py tests/test_architecture_imports.py` passed with 54 tests. Ruff and `uv run manage.py makemigrations --check` passed.
 - A separate run migrated a fresh SQLite file with WAL and started 20 simultaneous workers. Five reserved a slot, fifteen received a retry and the five completed failures created the full 15-minute lock.
 - Edge at 360 × 560 with JavaScript disabled used a fresh migrated and seeded database. Five wrong passwords produced the normal error. The next POST returned 429 with `Retry-After: 900`. The focused notice fit on screen, the username remained and the password field was empty. After advancing the test clock by fifteen minutes, the correct credentials opened Oversikt.
+
+## Acceptance Review (2026-11-29)
+
+- **AC1, two rolling limits and a fixed refusal — met under normal cache operation.** `dashboard/login_limits.py` normalizes the username and derives the address from `REMOTE_ADDR`. `tests/test_admin_login_limits.py` checks five username failures across addresses, twenty address failures, both thresholds and a refusal that leaves the lock expiry intact. `wedding/services/rate_limits.py` uses keyed cache identifiers and the shared database cache with explicit capacity. Cache pressure can remove live enforcement state as described below.
+- **AC2, ordinary login after expiry — met.** The HTTP tests exercise expiry for each scope, verify that the blocked request skips authentication, and check that valid credentials work after the wait. The recorded Edge run also covers the focused Norwegian notice and blank password field.
+- **AC3, pending requests respect the limit — met under normal cache operation.** The SQLite write transactions in `reserve_attempt` and `finish_attempt` are short and atomic. The automated test reserves overlapping slots sequentially and checks completion and expiry. The earlier run with 20 simultaneous workers supplies the actual parallel verification. Cache saturation remains uncovered.
+- **AC4, migrated cache on a clean installation — met for the tested local environment.** `wedding/migrations/0018_rate_limit_cache.py` creates the cache table via Django's command, and README describes the migration. The test database and the earlier fresh-database run exercised migration and successful login. A new machine-level walkthrough was outside this review.
+
+### Review Findings
+
+- [ ] **P1 · Preserve active limiter state when cache storage is under pressure.** `config/settings.py:127` enables Django DatabaseCache culling at a fixed capacity. The backend can discard unexpired rows under pressure, and `wedding/services/rate_limits.py:107` assumes cache writes persist even when the backend drops a write. The fixed lock and pending-slot guarantees then cease to hold. Establish an explicit protective policy when the limiter is full or cannot persist a reservation, and cover it before deployment for both consumers, including Story 8.6. Verify trusted address propagation separately when hosting is chosen.
+
+The focused login-limit tests passed in this review. The earlier browser and parallel-worker runs supply the platform-specific evidence described above.
+
+## Follow-up from deferred work · 2026-11-29
+
+- [ ] **Before local user testing · P1.** Make failed admin login outcomes observable via a privacy-preserving app log. Verify credentials, raw usernames and guest links are absent. Configure production collection and retention in the hosting story. [DW-71](deferred-work.md#dw-71)
+- [ ] **Deployment dependency.** The [hosting story](spec-hosting-and-launch-verification.md) checks proxy-provided client identity, log retention and production capacity. The application-side checks above can run using local fixtures.

@@ -74,6 +74,9 @@ def update_settings(
                     return Settings.objects.get(pk=1)
             cleaned = _validated(values)
             settings_row = Settings.objects.get()
+            now = timezone.now()
+            if any(getattr(settings_row, name) != cleaned[name] for name in PRICE_FIELDS):
+                cleaned["prices_changed_at"] = now
             for name, value in cleaned.items():
                 setattr(settings_row, name, value)
             settings_row.save(update_fields=list(cleaned))
@@ -82,7 +85,7 @@ def update_settings(
                     key=submission,
                     kind=Submission.SETTINGS,
                     object_id=settings_row.pk,
-                    created_at=timezone.now(),
+                    created_at=now,
                 )
     except IntegrityError as error:
         # A concurrent replay can pass the initial lookup before the other

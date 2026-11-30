@@ -69,6 +69,8 @@ def test_household_shows_answers_contacts_payment_position_and_selectable_link(
     assert f'data-copy="http://testserver/{guest.code}/"' in main
     assert f"data-copy-value>http://testserver/{guest.code}/</span>" in main
     assert 'aria-label="Kopier lenke til Sigmund"' in main
+    assert f'/admin/husstand/{guest.household_id}/gjest/{guest.pk}/ny-lenke/"' in main
+    assert "Lag ny lenke til Sigmund" in main
     assert "Trykk og hold for å kopiere" in text
     assert all(name in text for name in ("Svar", "Betaling", "Lenker", "Husstanden"))
 
@@ -87,6 +89,7 @@ def test_helper_can_read_household_and_never_receives_codes(seeded_with_answers)
     assert "bestemor: gluten" in main
     assert all(code not in html for code in guest.household.guests.values_list("code", flat=True))
     assert "Kopier lenke" not in html
+    assert "Lag ny lenke" not in html
     assert "rsvp-copy.js" not in html
 
 

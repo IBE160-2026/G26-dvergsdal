@@ -1393,6 +1393,8 @@ So that the guest list is right before invitations go out.
 **When** the form is sent
 **Then** the error summary and field errors appear, and everything typed is kept
 
+*Implementation notes (2026-11-29, Story 6.4):* The couple adds households at `/admin/gjester/ny/` and edits at `/admin/husstand/<id>/endre/`. The signed preview shows changes, including the effective payment message. The save rechecks the roster and message in the transaction. Adding a guest bumps the RSVP revision and timestamps a follow-up reason until all guests have an answer.
+
 ### Story 6.5: Remove a household or a person
 
 As Rikke,
@@ -1419,6 +1421,8 @@ So that people who are no longer invited disappear from the numbers.
 **Given** a household or guest with payments that are not voided
 **When** removal is attempted
 **Then** it is refused with an explanation (AD-4)
+
+*Implementation notes (2026-11-29, Story 6.5):* The couple confirms with `FJERN` on a separate page that becomes a dialog when JavaScript is available. Removal is blocked while any household payment is active. A voided payment keeps its original household ID in the ledger after the guest records are removed. Used submission IDs prevent replay from recreating a removed household.
 
 ### Story 6.6: Slow down repeated login attempts
 
@@ -1474,6 +1478,8 @@ So that I can trust the invitation with our information.
 **Then** it is a button that first saves what is typed on the step to the draft (without checking it) and then opens the privacy page
 **And** «Tilbake» from the privacy page returns to the same step with everything kept (UX-DR21)
 
+*Implementation notes (2026-11-29, Story 7.1):* The public page is `/personvern/`. A valid invitation links to its own privacy page. The consent button saves the draft using the existing step handler and preserves the return path to the check page when applicable.
+
 ### Story 7.2: Withdraw consent
 
 As bestemor,
@@ -1505,6 +1511,8 @@ So that I decide over my own health information.
 **When** it runs
 **Then** it now applies the withdrawn consent in `seed.toml` through `withdraw_consent`, and the expected-results tests assert that household
 
+*Implementation notes (2026-11-29, Story 7.2):* The seed now withdraws Synne's consent through the same service as the guest flow. The withdrawal stores its resulting revision so later attempts from old drafts discard the affected data. The expected-results values match the seed directly.
+
 ### Story 7.3: "Read more" inside the form and the leave warning
 
 As bestefar Sigmund,
@@ -1529,6 +1537,8 @@ So that I don't lose my place or think I have answered when I haven't.
 **Then** no leave warning is shown, since the answer is kept (FR-78)
 **And** the manual test plan records the warning on iOS Safari and in Messenger's in-app browser
 
+*Implementation notes (2026-11-29, Story 7.3):* The invitation exit opens a dialog and preserves the draft on confirmation. Ordinary refresh remains unprompted. The browser API does not reliably distinguish tab closure from a toolbar reload, so no native close prompt is registered. Edge was verified and the iOS Safari and Messenger checks remain open.
+
 ### Story 7.4: The full text of the programme and practical information
 
 As a guest,
@@ -1539,11 +1549,11 @@ So that I can plan the weekend.
 
 **Acceptance Criteria:**
 
-**Given** the couple's final texts and times, delivered by Rikke and Valdemar before this story starts
+**Given** the couple's final texts and times, delivered by Rikke and Valdemar before this story starts, with missing facts explicitly marked if they are not yet known
 **When** the Programme and Practical information pages render
-**Then** the placeholders are replaced, the programme marks what costs money and what to bring, and practical information covers every FR-10 topic (FR-9, FR-10)
+**Then** known facts replace old mockup placeholders, the programme marks what costs money and what to bring, practical information covers every FR-10 topic, and unknown values remain clear square-bracket placeholders such as `[tid]` (FR-9, FR-10)
 
-**Given** the full text
+**Given** the full text and clearly marked unknown details
 **When** the pages are checked at 360 × 560, 320 × 568 and 180 × 320
 **Then** there is no horizontal scroll and the check is recorded in the manual test plan
 
@@ -1557,10 +1567,9 @@ So that I can plan the weekend.
 
 **Given** the guest pages after the full text is in
 **When** the tests run
-**Then** a test fails if any guest page still contains a square-bracket placeholder such as «[14:00]» or «[adresse]», so no placeholder reaches a guest
-**And** the one exception is «[stilling]» on Vår historie, which the test allows until Rikke's job title is decided *(added 2026-11-23: Rikke decided the placeholder stays through the course submission, since the title is not decided before then; see `deferred-work.md`)*
+**Then** a test fails if any guest page contains an editorial question marker such as `[? ...]`; descriptive placeholders are allowed only for facts the couple has not supplied, including «[stilling]» on Vår historie *(changed 2026-11-29 at Rikke's explicit request; see the PRD change log and Story 7.4 spec)*
 
-*(Changed 2026-11-20 in Story 1.6: the map button from `mockups/info-praktisk.html` moved here, since there is no real address yet and no map service decided; the placeholder test was added so the placeholders that Story 1.6 keeps on Praktisk informasjon cannot be forgotten. See `deferred-work.md`.)*
+*(Changed 2026-11-20 in Story 1.6: the map button from `mockups/info-praktisk.html` moved here, since there is no real address yet and no map service decided. On 2026-11-29 Rikke authorized visible placeholders for missing facts; until the street address is confirmed, the map search uses only the known venue name.)*
 
 ## Epic 8: Cut-first extras (T3)
 
@@ -1657,6 +1666,12 @@ So that nobody can find a guest's invitation by trying codes.
 **When** the limit is reached
 **Then** for the next 15 minutes every request with a link code from that address is answered only after a delay of 1 second, using the shared limiter from Story 6.6, so guessing is slowed (NFR-4)
 **And** a valid code still opens its invitation from a limited address, only later, so a family on shared Wi-Fi is never locked out; a test covers it
+
+## Follow-up stories from the 29 November review
+
+- [Pretest polish and device checks](../implementation-artifacts/spec-pretest-polish.md) delivers the polish agreed on 27 November before the local usability test. The app findings that can be verified locally remain in their feature stories.
+- [Hosting and launch verification](../implementation-artifacts/spec-hosting-and-launch-verification.md) delivers the previously deferred production checks for the selected host and a test hostname. The usability test remains local and uses fictional data.
+- The [triage and source index](../implementation-artifacts/deferred-work.md) records the owning story, priority, trigger, and evidence for each reviewed entry. Confirmation of programme facts is governed by Story 7.4 and the content source.
 
 ## Requirements Inventory (reference)
 

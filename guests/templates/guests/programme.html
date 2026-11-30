@@ -3,18 +3,9 @@
 {% comment %}
 Programmet (Story 1.7; FR-9, FR-11, AD-17, UX-DR13; DESIGN.md › Info pages,
 Programme timeline, Programme icon, «Godt å vite», Voluntary line; approved in
-mockups/info-program.html). Under the title, the «Hopp til» jump links in one
-list, with the same markup and classes as Praktisk informasjon (each dot an
-aria-hidden span), then the voluntary line. Then one info sheet per day, a
-focusable jump target labelled by its `h2`: the date line, the timeline as an
-`ol` (Rikke's icon, decorative with alt="", then the `<time>` and the short
-name; CSS alternates the sides) and «Godt å vite». Information only, no
-sign-up (FR-9). The text lives here in the template (AD-17) and is the approved
-mockup's. The three meal prices come from the settings row through
-`programme_prices` (FR-32, AD-12), never from this template, and are written
-by the `kroner` filter the RSVP form uses too (Story 2.3), so the programme
-and the RSVP form cannot differ. The times are the mockup's placeholders until
-Story 7.4 replaces them with the couple's real times.
+mockups/info-program.html). Unknown event times are explicit text placeholders;
+the best-known periods for cabin readiness and checkout stay visible. Meal
+prices come from settings through the shared `kroner` filter (FR-32, AD-12).
 {% endcomment %}
 {% block title %}Programmet – Invitasjon{% endblock title %}
 {% block info_title %}Programmet{% endblock info_title %}
@@ -46,7 +37,7 @@ Story 7.4 replaces them with the couple's real times.
                      alt=""
                      width="56"
                      height="56">
-                <time class="programme-timeline__time" datetime="10:00">10:00</time>
+                <span class="programme-timeline__time">[tid]</span>
                 <span class="programme-timeline__name">Fjelltur</span>
             </li>
             <li>
@@ -55,7 +46,7 @@ Story 7.4 replaces them with the couple's real times.
                      alt=""
                      width="56"
                      height="56">
-                <time class="programme-timeline__time" datetime="15:00">15:00</time>
+                <span class="programme-timeline__time">Ettermiddag</span>
                 <span class="programme-timeline__name">Hyttene er klare</span>
             </li>
             <li>
@@ -64,7 +55,7 @@ Story 7.4 replaces them with the couple's real times.
                      alt=""
                      width="56"
                      height="56">
-                <time class="programme-timeline__time" datetime="17:00">17:00</time>
+                <span class="programme-timeline__time">[tid]</span>
                 <span class="programme-timeline__name">Middag</span>
             </li>
             <li>
@@ -73,7 +64,7 @@ Story 7.4 replaces them with the couple's real times.
                      alt=""
                      width="56"
                      height="56">
-                <time class="programme-timeline__time" datetime="19:00">19:00</time>
+                <span class="programme-timeline__time">[tid]</span>
                 <span class="programme-timeline__name">Rebus</span>
             </li>
             <li>
@@ -82,14 +73,14 @@ Story 7.4 replaces them with the couple's real times.
                      alt=""
                      width="56"
                      height="56">
-                <time class="programme-timeline__time" datetime="21:00">21:00</time>
+                <span class="programme-timeline__time">[tid]</span>
                 <span class="programme-timeline__name">Badstue, stamp og mingling</span>
             </li>
         </ol>
         <div class="good-to-know">
             <h3>Godt å vite</h3>
             <ul>
-                <li>Fjellturen er for dem som kommer tidlig. Meld dere på i svarskjemaet, og ta med gode sko.</li>
+                <li>Fjellturen er for dem som kommer tidlig. Ruten og møtestedet er [turmål og møtested]. Meld dere på i svarskjemaet, og ta med gode sko.</li>
                 <li>
                     <strong>Middagen betales selv:</strong> {{ prices.friday_dinner|kroner }}.
                 </li>
@@ -113,7 +104,7 @@ Story 7.4 replaces them with the couple's real times.
                      width="56"
                      height="56"
                      loading="lazy">
-                <time class="programme-timeline__time" datetime="08:00">08:00</time>
+                <span class="programme-timeline__time">[tid]</span>
                 <span class="programme-timeline__name">Yoga</span>
             </li>
             <li>
@@ -123,7 +114,7 @@ Story 7.4 replaces them with the couple's real times.
                      width="56"
                      height="56"
                      loading="lazy">
-                <time class="programme-timeline__time" datetime="09:00">09:00</time>
+                <span class="programme-timeline__time">[tid]</span>
                 <span class="programme-timeline__name">Frokost</span>
             </li>
             <li>
@@ -133,7 +124,7 @@ Story 7.4 replaces them with the couple's real times.
                      width="56"
                      height="56"
                      loading="lazy">
-                <time class="programme-timeline__time" datetime="13:30">13:30</time>
+                <span class="programme-timeline__time">[tid]</span>
                 <span class="programme-timeline__name">Vi drar til kirka</span>
             </li>
             <li>
@@ -143,7 +134,7 @@ Story 7.4 replaces them with the couple's real times.
                      width="56"
                      height="56"
                      loading="lazy">
-                <time class="programme-timeline__time" datetime="14:00">14:00</time>
+                <span class="programme-timeline__time">[tid]</span>
                 <span class="programme-timeline__name">Vielsen</span>
             </li>
             <li>
@@ -153,7 +144,7 @@ Story 7.4 replaces them with the couple's real times.
                      width="56"
                      height="56"
                      loading="lazy">
-                <time class="programme-timeline__time" datetime="16:00">16:00</time>
+                <span class="programme-timeline__time">[tid]</span>
                 <span class="programme-timeline__name">Lunsj utenfor kirka</span>
             </li>
             <li>
@@ -163,7 +154,7 @@ Story 7.4 replaces them with the couple's real times.
                      width="56"
                      height="56"
                      loading="lazy">
-                <time class="programme-timeline__time" datetime="19:00">19:00</time>
+                <span class="programme-timeline__time">[tid]</span>
                 <span class="programme-timeline__name">Middag og fest</span>
             </li>
         </ol>
@@ -180,6 +171,7 @@ Story 7.4 replaces them with the couple's real times.
                 <li>
                     Lunsj og middag dekker vi. Det blir dessverre ikke åpen bar, men vi dekker drikke til maten og litt ekstra.
                 </li>
+                <li>Ta med noe varmt til kvelden.</li>
             </ul>
         </div>
     </section>
@@ -197,7 +189,7 @@ Story 7.4 replaces them with the couple's real times.
                      width="56"
                      height="56"
                      loading="lazy">
-                <time class="programme-timeline__time" datetime="09:00">09:00</time>
+                <span class="programme-timeline__time">[tid]</span>
                 <span class="programme-timeline__name">Frokost</span>
             </li>
             <li>
@@ -207,7 +199,7 @@ Story 7.4 replaces them with the couple's real times.
                      width="56"
                      height="56"
                      loading="lazy">
-                <time class="programme-timeline__time" datetime="12:00">12:00</time>
+                <span class="programme-timeline__time">Formiddag</span>
                 <span class="programme-timeline__name">Hyttene skal være tomme</span>
             </li>
         </ol>
@@ -217,6 +209,7 @@ Story 7.4 replaces them with the couple's real times.
                 <li>
                     <strong>Frokosten betales selv:</strong> {{ prices.sunday_breakfast|kroner }}.
                 </li>
+                <li>Ta med klær dere trives i.</li>
             </ul>
         </div>
     </section>
