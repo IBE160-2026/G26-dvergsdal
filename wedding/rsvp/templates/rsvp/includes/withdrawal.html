@@ -5,10 +5,12 @@
     {% include "wedding/components/notice.html" with variant="error" text=withdrawal_error live=True focus=True only %}
 {% endif %}
 {% if withdrawable %}
+    {# `?bekreft` only makes the confirmation's address differ from «Avbryt»'s, so «Avbryt» loads the page again instead of just scrolling to #trekke-samtykket. #}
     <form method="post"
-          action="{% url 'guests:privacy' code %}#trekke-samtykket">
+          action="{% url 'guests:privacy' code %}?bekreft#trekke-samtykket">
         {% csrf_token %}
         <input type="hidden" name="submission" value="{{ withdrawal_submission }}">
+        {% if withdrawal_origin %}<input type="hidden" name="fra" value="{{ withdrawal_origin }}">{% endif %}
         {% for id, name in withdrawable %}
             <button class="button button--secondary"
                     name="guest"

@@ -1,8 +1,15 @@
 {% extends "wedding/base.html" %}
+{% load static %}
 {% block title %}Personvern{% endblock title %}
 {% block icons %}
     {% if code %}{{ block.super }}{% else %}<link rel="icon" href="data:,">{% endif %}
 {% endblock icons %}
+{% block head %}
+    {% if withdrawal_confirm %}
+        <link rel="stylesheet" href="{% static 'css/guest-dialog.css' %}">
+        <script src="{% static 'js/withdrawal-confirm.js' %}" defer></script>
+    {% endif %}
+{% endblock head %}
 {% block content %}
     {% if code %}
         {% include "guests/components/nav-bar.html" %}
@@ -89,7 +96,9 @@
                  aria-labelledby="samtykke-overskrift">
             <h2 id="samtykke-overskrift">Trekke samtykket</h2>
             <p>Du kan trekke samtykket til allergiopplysninger når som helst, også etter svarfristen. Ta kontakt med brudeparet, så sletter vi allergiopplysningene. Har kjøkkenet allerede fått dem, ber vi kjøkkenet om å slette dem også.</p>
-            {% if code %}
+            {% if withdrawal_confirm %}
+                {% include "rsvp/includes/withdrawal-confirm.html" with confirm=withdrawal_confirm %}
+            {% elif code %}
                 {% include "rsvp/includes/withdrawal.html" %}
             {% endif %}
         </section>

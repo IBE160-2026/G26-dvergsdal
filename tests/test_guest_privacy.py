@@ -392,9 +392,11 @@ def test_every_fixed_route_stays_readable_in_the_log():
 # links (the footer's phone numbers, Story 1.5), which reach no site, in-page
 # `#` links (the RSVP error summary's, Story 2.1), and the RSVP form's
 # `{{ back_url }}`, which wedding/rsvp/views.py builds from our own routes, and
-# the check page's «Endre» `{{ part.url }}` (Story 2.5), built from the mount.
+# the check page's «Endre» `{{ part.url }}` (Story 2.5), built from the mount,
+# and the withdrawal dialog's «Avbryt» `{{ confirm.cancel_url }}` (Story 7.2),
+# which guests/privacy.py builds with `reverse`.
 _EXTERNAL_LINK = re.compile(
-    r"""<a\b[^>]*\bhref=["']?(?!tel:|#|\{\{ (?:back_url|part\.url) \}\})"""
+    r"""<a\b[^>]*\bhref=["']?(?!tel:|#|\{\{ (?:back_url|part\.url|confirm\.cancel_url) \}\})"""
     r"""(?:https?:|[^"'>]*\{\{)[^>]*>""",
     re.IGNORECASE,
 )
@@ -420,6 +422,7 @@ def test_noreferrer_checker_finds_a_bare_external_link():
         '<a href="tel:{{ contact.tel }}">{{ contact.name }} {{ contact.phone }}</a>'
         '<a href="#{{ error.target }}">Velg om bestemor kommer</a>'
         '<a class="button" href="{{ back_url }}">Tilbake</a>'
+        '<a class="button" href="{{ confirm.cancel_url }}">Avbryt</a>'
     )
     bad = '<a class="lenke" href="https://example.com/">Kart</a><a href="{{ map_url }}">Kart</a>'
     assert _links_without_noreferrer(good) == []

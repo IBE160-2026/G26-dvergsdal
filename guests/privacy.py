@@ -11,14 +11,18 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from guests.views import _guest_context, _unknown_link
+from wedding.actors import GuestActor
 from wedding.links import resolve_code
 from wedding.rsvp.steps import CHECK_SLUG, STEPS
 from wedding.rsvp.summary import FROM_QUERY
-from wedding.selectors import site_settings, withdrawable_guests
+from wedding.selectors import household_members, site_settings, withdrawable_guests
 from wedding.services.consent import withdraw_consent
 from wedding.services.exceptions import NotAllowed, ServiceError
 
 PRIVACY_TEMPLATE = "guests/privacy_page.html"
+RECEIPT_ORIGIN = "svar"
+WITHDRAWAL_ANCHOR = "#trekke-samtykket"
+NO_LONGER_ACTIVE = "Samtykket er ikke lenger aktivt."
 
 
 @never_cache
@@ -39,21 +43,7 @@ def privacy_page(request: HttpRequest, code: str | None = None) -> HttpResponse:
         return _unknown_link(request)
     context = _guest_context(actor, site_settings(), current="privacy")
     if request.method == "POST":
-        try:
-            event = withdraw_consent(
-                actor,
-                household=actor.household,
-                guest_id=int(request.POST.get("guest", "")),
-                submission=UUID(request.POST.get("submission", "")),
-            )
-        except ValueError, NotAllowed:
-            raise PermissionDenied from None
-        except ServiceError as error:
-            context["withdrawal_error"] = error.message
-        else:
-            context["withdrawal_success"] = (
-                f"Allergiopplysningene til {event.guest.name} er slettet."
-            )
+        context |= _withdrawal_response(request, actor)
     context["withdrawable"] = withdrawable_guests(actor.household)
     context["withdrawal_submission"] = uuid4()
     canonical_code = actor.guest.code
@@ -69,3 +59,41 @@ def privacy_page(request: HttpRequest, code: str | None = None) -> HttpResponse:
     return render(
         request, PRIVACY_TEMPLATE, context | {"back_url": back_url, "back_label": back_label}
     )
+
+
+def _withdrawal_response(request: HttpRequest, actor: GuestActor) -> dict[str, object]:
+    """FR-30, UX-DR32: ask for confirmation first; only `confirm=1` deletes anything."""
+    try:
+        guest_id = int(request.POST.get("guest", ""))
+        submission = UUID(request.POST.get("submission", ""))
+    except ValueError:
+        raise PermissionDenied from None
+    if request.POST.get("confirm") != "1":
+        names = dict(withdrawable_guests(actor.household))
+        if guest_id not in names:
+            if guest_id not in dict(household_members(actor.household)):
+                raise PermissionDenied
+            # Withdrawn in another tab or by another member: ordinary use, so the same
+            # notice as `withdraw_consent` gives on confirm (decided 2026-11-30, review loop 1).
+            return {"withdrawal_error": NO_LONGER_ACTIVE}
+        if request.POST.get(FROM_QUERY) == RECEIPT_ORIGIN:
+            cancel_url = reverse("guests:rsvp_sent", args=[actor.guest.code])
+        else:
+            cancel_url = reverse("guests:privacy", args=[actor.guest.code]) + WITHDRAWAL_ANCHOR
+        return {
+            "withdrawal_confirm": {
+                "guest": guest_id,
+                "name": names[guest_id],
+                "submission": submission,
+                "cancel_url": cancel_url,
+            }
+        }
+    try:
+        event = withdraw_consent(
+            actor, household=actor.household, guest_id=guest_id, submission=submission
+        )
+    except NotAllowed:
+        raise PermissionDenied from None
+    except ServiceError as error:
+        return {"withdrawal_error": error.message}
+    return {"withdrawal_success": f"Allergiopplysningene til {event.guest.name} er slettet."}

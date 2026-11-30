@@ -1,4 +1,5 @@
-dialog.rsvp-leave {
+/* Guest dialogs on a paper sheet: the leave warning (Story 7.3) and the withdrawal confirmation (Story 7.2). */
+dialog.guest-dialog {
   position: fixed;
   inset: 0;
   box-sizing: border-box;
@@ -12,18 +13,18 @@ dialog.rsvp-leave {
   background: transparent;
 }
 
-dialog.rsvp-leave::backdrop {
+dialog.guest-dialog::backdrop {
   background: rgb(20 26 12 / 60%);
 }
 
-.rsvp-leave h2 {
+.guest-dialog :is(h2, h3) {
   margin-top: 0;
   font-size: var(--font-size-heading-card);
   font-style: italic;
 }
 
 @media (forced-colors: active) {
-  dialog.rsvp-leave {
+  dialog.guest-dialog {
     border: 1px solid CanvasText;
     background: Canvas;
   }
