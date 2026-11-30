@@ -6,7 +6,18 @@ Gruppeprosjekt i **IBE160 Programmering med KI** ved Høgskolen i Molde, høsten
 
 Repoet inneholder applikasjonen og dokumentasjonen av utvikling, testing og kvalitetssikring med KI.
 
-> **Status:** Epic 1 til 3 er bygd, og Story 4.1 til 4.3 utvider gjestenes svarflyt: husstander kan endre svaret fram til fristen, ser en konflikt før de overskriver et nyere svar, og får et skrivebeskyttet svar etter fristen. En husstand som ikke har svart, ser fristdatoen og kontaktinformasjonen i stedet for svar-knappen. Brudeparet og hjelperne logger inn under `/admin/logg-inn/` og ser Oversikt over svar, overnatting, måltider, allergier og fjelltur, tellesidene bak hvert tall, Gjester med en rad per husstand og allergilisten (se [Admin](#admin)). Testene sjekker at tallene stemmer med fasitlisten som er regnet ut for hånd (story 3.5, se [Fasit-testene](#fasit-testene)). Betalinger, brudeparets svarendringer og innstillinger kommer i resten av epic 4 til 8.
+> **Status (30. november 2026):** Alle de åtte epicene i [planen](.docs/planning-artifacts/epics.md) er bygd.
+>
+> - **Gjestene** kan svare, endre svaret fram til fristen, melde fra om betaling, lese personvernsiden og trekke tilbake samtykke.
+> - **Brudeparet** kan følge med på svar, allergier, betalinger og oppfølging. Paret kan også redigere husstander og innstillinger. Hjelperne kan se alt, men ikke endre noe.
+>
+> Dette gjenstår:
+>
+> - Fakta om programmet, adressen og transporten mangler. Til de er bekreftet, står plassholdere i hakeparentes («[…]»).
+> - Siden skal testes på telefon og med skjermleser før brukertesten.
+> - Hosting er ikke valgt.
+>
+> Se [sprintstatus](.docs/implementation-artifacts/sprint-status.yaml) og [utsatt arbeid](.docs/implementation-artifacts/deferred-work.md).
 
 ## Forutsetninger
 
@@ -156,7 +167,7 @@ Kjør dem med:
 uv run pytest tests/test_expected_results.py
 ```
 
-En endring i listen er alltid en egen commit med begrunnelsen i meldingen, aldri en endring for å få en test til å gå grønn: viser en test en forskjell, er appen feil, med mindre tellingen for hånd viser noe annet. Testdataene lagrer Synnes nøtteallergi til story 7.2 laster inn at hun trakk samtykket; testene legger inn tilbaketrekkingen selv, så alle tall stemmer uten avvik, og én egen test viser hva testdataene alene gir.
+En endring i listen er alltid en egen commit med begrunnelsen i meldingen, aldri en endring for å få en test til å gå grønn: viser en test en forskjell, er appen feil, med mindre tellingen for hånd viser noe annet. Testdataene inneholder også at Synne trakk tilbake samtykket til allergiopplysningene (story 7.2). Nøtteallergien hennes er derfor slettet, og tallene i `seed_testdata` stemmer direkte med fasiten.
 
 Sjekker som ikke kan automatiseres, for eksempel hvordan sidene ser ut på en smal mobilskjerm, står i [docs/manual-test-plan.md](docs/manual-test-plan.md).
 
@@ -211,11 +222,14 @@ uv run --env-file .env manage.py runserver
 │   ├── env.py                Leser miljøvariabler og vakten for produksjon
 │   ├── middleware.py         Mellomvare: X-Robots-Tag: noindex på hvert svar
 │   ├── error_handlers.py     Feilsidene for hele nettstedet: brudeparets egne under /admin/, gjestenes ellers
+│   ├── admin_rsvp.py         Kobler svarskjemaet inn under /admin/ for brudeparet og hjelperne (story 4.4 og 6.1)
+│   ├── admin_household.py    Viser det lagrede svaret på husstandssiden i admin (story 6.3)
 │   └── logging_filters.py    Loggfilter som bytter lenkekoder ut med [code]
 ├── wedding/                  Dataeieren: modeller (også brukermodellen) og forretningslogikk
-│   ├── rules/                Rene regelfunksjoner uten Django (summer, tellinger, frist; summary.py gir id-listene bak tallene i Oversikt)
-│   ├── services/             Den eneste koden som skriver til databasen (answers.py: send_answer, som lagrer svaret; changes.py: mark_changed, den eneste som setter «Endret»-markøren; consent.py: samtykketekstens versjon; exceptions.py: avvisningene, blant annet endret svar, endret sum og endret samtykketekst)
-│   ├── rsvp/                 Svarskjemaet, brukt av både gjester og brudeparet: stegene, skjemaene, utkastet i informasjonskapselen, change.py (utkastet som fylles ut fra det sendte svaret), visningene og oppsummeringen på «Se over svaret» (summary.py)
+│   ├── rules/                Rene regelfunksjoner uten Django: summer, tellinger, frist, betalingsstatus, oppfølgingspunkter, forskjeller mellom svar og prisendringer
+│   ├── services/             Den eneste koden som skriver til databasen: svar, samtykke, betalinger og betalingsrapporter, husstander, flytting, fjerning, nye lenker, innstillinger og innloggingsgrenser (rate_limits.py)
+│   ├── rsvp/                 Svarskjemaet, brukt av både gjester og brudeparet: stegene, skjemaene, utkastet i informasjonskapselen, konflikter mellom svar (conflict.py), tilbaketrekking av samtykke (withdrawal.py) og oppsummeringen på «Se over svaret»
+│   │   ├── views/            Visningene, delt i felles kode, stegene, sendingen og tilbudet om å fortsette et utkast
 │   │   └── templates/rsvp/   Malene for et steg, «Se over svaret», kvitteringen «Svaret er sendt» (sent.html), «Slik betaler du» (pay.html) og delene (hvem som svarer, feiloppsummeringen, includes/pay-row.html med én betalingsrad)
 │   ├── templatetags/         Malfilteret `kroner`, som skriver alle beløp likt (1 450 kr)
 │   ├── selectors.py          Lesespørringer for visningene
@@ -225,19 +239,16 @@ uv run --env-file .env manage.py runserver
 │   ├── fixtures/             Testdata (seed.toml) og fasit (expected.toml)
 │   ├── templates/wedding/    Grunnmalen (base.html), felles deler som varselet, lenkeforhåndsvisningen og bunnfeltet, og robots.txt
 │   └── migrations/           Databasemigrasjoner
-├── guests/                   Gjestesidene: forsiden og infosidene under /<kode>/, siden for ugyldige lenker og stilprøven /stil/
+├── guests/                   Gjestesidene: forsiden og infosidene under /<kode>/, status, kvittering og betaling (status_views.py), personvernsiden (privacy.py), siden for ugyldige lenker og stilprøven /stil/
 │   └── templates/guests/errors/  Feilsidene for 404, 500, 400 og CSRF, med rammen error_page.html ved siden av (story 1.8); siden for utløpt svarfrist, rsvp_closed.html, ligger ved siden av errors/ (story 2.1)
-├── dashboard/                Sidene for brudeparet og hjelperne under /admin/: innlogging, utlogging, adminrammen med menyen, Oversikt og brudeparets egne feilsider (story 3.1); selectors.py laster gjestenes fakta og overview.py gjør reglene om til tallene i Oversikt (story 3.2); counts.py er registeret som navngir hvert tall én gang, og count.html er tellesiden bak hvert tall (story 3.3); guest_list.py bygger radene på Gjester og allergilisten, og guests.html og allergies.html er de to sidene (story 3.4)
+├── dashboard/                Sidene for brudeparet og hjelperne under /admin/: innlogging, Oversikt med «Trenger oppfølging», tellesidene, Gjester med søk og husstandssider, allergilisten, Betalinger og Innstillinger, og brudeparets egne feilsider. Én modul per område (for eksempel payments.py, attention.py, household_edit.py, moves.py, removals.py, link_rotation.py og login_limits.py)
 ├── static/                   CSS, JavaScript, fonter og bilder, alt fra egen server
 │   ├── css/site.css          Stilarket: alle fargene, avstandene og skriftstørrelsene fra DESIGN.md
 │   ├── css/style-sample.css  Oppsettet for stilprøven /stil/, lastes bare der
-│   ├── js/rsvp-total.js      Oppdaterer totalsummen på svarskjemaets steg 3 og 4 mens gjesten velger
-│   ├── js/rsvp-allergies.js  Gjør «Ingen allergier eller matbehov» eksklusivt på steg 5
-│   ├── js/rsvp-send.js       Viser «Sender …» på «Send svaret» og stopper et dobbelttrykk
-│   ├── js/rsvp-copy.js       «Kopier»-knappene på «Slik betaler du» (story 2.7)
+│   ├── js/                   Små skript som gjør sidene bedre, men ikke er nødvendige (alt virker uten JavaScript): totalsummen mens gjesten velger, «Sender …», «Kopier», varsel når man forlater skjemaet, og bekreftelser i admin
 │   ├── fonts/                Imperial Script og EB Garamond som WOFF2, med lisens og README
 │   └── img/                  Rikkes bilder (segl, blomster, blonderamme, illustrasjon, foto, ikoner), med README
-├── tests/                    pytest-testene (test_admin_login, test_admin_errors, test_admin_routing, test_create_admin og test_architecture_imports hører til story 3.1; test_summary_rules, test_overview og test_admin_overview til story 3.2; test_counts og test_admin_count_page til story 3.3; test_guest_list, test_admin_guests_page og test_admin_allergy_page til story 3.4; test_expected_results, fasit-testene mot `expected.toml`, til story 3.5)
+├── tests/                    pytest-testene, én fil per område (for eksempel test_admin_payments.py, test_consent_withdrawal.py og test_guest_moves.py). test_expected_results.py sjekker tallene mot fasiten, og test_architecture_imports.py passer på at modulene ikke importerer hverandre på tvers
 ├── tools/                    Hjelpeskript for utviklere: prepare_images.py lager bildene i static/img/
 ├── docs/                     Referansestoff: sensorveiledningen og manuell testplan
 ├── .docs/                    Det som lages underveis: planlegging og implementering (BMAD)
