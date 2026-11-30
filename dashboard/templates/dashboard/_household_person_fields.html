@@ -1,0 +1,18 @@
+<fieldset>
+    <legend>Person <span data-household-person-number>{{ number }}</span></legend>
+    {% for field in person %}
+        <div class="settings-form__field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if show_errors and field.errors %}
+                <div class="settings-form__error" id="{{ field.id_for_label }}-error">{{ field.errors }}</div>
+            {% endif %}
+        </div>
+    {% endfor %}
+    {% if household and existing_people > 1 and person.initial.guest_id %}
+        <p>
+            <a id="fjern-gjest-{{ person.initial.guest_id }}"
+               href="{% url 'dashboard:guest-remove' household.pk person.initial.guest_id %}">Fjern {{ person.initial.name }} fra husstanden</a>
+        </p>
+    {% endif %}
+</fieldset>

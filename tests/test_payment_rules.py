@@ -1,23 +1,45 @@
 """What is owed and the payment message (Story 2.7; FR-34, FR-36, FR-71, AD-2, AD-4, AD-12).
 
 The «Rules» row of the story's I/O matrix: `guest_balance` is the total less
-the reported amount, never below 0; `payment_message` is «Bryllup » and the
+the reported amount; `payment_message` is «Bryllup » and the
 household's names.
 """
 
 import pytest
 
 from wedding.rules.households import payment_message
-from wedding.rules.money import digits_only, guest_balance, payment_status
+from wedding.rules.money import digits_only, guest_balance, parse_guest_amount, payment_status
 
 
 @pytest.mark.parametrize(
-    ("total", "report", "owed"),
-    [(4720, None, 4720), (4720, 1000, 3720), (4720, 5000, 0), (0, None, 0)],
+    ("value", "expected"),
+    [("900", 900), ("900 kr", 900), ("1 450", 1450), ("1\u00a0450 kr", 1450)],
 )
-def test_guest_balance(total, report, owed):
-    """FR-34, FR-36, AD-12: nothing reported owes the total; overpaying owes 0."""
-    assert guest_balance(total, report) == owed
+def test_parse_guest_amount_accepts_whole_kroner(value, expected):
+    assert parse_guest_amount(value) == expected
+
+
+@pytest.mark.parametrize(
+    "value", ["", "0", "-900", "+900", "1.50", "1,50", "abc", "1 45", "900 øre"]
+)
+def test_parse_guest_amount_rejects_invalid_values(value):
+    assert parse_guest_amount(value) is None
+
+
+@pytest.mark.parametrize(
+    ("total", "report", "difference"),
+    [
+        (4720, None, 4720),
+        (4720, 1000, 3720),
+        (4720, 4720, 0),
+        (4720, 5000, -280),
+        (0, None, 0),
+        (0, 5000, -5000),
+    ],
+)
+def test_guest_balance(total, report, difference):
+    """FR-34, FR-36, AD-12: a negative result is a refund."""
+    assert guest_balance(total, report) == difference
 
 
 @pytest.mark.parametrize(

@@ -1,0 +1,35 @@
+{% extends "dashboard/admin_base.html" %}
+{% block title %}Registrer samtykke – Administrasjon{% endblock title %}
+{% block admin_content %}
+    <section class="admin-panel settings-confirm" aria-labelledby="consent-title">
+        {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+        {% if confirmation %}
+            <h1 id="consent-title" tabindex="-1">Bekreft samtykke for {{ guest.name }}</h1>
+            <p>Du bekrefter at {{ guest.name }} har sagt ja til teksten om lagring av allergier og matbehov.</p>
+            <p>Kanal: {{ selected_channel }}. Samtykket registreres med dagens tekstversjon og hvem som registrerer det. Du kan deretter legge inn opplysninger gjesten har gitt.</p>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="confirmation" value="{{ confirmation }}">
+                <div class="settings-confirm__actions">
+                    <a class="button button--secondary" href="{{ cancellation_url }}">Avbryt</a>
+                    <button class="button button--primary" type="submit">Registrer samtykke</button>
+                </div>
+            </form>
+        {% else %}
+            <h1 id="consent-title" tabindex="-1">Registrer samtykke for {{ guest.name }}</h1>
+            <p>Bruk dette når gjesten allerede har sagt ja utenfor nettsiden. Ikke registrer et ja som ikke er gitt.</p>
+            <form class="settings-form" method="post">
+                {% csrf_token %}
+                <div class="settings-form__field">
+                    <label for="{{ channel_form.channel.id_for_label }}">{{ channel_form.channel.label }}</label>
+                    {{ channel_form.channel }}
+                    {% if channel_form.channel.errors %}<div role="alert">{{ channel_form.channel.errors }}</div>{% endif %}
+                </div>
+                <div class="settings-confirm__actions">
+                    <a class="button button--secondary" href="{{ cancellation_url }}">Avbryt</a>
+                    <button class="button button--primary" type="submit">Se gjennom</button>
+                </div>
+            </form>
+        {% endif %}
+    </section>
+{% endblock admin_content %}

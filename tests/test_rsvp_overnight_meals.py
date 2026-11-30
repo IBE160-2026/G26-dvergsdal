@@ -127,7 +127,7 @@ def test_open_overnight(client, seeded, django_assert_num_queries):
     """FR-16, FR-32, FR-33: «Steg 3 av 6», a group per person, the price per person,
     why guests pay, a total of 0 kr, one script and an empty status region."""
     _sigmund_to_overnight(client)
-    with django_assert_num_queries(4):
+    with django_assert_num_queries(5):
         response = client.get(_url(SIGMUND, "overnatting"))
     html = response.content.decode()
     text = page_text(html)
@@ -144,13 +144,14 @@ def test_open_overnight(client, seeded, django_assert_num_queries):
         "bryllupsdagen dekker vi." in text
     )
     assert f"Ja, hytte hele helgen {DASH} 1 500 kr" in text
+    assert re.search(r"<details>\s*<summary>Les mer om hyttene</summary>", html)
     assert _total(html) == "0 kr"
-    assert html.count("<script") == 1
+    assert html.count("<script") == 2
     assert re.search(r'<script src="/static/js/rsvp-total\.js" defer></script>', html)
     assert '<p class="visually-hidden" role="status" id="total-status"></p>' in html
     assert f'data-total-url="{_url(SIGMUND, "sum")}?steg=overnatting"' in html
     assert {k for k in checked_radios(html) if k.startswith("overnight_")} == set()
-    assert f'href="{_url(SIGMUND, "dager")}">Tilbake</a>' in html
+    assert 'value="back">Tilbake</button>' in html
 
 
 def test_both_stay(client, seeded):
@@ -174,7 +175,7 @@ def test_both_stay(client, seeded):
         assert label in text
     assert "Kryss av for måltidene hver person skal ha. Det er greit å ikke velge noen." in text
     assert "Lunsj" not in page_text("".join(groups))
-    assert html.count("<script") == 1
+    assert html.count("<script") == 2
 
 
 def test_missing(client, seeded):
@@ -315,7 +316,7 @@ def test_sum(client, seeded, django_assert_num_queries):
     """AD-7, FR-33: the running total of the posted choices, no cookie, three SELECTs."""
     sigmund, bestemor = _ids(SIGMUND)
     _sigmund_to_overnight(client)
-    with django_assert_num_queries(3):
+    with django_assert_num_queries(4):
         response = client.post(
             f"{_url(SIGMUND, 'sum')}?steg=overnatting",
             {f"overnight_{sigmund}": "yes", f"overnight_{bestemor}": "yes"},
@@ -491,14 +492,14 @@ def test_the_flow_writes_nothing_and_is_never_cached(client, seeded):
             response = getattr(client, method)(path, data)
         assert response.status_code == status, (method, path)
         sql = [query["sql"] for query in captured.captured_queries]
-        assert len(sql) == (3 if "/sum/" in path else 4), (method, path, sql)
+        assert len(sql) == (4 if "/sum/" in path else 5), (method, path, sql)
         assert all(statement.lstrip().upper().startswith("SELECT") for statement in sql)
         assert "private" in response["Cache-Control"]
         assert "no-store" in response["Cache-Control"]
         html = response.content.decode()
         paid = method == "get" and path.split("?")[0] in (over, meals)
         allergies = method == "get" and path == _url(SIGMUND, "allergier")
-        assert html.count("<script") == (1 if paid or allergies else 0), path
+        assert html.count("<script") == int(method == "get") + int(paid or allergies), path
         if total is not None:
             assert _total(html) == total, path
             assert f"{total.replace(' ', NBSP)}</strong>" in html

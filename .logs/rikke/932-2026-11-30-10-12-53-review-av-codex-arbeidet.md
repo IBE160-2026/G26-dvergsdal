@@ -1,0 +1,61 @@
+# Review av Codex-arbeidet
+
+## 2026-11-30 kl. 10:12 — Rikke
+
+### Oppgave
+
+> «mens du var tom for usage har en annen AI bygget resten av storiene. […] Har du tilgang til alt det?»
+> «ser bra ut, men start med en review og ta en vurdering på om det er bra nok eller om vi skal bygge alt på nytt»
+
+Claude fikk ikke kjøre mens bruksgrensen var nådd, så Codex (OpenAI) bygde story 4.3–8.6 den 28. og 29. november. Story 4.2 (PR #56) ble laget av Claude 27. november. Rikke ville vite om arbeidet holder mål, eller om alt skal bygges på nytt.
+
+### Plan
+
+- Kartlegge hvor arbeidet ligger: grener, worktrees og forholdet til `main` og GitHub.
+- Kjøre hele kvalitetskjeden fra README: `pytest`, `ruff check`, `ruff format --check`, `djlint --check` og migrasjonssjekk.
+- Kontrollere prosessporene mot sensorveiledningens kriterium 1: specs, sesjonslogger, commit-størrelser og issues.md.
+- Stikkprøve koden: filstørrelser, rester etter KI-forsøk, løse filer, `wedding/services/payments.py` og `wedding/services/rate_limits.py`.
+
+### Resultat
+
+**Vurdering: arbeidet beholdes. Det bygges ikke på nytt.** Kvaliteten er høy. Å bygge på nytt ville slettet prosessporene (kriterium 1, 30 %) uten å gi bedre kode.
+
+Funn:
+
+- Grenen `codex/story-8-1-move-guest` har 87 commits som ikke er på `main`: 6 fra 27.11., 34 fra 28.11. og 47 fra 29.11. Den inneholder også 4.2 og 4.3. Grenen finnes bare lokalt og er ikke pushet. `main` på GitHub slutter ved story 4.1, og PR #56 (4.2) står fortsatt åpen.
+- Worktreet `AI'll handle it QA 4.4-4.5` står på `28c4425` («Logg: story-4-5-innstillinger»). Det er ikke en egen kopi, men en del av samme repo.
+- Tester: `uv run pytest` ga 1949 bestått på 4 min 11 s. `ruff check` og `djlint --check` var rene, og `makemigrations --check` viste ingen endringer.
+- Seks filer feiler `ruff format --check`, blant annet `wedding/migrations/0011_alter_submission_kind.py`. Avviket var allerede kjent og står i issues.md.
+- Prosess: alle stories fra 4.4 til 8.6 har en spec i `.docs/implementation-artifacts/`, en sesjonslogg med ordrett prompt og reviewtriage (godtatte og avviste funn) og manuelle tester (MT-104 og utover, kjørt med Playwright i Edge). Sprint-status og issues.md er oppdatert. De fleste commits er små og avgrensede. Den største er refaktoreringen `1bb1342` med 1131 nye linjer, og den er begrunnet i storyen.
+- Kode: ingen TODO-er, `print`, utkommentert kode eller løse filer i rotmappen, og verken `db.sqlite3` eller `.env` er sporet. Betalingstjenesten bruker transaksjoner, låser rader og lagrer én gangs innsendings-ID-er slik at et gjentatt skjema ikke registrerer samme betaling to ganger. Rate-limiteren lagrer koder og adresser som HMAC i stedet for i klartekst. Sentrale filer holder seg under rundt 800 linjer.
+- Svakheter:
+  1. Ingen dokumenter sier at Codex gjorde arbeidet. Loggene skriver som om det var samme agent. Det svekker sporbar KI-bruk og er viktig for refleksjonsrapporten (del 2).
+  2. Commit-meldingene blander norsk og engelsk.
+  3. Alle 23 stories står som `review`. Rikke har ikke godkjent noen av dem.
+  4. Arbeidet ligger på én lang gren uten PR-er. Tidligere fikk hver story sin egen PR.
+- Begrensning: dette var en stikkprøve, ikke en linje-for-linje-gjennomgang av alle 16 700 linjene. Codex kjørte selv review per story, og det finnes en samlet review fra 29.11. (`933-…`).
+
+Det ble ikke endret noen kode i denne økten.
+
+**Oppfølging samme dag** (Rikke: «kjør på»): Historikken var lineær, så den ble delt ved grensene mellom epicene, og hver epic fikk sin egen gren og PR. PR-ene bygger på hverandre, så hver av dem viser bare sin egen epic. Alle grenene er pushet:
+
+| PR | Gren | Base | Siste commit |
+|---|---|---|---|
+| #56 (fantes fra før) | `feat/4-2-ingen-svar-overskrives` | `main` | `3452904` |
+| #57 | `epic/4-endre-svar-til-fristen` | #56 | `28c4425` |
+| #58 | `epic/5-betaling` | #57 | `bb7a38e` |
+| #59 | `epic/6-gjesteliste-og-oppfolging` | #58 | `fae1ecf` |
+| #60 | `epic/7-personvern-og-ferdig-skjema` | #59 | `9b9d073` |
+| #61 | `epic/8-ekstra` | #60 | toppen |
+
+Hver PR-beskrivelse sier at Codex bygde koden og lenker til denne loggen. Ingen PR er merget, fordi storiene venter på Rikkes godkjenning. Videre arbeid fortsetter på `epic/8-ekstra`. Den lokale grenen `codex/story-8-1-move-guest` peker på samme commit og kan slettes.
+
+**Dokumentasjon av verktøybyttet** (Rikke: «ja»): Under arbeidet viste git-historikken at Claude laget story 4.2 (PR #56) 27. november. Codex begynte med 4.3 den 28. november. Reviewen over hadde regnet 4.2 med til Codex, og det er rettet. Commit `959b8e2`:
+- `.logs/rikke/README.md` har fått avsnittet «KI-verktøy», en tabell over hvilket verktøy som laget hva, og et nytt eksempel øverst i lista over styring av KI.
+- `README.md` lenker til tabellen under Dokumentasjon.
+- Beskrivelsene i PR #57–#61 er rettet til «28. og 29. november».
+
+### Åpne punkter
+
+- Merge PR #56 og #57–#61 i den rekkefølgen etter at Rikke har godkjent storiene.
+- Rikke godkjenner eller avviser de 23 storiene som står i `review`, med utgangspunkt i nettleserflytene.

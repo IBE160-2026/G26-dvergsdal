@@ -169,6 +169,7 @@ class FormMount:
     base_path: str
     cookie_path: str
     exit_url: str
+    sent_path: str | None = None
 
     def url(self, key: str | None) -> str:
         """AD-7: the address of step `key`; None or CHECK give the check page."""
@@ -178,8 +179,8 @@ class FormMount:
         return f"{self.base_path}{slug}/" if slug else self.base_path
 
     def sent_url(self) -> str:
-        """AD-7, FR-74 (Story 2.6a): where the guest lands after «Send svaret»."""
-        return f"{self.base_path}sendt/"
+        """AD-7, FR-74 (Story 2.6a): where a mount lands after «Send svaret»."""
+        return self.sent_path or f"{self.base_path}sendt/"
 
     def total_url(self, key: str) -> str:
         """AD-7, FR-33: where step `key` posts its choices for the running total."""

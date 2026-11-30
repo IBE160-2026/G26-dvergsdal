@@ -1,0 +1,84 @@
+{% extends "dashboard/admin_base.html" %}
+{% load money %}
+{% block title %}
+    {% if can_edit %}Registrer betaling{% else %}Betaling{% endif %} – Administrasjon
+{% endblock title %}
+{% block admin_content %}
+    <h1 class="admin-title">{% if can_edit %}Registrer betaling{% else %}Betaling{% endif %}</h1>
+    <p>For {{ names }}.</p>
+    <p class="count-back-line">
+        <a class="count-back" href="{% url 'dashboard:payments' %}">Alle betalinger</a>
+    </p>
+    {% if payment_error %}
+        {% include "wedding/components/notice.html" with variant="error" text=payment_error focus=True only %}
+    {% endif %}
+    {% if undone %}
+        {% include "wedding/components/notice.html" with variant="success" text="Betalingen er angret." only %}
+    {% endif %}
+    {% if payment %}
+        <p>Registrert: {{ payment.get_kind_display }} {{ payment.amount|kroner }}.</p>
+    {% endif %}
+    <section class="admin-panel" aria-labelledby="payment-status">
+        <h2 class="admin-heading" id="payment-status">Status</h2>
+        <div class="payment-tags">
+            {% if position.report_matches is False %}
+                {% include "dashboard/_payment_mismatch.html" %}
+            {% endif %}
+            {% include "dashboard/_payment_status.html" with label=status_label position=position only %}
+        </div>
+        <p>Totalt {{ position.total|kroner }}, mottatt {{ position.net|kroner }}</p>
+        {% if position.reported %}<p>Gjesten har meldt {{ position.reported|kroner }} betalt</p>{% endif %}
+    </section>
+    {% if history_rows %}
+        <section class="admin-panel" aria-label="Registrerte betalinger">
+            <h2>Registrerte betalinger</h2>
+            <ul>
+                {% for row in history_rows %}
+                    <li>
+                        {{ row.payment.get_kind_display|capfirst }}: {{ row.payment.amount|kroner }}.
+                        <time datetime="{{ row.payment.registered_at|date:'c' }}">{{ row.payment.registered_at|date:"j. F Y" }}</time>
+                        {% if row.undo %}
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="undo" value="{{ row.undo }}">
+                                <input type="hidden"
+                                       name="action"
+                                       value="{% if row.immediate %}undo{% else %}undo-preview{% endif %}">
+                                <button type="submit">Angre registreringen</button>
+                            </form>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+    {% if can_edit %}
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+            {% for field in form %}
+                <div>
+                    {% if field.field.widget.input_type == "radio" %}
+                        <fieldset>
+                            <legend>{{ field.label }}</legend>
+                            {{ field }}
+                        </fieldset>
+                    {% else %}
+                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+                    {% endif %}
+                    {% for error in field.errors %}<p id="{{ field.id_for_label }}-error">{{ error }}</p>{% endfor %}
+                </div>
+            {% endfor %}
+            <button type="submit" name="action" value="preview">Se over</button>
+        </form>
+    {% endif %}
+    <section class="admin-panel" aria-labelledby="payment-message">
+        <h2 id="payment-message" class="admin-heading">Betalingsmelding</h2>
+        <p>{{ payment_message }}</p>
+        {% if can_edit %}
+            <p class="admin-panel__action">
+                <a href="{% url 'dashboard:payment-message' household.pk %}">Endre betalingsmeldingen</a>
+            </p>
+        {% endif %}
+    </section>
+{% endblock admin_content %}

@@ -1,0 +1,74 @@
+{% extends "dashboard/admin_base.html" %}
+{% load money %}
+{% block title %}Betalinger – Administrasjon{% endblock title %}
+{% block admin_main_modifier %}{% if payments.rows %} admin-main--wide-list{% endif %}{% endblock admin_main_modifier %}
+{% block admin_content %}
+    <h1 class="admin-title">Betalinger</h1>
+    <p class="guest-summary">{{ payments.coming }} som kommer</p>
+    <section class="admin-panel" aria-labelledby="payment-totals">
+        <h2 class="admin-heading" id="payment-totals">Til sammen</h2>
+        <dl class="overview-rows">
+            {% for label, amount in payments.totals %}
+                <div class="overview-row">
+                    <dt>{{ label }}</dt>
+                    <dd>
+                        {{ amount|kroner }}
+                    </dd>
+                </div>
+            {% endfor %}
+        </dl>
+        {% if not payments.has_registrations %}<p>Ingen betalinger registrert ennå.</p>{% endif %}
+    </section>
+    {% if payments.rows %}
+        <section class="admin-panel" aria-label="Husstandenes betalinger">
+            <ul class="guest-list admin-mobile-list">
+                {% for row in payments.rows %}
+                    <li>
+                        <a class="guest-list__names"
+                           href="{% url 'dashboard:household-payment' row.household_id %}">{{ row.names }}</a>
+                        <div class="payment-tags">
+                            {% if row.position.report_matches is False %}
+                                {% include "dashboard/_payment_mismatch.html" %}
+                            {% endif %}
+                            {% include "dashboard/_payment_status.html" with label=row.label position=row.position only %}
+                        </div>
+                        <span class="guest-list__line">Totalt {{ row.position.total|kroner }}, mottatt {{ row.position.net|kroner }}</span>
+                        {% if row.position.reported %}
+                            <span class="guest-list__line">Gjesten har meldt {{ row.position.reported|kroner }} betalt</span>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+            <div class="admin-desktop-table-wrap">
+                <table class="admin-desktop-table">
+                    <caption class="visually-hidden">Betalingsstatus per husstand</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Husstand</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Totalt</th>
+                            <th scope="col">Mottatt</th>
+                            <th scope="col">Meldt betalt</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in payments.rows %}
+                            <tr>
+                                <th scope="row"><a href="{% url 'dashboard:household-payment' row.household_id %}">{{ row.names }}</a></th>
+                                <td>
+                                    {% if row.position.report_matches is False %}
+                                        {% include "dashboard/_payment_mismatch.html" %}
+                                    {% endif %}
+                                    {% include "dashboard/_payment_status.html" with label=row.label position=row.position only %}
+                                </td>
+                                <td>{{ row.position.total|kroner }}</td>
+                                <td>{{ row.position.net|kroner }}</td>
+                                <td>{% if row.position.reported %}{{ row.position.reported|kroner }}{% else %}–{% endif %}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    {% endif %}
+{% endblock admin_content %}

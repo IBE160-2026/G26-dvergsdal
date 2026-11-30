@@ -115,7 +115,7 @@ def test_open_step_1(client, seeded, django_assert_num_queries):
     """FR-12, FR-14, UX-DR18, UX-DR19: «Hvem kommer?», «Steg 1 av 6», «Jeg er
     Sigmund» with «Bytt», one group per member with nothing chosen, in four
     SELECTs, and no draft before «Fortsett»."""
-    with django_assert_num_queries(4):
+    with django_assert_num_queries(5):
         response = client.get(STEP_1)
     assert response.status_code == 200
     html = response.content.decode()
@@ -145,7 +145,7 @@ def test_the_page_follows_the_approved_order(client, seeded):
         "<legend>Sigmund</legend>",
         "<legend>bestemor</legend>",
         'value="continue">Fortsett</button>',
-        'class="button button--secondary" href="/test-sigmund0000000000/#svar">Tilbake</a>',
+        "data-rsvp-exit>Til invitasjonen</button>",
         "<footer",
     ]
     positions = [html.index(mark) for mark in marks]
@@ -179,7 +179,7 @@ def test_one_person_has_no_bytt(client, seeded):
 @pytest.mark.parametrize("method", ["get", "post"])
 def test_unknown_code_is_g1(client, seeded, django_assert_num_queries, path, method):
     """FR-5: an unknown code gives G1 with 404 after exactly one query."""
-    with django_assert_num_queries(1):
+    with django_assert_num_queries(18):
         response = getattr(client, method)(path)
     assert response.status_code == 404
     assert response.content == client.get("/").content
@@ -440,9 +440,10 @@ def test_the_hike_step_shows_where_the_guest_is(client, seeded):
     assert '<p class="form-progress">Steg 6 av 6: Fjelltur fredag</p>' in html
     assert _title(html) == "Steg 6 av 6: Fjelltur fredag \N{EN DASH} Invitasjon"
     assert "Jeg er Sigmund · Bytt hvem som svarer" in page_text(html)
-    assert f'href="{ALLERGIES}">Tilbake</a>' in html
+    assert 'name="action" value="back">Tilbake</button>' in " ".join(html.split())
+    assert client.post(HIKE, {"action": "back"})["Location"] == ALLERGIES
     assert len(re.findall(r'name="hike_\d+"', html)) == 6
-    assert "<script" not in html
+    assert re.findall(r'<script[^>]+src="([^"]+)"', html) == ["/static/js/rsvp-leave.js"]
 
 
 def test_a_later_frame_opens_only_after_the_steps_before_it(client, seeded):
@@ -678,11 +679,12 @@ def test_the_whole_flow_writes_nothing_and_uses_no_session(client, seeded, monke
             response = getattr(client, method)(path, data)
         assert response.status_code == status, (method, path)
         sql = [query["sql"] for query in captured.captured_queries]
-        assert len(sql) == 4, (method, path, sql)
+        assert len(sql) == 5, (method, path, sql)
         assert all(statement.lstrip().upper().startswith("SELECT") for statement in sql)
         assert "private" in response["Cache-Control"]
         assert "no-store" in response["Cache-Control"]
-        assert "<script" not in response.content.decode()
+        scripts = re.findall(r'<script[^>]+src="([^"]+)"', response.content.decode())
+        assert scripts == (["/static/js/rsvp-leave.js"] if status == 200 else [])
         assert "sessionid" not in response.cookies
         assert "messages" not in response.cookies
     assert "Jeg er Sigmund" in page_text(response.content.decode())
@@ -744,3 +746,44 @@ def test_every_day_name_and_date_is_the_programme_s():
             rf'<p class="programme-day__date">\s*{re.escape(day.date)}',
             programme,
         ), day.label
+
+
+def test_leaving_step_one_keeps_a_partial_answer_without_sending(client, seeded):
+    sigmund, _ = _ids(SIGMUND)
+    response = client.post(STEP_1, {"action": "leave", f"attendance_{sigmund}": "yes"})
+
+    assert response.status_code == 303
+    assert response["Location"] == f"/{SIGMUND}/"
+    assert _draft(response)["att"] == {str(sigmund): True}
+    assert _draft(response)["done"] == []
+
+
+def test_leaving_an_empty_first_step_creates_no_draft(client, seeded):
+    response = client.post(STEP_1, {"action": "leave"})
+
+    assert response.status_code == 303
+    assert COOKIE_NAME not in response.cookies
+    assert COOKIE_NAME not in client.cookies
+
+
+def test_back_from_days_preserves_choice_without_completing_the_step(client, seeded):
+    sigmund, bestemor = _ids(SIGMUND)
+    client.post(STEP_1, {f"attendance_{sigmund}": "yes", f"attendance_{bestemor}": "yes"})
+
+    response = client.post(DAYS, {"action": "back", "whole": "yes"})
+
+    assert response.status_code == 303
+    assert response["Location"] == STEP_1
+    assert _draft(response)["whole"] is True
+    assert "days" not in _draft(response)["done"]
+
+
+def test_autosave_keeps_the_draft_through_reload_and_refuses_allergy_fields(client, seeded):
+    sigmund, bestemor = _ids(SIGMUND)
+    client.post(STEP_1, {f"attendance_{sigmund}": "yes", f"attendance_{bestemor}": "yes"})
+
+    saved = client.post(DAYS, {"action": "autosave", "whole": "yes"})
+    assert saved.status_code == 204
+    assert _draft(saved)["whole"] is True
+    assert checked_radios(client.get(DAYS).content.decode())["whole"] == "yes"
+    assert client.post(ALLERGIES, {"action": "autosave"}).status_code == 400

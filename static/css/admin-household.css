@@ -1,0 +1,5 @@
+.household-answers > summary {
+  min-height: var(--space-target-min);
+  padding-block: var(--space-2);
+  cursor: pointer;
+}

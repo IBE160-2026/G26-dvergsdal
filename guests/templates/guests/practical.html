@@ -7,9 +7,9 @@ Under the title, the «Hopp til» jump links in three balanced lists, so a dot
 never starts a line; each dot is an aria-hidden span, so screen readers do not
 read it. Then one paper sheet per part, each a `section` that takes focus from
 its jump link (tabindex="-1") and is labelled by its `h2`. The text lives here
-in the template (AD-17) and is the approved mockup's, placeholders in square
-brackets included: Story 7.4 replaces them with the couple's real text and adds
-«Åpne veibeskrivelse i kart» once the address and the map service are settled.
+in the template (AD-17). Unknown details remain clearly marked in square
+brackets. The map action searches for the known venue name without including a
+guest link or an unverified address.
 {% endcomment %}
 {% block title %}Praktisk informasjon – Invitasjon{% endblock title %}
 {% block info_title %}Praktisk informasjon{% endblock info_title %}
@@ -61,15 +61,13 @@ brackets included: Story 7.4 replaces them with the couple's real text and adds
                  height="213">
         </div>
         <p>
-            <strong>Lørdag 27. mai kl. [14:00]</strong>
+            <strong>Lørdag 27. mai kl. [tid]</strong>
             <br>
             Strandebarm kirke, [adresse]
         </p>
+        <p>Vi gifter oss i Strandebarm kirke, [antall minutter] fra tunet. [transport til og fra kirka]</p>
         <p>
-            Vi gifter oss i Strandebarm kirke, [x] minutter fra tunet. [Hvordan gjestene kommer seg fra tunet til kirka og tilbake.]
-        </p>
-        <p>
-            Kom gjerne [15] minutter før. Resten av helgen står i <a href="{% url 'guests:programme' code %}">programmet</a>.
+            Kom gjerne [antall minutter] før. Resten av helgen står i <a href="{% url 'guests:programme' code %}">programmet</a>.
         </p>
     </section>
     <section class="paper-sheet info-sheet"
@@ -93,7 +91,7 @@ brackets included: Story 7.4 replaces them with the couple's real text and adds
         </div>
         <p>Hardingasete er et gammelt gårdstun i Hardanger. Her skal vi feire, spise og bo hele helgen.</p>
         <p>
-            Hyttene ligger rundt tunet. Dere leier en seng for hele helgen, fra fredag til søndag. Sengetøy og håndklær [er med / må tas med].
+            Hyttene ligger rundt tunet. Dere leier en seng for hele helgen, fra fredag til søndag. Sengetøy og håndklær er med. Rommene blir ikke vasket underveis.
         </p>
         <p>Det er stamper og badstue på tunet, som alle kan bruke.</p>
     </section>
@@ -103,15 +101,16 @@ brackets included: Story 7.4 replaces them with the couple's real text and adds
              aria-labelledby="komme-dit-overskrift">
         <h2 id="komme-dit-overskrift">Hvordan komme seg dit</h2>
         <p>
-            <strong>Adresse:</strong> Hardingasete, [vegnavn og nummer], [postnummer og sted]
+            <strong>Adresse:</strong> Hardingasete, [adresse]
         </p>
+        <p>Fra Bergen tar det rundt [antall timer] med bil. Kjør [rute], og ta av ved [veibeskrivelse].</p>
+        <p>Uten bil: [kollektivtransport og eventuell skyss].</p>
+        <p>Parkering: [parkeringsinformasjon]</p>
         <p>
-            Fra Bergen tar det rundt [x] timer med bil. Kjør [rute], og ta av ved [stikkord]. Det siste stykket er smalt, så kjør rolig.
+            <a class="button button--secondary"
+               href="https://www.google.com/maps/search/?api=1&amp;query=Hardingasete%2C+Hardanger"
+               rel="noreferrer">Åpne veibeskrivelse i kart</a>
         </p>
-        <p>
-            Kommer dere uten bil, går det buss fra [sted] til [sted]. Si fra til oss, så finner vi skyss det siste stykket.
-        </p>
-        <p>Det er gratis parkering på tunet.</p>
     </section>
     <section class="paper-sheet info-sheet"
              id="husregler"
@@ -129,7 +128,7 @@ brackets included: Story 7.4 replaces them with the couple's real text and adds
              aria-labelledby="antrekk-overskrift">
         <h2 id="antrekk-overskrift">Antrekk</h2>
         <p>
-            <strong>Lørdag:</strong> [pent / dress og kjole]. Ta med noe varmt til kvelden.
+            <strong>Lørdag:</strong> [antrekk]. Ta med noe varmt til kvelden.
             <br>
             <strong>Fredag og søndag:</strong> det dere trives i.
         </p>
@@ -144,6 +143,7 @@ brackets included: Story 7.4 replaces them with the couple's real text and adds
             <li>Badetøy til stampen</li>
             <li>Treningstøy hvis du vil være med på yoga</li>
             <li>Varme klær til kvelden</li>
+            <li>Sengetøy og håndklær trengs ikke.</li>
         </ul>
     </section>
     <section class="paper-sheet info-sheet"

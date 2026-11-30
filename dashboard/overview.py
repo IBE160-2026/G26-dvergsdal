@@ -22,6 +22,7 @@ from dashboard.counts import (
     payment_statuses,
 )
 from wedding.rules.allergies import ALLERGY_KEYS
+from wedding.rules.payments import PaymentPosition
 from wedding.rules.summary import GuestFacts, all_households, answered_households
 
 
@@ -181,19 +182,23 @@ def _hike(counter: _Counter) -> Panel:
 
 
 def _payment(counter: _Counter) -> Panel:
-    """FR-60, AD-12: status per household from its total; received and refunded are 0 until 5.2."""
+    """FR-60: payment status counts for coming households."""
     return Panel(
         "Betaling (husstander som kommer)",
         tuple(counter.row(label, slug) for _, slug, label in PAYMENTS),
     )
 
 
-def build_overview(facts: Sequence[GuestFacts], totals: Mapping[int, int]) -> Overview:
+def build_overview(
+    facts: Sequence[GuestFacts],
+    totals: Mapping[int, int],
+    positions: Mapping[int, PaymentPosition] | None = None,
+) -> Overview:
     """FR-54, FR-55, UX-DR39, UX-DR40: the Svar panel and the six summary panels, in order.
 
     `facts` is `guest_facts()`, `totals` is `household_totals(facts, form_prices())`.
     """
-    counter = _Counter(facts, payment_statuses(facts, totals))
+    counter = _Counter(facts, payment_statuses(facts, totals, positions))
     return Overview(
         progress=_progress(facts, counter),
         panels=(

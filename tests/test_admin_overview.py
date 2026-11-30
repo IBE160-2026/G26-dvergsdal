@@ -15,6 +15,7 @@ from tests.helpers import (
     PASSWORD,
     load_expected,
     log_in_as,
+    log_in_as_new_couple,
     main_html,
     page_text,
     sections_of,
@@ -33,6 +34,10 @@ PANELS = [
 ]
 
 
+def _summary_sections(main):
+    return [(attrs, body) for attrs, body in sections_of(main) if attrs.get("id") != "attention"]
+
+
 @pytest.fixture
 def couple_page(seeded_with_answers):
     """The couple's Oversikt, from the seeded users `testpar` and `testhjelper`."""
@@ -43,8 +48,10 @@ def test_the_svar_panel_and_the_six_panels_come_in_order(couple_page):
     """FR-54, UX-DR39, UX-DR40: one `h2` per panel, in the order of the epics."""
     main = main_html(couple_page)
 
-    assert re.findall(r"<h2[^>]*>(.*?)</h2>", main) == PANELS
-    assert len(sections_of(main)) == len(PANELS)
+    headings = re.findall(r"<h2[^>]*>(.*?)</h2>", main)
+    assert headings[0].startswith("Trenger oppfølging (")
+    assert headings[1:] == PANELS
+    assert len(_summary_sections(main)) == len(PANELS)
 
 
 def test_the_svar_panel_has_the_line_a_decorative_bar_and_the_rows(couple_page):
@@ -52,7 +59,7 @@ def test_the_svar_panel_has_the_line_a_decorative_bar_and_the_rows(couple_page):
     the three rows and «Se hva alle har svart» as a link to Gjester (Story 3.4)."""
     households = EXPECTED["counts"]["households"]
     people = EXPECTED["counts"]["people"]
-    svar = sections_of(main_html(couple_page))[0][1]
+    svar = _summary_sections(main_html(couple_page))[0][1]
     text = page_text(svar)
 
     assert f"Svart: {households['answered']} av {households['total']} husstander" in text
@@ -68,7 +75,7 @@ def test_the_svar_panel_has_the_line_a_decorative_bar_and_the_rows(couple_page):
 
 def test_the_allergy_panel_links_to_the_allergy_list(couple_page):
     """FR-58, UX-DR40 (Story 3.4): «Se allergilisten» in the Allergier panel only."""
-    panels = dict(zip(PANELS, sections_of(main_html(couple_page)), strict=True))
+    panels = dict(zip(PANELS, _summary_sections(main_html(couple_page)), strict=True))
     link = '<a href="/admin/allergier/">Se allergilisten</a>'
 
     assert link in " ".join(panels["Allergier (med samtykke)"][1].split())
@@ -112,9 +119,10 @@ def test_counts_above_zero_are_links_and_zero_is_plain_text(couple_page):
     assert "Kommer: 9 personer" in main
 
 
-def test_a_zero_count_is_plain_text_on_oversikt(couple_page):
-    """UX-DR41: «Delbetalt» is 0 before payments exist; its number is text, not a link."""
-    dd = next(dd for dd, label in count_cells(main_html(couple_page)) if label == "Delbetalt")
+def test_a_zero_count_is_plain_text_on_oversikt(db):
+    """UX-DR41: «Delbetalt» is 0 with an empty database and shown as text."""
+    html = log_in_as_new_couple().get("/admin/").content.decode()
+    dd = next(dd for dd, label in count_cells(main_html(html)) if label == "Delbetalt")
 
     assert page_text(dd) == "0 husstander"
     assert "<a" not in dd
@@ -131,13 +139,12 @@ def test_the_hike_row_has_one_link_per_number(couple_page):
     )
 
 
-def test_the_panels_show_the_rows_and_no_attention_item(couple_page):
+def test_the_panels_show_the_rows(couple_page):
     main = main_html(couple_page)
     text = page_text(main)
 
     assert "Senger totalt" in text
     assert "Lunsj lørdag" in text
-    assert "Stemmer ikke" not in text
 
 
 def test_the_couple_sees_no_read_only_line(couple_page):
@@ -151,7 +158,9 @@ def test_a_helper_sees_the_same_numbers_and_the_line_under_the_nav(seeded_with_a
     couple = log_in_as("testpar").get("/admin/").content.decode()
 
     assert html.index("</nav>") < html.index(HELPER_LINE) < html.index("<main")
-    assert page_text(main_html(html)) == page_text(main_html(couple))
+    helper_text = page_text(main_html(html))
+    couple_text = re.sub(r"<form\b.*?</form>", "", main_html(couple), flags=re.DOTALL)
+    assert helper_text == page_text(couple_text)
 
 
 def test_the_helper_line_is_not_on_the_login_page_or_error_pages(db):

@@ -35,11 +35,14 @@ and swaps in the fragment; without JavaScript the next page shows the total.
   carries the revision it was opened at in a hidden `revisjon`, so a first
   POST with no cookie draft starts at that revision and a send after another
   member's send is refused. It is the only hidden field; it holds no answer.
-- No script except rsvp-total.js on the
-  paid steps and rsvp-allergies.js on step 5 (UX-DR21), which only enhance.
+- Guest navigation can save the current step as a draft before going back or
+  leaving. The leave dialog and non-allergy autosave enhance the POST flow.
 {% endcomment %}
 {% block title %}{% if errors %}Feil: {% endif %}{{ progress }} – Invitasjon{% endblock title %}
 {% block head %}
+    {% if exit_url %}
+        {% include "rsvp/includes/leave-assets.html" only %}
+    {% endif %}
     {% if total is not None %}
         <script src="{% static 'js/rsvp-total.js' %}" defer></script>
     {% elif key == "allergies" and has_fields %}
@@ -49,8 +52,12 @@ and swaps in the fragment; without JavaScript the next page shows the total.
 {% block content %}
     <main class="column form-page">
         <form class="paper-sheet form-sheet"
+              id="rsvp-form"
               method="post"
               novalidate
+              {% if has_pending_draft %}data-rsvp-pending{% endif %}
+              {% if csrf_failed %}data-rsvp-csrf-failed{% endif %}
+              {% if exit_url and has_fields and key != "allergies" %}data-rsvp-autosave{% endif %}
               {% if total is not None %}data-total-url="{{ total_url }}"{% endif %}>
             {% csrf_token %}
             {% if opened_revision is not None %}
@@ -80,9 +87,26 @@ and swaps in the fragment; without JavaScript the next page shows the total.
                 {% if has_fields %}
                     <button class="button" type="submit" name="action" value="continue">Fortsett</button>
                 {% endif %}
-                <a class="button button--secondary" href="{{ back_url }}">Tilbake</a>
+                {% if not exit_url %}
+                    <a class="button button--secondary" href="{{ back_url }}">Tilbake</a>
+                {% elif not back_to_invitation %}
+                    <button class="button button--secondary"
+                            type="submit"
+                            name="action"
+                            value="back">Tilbake</button>
+                {% endif %}
+                {% if exit_url %}
+                    <button class="button button--secondary"
+                            type="submit"
+                            name="action"
+                            value="leave"
+                            data-rsvp-exit>Til invitasjonen</button>
+                {% endif %}
             </div>
         </form>
     </main>
+    {% if exit_url %}
+        {% include "rsvp/includes/leave.html" %}
+    {% endif %}
     {% include "wedding/components/footer-band.html" %}
 {% endblock content %}

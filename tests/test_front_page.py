@@ -132,28 +132,26 @@ def test_footer_leaves_out_a_contact_without_a_phone(client, seeded, phone):
     assert "Valdemar" not in html[html.index("<footer") :]
 
 
-def test_without_any_phone_there_is_no_footer(client):
-    """FR-6: the migration's settings have blank phones, so there is nothing to
-    call, and the whole footer is left out."""
+def test_without_any_phone_the_footer_still_links_to_privacy(client):
+    """FR-6, FR-66: skip blank phones and keep the privacy link."""
     household = Household.objects.create()
     guest = Guest.objects.create(household=household, name="Ola", code=new_code())
     html = _page(client, guest.code)
-    assert "<footer" not in html
+    assert f'href="/{guest.code}/personvern/"' in html.split("<footer", 1)[1]
     assert "tel:" not in html
 
 
-def test_without_a_digit_in_either_phone_there_is_no_footer(client, seeded):
-    """FR-6: phones that hold no digit (here «ukjent») give nothing to call, so
-    the whole footer is left out, as with blank phones."""
+def test_without_a_digit_in_either_phone_the_footer_still_links_to_privacy(client, seeded):
+    """FR-6, FR-66: skip unusable phone values and keep the privacy link."""
     Settings.objects.filter(pk=1).update(contact_1_phone="ukjent", contact_2_phone="ukjent")
     html = _page(client, SIGMUND)
-    assert "<footer" not in html
+    assert f'href="/{SIGMUND}/personvern/"' in html.split("<footer", 1)[1]
     assert "tel:" not in html
 
 
 @pytest.mark.parametrize(("path", "queries"), [("", 4), *((path, 3) for path in INFO_PATHS)])
 def test_opening_a_guest_page_never_writes(client, seeded, path, queries):
-    """FR-2, FR-3 over HTTP: a GET of the front page runs four SELECTs (the
+    """FR-2, FR-3 over HTTP: a GET of the front page runs five SELECTs (the
     resolver, the household's guest names, the settings row, the answer check of
     Story 2.8) and of an info page three (the resolver, the settings row, the
     answer check), and nothing else: it creates and changes no row (household revisions
@@ -164,7 +162,7 @@ def test_opening_a_guest_page_never_writes(client, seeded, path, queries):
         response = client.get(f"/{SIGMUND}/{path}")
     assert response.status_code == 200
     sql = [query["sql"] for query in captured.captured_queries]
-    assert len(sql) == queries
+    assert len(sql) == queries + 1  # the shared link-rate-limit cache check
     assert all(statement.lstrip().upper().startswith("SELECT") for statement in sql)
     assert row_counts() == before
     assert list(Household.objects.values_list("id", "revision")) == revisions

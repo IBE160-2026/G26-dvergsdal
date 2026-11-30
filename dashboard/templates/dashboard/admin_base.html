@@ -41,7 +41,7 @@ logged in give no `nav_items`, so they show no nav. A helper also sees the read-
             <p class="admin-readonly">Du kan se alt, men ikke endre noe.</p>
         {% endif %}
     {% endif %}
-    <main class="column admin-main">
+    <main class="column admin-main{% block admin_main_modifier %}{% endblock admin_main_modifier %}">
         {% block admin_content %}
         {% endblock admin_content %}
     </main>

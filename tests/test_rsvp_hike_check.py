@@ -331,6 +331,17 @@ def test_a_format_4_draft_is_deleted(client, seeded):
 # The check page
 
 
+def test_leaving_the_check_page_does_not_send(client, seeded):
+    _sigmund_to_check(client)
+    before = row_counts()
+    response = client.post(_url(SIGMUND, "se-over"), {"action": "leave"})
+
+    assert response.status_code == 303
+    assert response["Location"] == f"/{SIGMUND}/"
+    assert row_counts() == before
+    assert client.get(_url(SIGMUND, "se-over")).status_code == 200
+
+
 def test_the_check_page_in_order(client, seeded):
     """FR-21, FR-33 (AC): the notice before the `h1`, the six blocks in step order
     with each person's answer, the total equal to `household_total`, «Send
@@ -371,9 +382,9 @@ def test_the_check_page_in_order(client, seeded):
     assert form.index("Send svaret") < form.index(">Tilbake</a>")
     assert f'href="{_url(SIGMUND, "fjelltur")}">Tilbake</a>' in html
     assert "Jeg er" not in text
-    # Story 2.6a: the only script is the busy state of «Send svaret».
     assert re.findall(r"<script[^>]*>", html) == [
-        '<script src="/static/js/rsvp-send.js" defer></script>'[:-9]
+        '<script src="/static/js/rsvp-leave.js" defer>',
+        '<script src="/static/js/rsvp-send.js" defer>',
     ]
     # AD-8: no hidden field holds an answer; Story 2.6c adds the one-time
     # submission id and the total shown (AD-7, AD-20).
@@ -466,8 +477,11 @@ def test_a_gate_redirect_keeps_fra(client, seeded):
 def test_another_fra_value_is_ignored(client, seeded):
     """UX-DR23: only `fra=se-over` counts; Tilbake goes to the step before."""
     _sigmund_to_check(client)
-    html = client.get(f"{_url(SIGMUND, 'maltider')}?fra=noe-annet").content.decode()
-    assert f'href="{_url(SIGMUND, "overnatting")}">Tilbake</a>' in html
+    url = f"{_url(SIGMUND, 'maltider')}?fra=noe-annet"
+    assert 'value="back">Tilbake</button>' in client.get(url).content.decode()
+    response = client.post(url, {"action": "back"})
+    assert response.status_code == 303
+    assert response["Location"] == _url(SIGMUND, "overnatting")
 
 
 def test_keep_from_puts_the_fragment_last(rf):
@@ -540,11 +554,11 @@ def test_each_endre_link(client, seeded):
 )
 def test_fortsett_from_endre_returns_to_the_check_page(client, seeded, slug, data):
     """UX-DR23, AD-7 (AC), matrix «Endre, no change» and «Endre, Tilbake»: the step
-    opened with `fra` links «Tilbake» to the check page, and «Fortsett» returns."""
+    opened with `fra` shows «Tilbake», and «Fortsett» returns to the check page."""
     sigmund, bestemor = _sigmund_to_check(client)
     url = f"{_url(SIGMUND, slug)}{FROM}"
     html = client.get(url).content.decode()
-    assert f'href="{_url(SIGMUND, "se-over")}">Tilbake</a>' in html
+    assert 'value="back">Tilbake</button>' in html
     response = client.post(url, data(sigmund, bestemor))
     assert response.status_code == 302
     assert response["Location"] == _url(SIGMUND, "se-over")
@@ -571,7 +585,7 @@ def test_endre_with_an_error_keeps_fra(client, seeded):
     assert response.status_code == 303
     assert response["Location"] == f"{_url(SIGMUND)}?feil=1&fra=se-over"
     html = client.get(response["Location"]).content.decode()
-    assert f'href="{_url(SIGMUND, "se-over")}">Tilbake</a>' in html
+    assert 'value="back">Tilbake</button>' in html
     response = client.post(
         response["Location"], {f"attendance_{sigmund}": "yes", f"attendance_{bestemor}": "yes"}
     )

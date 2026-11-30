@@ -7,12 +7,13 @@ and every refusal leaves the row as it was.
 
 import dataclasses
 import datetime
+from uuid import uuid4
 
 import pytest
 
 from tests.helpers import make_admin
 from wedding.actors import SYSTEM, GuestActor
-from wedding.models import Settings, User
+from wedding.models import Settings, Submission, User
 from wedding.services.exceptions import InvalidSettings, NotAllowed
 from wedding.services.households import NewGuest, create_household
 from wedding.services.settings import SettingsValues, update_settings
@@ -53,9 +54,32 @@ def test_the_couple_can_change_the_settings():
     """FR-64, AD-10: the couple may change prices, deadline, contacts and payment details."""
     changed = dataclasses.replace(VALUES, price_cabin_weekend=1600)
 
-    update_settings(make_admin(User.Role.COUPLE), changed)
+    update_settings(make_admin(User.Role.COUPLE), changed, submission=uuid4())
 
     assert stored_values() == changed
+
+
+@pytest.mark.django_db
+def test_a_couple_write_requires_a_one_time_submission_id():
+    before = stored_values()
+
+    with pytest.raises(NotAllowed):
+        update_settings(make_admin(User.Role.COUPLE), VALUES)
+
+    assert stored_values() == before
+
+
+@pytest.mark.django_db
+def test_a_settings_confirmation_submission_is_written_once():
+    key = uuid4()
+    actor = make_admin(User.Role.COUPLE)
+    changed = dataclasses.replace(VALUES, price_cabin_weekend=1600)
+
+    update_settings(actor, changed, submission=key)
+    update_settings(actor, VALUES, submission=key)
+
+    assert stored_values() == changed
+    assert Submission.objects.filter(key=key, kind=Submission.SETTINGS).count() == 1
 
 
 @pytest.mark.django_db

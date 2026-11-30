@@ -10,7 +10,8 @@ import re
 import secrets
 
 from wedding.actors import GuestActor
-from wedding.models import Guest
+from wedding.models import DeactivatedGuestLink, Guest
+from wedding.services.rate_limits import record_unknown_link_code
 
 CODE_LENGTH = 22
 CODE_BYTES = 16
@@ -31,6 +32,17 @@ def new_code() -> str:
     return secrets.token_urlsafe(CODE_BYTES)
 
 
+def new_available_code() -> str:
+    """Generate a code absent from active guests and the permanent retired-code registry."""
+    while True:
+        candidate = new_code()
+        if Guest.objects.filter(code=candidate).exists():
+            continue
+        if DeactivatedGuestLink.objects.filter(code=candidate).exists():
+            continue
+        return candidate
+
+
 def resolve_code(code: object) -> GuestActor | None:
     """FR-1, FR-2, FR-3, AD-6: the guest actor for a known code, else None.
 
@@ -42,5 +54,7 @@ def resolve_code(code: object) -> GuestActor | None:
     try:
         guest = Guest.objects.select_related("household").get(code=code)
     except Guest.DoesNotExist:
+        if isinstance(code, str) and _CODE_PATTERN.fullmatch(code):
+            record_unknown_link_code(code)
         return None
     return GuestActor(guest=guest, household=guest.household)

@@ -186,3 +186,7 @@ Status: done
 **Verification:** `uv run pytest` 427 passed; `ruff check`, `ruff format --check` and `djlint --check .` clean; a rerun of the image script leaves `static/img` unchanged (MT-7); MT-5 (3 sizes × 2 addresses) and MT-6 (emulated forced colours) passed in Edge via Playwright, before and after the patches.
 
 **Residual risks:** Safari / iPad rendering of the SVG filter (deferred); multi-segment 404s until Story 1.8; admin and robots routes must go above the catch-all.
+
+## Follow-up from deferred work · 2026-11-29
+
+- [ ] **Device check before user testing.** Run the paper-edge/fallback check on an iPhone or iPad with Safari, using fictional data. Record browser, OS and whether the text and cream fallback remain readable. [DW-03](deferred-work.md#dw-03)

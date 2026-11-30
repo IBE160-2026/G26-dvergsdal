@@ -13,6 +13,10 @@ showing G1. The `admin/` include (the couple's dashboard, Story 3.1) is there
 too, so `/admin/…` is never read as a link code; `admin` is in `NOT_LINK_CODES`
 of the log filter.
 
+The couple's answer form is mounted by the small config adapter in
+`config/admin_rsvp.py`; the dashboard links to that route by name and does not
+import `wedding.rsvp` (Story 4.4).
+
 The error handlers are config/error_handlers.py's (Story 1.8, Story 3.1; FR-5,
 FR-6, AD-15, UX-DR36), so a 400, 403, 404, 500 or failed CSRF check never shows
 one of Django's own pages. Under `/admin/` they are the couple's own pages
@@ -31,6 +35,10 @@ urlpatterns = [
         TemplateView.as_view(
             template_name="wedding/robots.txt", content_type="text/plain; charset=utf-8"
         ),
+    ),
+    path(
+        "admin/husstand/",
+        include(("config.admin_rsvp_urls", "admin_rsvp"), namespace="admin_rsvp"),
     ),
     path("admin/", include("dashboard.urls")),
     path("", include("guests.urls")),

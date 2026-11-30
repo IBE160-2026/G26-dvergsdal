@@ -11,8 +11,10 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from dashboard.counts import ALLERGY_NAMES, households, persons
+from dashboard.payments import status_label
 from dashboard.selectors import GuestNames
 from wedding.rules.households import household_names
+from wedding.rules.payments import PaymentPosition
 from wedding.rules.summary import GuestFacts, all_households, allergy_list
 from wedding.templatetags.money import kroner
 
@@ -28,6 +30,11 @@ class HouseholdListRow:
     names: str
     answered: bool
     line: str
+    payment: PaymentPosition | None = None
+
+    @property
+    def payment_label(self) -> str:
+        return status_label(self.payment) if self.payment else ""
 
 
 @dataclass(frozen=True)
@@ -61,7 +68,7 @@ def _gjester(count: int) -> str:
 
 def _line(guests: Sequence[GuestFacts], names: GuestNames, total: int) -> str:
     """FR-57: «Kommer: Sigmund og bestemor · Totalt 4 720 kr», «Kommer ikke» or the unanswered
-    line. No payment word before Epic 5."""
+    line."""
     if not guests[0].answered:
         return NOT_ANSWERED_LINE
     coming = [names.guests[guest.guest_id] for guest in guests if guest.coming]
@@ -71,7 +78,10 @@ def _line(guests: Sequence[GuestFacts], names: GuestNames, total: int) -> str:
 
 
 def build_guest_list(
-    facts: Sequence[GuestFacts], names: GuestNames, totals: Mapping[int, int]
+    facts: Sequence[GuestFacts],
+    names: GuestNames,
+    totals: Mapping[int, int],
+    positions: Mapping[int, PaymentPosition] | None = None,
 ) -> GuestList:
     """FR-57, UX-DR42: the Gjester page. Households that have not answered come first, then the
     rest, each group by household name (`str.casefold`, then id). `totals` is
@@ -85,6 +95,7 @@ def build_guest_list(
             names.households[household_id],
             members[household_id][0].answered,
             _line(members[household_id], names, totals[household_id]),
+            positions.get(household_id) if positions is not None else None,
         )
         for household_id in all_households(facts)
     ]
