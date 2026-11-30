@@ -145,3 +145,12 @@
 - [ ] 2026-11-30 [readme og rydding](931-2026-11-30-11-15-14-readme-og-rydding-etter-epic-8.md) — Del det lange avsnittet under «Svarskjemaet» i README (P2, Story 1.1).
 - [ ] 2026-11-30 [P1 personvern og tilgang](930-2026-11-30-13-24-04-p1-personvern-og-tilgang.md) — **Rikke:** velg ordlyd i dialogen for å trekke samtykke. «Kjøkkenet får ikke vite om dem» stemmer ikke med personvernsiden når kjøkkenet allerede har fått listen.
 - [ ] 2026-11-30 [P1 personvern og tilgang](930-2026-11-30-13-24-04-p1-personvern-og-tilgang.md) — **Rikke:** sjekk de to ukommitterte linjene i `.gitignore` (`.vercel`, `.env*`). `.env*` treffer også `.env.example`.
+- [ ] 2026-11-30 [hosting Vercel og Neon](929-2026-11-30-18-02-00-hosting-vercel-neon.md) — **Rikke:** bytt databasepassordet i Neon en siste gang og legg det inn selv med `vercel env update DATABASE_URL --environment production --sensitive`. Det nåværende står i chatten.
+- [ ] 2026-11-30 [hosting Vercel og Neon](929-2026-11-30-18-02-00-hosting-vercel-neon.md) — Lag planlagt sikkerhetskopi (dump) utenfor hostingkontoen og øv på gjenoppretting. Neons gratisnivå har bare 6 timer til 1 dag historikk.
+- [ ] 2026-11-30 [hosting Vercel og Neon](929-2026-11-30-18-02-00-hosting-vercel-neon.md) — Bekreft at funksjonene kjører i Frankfurt: `vercel inspect` sier `fra1`, men loggene viste `sin1`.
+- [ ] 2026-11-30 [hosting Vercel og Neon](929-2026-11-30-18-02-00-hosting-vercel-neon.md) — Lag demoen til professoren: eget Neon-prosjekt og eget Vercel-prosjekt med oppdiktede data, og demo-adressen i README.
+- [ ] 2026-11-30 [hosting Vercel og Neon](929-2026-11-30-18-02-00-hosting-vercel-neon.md) — Kjør MT-10 (forhåndsvisning i Messenger og SMS) og se på advarselen på Oversikt på telefonen etter deploy.
+- [ ] 2026-11-30 [hosting Vercel og Neon](929-2026-11-30-18-02-00-hosting-vercel-neon.md) — **Rikke:** avgjør om hjelperrollen (kun lesing) skal beholdes; ingen andre enn dere trenger tilgang til dataen.
+- [ ] 2026-11-30 [hosting Vercel og Neon](929-2026-11-30-18-02-00-hosting-vercel-neon.md) — **Rikke:** sett ekte svarfrist. Den står trolig på plassholderen 4. januar 2028 og fanges ikke av advarselen på Oversikt.
+- [ ] 2026-11-30 [hosting Vercel og Neon](929-2026-11-30-18-02-00-hosting-vercel-neon.md) — Avgjør om Vercel-forhåndsvisninger (Preview) skal få miljøvariabler eller slås av; uten variabler kan de vise en feilside.
+- [ ] 2026-11-30 [hosting Vercel og Neon](929-2026-11-30-18-02-00-hosting-vercel-neon.md) — Eget domenenavn senere, hvis ønsket (koster penger, ikke nødvendig nå).
