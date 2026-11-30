@@ -511,3 +511,11 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   summary: The final programme and practical copy still await confirmed schedule, travel and address details in `programmet-og-praktisk.md`.
   evidence: The source is marked draft and leaves ceremony time, venue street address and transport unanswered. The fallback for unconfirmed times begins on 10 December 2026.
   triage (2026-11-29, DW-88): Routed for when content is confirmed · P2. [Story 7.4](spec-7-4-programme-and-practical-information.md).
+
+- source_spec: `.docs/implementation-artifacts/spec-7-2-confirm-withdrawal-dialog.md`
+  summary: The withdrawal dialog's approved wording «Kjøkkenet får ikke vite om dem» contradicts the privacy page («Har kjøkkenet allerede fått dem, ber vi kjøkkenet om å slette dem også») once allergy data has gone to Hardingasete; Rikke should choose one wording before any handoff.
+  evidence: Review pass 1 of the 7.2 follow-up (2026-11-30). EXPERIENCE.md › Consent & Privacy has the dialog text, and `guests/templates/guests/privacy_page.html` has the 7.1 text. Tied to DW-82 (the minimum data the kitchen gets).
+
+- source_spec: `.docs/implementation-artifacts/spec-7-2-confirm-withdrawal-dialog.md`
+  summary: MT-125 (the withdrawal dialog) was run only by the AI agent in Edge at 360 × 560. A PC width, forced colours, a screen reader reading the alertdialog, and a run by a person remain.
+  evidence: Review pass 1 of the 7.2 follow-up (2026-11-30). Belongs with the device and screen-reader checks in `spec-pretest-polish.md`.
