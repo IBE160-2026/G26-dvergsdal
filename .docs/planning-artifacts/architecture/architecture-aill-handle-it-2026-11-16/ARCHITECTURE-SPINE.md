@@ -333,6 +333,8 @@ Arrows show who may depend on whom. `guests` and `dashboard` never import each o
 
 *(Changed 2026-11-26 in Story 3.1: `config/error_handlers.py` added. Django allows one handler per status for the whole site, and `guests` and `dashboard` must not import each other, so neither can own the branching between the guest pages and the couple's own. The module imports both: a path that is `/admin` or starts with `/admin/` gets `dashboard/errors.py`, every other path keeps `guests/views.py`; a 400 is always the impersonal guest page, and a `PermissionDenied` outside `/admin/` gets a new impersonal 403. `tests/test_architecture_imports.py` keeps the rules: `dashboard` and `guests` never import each other, and `wedding/rsvp/` imports neither; `guests` may import `wedding/rsvp/`, which it mounts.)*
 
+*(Changed 2026-11-28 in Story 4.4, recorded 2026-11-30: `config/admin_rsvp.py` and `config/admin_rsvp_urls.py` added, and in Story 6.3 `config/admin_household.py`. The couple's answer form under `/admin/` and the stored answer on the household page reuse `wedding/rsvp/`, but `dashboard` must not import it (the import rule above). The adapters therefore sit in `config/`, which already imports both sides for the error handlers; the dashboard links to the routes by name. `wedding/rsvp/views.py` was split into the package `wedding/rsvp/views/` (common, steps, send, draft offer) in the same story. The code was written with Codex while Claude Code was unavailable; the spine was not updated then, so this note was added after Claude's review of that work.)*
+
 Core entities. Names and relationships only; the code owns the fields. `Settings` is a single row with prices, deadline, contacts and payment details.
 
 ```mermaid
