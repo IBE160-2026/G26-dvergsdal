@@ -2,7 +2,7 @@
 title: 'Story 7.1: The privacy page'
 type: 'feature'
 created: '2026-11-29'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 baseline_commit: '98a3436ea0b8a522d0e73687ede83df5c2a008a3'
 ---
@@ -35,3 +35,24 @@ FR-66, NFR-3, UX-DR21 and UX-DR31. Reuse the guest information frame and describ
 
 - `uv run pytest tests/test_privacy_page.py tests/test_rsvp_allergies.py tests/test_guest_privacy.py tests/test_private_invitation.py`
 
+## Review 2026-11-29
+
+Gjennomgått mot Story 7.1 i [epics.md](../planning-artifacts/epics.md), i kriterienes rekkefølge.
+
+| AC | Resultat | Grunnlag |
+|---|---|---|
+| 1. Innganger og fem deler | Oppfylt i kode og stikkprøver | `guests/templates/guests/privacy_page.html` bruker informasjonsrammen med fem seksjoner. Fellesbunnen i `wedding/templates/wedding/components/footer-band.html` lenker til riktig rute med gyldig kode, og privat-invitasjonen lenker til den offentlige ruta. `test_guest_footers_open_the_same_qualified_privacy_page` dekker forsiden, de tre infosidene og kvitteringen. |
+| 2. Innhold, tilgang, rettigheter og kontakt | Delvis oppfylt | Malen omtaler formål, behandlingsgrunnlag, kontaktdata, felles ansvar, hjelpere, kjøkkenet, rettigheter, kontakt, slettefrist og klage. `test_the_invitation_page_has_context_and_only_the_configured_back_links` dekker sentrale ordlyder og klagelenken. Se P1 og P2 nedenfor. |
+| 3. Offentlig visning | Oppfylt | Den kodefrie greina i `guests/privacy.py` leser ingen husstand. `test_the_public_page_explains_the_policy_without_household_access` sjekker null databasespørringer, fem overskrifter, cache og at navn, sted, telefoner og gjestekode er utelatt. |
+| 4. Lagre før visning og gå tilbake | Oppfylt for knappen i samtykkeblokken | `test_consent_button_saves_a_draft_and_opens_privacy_without_validating` verifiserer 303, kladd uten fullført steg, riktige verdier i feltene etter retur og uendret database. Begge returvariantene er testet. Bunnlenken har egen oppfølging i Story 7.3. |
+
+- **P1 – kladd med allergiopplysninger.** Personvernteksten sier «midlertidig» om informasjonskapselen. Den bør opplyse om at usendte allergifelter kan ligge der uten avgitt samtykke, og at `wedding/rsvp/draft.py` tillater en kladd i opptil 90 dager. Legg begge opplysningene inn i testen av personvernteksten før bruk med ekte data.
+- **P2 – opplysninger om produksjonsdrift.** Teksten sier at opplysninger lagres i EU/EØS og at sikkerhetskopier beholdes i høyst 30 dager. PRD § 3.2 legger valg av vert og backupoppsett til produksjonsfasen. Bekreft disse driftsforutsetningene samt rutinen for å be kjøkkenet slette en delt kopi før ekte invitasjoner sendes.
+
+De ti testtilfellene i `tests/test_privacy_page.py` bestod. Edge 158 viste den private personvernsiden uten vannrett rulling i 360 × 560, 320 × 568 og 180 × 320 CSS-piksler. Skjermleser og mobilnettleser gjenstår.
+
+## Follow-up from deferred work · 2026-11-29
+
+- [ ] **Before local user testing · P1.** Explain that the browser draft may contain unsent allergy answers even without consent, the 90-day maximum, and how clearing/submitting the draft changes retention. Match the actual cookie and database behavior together with Story 7.3 changes. [DW-47](deferred-work.md#dw-47)
+- [ ] **Before sharing real data · P1.** Document the minimum allergy details needed by Hardingasete and agree on access, transfer and deletion before any handoff. Keep the existing consent gate; a print/export feature is a separate decision and does not follow from this task. [DW-82](deferred-work.md#dw-82)
+- [ ] **Cross-reference.** Coordinate draft wording with Story 7.3 and the minimum-data handoff with the consent-gated allergy list in Story 3.4.

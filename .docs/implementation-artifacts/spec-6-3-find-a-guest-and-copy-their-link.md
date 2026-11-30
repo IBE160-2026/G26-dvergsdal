@@ -53,3 +53,17 @@ Use a labelled search submitted with GET, an explicit result count or empty mess
 - `uv run pytest tests/test_admin_household_details.py tests/test_admin_guests_page.py tests/test_admin_count_page.py tests/test_admin_helpers.py tests/test_rsvp_receipt.py tests/test_architecture_imports.py` passed with 104 tests, including 9 for Story 6.3.
 - Ruff, djLint and the JavaScript syntax check passed for the changed files.
 - On 2026-11-29, Playwright with Edge at 360 × 560 verified the search input (y=248–292), the single Synne result and «Svart» (y=394–421), and the 46 px «Kopier lenke» button (y=479–525) after the link shortcut scrolled to the target. The clipboard held the exact personal URL and «Kopiert» appeared. With no clipboard API, the selectable URL and fallback hint were visible. A rejected copy revealed and selected the URL and showed the same hint. The helper's response omitted the personal code and the copy control.
+
+## Acceptance Review (2026-11-29)
+
+- **AC1, partial-name search and polite results — met.** `dashboard/guest_search.py` does NFC normalization and Unicode case folding. `guest_search.html` labels the form and uses `role="status"` for the count or empty message. `tests/test_admin_household_details.py` covers Norwegian name fragments, the exact result, no matches and clearing the input. Search logging needs the privacy work below.
+- **AC2, the four household panels — met for a stable snapshot.** `config/admin_household.py` and `household.html` use the stored answer, current consent, tappable contacts and active payment position. The same test module checks those values, unauthenticated routing, helper redaction, stale allergy rows and links from the counts. The page reads related facts in separate queries, which leaves the concurrent change gap below.
+- **AC3, both clipboard fallbacks — verified in the recorded browser run.** `static/js/rsvp-copy.js` and the template keep the selectable URL and fallback hint. Edge verified clipboard success, absent API and failed write, including text selection.
+- **AC4, all three tasks at 360 px — verified for the documented fixture.** The recorded Edge run supplies bounds for the input, the result/status and the copy button reached through the link shortcut. Real phone and assistive technology checks remain useful for the clipboard and announcements.
+
+### Review Findings
+
+- [ ] **P1 · Keep named searches out of application access logs before real data.** `dashboard/templates/dashboard/guest_search.html` sends `q` in the URL, while `config/settings.py:222` sends access records through a filter designed for link codes. `config/logging_filters.py` preserves `/admin/` and does not suppress the name query. Redact the name from request logs and test that behavior. Also verify the chosen host's proxy/access-log configuration at deployment.
+- [ ] **P2 · Read household detail from one consistent state.** `config/admin_household.py:31` reads roster, stored answer and payment position in separate queries. A concurrent guest move, removal or answer save can pair an older roster with newer answers or totals. Extend the short read snapshot used on the admin lists to this page and cover it alongside `tests/test_admin_read_snapshots.py`.
+
+The review reran the household detail and routing-related tests and inspected the DOM, clipboard script and earlier browser measurements.

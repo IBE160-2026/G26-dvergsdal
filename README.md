@@ -272,6 +272,7 @@ Hvorfor koden er delt slik, står i arkitekturen under.
 - Implementering i [.docs/implementation-artifacts/](.docs/implementation-artifacts/): spesifikasjon per story og [sprintstatus](.docs/implementation-artifacts/sprint-status.yaml)
 - [Manuell testplan](docs/manual-test-plan.md)
 - [Sesjonslogg](.logs/rikke/): prompts, KI-økter og beslutninger, koblet til commits, og [åpne punkter](.logs/rikke/issues.md)
+- [KI-verktøy](.logs/rikke/README.md#ki-verktøy): Prosjektet er laget med Claude Code. Story 4.3–8.6 ble bygd med Codex (OpenAI) 28. og 29. november, mens Claude Code hadde nådd bruksgrensen. Claude gikk gjennom arbeidet før det ble merget.
 
 ## Bilder
 

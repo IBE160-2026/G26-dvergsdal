@@ -129,3 +129,8 @@ Review pass 1 (2026-11-16): Blind Hunter (B), Edge Case Hunter (E), Verification
 | 18 | B | Structural Seed test skips migrations/models/package `__init__`; README omits `management/commands/` from empty folders | low | Test gap unlikely to matter (`makemigrations --check` and the purity test cover them); README sentence is a direct correction | patch (README only) |
 | 19 | B | README lists check commands but not the fixing ones | low | Direct README addition; contributors meet it when CI fails | patch |
 | 20 | E | `node_modules/` no longer ignored | low | Architecture forbids Node tooling (AD-1); unlikely | reject |
+
+## Follow-up from deferred work · 2026-11-29
+
+- [ ] **Before course hand-in · P2.** Shorten the README status paragraph and retain precise instructions for dependencies, test data, setup, tests and environment settings. Check the four documented CI commands from a clean install. [DW-80](deferred-work.md#dw-80)
+- [ ] **Before hand-in · P2.** Restore the repository-wide format gate. On the reviewed revision Ruff lint passed, but Ruff formatting flagged five generated migrations (0011–0013, 0023–0024) and `wedding/rsvp/payment_forms.py`. Run the four README check commands again after the scoped formatting fix.

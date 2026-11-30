@@ -2,7 +2,7 @@
 title: 'Read more inside the form and the leave warning'
 type: 'feature'
 created: '2026-11-29'
-status: 'in-review'
+status: 'done'
 ---
 
 ## Implementation Notes
@@ -18,3 +18,18 @@ status: 'in-review'
 - An HTTP test posts an incomplete step and checks that the invitation opens and the partial answer stays in the draft.
 - Edge at 360 × 560 opened the dialog, focused the stay button, closed it on Escape and preserved the partial answer on exit and return.
 - Real iOS Safari and Messenger validation remains open.
+
+## Review 2026-11-29
+
+Gjennomgått mot Story 7.3 i [epics.md](../planning-artifacts/epics.md), i kriterienes rekkefølge.
+
+| AC | Resultat | Grunnlag |
+|---|---|---|
+| 1. Les mer i skjemaet | Oppfylt | `wedding/rsvp/templates/rsvp/includes/overnight_fields.html` har et innebygd `details` med hytteforklaring. `test_open_overnight` verifiserer markeringen og den dynamiske prisen på samme side. |
+| 2. Avgang fra skjema og kontrollside | Delvis oppfylt | `static/js/rsvp-leave.js` åpner dialogen for «Til invitasjonen» ved et eksisterende utkast eller endringer, med fokus på fortsett-knappen. HTTP-testene `test_leaving_step_one_keeps_a_partial_answer_without_sending` og `test_leaving_the_check_page_does_not_send` verifiserer at avgang ikke sender svar. Personvernlenken i fellesbunnen går utenom dialogen, og det finnes ingen nettleserprompt ved lukking av fane. |
+| 3. Navigasjon, oppdatering og faktisk mobil | Delvis oppfylt | Tilbake, Fortsett og knappen «Personvern» i samtykkeblokken bruker egne handlinger uten advarsel. Testene `test_back_from_days_preserves_choice_without_completing_the_step`, `test_autosave_keeps_the_draft_through_reload_and_refuses_allergy_fields` og personverntesten dekker lagringsflytene. Siste endringer er utsatt ved oppdatering, og MT-117/118 mangler iOS Safari og Messenger. |
+
+- **P1 – tap av siste allergiopplysninger i kladden.** I Edge 158 forsvant ny fritekst i allergisteget ved vanlig oppdatering. Personvernlenken i bunnen åpnet også personvernsiden direkte uten dialog eller den samme returadressen som samtykkeblokkens knapp. Andre steg har et vindu på minst 220 ms før autosave startes og kan miste siste endring ved nettfeil. Gjør lagringsstatus og virkningen av avgang tydelig, og verifiser bevaring ved oppdatering og at begge personverninnganger oppfører seg riktig. Eventuell lagring av helsefelt må følge personvernkravene i 7.1 og 7.2.
+- **P2 – fanen lukkes uten varsel.** `beforeunload` er utelatt fordi nettleseren ikke pålitelig skiller fanestenging fra verktøylinje-oppdatering. AC 2 og 3 trenger en felles, etterprøvbar regel for dette. Prøv løsningen med fiktive data i iOS Safari og Messenger, og registrer eventuelle nettleserbegrensninger i MT-117/118.
+
+HTTP- og maltestene for relevante steg, personvern og kontrollside bestod. MT-117/118 dokumenterer tidligere bestått eksplisitt avgang og fokus i Edge.

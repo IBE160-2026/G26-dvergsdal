@@ -163,3 +163,7 @@ Status: done
 **Verification:** `uv run pytest` 1621 passed; ruff, ruff format and djlint clean; changing `beds` in expected.toml from 8 to 9 failed five tests. MT-85 to MT-90 run by Claude with Playwright in Edge: all Oversikt numbers equal expected.toml except Synne's known offset (Nøtter 1, 3 with allergies, 3 nothing stored); `li` counts on count pages and the allergy list match; logged-out redirects; keyboard-only over 30 links; 360 and 180 px at 18 and 22.5 px with no overflow.
 
 **Residual risks:** The tests prove seed plus the Synne fixture; the seed alone differs by Synne until Story 7.2. The three unlisted day combinations are checked only as a sum (an explicit assertion fails if expected.toml names them).
+
+## Follow-up from deferred work · 2026-11-29
+
+- [ ] **When next editing these tests · P3.** Consolidate duplicate fixture lookup only where behavior and call signatures match; keep the expected-results source and ordering assertions independent. [DW-84](deferred-work.md#dw-84)

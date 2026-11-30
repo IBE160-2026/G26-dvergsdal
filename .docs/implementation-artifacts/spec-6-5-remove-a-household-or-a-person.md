@@ -49,3 +49,16 @@ context:
 - 11 focused service, database and HTTP tests passed. Both removal routes refused active payments. A correct whole-household removal invalidated both invitation links after CSRF validation.
 - Ruff, djLint and JavaScript syntax checks passed. An isolated database upgraded through migration 0017 with existing payments.
 - Edge at 360 × 560 verified initial heading focus, Escape returning to the trigger, invalid-word focus, acceptance of mixed case, success focus, hidden last-person removal and helper denial. With JavaScript disabled, the confirmation still refused an active payment.
+
+## Acceptance Review (2026-11-29)
+
+- **AC1, tier-3 confirmation and wrong-word feedback — met.** `dashboard/removals.py` uses a bound form, trims the word, accepts case variants and sets the required capitalization, correction and spelling attributes. `test_confirmation_word_and_success_notice_follow_the_normal_guest_removal_path` covers invalid and valid words. The browser record covers heading focus, invalid-word focus and Escape.
+- **AC2, deletion with preservation and announcement — met.** `wedding/services/removals.py` removes the selected guest and increases the household revision in one transaction. The model cascades the removed person's answers, allergy and consent rows while preserving the text attribution of retained records. `test_remove_respondent_preserves_the_other_guests_answer_and_consent` checks those outcomes. Gjester renders the one-time success notice, and the whole-household HTTP test checks that both links are invalidated after CSRF validation.
+- **AC3, no last-person action — met.** The edit template hides individual removal for a household of one. `test_no_wrong_household_last_guest_or_stale_removal` checks the service refuses the last-person case, wrong household and stale revision. The recorded browser run checked the hidden link.
+- **AC4, active payments block removal — met.** `test_a_payment_blocks_both_whole_household_and_guest_removal` checks both operations and retention of voided history. A database constraint rejects detaching an active payment. The browser record verifies that the payment refusal also works without JavaScript.
+
+The 11 removal tests passed in this review. Story 6.1 tracks direct service coverage for a helper actor. Keyboard interaction and no-JavaScript evidence above come from the recorded Edge run.
+
+## Follow-up from deferred work · 2026-11-29
+
+- [ ] **Before local user testing · P1.** Define which submission rows may retain deletion audit/replay context and which answer-submission references must be removed with a deleted household. Test that the intended retained records are non-sensitive and that deleted answers cannot be reused. Keep the test-data reset and production retention policies aligned. [DW-58](deferred-work.md#dw-58)

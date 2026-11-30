@@ -78,7 +78,7 @@ pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("local_env")]
 
 
 def _get(client, django_assert_num_queries, code: str = CODE) -> str:
-    with django_assert_num_queries(3):
+    with django_assert_num_queries(4):
         response = client.get(f"/{code}/program/")
     assert response.status_code == 200
     return response.content.decode()

@@ -93,6 +93,14 @@ def test_payment_list_order_rows_and_aggregates_match_expected(couple):
     assert f"Skal betales tilbake {_amount(refund)}" in text
 
 
+def test_pc_table_has_headers_and_the_phone_list_remains_available(couple):
+    html = _main(couple.get(reverse("dashboard:payments")))
+    assert '<table class="admin-desktop-table">' in html
+    assert '<th scope="col">Husstand</th>' in html
+    assert '<th scope="col">Meldt betalt</th>' in html
+    assert '<ul class="guest-list admin-mobile-list">' in html
+
+
 @pytest.mark.parametrize("key", EXPECTED["households"])
 def test_every_household_detail_shows_its_expected_status_and_report_match(couple, key):
     html = _main(couple.get(_detail_url(key)))

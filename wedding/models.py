@@ -106,6 +106,29 @@ class Guest(models.Model):
         return self.name
 
 
+class DeactivatedGuestLink(models.Model):
+    """A retired guest link that must never be issued again (Story 8.2, FR-53)."""
+
+    code = models.CharField("deaktivert lenkekode", max_length=22, unique=True)
+    guest = models.ForeignKey(
+        Guest,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="deactivated_links",
+        verbose_name="gjest",
+    )
+    deactivated_at = models.DateTimeField("deaktivert tidspunkt")
+
+    class Meta:
+        ordering = ("deactivated_at", "pk")
+        verbose_name = "deaktivert gjestelenke"
+        verbose_name_plural = "deaktiverte gjestelenker"
+
+    def __str__(self):
+        return f"Deaktivert lenke {self.pk}"
+
+
 class Settings(models.Model):
     """The one row of settings: contacts, prices, deadline and payment details.
 
@@ -250,20 +273,35 @@ class Allergy(models.Model):
 class Consent(models.Model):
     """One consent event for a guest's allergy data (Story 2.6b, FR-26, FR-29, AD-18).
 
-    Append-only: given, refused or withdrawn (Story 7.2), when, by whom (the
-    respondent guest, or a user for the couple's override in Story 4.4, and
-    the name as text, kept if they are removed) and `CONSENT_TEXT_VERSION`.
+    Append-only: given, refused or withdrawn (Story 7.2), when, through which
+    channel, by whom (the respondent guest or a user for the couple's override
+    and phone registration) and `CONSENT_TEXT_VERSION`.
     """
 
     GIVEN = "given"
     REFUSED = "refused"
     WITHDRAWN = "withdrawn"
     EVENTS = ((GIVEN, "gitt"), (REFUSED, "nektet"), (WITHDRAWN, "trukket tilbake"))
+    WEBSITE = "website"
+    PHONE = "phone"
+    SMS = "sms"
+    EMAIL = "email"
+    IN_PERSON = "in_person"
+    OTHER = "other"
+    CHANNELS = (
+        (WEBSITE, "Nettside"),
+        (PHONE, "Telefon"),
+        (SMS, "SMS"),
+        (EMAIL, "E-post"),
+        (IN_PERSON, "Personlig"),
+        (OTHER, "Annet"),
+    )
 
     guest = models.ForeignKey(
         Guest, on_delete=models.CASCADE, related_name="consents", verbose_name="gjest"
     )
     event = models.CharField("hendelse", max_length=10, choices=EVENTS)
+    channel = models.CharField("kanal", max_length=12, choices=CHANNELS, default=WEBSITE)
     at = models.DateTimeField("tidspunkt")
     given_by = models.ForeignKey(
         Guest,
@@ -312,6 +350,9 @@ class Submission(models.Model):
     HOUSEHOLD_EXPANDED = "household_expanded"
     HOUSEHOLD_REMOVED = "household_removed"
     GUEST_REMOVED = "guest_removed"
+    GUEST_MOVED = "guest_moved"
+    GUEST_LINK_ROTATED = "guest_link_rotated"
+    CONSENT_REGISTERED = "consent_registered"
     CONSENT_WITHDRAWN = "consent_withdrawn"
     KINDS = (
         (ANSWER, "svar"),
@@ -324,12 +365,17 @@ class Submission(models.Model):
         (HOUSEHOLD_EXPANDED, "ny person i husstand"),
         (HOUSEHOLD_REMOVED, "fjernet husstand"),
         (GUEST_REMOVED, "fjernet gjest"),
+        (GUEST_MOVED, "flyttet gjest"),
+        (GUEST_LINK_ROTATED, "ny gjestelenke"),
+        (CONSENT_REGISTERED, "registrert samtykke"),
         (CONSENT_WITHDRAWN, "trukket samtykke"),
     )
 
     key = models.UUIDField("innsendings-id", unique=True)
     kind = models.CharField("type", max_length=20, choices=KINDS)
     object_id = models.PositiveBigIntegerField("id for det som ble lagret")
+    source_household_id = models.PositiveBigIntegerField(null=True, blank=True)
+    target_household_id = models.PositiveBigIntegerField(null=True, blank=True)
     created_at = models.DateTimeField("tidspunkt")
 
     class Meta:

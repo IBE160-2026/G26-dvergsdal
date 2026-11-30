@@ -2,40 +2,60 @@
 
 Findings from build reviews that belong to a later story. Each entry names the spec that found it.
 
-- source_spec: `.docs/implementation-artifacts/spec-1-4a-the-invitation-s-colours-type-buttons-and-notices.md`
+## Triage after the 23 story reviews · 2026-11-29
+
+Use the linked story for implementation and verification. The original entries below retain their source, evidence and previous decisions. The numbered decisions link to their destination. A routed item remains open in the owning story.
+
+| When | First work and owning stories |
+| --- | --- |
+| Before the local usability test, with fictional data | **P1 privacy and security:** [7.1](spec-7-1-the-privacy-page.md) for browser-draft disclosure, [7.2](spec-7-2-withdraw-consent.md) for the withdrawal confirmation, [7.3](spec-7-3-read-more-inside-the-form-and-the-leave-warning.md) for draft preservation, [6.1](spec-6-1-helpers-see-everything-and-change-nothing.md) for consent-gated summaries, [6.3](spec-6-3-find-a-guest-and-copy-their-link.md) for log redaction, and [6.6](spec-6-6-slow-down-repeated-login-attempts.md) for privacy-preserving login logs and retained limits. |
+| Before the local usability test, after privacy and access work | **P1 RSVP and payment:** [4.2](spec-4-2-no-answer-is-overwritten-without-anyone-seeing-it.md) for revision conflicts and cookie loss, [4.5](spec-4-5-the-couple-changes-the-deadline-prices-and-contact-details.md) and [8.4](spec-8-4-warning-when-prices-change-after-answers.md) for stale price/settings previews, [5.1](spec-5-1-the-guest-reports-i-have-paid.md) for amount bounds, [5.2](spec-5-2-the-couple-registers-money-received-and-refunded.md) for payment confirmation replay, and [8.1](spec-8-1-move-a-guest-to-another-household.md) with [6.2](spec-6-2-needs-attention-at-the-top.md) for moving guests and follow-up state. |
+| Before and during the local usability test | [Pretest polish story](spec-pretest-polish.md) for design and device checks. Observe Back/CSRF, leftover URL fragments and Draft offer recovery in the test. Reopen their implementation if participants hit the recorded symptoms. |
+| When confirmed content arrives | [7.4](spec-7-4-programme-and-practical-information.md) for the programme, transport, address and map destination. Known-fact consistency and placeholder tests can run before hand-in. [7.1](spec-7-1-the-privacy-page.md) owns the minimum-data handoff decision before sharing real allergy information with the venue. |
+| When hosting is chosen, before launch | [Hosting story](spec-hosting-and-launch-verification.md) for proxy, TLS, production logging, deployment checks, and real Messenger/SMS previews on a test hostname. |
+| Before hand-in or when next editing the area | [1.1](spec-1-1-runnable-project-with-one-command-for-tests-and-checks.md) for README and CI commands, [7.2](spec-7-2-withdraw-consent.md) for the README’s outdated seeded-consent note, and [3.5](spec-3-5-tests-prove-the-numbers-match-the-expected-results-list.md) for shared test fixtures. |
+
+- <a id="dw-01"></a>source_spec: `.docs/implementation-artifacts/spec-1-4a-the-invitation-s-colours-type-buttons-and-notices.md`
   summary: A notice inserted after page load with `live=True` arrives with its text already inside the new `role="status"`/`role="alert"` element, which some screen readers do not announce; the story that first inserts notices with JavaScript should keep an empty live region in the page at load and put only the text into it.
   evidence: maybe-false, would be medium. Nothing inserts notices with JavaScript yet (all of 1.4a is server-rendered and JS-free), so it cannot be observed now. It is settled by testing the first in-page insertion (for example «Kopiert» in Story 2.7 or the conflict notice in Story 4.2) with NVDA and VoiceOver.
   status (2026-11-26, Story 2.7): code side done: «Slik betaler du» has one empty `role="status"` span per row in the server HTML, and rsvp-copy.js only sets its text («Kopiert»); MT-52 checks the proxy (empty at load, only the clicked one filled) with Playwright. Still open for Rikke: hear it announced with NVDA or VoiceOver. Story 4.2 (2026-11-27): the conflict notice is not an in-page insertion (it is server-rendered with focus on load, `autofocus`, no `role`; a test pins both), so it does not need this check; only «Kopiert» remains.
+  triage (2026-11-29, DW-01): Routed for device check before user testing. [Story 2.7](spec-2-7-the-receipt-and-how-to-pay.md).
 
 - source_spec: `.docs/implementation-artifacts/spec-1-4b-paper-rikke-s-images-and-the-private-invitation-page.md`
   summary: A wrong link with more than one path segment (for example `/hei/x/`) shows Django's own 404 page (with the URL list when DEBUG is on) instead of G1; Story 1.8 should set `handler404` to a G1-style page.
   evidence: low. Verified with the test client during the 1.4b review; the story only covers an unknown code or the bare address.
   status: done in Story 1.8 (`guests.views.page_not_found` gives G1 with 404; `tests/test_error_pages.py`).
 
-- source_spec: `.docs/implementation-artifacts/spec-1-4b-paper-rikke-s-images-and-the-private-invitation-page.md`
+- <a id="dw-03"></a>source_spec: `.docs/implementation-artifacts/spec-1-4b-paper-rikke-s-images-and-the-private-invitation-page.md`
   summary: No manual check covers Safari, iOS or old iPads, where `filter: url(#edge-b3)` on `::before` and `background-blend-mode` with an SVG data-URI are weakest; the flat fallback is only claimed.
   evidence: medium. Claude can only drive Edge. Settled by Rikke opening `/` on an iPhone or iPad and checking the sheet shows the paper or the flat 5px cream fallback.
+  triage (2026-11-29, DW-03): Routed for device check before user testing. [Story 1.4b](spec-1-4b-paper-rikke-s-images-and-the-private-invitation-page.md).
 
-- source_spec: `.docs/implementation-artifacts/spec-1-4b-paper-rikke-s-images-and-the-private-invitation-page.md`
+- <a id="dw-04"></a>source_spec: `.docs/implementation-artifacts/spec-1-4b-paper-rikke-s-images-and-the-private-invitation-page.md`
   summary: `admin/` (Story 3.1) and `robots.txt` (Story 1.4c) must be routed above the catch-all `<str:code>/`, and their tests must prove `/admin/` and `/robots.txt` do not render G1.
   evidence: medium. `<str:code>/` matches any single segment and APPEND_SLASH redirects `/admin` and `/robots.txt` to it; the rule lives only in the `config/urls.py` docstring.
   status: robots.txt done in Story 1.4c (routed above the guest include; `tests/test_guest_privacy.py` proves it is plain text, not G1). `admin/` done in Story 3.1 (`path("admin/", include("dashboard.urls"))` above the guest include; `tests/test_admin_routing.py` proves `/admin/`, `/admin` and `/admin/program/` never render G1, and that every reserved first segment is in `NOT_LINK_CODES`).
+  triage (2026-11-29, DW-04): Checked and closed. Both routes are ordered and covered by `tests/test_guest_privacy.py` and `tests/test_admin_routing.py`. [Story 1.4c](spec-1-4c-guest-pages-stay-private-headers-link-previews-and-logs.md).
 
-- source_spec: `.docs/implementation-artifacts/spec-1-4c-guest-pages-stay-private-headers-link-previews-and-logs.md`
+- <a id="dw-05"></a>source_spec: `.docs/implementation-artifacts/spec-1-4c-guest-pages-stay-private-headers-link-previews-and-logs.md`
   summary: Hosting (no story yet): the web server's or platform's own access log (gunicorn, nginx, the host's request log) writes the full path, link code included; it must mask the first segment the same way as `config/logging_filters.py` or be turned off (AD-15: production access logs must mask the code too).
   evidence: medium. Only Django's own loggers are masked; no production server is chosen yet, so its log cannot be configured or tested.
+  triage (2026-11-29, DW-05): Routed for after hosting is chosen · P1. [hosting story](spec-hosting-and-launch-verification.md).
 
-- source_spec: `.docs/implementation-artifacts/spec-1-4c-guest-pages-stay-private-headers-link-previews-and-logs.md`
+- <a id="dw-06"></a>source_spec: `.docs/implementation-artifacts/spec-1-4c-guest-pages-stay-private-headers-link-previews-and-logs.md`
   summary: Hosting (no story yet): behind a TLS proxy, set `SECURE_PROXY_SSL_HEADER` (and trust only the proxy's header), or `request.scheme` stays `http` and `og:image` says `http://`, which chat apps may refuse or fetch insecurely.
   evidence: medium. `tests/test_guest_privacy.py` proves the tag follows the request scheme (`secure=True` gives `https://`); the proxy setting depends on the host.
+  triage (2026-11-29, DW-06): Routed for after hosting is chosen · P1. [hosting story](spec-hosting-and-launch-verification.md).
 
-- source_spec: `.docs/implementation-artifacts/spec-1-4c-guest-pages-stay-private-headers-link-previews-and-logs.md`
+- <a id="dw-07"></a>source_spec: `.docs/implementation-artifacts/spec-1-4c-guest-pages-stay-private-headers-link-previews-and-logs.md`
   summary: Hosting (no story yet): if `SECURE_SSL_REDIRECT` is turned on, SecurityMiddleware answers the HTTP-to-HTTPS redirect itself, before `noindex_middleware` (which sits after it), so that redirect has no `X-Robots-Tag`. Either redirect at the proxy, or move the noindex middleware above SecurityMiddleware and test the redirect's headers.
   evidence: low. The redirect itself carries no page content, but AD-15 says every response; nothing redirects to HTTPS today.
+  triage (2026-11-29, DW-07): Routed for after hosting is chosen · P1. [hosting story](spec-hosting-and-launch-verification.md).
 
-- source_spec: `.docs/implementation-artifacts/spec-1-4c-guest-pages-stay-private-headers-link-previews-and-logs.md`
+- <a id="dw-08"></a>source_spec: `.docs/implementation-artifacts/spec-1-4c-guest-pages-stay-private-headers-link-previews-and-logs.md`
   summary: Hosting (no story yet): MT-10 in `docs/manual-test-plan.md` (a test link pasted into Messenger and an SMS shows the watercolour, «Invitasjon» and the description, no names) can only run once the site has a public address.
   evidence: medium. The tags are tested; what each app actually shows is not.
+  triage (2026-11-29, DW-08): Routed for after a test hostname is available. [hosting story](spec-hosting-and-launch-verification.md).
 
 - source_spec: `.docs/implementation-artifacts/spec-1-4c-guest-pages-stay-private-headers-link-previews-and-logs.md`
   summary: Story 1.8: a 400 page for `DisallowedHost` (a request with a host not in `ALLOWED_HOSTS`) that extends `base.html` must not call `request.get_host` in the link preview, or it raises `DisallowedHost` again while rendering the error page. Render it without `request` (the preview then leaves out `og:image`) or give it its own template.
@@ -47,23 +67,26 @@ Findings from build reviews that belong to a later story. Each entry names the s
   evidence: low. Same case as the multi-segment paths deferred by 1.4b.
   status: done in Story 1.8 (G1 without a valid code, «Vi finner ikke denne siden» with the phones under one; `/<code>/svar/` itself is routed in Story 2.1).
 
-- source_spec: `.docs/implementation-artifacts/spec-1-6-practical-information-and-our-story-pages.md`
+- <a id="dw-11"></a>source_spec: `.docs/implementation-artifacts/spec-1-6-practical-information-and-our-story-pages.md`
   summary: Story 7.4: add «Åpne veibeskrivelse i kart» to «Hvordan komme seg dit» on Praktisk informasjon once the real address exists. Choose the map service first, give the link `rel="noreferrer"` (AD-15), and say on the privacy page (Story 7.1) that the link leaves the site for that service.
   evidence: medium. The approved mockup has the button, but there is no address yet and no map service decided, so Story 1.6 leaves it out (DESIGN.md › Info pages and EXPERIENCE.md › Info sheet carry the dated note).
+  triage (2026-11-29, DW-11): Routed for when the address is confirmed · P2. [Story 7.4](spec-7-4-programme-and-practical-information.md).
 
-- source_spec: `.docs/implementation-artifacts/spec-1-7-the-programme-page.md`
+- <a id="dw-12"></a>source_spec: `.docs/implementation-artifacts/spec-1-7-the-programme-page.md`
   summary: Story 7.4: the programme's placeholder times are plain («10:00», as approved in the mockup), not bracketed, so the «[…]» placeholder test does not catch them. Replace them, and the rest of the programme text, from the content draft `ux/innhold/programmet-og-praktisk.md`, and decide du/dere for the lines that say «dere» (the voluntary line and «Meld dere på»), since a one-person household reads the same text today. The ceremony time stands both on Praktisk informasjon («Lørdag 27. mai kl. [14:00]», `guests/templates/guests/practical.html`) and in the programme («14:00 Vielsen»), with nothing tying them, so update both pages together.
   evidence: medium. Story 1.7 keeps the mockup's times and text on purpose (AD-17, the real text belongs to 7.4); `tests/test_programme_page.py` compares the page with the mockup, so it will fail when 7.4 changes the text and must be updated with it.
+  triage (2026-11-29, DW-12): Routed for before hand-in and when facts are confirmed · P2. [Story 7.4](spec-7-4-programme-and-practical-information.md).
 
 - source_spec: `.docs/implementation-artifacts/spec-1-7-the-programme-page.md`
   summary: Story 2.3: when the RSVP form picks a kroner display (thousands with a space, for example «1 450 kr»), use the same display for the programme's meal prices in «Godt å vite», which today print the plain int («340 kr.»).
   evidence: low. Every meal price is under 1000 kr, so the plain int reads correctly now; the first amount ≥ 1000 (the cabin weekend or a total) appears in Story 2.3.
   status: done in Story 2.3 (the `kroner` filter in `wedding/templatetags/money.py` writes every amount in the form and the programme's three prices, with no-break spaces).
 
-- source_spec: `.docs/implementation-artifacts/spec-1-7-the-programme-page.md`
+- <a id="dw-14"></a>source_spec: `.docs/implementation-artifacts/spec-1-7-the-programme-page.md`
   summary: Story 4.5 (the settings admin page): a meal price of 0 (a fresh `migrate` without the seed, or a meal the couple pays for) renders «Middagen betales selv: 0 kr.» in the programme's «Godt å vite». Decide how a price of 0 is handled before the couple can save one: refuse it, or let the programme show the meal as free.
   evidence: low. `update_settings` accepts 0 (`wedding/services/settings.py:90`); invitations are not sent before the real prices are entered, so no guest sees it today.
   decision: Rikke, 2026-11-21: let the programme show the meal as free (the couple covers it), and the RSVP form show it without a price. A price of 0 is allowed.
+  triage (2026-11-29, DW-14): Routed for before local user testing · P1. [Story 4.5](spec-4-5-the-couple-changes-the-deadline-prices-and-contact-details.md).
 
 - source_spec: `.docs/implementation-artifacts/spec-1-8-error-pages-that-still-show-how-to-reach-the-couple.md`
   summary: Story 3.1: the error handlers are site-wide, so `/admin/` paths get the impersonal guest error pages («ta kontakt med brudeparet direkte»), and a 404 under `/admin/` gives G1. Decide the couple's own 404, 500 and CSRF pages there (for example by checking the path in `guests.views._reachable` or the handlers, or a dashboard frame). Add `admin` to `NOT_LINK_CODES` in `config/logging_filters.py`, as already planned.
@@ -104,46 +127,53 @@ Routed from [epic-1-retro-2026-11-21.md](epic-1-retro-2026-11-21.md); the findin
   evidence: medium. Found by the edge-case and verification-gap lenses; the overwrite was confirmed in the code.
   status: done in Story 2.6d. Settings stay replaced every run, on purpose: writing them only over the placeholders would freeze the deadline at the first run's date + 30 (epics 1.3). It is now stated plainly in the help, the printed line «Innstillingene er erstattet med testverdiene fra seed.toml.», the module docstring and README (`wedding/management/commands/seed_testdata.py`, `README.md`). `tests/test_seed_testdata.py` tests a missing and an invalid `seed.toml` and the «(brudeparet)» / «(hjelper)» labels.
 
-- source_spec: `.docs/implementation-artifacts/epic-1-retro-2026-11-21.md` (B5)
+- <a id="dw-22"></a>source_spec: `.docs/implementation-artifacts/epic-1-retro-2026-11-21.md` (B5)
   summary: Story 4.5 (settings page): `update_settings` accepts a phone with no digit («ring meg»), and `tel_number` then returns "", so the contact silently vanishes from every guest page. Refuse a non-empty phone without a digit. Decide this together with the price-0 entry above.
   evidence: low. Only reachable once the couple can edit settings.
+  triage (2026-11-29, DW-22): Routed for before local user testing · P1. [Story 4.5](spec-4-5-the-couple-changes-the-deadline-prices-and-contact-details.md).
 
 - source_spec: `.docs/implementation-artifacts/epic-1-retro-2026-11-21.md` (B8)
   summary: The next story that touches `config/settings.py`: add a test that `whitenoise.runserver_nostatic` is in `INSTALLED_APPS` before `django.contrib.staticfiles`, as `test_noindex_middleware_comes_before_whitenoise` does for the middleware. Removing the line leaves all 666 tests green, and it is the exact bug MT-8 found in 1.4c.
   evidence: medium. Mutation-tested in the retrospective.
   status: done in Story 2.1 (`test_runserver_nostatic_comes_before_staticfiles` in `tests/test_guest_privacy.py`).
 
-- source_spec: `.docs/implementation-artifacts/epic-1-retro-2026-11-21.md` (B2, B3, B4)
+- <a id="dw-24"></a>source_spec: `.docs/implementation-artifacts/epic-1-retro-2026-11-21.md` (B2, B3, B4)
   summary: Hosting (no story yet): read `CSRF_TRUSTED_ORIGINS` and the proxy header from env (and list them in `.env.example`), run `manage.py check --deploy` in the production checks, and refuse to start in production while test data (`is_test_data`) exists or while the settings row still holds the migration placeholders (blank phones, price 0, deadline 2028-01-04). Without `CSRF_TRUSTED_ORIGINS` behind a TLS proxy, every RSVP POST lands on the friendly CSRF page.
   evidence: medium. Joins the hosting entries above and the 2026-11-16 issues.md item on a stricter production guard.
+  triage (2026-11-29, DW-24): Routed for after hosting is chosen · P1. [hosting story](spec-hosting-and-launch-verification.md).
 
-- source_spec: `.docs/implementation-artifacts/epic-1-retro-2026-11-21.md` (D1, D2, S2, S3, A2, A3)
+- <a id="dw-25"></a>source_spec: `.docs/implementation-artifacts/epic-1-retro-2026-11-21.md` (D1, D2, S2, S3, A2, A3)
   summary: Code tidy-ups for the next story that touches each place: move the copied test helpers (`_row_counts`, `make_admin`, `_get`, `tel:` parsing) into `tests/helpers.py` or a fixture; split `tests/test_design_system.py` when Epic 2 adds form components; rename `_not_found` / `NOT_FOUND` in `guests/views.py`. In Story 3.1, add a test that every reserved first segment is in `NOT_LINK_CODES`, and a test that `guests` and `dashboard` never import each other.
   evidence: low. Maintainability only.
   status: partly done in Story 2.1: `_not_found` / `NOT_FOUND` are renamed `_unknown_link` / `PAGE_NOT_FOUND`, `_row_counts` is `row_counts()` in `tests/helpers.py`, and the form components have their own `tests/test_form_components.py`. Done in Story 3.1: `make_admin` is in `tests/helpers.py` (`test_households.py`, `test_settings_service.py` and `test_users_service.py` import it), and `tests/test_admin_routing.py` (every reserved first segment is in `NOT_LINK_CODES`) and `tests/test_architecture_imports.py` (`guests`, `dashboard` and `wedding.rsvp` never import each other the wrong way) exist. Done in Story 3.5 (2026-11-27): `tel_rows()` and `load_expected()` are in `tests/helpers.py`. The three local `_get` helpers (`test_error_pages.py`, `test_practical_and_story_pages.py`, `test_programme_page.py`) stay by decision: they differ in signature and in what they assert, so a shared one would need flags that hide that.
+  triage (2026-11-29, DW-25): Checked and closed. Shared helpers and import checks exist. The different `_get` wrappers remain by the recorded design decision. [Story 3.5](spec-3-5-tests-prove-the-numbers-match-the-expected-results-list.md).
 
 ## From Rikke's answers to the open points (2026-11-21)
 
 Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-12-43-svar-pa-apne-punkter.md), for a polish story before the usability test.
 
-- source_spec: `.docs/planning-artifacts/ux-designs/ux-aill-handle-it-2026-11-10/DESIGN.md`
+- <a id="dw-26"></a>source_spec: `.docs/planning-artifacts/ux-designs/ux-aill-handle-it-2026-11-10/DESIGN.md`
   summary: Epic 1 polish (before the usability test): build Rikke's 2026-11-21 front-page choice. In `static/css/site.css` set `--letter-spacing-place-line` to 0.08em, `--space-page-padding-top` 46px, `--space-hero-padding-top` 26px, `--space-hero-padding-bottom` 22px, 4px below `.hero__illustration`, 2px below `.hero__invites` and the divider, 6px above `.hero__household` and 4px above `.hero__deadline`, and update the comment above `.hero`. Re-measure MT-11 at 360 × 560 and 320 × 568.
   evidence: high. Rikke chose B from screenshots (DESIGN.md › Hero spacing, note 2026-11-21); measured with injected CSS: place line 26px (one line), hero ends at 550px.
   status: done 2026-11-21 on `docs/svar-pa-apne-punkter`, because `tests/test_design_system.py` checks that the CSS tokens match DESIGN.md, so the two had to change together. MT-11 still re-measures it in the browser.
+  triage (2026-11-29, DW-26): Routed for before local user testing · P2. [pretest polish story](spec-pretest-polish.md).
 
-- source_spec: `.docs/planning-artifacts/ux-designs/ux-aill-handle-it-2026-11-10/DESIGN.md`
+- <a id="dw-27"></a>source_spec: `.docs/planning-artifacts/ux-designs/ux-aill-handle-it-2026-11-10/DESIGN.md`
   summary: Epic 1 polish: under `@media (forced-colors: active)` give the programme icons `forced-color-adjust: none`, a white background, `border-radius: 50%` and 4px padding, so they stay visible on a dark contrast theme (DESIGN.md › programme-icon). Check with Playwright `forcedColors: 'active'`, `colorScheme: 'dark'`.
   evidence: high. Rikke chose this on 2026-11-21 from screenshots; today the dark PNGs almost disappear on the black sheet.
+  triage (2026-11-29, DW-27): Routed for before local user testing · P2. [pretest polish story](spec-pretest-polish.md).
 
-- source_spec: `.docs/implementation-artifacts/spec-1-4c-guest-pages-stay-private-headers-link-previews-and-logs.md`
+- <a id="dw-28"></a>source_spec: `.docs/implementation-artifacts/spec-1-4c-guest-pages-stay-private-headers-link-previews-and-logs.md`
   summary: Epic 1 polish: change the link preview to `og:title` «Bryllupsinvitasjon» and `og:description` «Åpne lenken for å se den.» in `wedding/templates/wedding/components/link-preview.html`, `tests/test_guest_privacy.py` and the expected result of MT-8 and MT-10 in `docs/manual-test-plan.md`; note the change in the 1.4c spec. Still no names, date or place.
   evidence: high. Rikke's wording, 2026-11-21 (replaces «Invitasjon» / «En personlig invitasjon. Åpne lenken for å se den.»).
+  triage (2026-11-29, DW-28): Routed for before local user testing · P2. [Story 1.4c](spec-1-4c-guest-pages-stay-private-headers-link-previews-and-logs.md).
 
 ## From Story 2.1 (2026-11-21)
 
-- source_spec: `.docs/implementation-artifacts/spec-2-1-start-the-answer-who-is-coming.md`
+- <a id="dw-29"></a>source_spec: `.docs/implementation-artifacts/spec-2-1-start-the-answer-who-is-coming.md`
   summary: Convert the three px breakpoints left in `static/css/site.css` (`max-width: 339.98px`, `299.98px` and `259.98px`, the Narrow widths section) to em, re-measured at the default text size and at 20px default text, in the Impeccable pass (Epic 1 retrospective action 8) or the next story that touches them. `tests/test_form_components.py` allows exactly these three; remove each from `PX_ALLOWED` as it is converted.
   evidence: medium. DESIGN.md › Narrow widths (rule of 2026-11-21) says every layout breakpoint is in em; Stories 1.5 to 1.7 each found a px breakpoint that broke at 20px default text.
+  triage (2026-11-29, DW-29): Routed for before local user testing · P2. [pretest polish story](spec-pretest-polish.md).
 
 - source_spec: `.docs/implementation-artifacts/spec-2-1-start-the-answer-who-is-coming.md`
   summary: Story 4.3 (locked states after the deadline): add a README step and a manual-test row that reaches the closed page and the answered household's read-only answer view by hand.
@@ -155,31 +185,37 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   evidence: low. Blind review; step 1's question is hard-coded in `_render_step` today.
   status: done in Story 2.2 (`Step.question` in `wedding/rsvp/steps.py` is each step's `h1`; the yes/no values, choice labels, error lines and summary texts of steps 1 and 2 are in `wedding/rsvp/forms.py` next to `WhoIsComingForm` and `DaysForm`).
 
-- source_spec: `.docs/implementation-artifacts/spec-2-1-start-the-answer-who-is-coming.md`
+- <a id="dw-32"></a>source_spec: `.docs/implementation-artifacts/spec-2-1-start-the-answer-who-is-coming.md`
   summary: Story 4.4 (the couple's mount): test the non-guest branches of `_owner` and `_merged` in `wedding/rsvp/views.py` (first member as respondent, revision 0) when the form is mounted for the couple.
   evidence: low. Blind review; untested until a second mount exists.
+  triage (2026-11-29, DW-32): Routed for when next extending admin RSVP tests · P3. [Story 4.4](spec-4-4-the-couple-fills-in-or-changes-any-household-s-answer.md).
 
-- source_spec: `.docs/implementation-artifacts/spec-2-1-start-the-answer-who-is-coming.md`
+- <a id="dw-33"></a>source_spec: `.docs/implementation-artifacts/spec-2-1-start-the-answer-who-is-coming.md`
   summary: Household editing: two members with the same name read the same in legends, error lines and the error summary. Warn or require distinct names when the couple adds a guest.
   evidence: low. Blind review; no seed household has duplicates.
+  triage (2026-11-29, DW-33): Routed for before local user testing · P2. [Story 6.4](spec-6-4-add-and-edit-households.md).
 
-- source_spec: `.docs/implementation-artifacts/spec-2-1-start-the-answer-who-is-coming.md`
+- <a id="dw-34"></a>source_spec: `.docs/implementation-artifacts/spec-2-1-start-the-answer-who-is-coming.md`
   summary: The Impeccable pass (Epic 1 retrospective action 8): map the RSVP form's raw px values in `static/css/site.css` to the spacing tokens where DESIGN.md allows.
   evidence: low. Blind review.
+  triage (2026-11-29, DW-34): Routed for before local user testing · P2. [pretest polish story](spec-pretest-polish.md).
 
-- source_spec: `.docs/implementation-artifacts/spec-2-1-start-the-answer-who-is-coming.md`
+- <a id="dw-35"></a>source_spec: `.docs/implementation-artifacts/spec-2-1-start-the-answer-who-is-coming.md`
   summary: The settings-editing story: validate `rsvp_deadline`; `date.max` makes `is_past_deadline` overflow on `deadline + 1 day` and every /svar/ address would give 500.
   evidence: low. Edge-case review; not reachable until the couple can edit the deadline.
+  triage (2026-11-29, DW-35): Routed for before local user testing · P1. [Story 4.5](spec-4-5-the-couple-changes-the-deadline-prices-and-contact-details.md).
 
-- source_spec: `.docs/implementation-artifacts/spec-2-1-start-the-answer-who-is-coming.md`
+- <a id="dw-36"></a>source_spec: `.docs/implementation-artifacts/spec-2-1-start-the-answer-who-is-coming.md`
   summary: The CSRF 403 re-render of a step is still a POST response, so the browser's Back to it asks for a resubmission (the invalid-«Fortsett» case was fixed with PRG in 2.1). Revisit if the usability test meets it.
   evidence: low. Found by the orchestrator in Edge; only after an expired token or blocked cookies.
+  triage (2026-11-29, DW-36): Routed for only if user testing reproduces it · P3. [Story 2.1](spec-2-1-start-the-answer-who-is-coming.md).
 
 ## From Rikke's decisions (2026-11-23)
 
-- source_spec: `.docs/planning-artifacts/epics.md` (Story 7.4)
+- <a id="dw-37"></a>source_spec: `.docs/planning-artifacts/epics.md` (Story 7.4)
   summary: Story 7.4: the placeholder test (a guest page with a square-bracket placeholder fails) must allow «[stilling]» in Vår historie (`guests/templates/guests/our_story.html`). Rikke's job title is not decided before the course submission, so the placeholder stays on purpose through submission. Allow exactly that one string on that one page, and fill it in, and remove the exception, once the title is decided.
   evidence: high. Rikke, 2026-11-23: «[Stilling] skal stå slik den er siden det ikke er bestemt enda. Blir ikke bestemt før innlevering.»
+  triage (2026-11-29, DW-37): Routed for before hand-in · P2. [Story 7.4](spec-7-4-programme-and-practical-information.md).
 
 ## From Story 2.2 (2026-11-23)
 
@@ -188,52 +224,60 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   evidence: low. Edge-case review; unreachable in 2.2 because the frames never mark a step done.
   status: done in Story 2.3 (`normalise_answer` drops stays and meals the days no longer allow; `handle_step` removes overnight, meals, allergies and hike from `done` when `present_days` changes).
 
-- source_spec: `.docs/implementation-artifacts/spec-2-2-which-days-each-person-comes.md`
+- <a id="dw-39"></a>source_spec: `.docs/implementation-artifacts/spec-2-2-which-days-each-person-comes.md`
   summary: Story 7.4: align the step-2 day summaries in `DAYS` (`wedding/rsvp/steps.py`) with the final programme text, or test them against `programme.html` as the names and dates already are.
   evidence: low. Blind and intent-alignment review.
+  triage (2026-11-29, DW-39): Routed for known facts before hand-in · P2. [Story 7.4](spec-7-4-programme-and-practical-information.md).
 
 - source_spec: `.docs/implementation-artifacts/spec-2-2-which-days-each-person-comes.md`
   summary: Story 2.3: `rsvp/step.html` chooses its include and the `h1` id by branching on the step key; pass the include name and heading id from the view when the third step arrives.
   evidence: low. Blind review.
   status: done in Story 2.3 (`Step.fields_template` in the registry; the `h1` always has `id="sporsmal"`).
 
-- source_spec: `.docs/implementation-artifacts/spec-2-2-which-days-each-person-comes.md`
+- <a id="dw-41"></a>source_spec: `.docs/implementation-artifacts/spec-2-2-which-days-each-person-comes.md`
   summary: Rikke: approve or change step 2's [forslag] texts and layout (day list, «Velg dagene for hver person», checkbox groups); run MT-27 locally to see it.
   evidence: low. Blind review; no rendered mockup covers step 2.
   status: avgjort av Claude 2026-11-23: kept unchanged, because they follow FR-14 og FR-70 and the form-step pattern in DESIGN.md, and nothing in the PRD or DESIGN.md contradicts them (goal-run rule, Rikke 2026-11-23).
+  triage (2026-11-29, DW-41): Checked and closed. Existing decision retained and MT-27 already exercised the step; general copy validation remains in the pretest story. [Story 2.2](spec-2-2-which-days-each-person-comes.md).
 
-- source_spec: `.docs/implementation-artifacts/spec-2-2-which-days-each-person-comes.md`
+- <a id="dw-42"></a>source_spec: `.docs/implementation-artifacts/spec-2-2-which-days-each-person-comes.md`
   summary: After step 2 the address keeps `#velg-dager` on the next step, because the browser carries the fragment through the redirect. Revisit if the usability test notices it.
   evidence: low. Found by the orchestrator in Edge (MT-27); nothing scrolls since no later page has that id.
+  triage (2026-11-29, DW-42): Routed for only if user testing reproduces it · P3. [Story 2.2](spec-2-2-which-days-each-person-comes.md).
 
 ## From Story 2.3 (2026-11-23)
 
-- source_spec: `.docs/implementation-artifacts/spec-2-3-overnight-stay-meals-and-the-running-total.md`
+- <a id="dw-43"></a>source_spec: `.docs/implementation-artifacts/spec-2-3-overnight-stay-meals-and-the-running-total.md`
   summary: Story 4.5: with a cabin or meal price of 0 the pay note («hver gjest betaler selv») and the cabin lead («Begge nettene betales …») on steps 3–4 still say guests pay; adjust the texts together with the programme's price-0 entry.
   evidence: low. Blind review; no price is 0 until the couple can edit Settings in Story 4.5.
+  triage (2026-11-29, DW-43): Routed for before local user testing · P1. [Story 2.3](spec-2-3-overnight-stay-meals-and-the-running-total.md).
 
 ## From Story 2.4 (2026-11-23)
 
-- source_spec: `.docs/implementation-artifacts/spec-2-4-allergies-and-consent.md`
+- <a id="dw-44"></a>source_spec: `.docs/implementation-artifacts/spec-2-4-allergies-and-consent.md`
   summary: Story 7.1: add the «Personvern» link (FR-66) to the consent text on step 5 when the privacy page exists.
   evidence: decided in the spec; the page does not exist yet.
+  triage (2026-11-29, DW-44): Checked and closed. `allergy_fields.html` uses the consent privacy button; `test_consent_button_saves_a_draft_and_opens_privacy_without_validating` asserts it. [Story 7.1](spec-7-1-the-privacy-page.md).
 - source_spec: `.docs/implementation-artifacts/spec-2-4-allergies-and-consent.md`
   summary: Story 2.5: the check page shows the FR-28 warning with `not_saved` from `wedding/rules/allergies.py`.
   evidence: decided in the spec.
   status: done in Story 2.5 (wedding/rsvp/summary.py)
-- source_spec: `.docs/implementation-artifacts/spec-2-4-allergies-and-consent.md`
+- <a id="dw-46"></a>source_spec: `.docs/implementation-artifacts/spec-2-4-allergies-and-consent.md`
   summary: Story 2.6b reads `CONSENT_TEXT_VERSION` and the draft's `cons`/`conf` when storing allergies; AD-18's «no consent Ja across a revision change» is enforced by the revision check of 2.6c/2.9.
   evidence: decided in the spec.
   status: storage done in Story 2.6b (wedding/services/answers.py); the «no consent Ja across a revision change» part done in Story 2.6c (wedding/rsvp/views.py clears `cons` and `conf` on a revision conflict). Covered by 2.6c + 2.9 (2026-11-26): Story 2.9 also clears `cons`, `conf` and `cv` when the household changed since the draft started (wedding/rsvp/draft.py `_cleaned`).
+  triage (2026-11-29, DW-46): Checked and closed. The recorded revision handling and draft-cleanup coverage already settle this entry. [Story 2.6c](spec-2-6c-a-send-that-fails-or-repeats-is-safe.md).
 
-- source_spec: `.docs/implementation-artifacts/spec-2-4-allergies-and-consent.md`
+- <a id="dw-47"></a>source_spec: `.docs/implementation-artifacts/spec-2-4-allergies-and-consent.md`
   summary: Story 7.1: the privacy page says that the answer in progress, including allergies a guest typed but did not consent to, lives only in the guest's own browser cookie until it is sent or expires (90 days).
   evidence: low. Blind review; AD-8 keeps everything entered in the draft and nothing is stored on the server.
+  triage (2026-11-29, DW-47): Routed for before local user testing · P1. [Story 7.1](spec-7-1-the-privacy-page.md).
 
-- source_spec: `.docs/implementation-artifacts/spec-2-4-allergies-and-consent.md`
+- <a id="dw-48"></a>source_spec: `.docs/implementation-artifacts/spec-2-4-allergies-and-consent.md`
   summary: Story 2.6b/2.6c: record which consent-text version the guest saw, so a version change between step 5 and sending is caught together with the revision check.
   evidence: low. Blind review; the draft holds no consent-text version today.
   status: moved to Story 2.6c (2026-11-24): it bumps the draft format once for both the total snapshot and the seen version; 2.6b records the version current at send. Done in Story 2.6c (wedding/rsvp/draft.py `cv`, wedding/services/answers.py `ConsentTextChanged`).
+  triage (2026-11-29, DW-48): Checked and closed. `cv` and `ConsentTextChanged` implement the recorded change; no further work from this entry. [Story 2.6c](spec-2-6c-a-send-that-fails-or-repeats-is-safe.md).
 
 ## From Story 2.5 (2026-11-23)
 
@@ -261,9 +305,10 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   evidence: Edge Case Hunter; `send_answer` takes no row lock.
   status: done in Story 2.6c (wedding/services/answers.py: the revision check refuses the second send; a same-id race is caught on the unique `Submission.key` and lands on the sent page, wedding/rsvp/views.py `_send`).
 
-- source_spec: `.docs/implementation-artifacts/spec-2-6b-allergies-are-stored-only-with-consent.md`
+- <a id="dw-53"></a>source_spec: `.docs/implementation-artifacts/spec-2-6b-allergies-are-stored-only-with-consent.md`
   summary: The story that adds guest deletion (4.x/7.2): test that deleting the respondent sets other guests' `Consent.given_by` to null and keeps `given_by_name`, and that deleting a guest removes their `Allergy` and `Consent` rows (AD-4).
   evidence: Verification-gap review; no guest-deletion path exists yet.
+  triage (2026-11-29, DW-53): Checked and closed. `tests/test_household_removals.py` checks respondent NULL, preserved giver name, and deletion of the removed guest’s Allergy and Consent. [Story 6.5](spec-6-5-remove-a-household-or-a-person.md).
 
 ## From Story 2.6c (2026-11-24)
 
@@ -277,31 +322,37 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   evidence: Orchestrator, MT-45 database check; the Submission count grew across seeds.
   status: done in Story 2.6d (`wedding/services/testdata.py` deletes the test households' answer `Submission`s before the households; `tests/test_seed_testdata.py` checks 6 test submissions after a second run and that a real one survives).
 
-- source_spec: `.docs/implementation-artifacts/spec-2-6c-a-send-that-fails-or-repeats-is-safe.md`
+- <a id="dw-56"></a>source_spec: `.docs/implementation-artifacts/spec-2-6c-a-send-that-fails-or-repeats-is-safe.md`
   summary: Stories 4.x: the conflict notice names the last sender and time; once a revision can be bumped by something other than a send (guest moves, overrides, withdrawals), it must not name a send as the cause.
   evidence: Edge Case Hunter; today only sends bump the revision.
   status: still open (2026-11-27): after Story 4.1 only sends bump the revision; decide at the first non-send bump (Story 4.4 or Epic 7).
+  triage (2026-11-29, DW-56): Routed for before local user testing · P1. [Story 4.2](spec-4-2-no-answer-is-overwritten-without-anyone-seeing-it.md).
 
-- source_spec: `.docs/implementation-artifacts/spec-2-6c-a-send-that-fails-or-repeats-is-safe.md`
+- <a id="dw-57"></a>source_spec: `.docs/implementation-artifacts/spec-2-6c-a-send-that-fails-or-repeats-is-safe.md`
   summary: Story 4.4: the couple's mount gets the generic conflict notice (`_changed_text` for non-guest actors); give it a fitting text and a test.
   evidence: Blind Hunter; the couple's mount does not exist yet.
+  triage (2026-11-29, DW-57): Routed for before local user testing · P2. [Story 4.4](spec-4-4-the-couple-fills-in-or-changes-any-household-s-answer.md).
 
-- source_spec: `.docs/implementation-artifacts/spec-2-6c-a-send-that-fails-or-repeats-is-safe.md`
+- <a id="dw-58"></a>source_spec: `.docs/implementation-artifacts/spec-2-6c-a-send-that-fails-or-repeats-is-safe.md`
   summary: Stories 4.x/7.2: `Submission.object_id` is a plain integer; decide what happens to `Submission` rows when a `HouseholdAnswer` is deleted.
   evidence: Blind Hunter; no deletion path exists yet.
+  triage (2026-11-29, DW-58): Routed for before local user testing · P1. [Story 6.5](spec-6-5-remove-a-household-or-a-person.md).
 
-- source_spec: `.docs/implementation-artifacts/spec-2-6d-test-data-with-answers-and-a-real-browser-send.md`
+- <a id="dw-59"></a>source_spec: `.docs/implementation-artifacts/spec-2-6d-test-data-with-answers-and-a-real-browser-send.md`
   summary: Story 3.5: Synne's nut allergy and her «Ja» to consent are stored by the seed until Story 7.2 loads the withdrawal, so `expected.toml` (`nuts = 0`, `nothing_stored = 4`) holds only after it. 3.5's counts against `expected.toml` must load the withdrawal first or be ordered after 7.2.
   evidence: decided in the spec; `consent_withdrawn` is ignored by `seed_testdata` until Story 7.2.
   status: closed for 3.5 (2026-11-27): the fixture `seeded_with_synne_withdrawal` in `tests/conftest.py` applies the withdrawal, so 3.5's tests match `expected.toml` with no offset. Re-opened for Story 7.2: load the withdrawal in the seed and delete the fixture, `test_the_seed_alone_differs_from_expected_only_by_synne_until_7_2` and `SYNNE_UNTIL_7_2` in `tests/helpers.py` (with its uses in `test_admin_allergy_page.py`).
+  triage (2026-11-29, DW-59): Routed for before course hand-in · P3. [Story 7.2](spec-7-2-withdraw-consent.md).
 
-- source_spec: `.docs/implementation-artifacts/spec-2-6d-test-data-with-answers-and-a-real-browser-send.md`
+- <a id="dw-60"></a>source_spec: `.docs/implementation-artifacts/spec-2-6d-test-data-with-answers-and-a-real-browser-send.md`
   summary: Stories 5.2 and 7.2: `reset_test_data` deletes only `kind=ANSWER` Submissions; widen it to the Submission kinds those stories add for test households, or they will be orphaned like the answer rows were before 2.6d.
   evidence: Blind Hunter and Edge Case Hunter, 2.6d review; `wedding/services/testdata.py`.
+  triage (2026-11-29, DW-60): Checked and closed. `wedding/services/testdata.py` now cleans payment, void and withdrawal submission records. The distinct seed reset ordering finding stays in Story 5.2. [Story 2.6d](spec-2-6d-test-data-with-answers-and-a-real-browser-send.md).
 
-- source_spec: `.docs/implementation-artifacts/spec-2-7-the-receipt-and-how-to-pay.md`
+- <a id="dw-61"></a>source_spec: `.docs/implementation-artifacts/spec-2-7-the-receipt-and-how-to-pay.md`
   summary: `_receipt` in `guests/views.py` calls `guest_balance(total, None)`, so the receipt and «Slik betaler du» always show the full total as owed; Story 5.1 («Jeg har betalt») must pass the household's reported amount there instead of None.
   evidence: certain, would be medium once 5.1 lands. No payment report exists before Story 5.1, so None is correct today; recorded only in the `_receipt` and `guest_balance` docstrings until now.
+  triage (2026-11-29, DW-61): Checked and closed. Guest receipt money uses the current report via `guests/status_views.py`; `tests/test_payment_reports.py` and receipt tests cover this. [Story 5.1](spec-5-1-the-guest-reports-i-have-paid.md).
 
 - source_spec: `.docs/implementation-artifacts/spec-2-8-the-household-s-status-on-the-invitation.md`
   summary: An answered household can still POST a send from an old draft (another tab or phone). GETs of every `/svar/` address redirect to `#status` (Story 2.8), but POSTs rely only on the Story 2.6c revision-conflict handling; Story 4.1 (change the answer) must decide how a re-send from a stale draft is guarded.
@@ -314,28 +365,32 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   summary: Story 4.1: an answered household's draft cookie gets no notice and no offer and is never deleted, also after the deadline (its form GETs go to `#status` first). 4.1 decides what happens to it when the form reopens for changing an answer (EXPERIENCE: offered with the conflict notice).
   evidence: decided in the spec (Never: answered household); `guests/views.py` `front_page` ignores the cookie when answered, and `_rsvp` redirects before the deadline check.
   status: done in Story 4.1 (2026-11-27): before the deadline the status block warns «Du har endringer som ikke er sendt ennå.» and the form offers the draft; after the deadline the front page deletes the cookie.
-- source_spec: `.docs/implementation-artifacts/spec-2-9-an-interrupted-answer-is-kept-on-the-phone.md`
+- <a id="dw-64"></a>source_spec: `.docs/implementation-artifacts/spec-2-9-an-interrupted-answer-is-kept-on-the-phone.md`
   summary: Check on a real phone and in Messenger's in-app browser that closing the app drops the session cookie `rsvp_visit`, so the Draft offer appears; if not, the guest lands on the step with all answers filled in.
   evidence: medium. Blind and intent-alignment review; Edge only simulated a restart by keeping cookies with expires > 0. Check on Rikke's devices (issues.md).
+  triage (2026-11-29, DW-64): Routed for device check before user testing. [Story 2.9](spec-2-9-an-interrupted-answer-is-kept-on-the-phone.md).
 - source_spec: `.docs/implementation-artifacts/spec-2-9-an-interrupted-answer-is-kept-on-the-phone.md`
   summary: Story 4.1: tell the guest why «Ja, fortsett» opens step 1 with consent cleared after the household changed.
   evidence: low. Blind review; rare, needs a new text.
   status: done in Story 4.1 (2026-11-27): the Draft offer adds «Husstanden er endret siden du begynte. Du må se over svaret på nytt fra steg 1, og samtykke til å lagre allergier må gis på nytt.»
-- source_spec: `.docs/implementation-artifacts/spec-2-9-an-interrupted-answer-is-kept-on-the-phone.md`
+- <a id="dw-66"></a>source_spec: `.docs/implementation-artifacts/spec-2-9-an-interrupted-answer-is-kept-on-the-phone.md`
   summary: A CSRF failure on the Draft offer's POST shows the step with the CSRF notice instead of the offer again.
   evidence: low. Blind and edge-case review; expired token only, the guest can continue.
+  triage (2026-11-29, DW-66): Routed for user-testing follow-up · P3. [Story 2.9](spec-2-9-an-interrupted-answer-is-kept-on-the-phone.md).
 
 ## From the Epic 2 retrospective (2026-11-26)
 
-- source_spec: `.docs/implementation-artifacts/epic-2-retro-2026-11-26.md`
+- <a id="dw-67"></a>source_spec: `.docs/implementation-artifacts/epic-2-retro-2026-11-26.md`
   summary: Story 4.4 (the couple's mount): before the form is mounted a second time, split `wedding/rsvp/views.py` (1,528 lines, 52 functions) into step handlers, send and draft offer, and move the receipt and status views out of `guests/views.py` (600 lines, was 245).
   evidence: S1 and S2 in the retrospective, measured with `ast` and `wc -l`.
   status: open.
+  triage (2026-11-29, DW-67): Checked and closed. The shared RSVP handlers are now in `wedding/rsvp/views/`; receipt/status views are in `guests/status_views.py`. [Story 4.4](spec-4-4-the-couple-fills-in-or-changes-any-household-s-answer.md).
 
-- source_spec: `.docs/implementation-artifacts/epic-2-retro-2026-11-26.md`
+- <a id="dw-68"></a>source_spec: `.docs/implementation-artifacts/epic-2-retro-2026-11-26.md`
   summary: A polish story after Epic 2 and before the usability test: Impeccable `critique` and `audit` on the guest pages and the RSVP form (open since Epic 1 action 8), the three px breakpoints at `static/css/site.css:1704, 1727, 1733` converted to em, `min-height: 400px` at line 625 checked, raw px mapped to tokens where DESIGN.md allows. Anything Impeccable suggests that departs from DESIGN.md goes to Rikke first.
   evidence: S3, V1 and P4 in the retrospective.
   status: open.
+  triage (2026-11-29, DW-68): Routed for before local user testing · P2. [pretest polish story](spec-pretest-polish.md).
 
 - source_spec: `.docs/implementation-artifacts/epic-2-retro-2026-11-26.md`
   summary: Tidy-up for the next story that touches them: rename `tests/test_send_answer.py` to `test_answers_service.py` and `tests/test_rsvp_send.py` to `test_rsvp_send_views.py`, and extend the Story 3.1 import test to cover `wedding.rsvp`.
@@ -347,10 +402,11 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   evidence: Blind Hunter in the 3.1 review; `dashboard/templates/dashboard/admin_base.html` shows nothing role-specific.
   status: done in Story 3.2 (`dashboard/navigation.py` `frame()` gives `read_only` for the helper role, `admin_base.html` shows the line under the nav; `tests/test_admin_overview.py`).
 
-- source_spec: `.docs/implementation-artifacts/spec-3-1-the-couple-logs-in.md`
+- <a id="dw-71"></a>source_spec: `.docs/implementation-artifacts/spec-3-1-the-couple-logs-in.md`
   summary: Log failed logins on `/admin/logg-inn/` with the username masked, before go-live. The slowed state is Story 6.6, but until then the login has no brute-force protection or failure log (test data only until the site is live).
   evidence: Blind Hunter in the 3.1 review; the comment in `login.html` points to Story 6.6.
   status: open.
+  triage (2026-11-29, DW-71): Routed for before local user testing · P1. [Story 6.6](spec-6-6-slow-down-repeated-login-attempts.md).
 
 - source_spec: `.docs/implementation-artifacts/spec-3-2-answer-progress-and-the-summary.md`
   summary: Story 3.3 makes every count above 0 a link to the people behind it (the id tuples from `wedding/rules/summary.py`); Story 3.4 sets the address of «Se hva alle har svart», which is plain text until then.
@@ -362,65 +418,76 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   evidence: `grep admin_actor dashboard` finds only its definition.
   status: done in Story 3.2 (removed from `dashboard/access.py`; the first admin write builds its `AdminActor` where it needs one).
 
-- source_spec: `.docs/implementation-artifacts/spec-3-2-answer-progress-and-the-summary.md`
+- <a id="dw-74"></a>source_spec: `.docs/implementation-artifacts/spec-3-2-answer-progress-and-the-summary.md`
   summary: `payment_status` gives `not_paid` when refunded exceeds received (negative net), and the Betaling panel is tested only with received and refunded 0.
   evidence: Edge Case Hunter and Blind Hunter in the 3.2 review; `dashboard/overview.py` passes 0 until payments exist.
   status: open. Story 5.2 owns the rule's real inputs and the tests with amounts.
+  triage (2026-11-29, DW-74): Routed for when next editing payment rules · P3. [Story 5.3](spec-5-3-payment-status-and-the-payments-list.md).
 
-- source_spec: `.docs/implementation-artifacts/spec-3-2-answer-progress-and-the-summary.md`
+- <a id="dw-75"></a>source_spec: `.docs/implementation-artifacts/spec-3-2-answer-progress-and-the-summary.md`
   summary: Unknown allergy or meal keys in stored data would raise `ValueError` and give a 500 on Oversikt.
   evidence: Blind Hunter in the 3.2 review; `meal_eaters` and `allergy_category_ids` raise on unknown keys.
   status: open. Values are validated at send; add a fallback only if Story 6.x finds a way for bad data to get in.
+  triage (2026-11-29, DW-75): Checked and closed. `PersonAnswer` and `Allergy` use fixed columns and admin selectors produce only registered keys. Epic 6 adds no path to unknown keys. No fallback needed for this entry. [Story 3.2](spec-3-2-answer-progress-and-the-summary.md).
 
-- source_spec: `.docs/implementation-artifacts/spec-3-2-answer-progress-and-the-summary.md`
+- <a id="dw-76"></a>source_spec: `.docs/implementation-artifacts/spec-3-2-answer-progress-and-the-summary.md`
   summary: `frame()` and the error handler's override of `read_only` is awkward, and the muted italic «Se hva alle har svart» note has unchecked contrast.
   evidence: Blind Hunter in the 3.2 review.
   status: open. Tidy when Story 6.1 builds the admin nav; contrast in the Impeccable polish story.
+  triage (2026-11-29, DW-76): Routed for when next editing admin framing · P3. [Story 6.1](spec-6-1-helpers-see-everything-and-change-nothing.md).
 
-- source_spec: `.docs/implementation-artifacts/spec-3-3-every-count-opens-the-people-behind-it.md`
+- <a id="dw-77"></a>source_spec: `.docs/implementation-artifacts/spec-3-3-every-count-opens-the-people-behind-it.md`
   summary: Count-page headings read «Betaling: Delbetalt: 0 husstander» and «Fjelltur: vil gå: 3 personer» (double colon); the wording is `[forslag]`.
   evidence: Blind Hunter and Edge Case Hunter in the 3.3 review; seen in MT-76.
   status: open (Impeccable polish story, epic 2 retro item 11).
+  triage (2026-11-29, DW-77): Routed for before local user testing · P2. [pretest polish story](spec-pretest-polish.md).
 
 - source_spec: `.docs/implementation-artifacts/spec-3-3-every-count-opens-the-people-behind-it.md`
   summary: `tests/test_admin_count_page.py` imports `HELPER_LINE`, `log_in_as` and `SYNNE_UNTIL_7_2` from other test modules; move them to `tests/helpers.py`.
   evidence: Blind Hunter in the 3.3 review.
   status: done in Story 3.4 (the three now live in `tests/helpers.py`).
 
-- source_spec: `.docs/implementation-artifacts/spec-3-3-every-count-opens-the-people-behind-it.md`
+- <a id="dw-79"></a>source_spec: `.docs/implementation-artifacts/spec-3-3-every-count-opens-the-people-behind-it.md`
   summary: Household rows on the count page do not link to the household page A6.
   evidence: Blind Hunter in the 3.3 review; A6 is built in Story 6.3, not 3.4.
   status: re-opened for Story 6.3. Story 3.4 made the household rows on A3 (and every Gjester row, `id="husstand-<id>"`) link to the Gjester row; Story 6.3 must point both at the real household page A6 and drop the anchors if unused.
+  triage (2026-11-29, DW-79): Checked and closed. Both count and guest list names link to the household page. Keep the original fragment for RSVP return links and repair its desktop target in Story 8.5. [Story 6.3](spec-6-3-find-a-guest-and-copy-their-link.md).
 
-- source_spec: `.docs/implementation-artifacts/spec-3-3-every-count-opens-the-people-behind-it.md`
+- <a id="dw-80"></a>source_spec: `.docs/implementation-artifacts/spec-3-3-every-count-opens-the-people-behind-it.md`
   summary: The README status paragraph keeps growing with every story.
   evidence: Blind Hunter in the 3.3 review (also 3.2).
   status: open (next README pass).
+  triage (2026-11-29, DW-80): Routed for before course hand-in · P2. [Story 1.1](spec-1-1-runnable-project-with-one-command-for-tests-and-checks.md).
 
-- source_spec: `.docs/implementation-artifacts/spec-3-4-the-overview-of-every-household-and-the-allergy-list.md`
+- <a id="dw-81"></a>source_spec: `.docs/implementation-artifacts/spec-3-4-the-overview-of-every-household-and-the-allergy-list.md`
   summary: No `:target` highlight when a household link lands on a Gjester row; «Allergilisten» on Gjester reuses the `count-back` class of the back link.
   evidence: Blind Hunter and Edge Case Hunter in the 3.4 review.
   status: open (Impeccable polish story, epic 2 retro item 11).
+  triage (2026-11-29, DW-81): Routed for before local user testing · P2. [pretest polish story](spec-pretest-polish.md).
 
-- source_spec: `.docs/implementation-artifacts/spec-3-4-the-overview-of-every-household-and-the-allergy-list.md`
+- <a id="dw-82"></a>source_spec: `.docs/implementation-artifacts/spec-3-4-the-overview-of-every-household-and-the-allergy-list.md`
   summary: The allergy list has no print view, sort by name or export for Hardingasete.
   evidence: Blind Hunter in the 3.4 review; the list is in guest id order.
   status: open (Epic 7 decides how the list reaches the caterer).
+  triage (2026-11-29, DW-82): Routed for before sharing real data · P1. [Story 7.1](spec-7-1-the-privacy-page.md).
 
-- source_spec: `.docs/implementation-artifacts/spec-3-4-the-overview-of-every-household-and-the-allergy-list.md`
+- <a id="dw-83"></a>source_spec: `.docs/implementation-artifacts/spec-3-4-the-overview-of-every-household-and-the-allergy-list.md`
   summary: A household with no guests is missing from Gjester; Story 6.3 must also repoint the `husstand-<id>` links to A6.
   evidence: Edge Case Hunter and Blind Hunter in the 3.4 review.
   status: open (Story 6.3).
+  triage (2026-11-29, DW-83): Checked and closed. Normal household writes preserve at least one member, and direct A6 links exist. See Story 8.5 for the separate desktop fragment issue. [Story 6.3](spec-6-3-find-a-guest-and-copy-their-link.md).
 
-- source_spec: `.docs/implementation-artifacts/spec-3-5-tests-prove-the-numbers-match-the-expected-results-list.md`
+- <a id="dw-84"></a>source_spec: `.docs/implementation-artifacts/spec-3-5-tests-prove-the-numbers-match-the-expected-results-list.md`
   summary: `guest_id` and the `seed.toml` load are still duplicated between `tests/test_expected_results.py`, `tests/test_overview.py` and `tests/test_admin_allergy_page.py`.
   evidence: Blind Hunter in the 3.5 review.
   status: open (move to `tests/helpers.py` the next time one of those files is touched).
+  triage (2026-11-29, DW-84): Routed for when next editing these tests · P3. [Story 3.5](spec-3-5-tests-prove-the-numbers-match-the-expected-results-list.md).
 
-- source_spec: `.docs/implementation-artifacts/spec-3-5-tests-prove-the-numbers-match-the-expected-results-list.md`
+- <a id="dw-85"></a>source_spec: `.docs/implementation-artifacts/spec-3-5-tests-prove-the-numbers-match-the-expected-results-list.md`
   summary: Story 7.2: when the seed loads Synne's withdrawal, check that the state it stores equals the fixture's `Consent.WITHDRAWN` row (and whether `Allergy` rows are deleted), then delete `seeded_with_synne_withdrawal`, the seed-alone pin test and `SYNNE_UNTIL_7_2`.
   evidence: Blind Hunter in the 3.5 review; the fixture inserts the event directly because no withdrawal flow exists before 7.2.
   status: open (Story 7.2).
+  triage (2026-11-29, DW-85): Checked and closed. `seed_testdata` now calls `withdraw_consent` and `test_seed_testdata.py` checks the event and allergy removal. The interim fixture, pin and constant are gone. [Story 7.2](spec-7-2-withdraw-consent.md).
 
 ## From Story 4.1 (2026-11-27)
 
@@ -431,14 +498,16 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 
 ## From Story 4.2 (2026-11-27)
 
-- source_spec: `.docs/implementation-artifacts/spec-4-2-no-answer-is-overwritten-without-anyone-seeing-it.md`
+- <a id="dw-87"></a>source_spec: `.docs/implementation-artifacts/spec-4-2-no-answer-is-overwritten-without-anyone-seeing-it.md`
   summary: A step form rendered from a cookie draft carries no `revisjon`; if the cookie is lost before the next POST the form is seeded at the newest revision and another member's newer answer can be overwritten without a notice.
   evidence: low, Edge Case Hunter, 4.2 review; narrower than the 4.1 hole. Render `revisjon` = `draft.rev` on every step if it shows up in the usability test.
   status: open.
+  triage (2026-11-29, DW-87): Routed for before local user testing · P1. [Story 4.2](spec-4-2-no-answer-is-overwritten-without-anyone-seeing-it.md).
 
 ## Plan note (2026-11-27)
 
-- A polish story is planned after epic 4/5, before the usability test (Rikke, 2026-11-27: «ja»): Impeccable `critique` and `audit` on the guest and admin pages, the double-colon headings, the `:target` highlight, muted-note contrast, and the px breakpoints in site.css.
-- source_spec: `.docs/planning-artifacts/epics.md` (Story 7.4)
+- See the [pretest polish story](spec-pretest-polish.md). A polish story is planned after epic 4/5, before the usability test (Rikke, 2026-11-27: «ja»): Impeccable `critique` and `audit` on the guest and admin pages, the double-colon headings, the `:target` highlight, muted-note contrast, and the px breakpoints in site.css.
+- <a id="dw-88"></a>source_spec: `.docs/planning-artifacts/epics.md` (Story 7.4)
   summary: The final programme and practical copy still await confirmed schedule, travel and address details in `programmet-og-praktisk.md`.
   evidence: The source is marked draft and leaves ceremony time, venue street address and transport unanswered. The fallback for unconfirmed times begins on 10 December 2026.
+  triage (2026-11-29, DW-88): Routed for when content is confirmed · P2. [Story 7.4](spec-7-4-programme-and-practical-information.md).

@@ -127,7 +127,7 @@ def test_open_overnight(client, seeded, django_assert_num_queries):
     """FR-16, FR-32, FR-33: «Steg 3 av 6», a group per person, the price per person,
     why guests pay, a total of 0 kr, one script and an empty status region."""
     _sigmund_to_overnight(client)
-    with django_assert_num_queries(4):
+    with django_assert_num_queries(5):
         response = client.get(_url(SIGMUND, "overnatting"))
     html = response.content.decode()
     text = page_text(html)
@@ -316,7 +316,7 @@ def test_sum(client, seeded, django_assert_num_queries):
     """AD-7, FR-33: the running total of the posted choices, no cookie, three SELECTs."""
     sigmund, bestemor = _ids(SIGMUND)
     _sigmund_to_overnight(client)
-    with django_assert_num_queries(3):
+    with django_assert_num_queries(4):
         response = client.post(
             f"{_url(SIGMUND, 'sum')}?steg=overnatting",
             {f"overnight_{sigmund}": "yes", f"overnight_{bestemor}": "yes"},
@@ -492,7 +492,7 @@ def test_the_flow_writes_nothing_and_is_never_cached(client, seeded):
             response = getattr(client, method)(path, data)
         assert response.status_code == status, (method, path)
         sql = [query["sql"] for query in captured.captured_queries]
-        assert len(sql) == (3 if "/sum/" in path else 4), (method, path, sql)
+        assert len(sql) == (4 if "/sum/" in path else 5), (method, path, sql)
         assert all(statement.lstrip().upper().startswith("SELECT") for statement in sql)
         assert "private" in response["Cache-Control"]
         assert "no-store" in response["Cache-Control"]

@@ -2,7 +2,7 @@
 title: 'Story 7.2: Withdraw consent'
 type: 'feature'
 created: '2026-11-29'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 context:
   - '{project-root}/.docs/planning-artifacts/epics.md'
@@ -43,3 +43,22 @@ context:
 - The confirmation records a one-use submission. Retrying one after fresh consent returns the earlier withdrawal and leaves the newly permitted data intact.
 - The allergy step submits the revision it displayed. If the same browser has acquired a newer draft since a withdrawal, the older page's fields for that person are still excluded. Other guests' edits and new information already present in the current draft are preserved. The HTTP regression covers a stale tab, a newer cookie and an actual final submission.
 
+## Review 2026-11-29
+
+Gjennomgått mot Story 7.2 i [epics.md](../planning-artifacts/epics.md), i kriterienes rekkefølge.
+
+| AC | Resultat | Grunnlag |
+|---|---|---|
+| 1. Hvem kan trekke samtykket | Oppfylt | `withdrawable_guests` velger gjester i husstanden med lagret allergiopplysning og aktivt samtykke. `rsvp/includes/withdrawal.html` gjenbrukes på begge sidene og viser tomtilstanden. `test_withdrawal_is_available_from_privacy_and_the_receipt` sjekker begge innganger. Testen av tilbaketrekking etter fristen forventer også Sigmund med «Ingen allergier eller matbehov». |
+| 2. Bekreftelse, sletting og avgrensning | Delvis oppfylt | `wedding/services/consent.py` låser husstanden og sletter bare den valgte personens allergiopplysninger. Tjenesten oppretter samtykkehendelsen og oppdaterer revisjonen og endringsmarkøren i samme transaksjon. HTTP-testen dekker suksessmeldingen, tjenestetestene dekker hendelse, markør, ny innsending og avslag på en person fra en annen husstand. Se P1 for manglende dialog. |
+| 3. Etter svarfristen | Oppfylt i tjenestetest | Gjesteruta i `guests/privacy.py` kaller den samme tjenesten uavhengig av svarfrist. `test_withdrawal_after_deadline_affects_only_the_selected_person_and_sets_the_marker` setter fristen til i går og verifiserer sletting, revisjon, markør og at svaret står. |
+| 4. Admin og gamle kladder | Oppfylt i kode og delvis i ende-til-ende-test | Tjenesten oppdaterer `changed_at`, og husstandssiden i admin viser «Endret» når den er satt. Fasit-testen verifiserer allergilisten. `tests/test_consent_withdrawal.py` dekker revisjonskonflikt, gammel allergifane med ny kladd, endelig innsending og gjenoppretting etter CSRF-feil. En samlet nettlesertest fra gjestens sletting til begge adminvisningene gjenstår. |
+| 5. Synne i testdata og fasit | Oppfylt | `wedding/management/commands/seed_testdata.py` leser tilbaketrekkingen fra testdata og bruker `withdraw_consent`. `test_every_guest_has_the_status_and_allergy_state_of_expected_toml` og adminfasiten sjekker resultatet på direkte innlastede testdata. |
+
+- **P1 – første klikk sletter.** `wedding/rsvp/templates/rsvp/includes/withdrawal.html` bruker «Trekk samtykket for …» som en direkte POST-knapp på begge gjestesidene. Det mangler et bekreftelsestrinn med navn, fokus på «Avbryt» og den eksplisitte handlingen «Slett allergiopplysningene». Den eksisterende HTTP-testen sender direkte POST og vil passere ved en utilsiktet sletting fra brukergrensesnittet. Legg inn bekreftelse, test at avbrudd bevarer opplysningene, og test bekreftet sletting fra begge inngangene før bruk med gjester.
+
+Gjennomgangen kjørte `tests/test_consent_withdrawal.py` og `tests/test_expected_results.py` med bestått resultat. Nettleserverifisering av dialogen avhenger av at den bygges.
+
+## Follow-up from deferred work · 2026-11-29
+
+- [ ] **Before course hand-in · P3.** Update the expected-results README passage to describe the current seeded withdrawal and remove the obsolete fixture claim. The withdrawal and fixture removal are already covered by `test_seed_testdata.py`. [DW-59](deferred-work.md#dw-59)

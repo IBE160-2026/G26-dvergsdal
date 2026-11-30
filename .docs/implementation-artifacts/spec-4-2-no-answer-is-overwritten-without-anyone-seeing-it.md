@@ -160,3 +160,8 @@ Status: done
 **Verification:** `uv run pytest` 1704 passed; ruff, ruff format and djlint clean; MT-97 to MT-102 run by Claude with Playwright 1.56.1 in Edge with two sessions (refusal, second send saved at revision 3, form opened before the send, consent not carried, keyboard, 360/180px at 16 and 20px).
 
 **Residual risks:** the list on the cookie-less stale path shows only the guest's own edits because there is no revision history (AD-4); the second send is accepted with consent left unanswered (2.6c behaviour); the NVDA/VoiceOver check of the focused, non-live notice remains an open item for Rikke.
+
+## Follow-up from deferred work · 2026-11-29
+
+- [ ] **Before local user testing · P1.** Identify non-send revisions accurately. Cover guest moves, consent withdrawal/registration and roster changes. If the cause was not a send, the conflict message must avoid attributing it to the last unrelated sender. [DW-56](deferred-work.md#dw-56)
+- [ ] **Before local user testing · P1.** Keep the opened revision on each rendered step so recovery after cookie loss cannot silently replace a newer answer. Add a two-tab regression with a later saved revision and keep the existing CSRF/consent behavior. [DW-87](deferred-work.md#dw-87)

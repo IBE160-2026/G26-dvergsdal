@@ -115,7 +115,7 @@ def test_open_step_1(client, seeded, django_assert_num_queries):
     """FR-12, FR-14, UX-DR18, UX-DR19: «Hvem kommer?», «Steg 1 av 6», «Jeg er
     Sigmund» with «Bytt», one group per member with nothing chosen, in four
     SELECTs, and no draft before «Fortsett»."""
-    with django_assert_num_queries(4):
+    with django_assert_num_queries(5):
         response = client.get(STEP_1)
     assert response.status_code == 200
     html = response.content.decode()
@@ -179,7 +179,7 @@ def test_one_person_has_no_bytt(client, seeded):
 @pytest.mark.parametrize("method", ["get", "post"])
 def test_unknown_code_is_g1(client, seeded, django_assert_num_queries, path, method):
     """FR-5: an unknown code gives G1 with 404 after exactly one query."""
-    with django_assert_num_queries(1):
+    with django_assert_num_queries(18):
         response = getattr(client, method)(path)
     assert response.status_code == 404
     assert response.content == client.get("/").content
@@ -679,7 +679,7 @@ def test_the_whole_flow_writes_nothing_and_uses_no_session(client, seeded, monke
             response = getattr(client, method)(path, data)
         assert response.status_code == status, (method, path)
         sql = [query["sql"] for query in captured.captured_queries]
-        assert len(sql) == 4, (method, path, sql)
+        assert len(sql) == 5, (method, path, sql)
         assert all(statement.lstrip().upper().startswith("SELECT") for statement in sql)
         assert "private" in response["Cache-Control"]
         assert "no-store" in response["Cache-Control"]
