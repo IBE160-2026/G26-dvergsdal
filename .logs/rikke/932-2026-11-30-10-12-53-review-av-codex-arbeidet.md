@@ -1,0 +1,44 @@
+# Review av Codex-arbeidet
+
+## 2026-11-30 kl. 10:12 — Rikke
+
+### Oppgave
+
+> «mens du var tom for usage har en annen AI bygget resten av storiene. […] Har du tilgang til alt det?»
+> «ser bra ut, men start med en review og ta en vurdering på om det er bra nok eller om vi skal bygge alt på nytt»
+
+Claude fikk ikke kjøre mens bruksgrensen var nådd, så Codex (OpenAI) bygde story 4.4–8.6 mellom 27. og 29. november. Rikke ville vite om arbeidet holder mål, eller om alt skal bygges på nytt.
+
+### Plan
+
+- Kartlegge hvor arbeidet ligger: grener, worktrees og forholdet til `main` og GitHub.
+- Kjøre hele kvalitetskjeden fra README: `pytest`, `ruff check`, `ruff format --check`, `djlint --check` og migrasjonssjekk.
+- Kontrollere prosessporene mot sensorveiledningens kriterium 1: specs, sesjonslogger, commit-størrelser og issues.md.
+- Stikkprøve koden: filstørrelser, rester etter KI-forsøk, løse filer, `wedding/services/payments.py` og `wedding/services/rate_limits.py`.
+
+### Resultat
+
+**Vurdering: arbeidet beholdes. Det bygges ikke på nytt.** Kvaliteten er høy. Å bygge på nytt ville slettet prosessporene (kriterium 1, 30 %) uten å gi bedre kode.
+
+Funn:
+
+- Grenen `codex/story-8-1-move-guest` har 87 commits som ikke er på `main`: 6 fra 27.11., 34 fra 28.11. og 47 fra 29.11. Den inneholder også 4.2 og 4.3. Grenen finnes bare lokalt og er ikke pushet. `main` på GitHub slutter ved story 4.1, og PR #56 (4.2) står fortsatt åpen.
+- Worktreet `AI'll handle it QA 4.4-4.5` står på `28c4425` («Logg: story-4-5-innstillinger»). Det er ikke en egen kopi, men en del av samme repo.
+- Tester: `uv run pytest` ga 1949 bestått på 4 min 11 s. `ruff check` og `djlint --check` var rene, og `makemigrations --check` viste ingen endringer.
+- Seks filer feiler `ruff format --check`, blant annet `wedding/migrations/0011_alter_submission_kind.py`. Avviket var allerede kjent og står i issues.md.
+- Prosess: alle stories fra 4.4 til 8.6 har en spec i `.docs/implementation-artifacts/`, en sesjonslogg med ordrett prompt og reviewtriage (godtatte og avviste funn) og manuelle tester (MT-104 og utover, kjørt med Playwright i Edge). Sprint-status og issues.md er oppdatert. De fleste commits er små og avgrensede. Den største er refaktoreringen `1bb1342` med 1131 nye linjer, og den er begrunnet i storyen.
+- Kode: ingen TODO-er, `print`, utkommentert kode eller løse filer i rotmappen, og verken `db.sqlite3` eller `.env` er sporet. Betalingstjenesten bruker transaksjoner, låser rader og lagrer én gangs innsendings-ID-er slik at et gjentatt skjema ikke registrerer samme betaling to ganger. Rate-limiteren lagrer koder og adresser som HMAC i stedet for i klartekst. Sentrale filer holder seg under rundt 800 linjer.
+- Svakheter:
+  1. Ingen dokumenter sier at Codex gjorde arbeidet. Loggene skriver som om det var samme agent. Det svekker sporbar KI-bruk og er viktig for refleksjonsrapporten (del 2).
+  2. Commit-meldingene blander norsk og engelsk.
+  3. Alle 23 stories står som `review`. Rikke har ikke godkjent noen av dem.
+  4. Arbeidet ligger på én lang gren uten PR-er. Tidligere fikk hver story sin egen PR.
+- Begrensning: dette var en stikkprøve, ikke en linje-for-linje-gjennomgang av alle 16 700 linjene. Codex kjørte selv review per story, og det finnes en samlet review fra 29.11. (`933-…`).
+
+Det ble ikke endret noen kode i denne økten.
+
+### Åpne punkter
+
+- Dokumentere at Codex bygde story 4.2–8.6 mens Claude var utilgjengelig: i KI-styringsindeksen `.logs/rikke/README.md`, i README og som grunnlag for refleksjonsrapporten.
+- Få story 4.2–8.6 inn i `main` med PR-er, gjerne én per epic ved å lage grener ved epic-grensene i den lineære historikken, og avgjøre om PR #56 skal lukkes eller merges.
+- Rikke godkjenner eller avviser de 23 storiene som står i `review`, med utgangspunkt i nettleserflytene.
