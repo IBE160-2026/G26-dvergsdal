@@ -143,3 +143,5 @@
 - [x] 2026-11-30 [review av Codex-arbeidet](932-2026-11-30-10-12-53-review-av-codex-arbeidet.md) — Merge PR #56, #57, #58, #59, #60 og #61 i den rekkefølgen etter at Rikke har godkjent storiene. (løst 2026-11-30, merget til `main` i `160b0c1`)
 - [x] 2026-11-30 [review av Codex-arbeidet](932-2026-11-30-10-12-53-review-av-codex-arbeidet.md) — Oppdater README-beskrivelsen av testdata etter Story 7.2. Dette er resten av formatpunktet fra 29.11. (løst 2026-11-30, PR #63)
 - [ ] 2026-11-30 [readme og rydding](931-2026-11-30-11-15-14-readme-og-rydding-etter-epic-8.md) — Del det lange avsnittet under «Svarskjemaet» i README (P2, Story 1.1).
+- [ ] 2026-11-30 [P1 personvern og tilgang](930-2026-11-30-13-24-04-p1-personvern-og-tilgang.md) — **Rikke:** velg ordlyd i dialogen for å trekke samtykke. «Kjøkkenet får ikke vite om dem» stemmer ikke med personvernsiden når kjøkkenet allerede har fått listen.
+- [ ] 2026-11-30 [P1 personvern og tilgang](930-2026-11-30-13-24-04-p1-personvern-og-tilgang.md) — **Rikke:** sjekk de to ukommitterte linjene i `.gitignore` (`.vercel`, `.env*`). `.env*` treffer også `.env.example`.

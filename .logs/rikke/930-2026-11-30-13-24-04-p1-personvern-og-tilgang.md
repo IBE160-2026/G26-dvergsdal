@@ -1,0 +1,45 @@
+# P1-rettinger: personvern og tilgang
+
+## 2026-11-30 kl. 13:24 — Rikke
+
+### Oppgave
+
+> «ja»
+
+Svaret gjaldt spørsmålet «Skal jeg starte med P1-rettingene?». Det er rundt 19 punkter som Codex-reviewen 29.11. merket «før lokal brukertest». Gruppe A (personvern og tilgang) kommer først.
+
+### Plan
+
+- Kjøre `bmad-build` for hvert punkt. Arbeidsflyten krever at uavhengige mål deles opp, så hvert punkt får egen spec, egen review og egen PR. Punktene står allerede i `deferred-work.md` og er ikke lagt inn på nytt.
+- Rekkefølge i gruppe A: 7.2 (bekreftelse før samtykket trekkes) først, fordi første trykk slettet helseopplysninger. Deretter 7.3, 7.1, 6.1, 6.3, 6.6 (logg), 6.6 (grense) og 6.5.
+- Under Rikkes fullmakt godkjenner Claude selv ved checkpointene og avgjør spørsmål om spec og ordlyd (se minnet «Goal-kjøring: avgjør selv»).
+
+### Resultat
+
+**7.2: bekreftelse før samtykket trekkes** ([spec](../../.docs/implementation-artifacts/spec-7-2-confirm-withdrawal-dialog.md))
+
+- Spec `169b846`. Implementering og review i `8e1ed85`. Lenke fra det opprinnelige funnet i `3d30742`.
+- Hvordan det virker nå:
+  - Første trykk viser «Trekke samtykket for <navn>?» med «Avbryt» og «Slett allergiopplysningene». Bare det siste sletter.
+  - Uten JavaScript fungerer det som en vanlig side. Med JavaScript blir den en modal dialog med fokus på «Avbryt».
+  - «Avbryt» går tilbake dit gjesten startet, enten Personvern eller kvitteringen.
+- **KI-styring:** Specen var skrevet av Claude. I/O-matrisen der sa at en gjest som allerede var trukket, skulle gi 403. Tre uavhengige reviewere (Blind Hunter, Edge Case Hunter og Verification Gap) fant at det gir en «ingen tilgang»-side i helt vanlig bruk: en annen fane, eller et annet husstandsmedlem som trakk samtykket først.
+  - Claude endret beslutningen under Rikkes fullmakt: egen husstand får meldingen «Samtykket er ikke lenger aktivt.».
+  - Første implementasjon ble lagt til side, specen ble oppdatert (`5c1547c`), og koden ble bygd på nytt.
+- **Funn i KI-koden som ble rettet:**
+  - Under nettlesertesten flyttet nettleseren fokus bak dialogen.
+  - «Avbryt» bare rullet siden i stedet for å laste den på nytt.
+  - I runde 2 fant reviewen at Escape i Chromium kan lukke dialogen uten at siden lastes på nytt, slik at spørsmålet forsvinner. Rettet med en `close`-lytter.
+  - Det manglet tester for de skjulte feltene og for stilarket, som har fått nytt navn (`guest-dialog.css`).
+- **Review:** 28 funn i to runder. Ett ble en spec-loop, tre ble rettet direkte, og to er utsatt i `deferred-work.md`: ordlyden om kjøkkenet og enhetstester av MT-125. De øvrige ble avvist med begrunnelse i specens triagelogg.
+- **Verifisering:**
+  - Før review-rettelsene: hele testpakken 1968 bestått, og Ruff og djLint grønne.
+  - Etter rettelsene: de berørte testfilene besto. Den siste kjøringen av hele pakken ble stoppet av Claude Code fordi maskinen nesten var tom for minne, så CI på PR-en er den fulle kontrollen.
+  - MT-125 er kjørt med Playwright i Edge med og uten JavaScript. Escape-rettelsen er ikke kjørt på nytt i nettleser.
+
+### Åpne punkter
+
+- Rikke: se ordlyden i dialogen. «Kjøkkenet får ikke vite om dem» stemmer ikke med personvernsiden når kjøkkenet allerede har fått listen (deferred-work.md, knyttet til DW-82).
+- Rikke: kjør MT-125 på telefonen med VoiceOver, og se at Escape og «Avbryt» lukker dialogen.
+- `.gitignore` har to ukommitterte linjer (`.vercel`, `.env*`) som ikke kommer fra Claude. Rikke bør sjekke dem, fordi `.env*` også treffer `.env.example`.
+- Resten av gruppe A (7.3, 7.1, 6.1, 6.3, 6.6 ×2 og 6.5) og hele gruppe B gjenstår.
