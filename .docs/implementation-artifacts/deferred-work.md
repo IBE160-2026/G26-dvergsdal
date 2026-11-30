@@ -272,6 +272,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   summary: Story 7.1: the privacy page says that the answer in progress, including allergies a guest typed but did not consent to, lives only in the guest's own browser cookie until it is sent or expires (90 days).
   evidence: low. Blind review; AD-8 keeps everything entered in the draft and nothing is stored on the server.
   triage (2026-11-29, DW-47): Routed for before local user testing · P1. [Story 7.1](spec-7-1-the-privacy-page.md).
+  status (2026-11-30): done in [spec-7-1-privacy-page-explains-the-draft.md](spec-7-1-privacy-page-explains-the-draft.md).
 
 - <a id="dw-48"></a>source_spec: `.docs/implementation-artifacts/spec-2-4-allergies-and-consent.md`
   summary: Story 2.6b/2.6c: record which consent-text version the guest saw, so a version change between step 5 and sending is caught together with the revision check.

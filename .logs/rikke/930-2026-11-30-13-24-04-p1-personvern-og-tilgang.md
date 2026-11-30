@@ -62,9 +62,21 @@ Svaret gjaldt spørsmålet «Skal jeg starte med P1-rettingene?». Det er rundt 
   - Begge øktene jobber nå i hver sin git-worktree: denne i `AI'll handle it P1`, hosting i `hosting-wt`.
 - **Læring:** Når to KI-økter kjører samtidig, må hver ha sin egen worktree. Sjekk at PR-en faktisk inneholder implementasjonen før merge, med `gh pr view --json commits`.
 
+
+**7.1: personvernsiden forklarer kladden** ([spec](../../.docs/implementation-artifacts/spec-7-1-privacy-page-explains-the-draft.md), oneshot)
+
+- Commit `8e072ee`. «Kladd»-avsnittet sier nå:
+  - at kladden bare ligger i nettleseren
+  - at den kan inneholde allergier uten samtykke, også for andre i husstanden
+  - at andre i samme nettleser kan se den
+  - når den slettes
+  - hva den andre informasjonskapselen er
+- **Funn i KI-teksten:** Claude skrev først «senest etter 90 dager». Blind Hunter viste at informasjonskapselen signeres på nytt ved hver lagring, så de 90 dagene regnes fra siste lagring. Påstanden ville gitt gjestene feil informasjon. Den er rettet, og en test låser formuleringen til `MAX_AGE`. Delte nettlesere og `rsvp_visit` manglet også.
+- Underveis ble 7.1-arbeidet flyttet til egen worktree. Testfila måtte oppdateres til `main` etter 7.3-rettingen, ellers ville 7.3-testene blitt slettet.
+
 ### Åpne punkter
 
 - Rikke: se ordlyden i dialogen. «Kjøkkenet får ikke vite om dem» stemmer ikke med personvernsiden når kjøkkenet allerede har fått listen (deferred-work.md, knyttet til DW-82).
 - Rikke: kjør MT-125 på telefonen med VoiceOver, og se at Escape og «Avbryt» lukker dialogen.
 - `.gitignore` har to ukommitterte linjer (`.vercel`, `.env*`) som ikke kommer fra Claude. Rikke bør sjekke dem, fordi `.env*` også treffer `.env.example`.
-- Resten av gruppe A (7.1, 6.1, 6.3, 6.6 ×2 og 6.5) og hele gruppe B gjenstår.
+- Resten av gruppe A (6.1, 6.3, 6.6 ×2 og 6.5) og hele gruppe B gjenstår.
