@@ -370,6 +370,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   summary: Check on a real phone and in Messenger's in-app browser that closing the app drops the session cookie `rsvp_visit`, so the Draft offer appears; if not, the guest lands on the step with all answers filled in.
   evidence: medium. Blind and intent-alignment review; Edge only simulated a restart by keeping cookies with expires > 0. Check on Rikke's devices (issues.md).
   triage (2026-11-29, DW-64): Routed for device check before user testing. [Story 2.9](spec-2-9-an-interrupted-answer-is-kept-on-the-phone.md).
+  device check (2026-11-30, Rikke, iPhone): in Safari the Draft offer appears after closing the browser and opening the link again. In Messenger it does not: the page looks like a first visit, so the draft cookie is gone too, not only `rsvp_visit`. The app's logic works; the in-app browser does not keep cookies after Messenger is closed. Open decision for the couple: keep it as a known limitation (the draft only helps in Safari), or store drafts on the server keyed by the personal link, which changes the privacy rule that nothing is saved before the answer is sent (AD-8, PRD privacy). Recorded in `docs/manual-test-plan.md`, section «Telefontest på ekte iPhone, 2026-11-30».
 - source_spec: `.docs/implementation-artifacts/spec-2-9-an-interrupted-answer-is-kept-on-the-phone.md`
   summary: Story 4.1: tell the guest why «Ja, fortsett» opens step 1 with consent cleared after the household changed.
   evidence: low. Blind review; rare, needs a new text.
