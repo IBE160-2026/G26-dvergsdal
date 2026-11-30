@@ -18,9 +18,7 @@ class PaymentReportForm(forms.Form):
         widget=forms.RadioSelect,
         error_messages={"required": "Velg Vipps eller bank."},
     )
-    payer_name = forms.CharField(
-        label="Hvem betalte? (valgfritt)", max_length=100, required=False
-    )
+    payer_name = forms.CharField(label="Hvem betalte? (valgfritt)", max_length=100, required=False)
 
     def clean_amount(self) -> int:
         amount = parse_guest_amount(self.cleaned_data["amount"])

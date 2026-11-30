@@ -5,26 +5,52 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('wedding', '0011_alter_submission_kind'),
+        ("wedding", "0011_alter_submission_kind"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='PaymentReport',
+            name="PaymentReport",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('amount', models.PositiveIntegerField(verbose_name='meldt beløp (kr)')),
-                ('method', models.CharField(choices=[('vipps', 'Vipps'), ('bank', 'Bank')], max_length=10, verbose_name='betalingsmåte')),
-                ('payer_name', models.CharField(blank=True, max_length=100, verbose_name='betalt av')),
-                ('reported_at', models.DateTimeField(verbose_name='meldt')),
-                ('household', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='payment_report', to='wedding.household', verbose_name='husstand')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                ("amount", models.PositiveIntegerField(verbose_name="meldt beløp (kr)")),
+                (
+                    "method",
+                    models.CharField(
+                        choices=[("vipps", "Vipps"), ("bank", "Bank")],
+                        max_length=10,
+                        verbose_name="betalingsmåte",
+                    ),
+                ),
+                (
+                    "payer_name",
+                    models.CharField(blank=True, max_length=100, verbose_name="betalt av"),
+                ),
+                ("reported_at", models.DateTimeField(verbose_name="meldt")),
+                (
+                    "household",
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="payment_report",
+                        to="wedding.household",
+                        verbose_name="husstand",
+                    ),
+                ),
             ],
             options={
-                'verbose_name': 'betalingsrapport',
-                'verbose_name_plural': 'betalingsrapporter',
-                'constraints': [models.CheckConstraint(condition=models.Q(('amount__gt', 0)), name='payment_report_amount_positive')],
+                "verbose_name": "betalingsrapport",
+                "verbose_name_plural": "betalingsrapporter",
+                "constraints": [
+                    models.CheckConstraint(
+                        condition=models.Q(("amount__gt", 0)), name="payment_report_amount_positive"
+                    )
+                ],
             },
         ),
     ]
