@@ -7,7 +7,7 @@
 > «mens du var tom for usage har en annen AI bygget resten av storiene. […] Har du tilgang til alt det?»
 > «ser bra ut, men start med en review og ta en vurdering på om det er bra nok eller om vi skal bygge alt på nytt»
 
-Claude fikk ikke kjøre mens bruksgrensen var nådd, så Codex (OpenAI) bygde story 4.4–8.6 mellom 27. og 29. november. Rikke ville vite om arbeidet holder mål, eller om alt skal bygges på nytt.
+Claude fikk ikke kjøre mens bruksgrensen var nådd, så Codex (OpenAI) bygde story 4.3–8.6 den 28. og 29. november. Story 4.2 (PR #56) ble laget av Claude 27. november. Rikke ville vite om arbeidet holder mål, eller om alt skal bygges på nytt.
 
 ### Plan
 
@@ -52,6 +52,6 @@ Hver PR-beskrivelse sier at Codex bygde koden og lenker til denne loggen. Ingen 
 
 ### Åpne punkter
 
-- Dokumentere at Codex bygde story 4.2–8.6 mens Claude var utilgjengelig: i KI-styringsindeksen `.logs/rikke/README.md`, i README og som grunnlag for refleksjonsrapporten.
+- Dokumentere at Codex bygde story 4.3–8.6 mens Claude var utilgjengelig: i KI-styringsindeksen `.logs/rikke/README.md`, i README og som grunnlag for refleksjonsrapporten.
 - Merge PR #56 og #57–#61 i den rekkefølgen etter at Rikke har godkjent storiene.
 - Rikke godkjenner eller avviser de 23 storiene som står i `review`, med utgangspunkt i nettleserflytene.
