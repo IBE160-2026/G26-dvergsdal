@@ -28,14 +28,20 @@ Rikke's answers to the open hosting questions, given while preparing the first t
 - **Vercel Hobby.** Rikke accepts the Hobby plan for the couple's private wedding.
 - **Still open before real guest data.** The EU/EEA region for functions and database, restore rehearsal and the data processing agreement. The real site is expected to use Vercel with a hosted PostgreSQL in an EU region, which changes the production rule in AD-5; that change is made in the architecture when the story is built, not before.
 
-## Demo mode · 2026-11-30
+## Hosting decision · 2026-11-30
 
-**Why.** The assessor and the group need an address to open on a real phone (MT-10, Messenger). The project's Vercel deployment has no database (`db.sqlite3` is not in git, and Vercel has no durable disk), so every link there ended on "Dette er en privat invitasjon". The real hosting above is not decided yet and the ready date is 1 November 2027, so the demo is deliberately smaller.
+**Why.** The project's Vercel deployment has no database (`db.sqlite3` is not in git and Vercel has no durable disk), so every guest link there ended on "Dette er en privat invitasjon". Rikke wants the site ready for the real wedding and does not want to pay. A first idea, a throw-away demo database in `/tmp` seeded at start-up, was dropped: it would have been built and then replaced.
 
-**Decision.** `DEMO=true` makes the app build its database in the temporary folder at start-up and fill it with the fictional data of `seed_testdata`. Answers sent on the demo may disappear when the host restarts the function; the README says so. SQLite and AD-5 are unchanged for real production.
+**Decision.** Vercel Hobby runs the app; PostgreSQL at Neon (free plan, EU region) stores the answers. The engine follows `DATABASE_URL`: unset means SQLite, so `uv run manage.py migrate` and the test commands in the README are unchanged. AD-5 is updated with the reason. A domain name of its own would cost money and is not needed now; the `vercel.app` address is free.
 
-- [ ] `DEMO` is read through `config/env.py` like the other settings (AD-14) and is refused together with real guest data: not combinable with `APP_ENV=production` unless the database is the demo one.
-- [ ] The demo database is created and seeded at start-up, never committed.
-- [ ] Tests prove that demo mode seeds, and that production without `DEMO` still refuses `seed_testdata`.
-- [ ] README: the demo address, test links, test logins and the limitation above.
-- [ ] Run the manual tests on a real phone on the demo address (iPhone, Messenger, VoiceOver) and record the result in `docs/manual-test-plan.md`.
+**Facts checked.** Neon's free plan has 1 GB per project and 100 compute hours a month without a card ([limits](https://neon.com/faqs/free-plan-limits-and-quotas)). Its restore window is short, 6 hours to 1 day depending on the source ([history window](https://neon.com/docs/postgres/backup-restore/history-window)), so the couple's own backups are needed. Whether Postgres can be created in Frankfurt on the free plan is checked when the project is made.
+
+**Steps.**
+- [ ] Settings read `DATABASE_URL` through `config/env.py` (AD-14); `.env.example` and tests cover it.
+- [ ] The suite runs on SQLite and on PostgreSQL; differences found are fixed and written down.
+- [ ] Neon project in an EU region, connected to Vercel; Vercel functions pinned to an EU region.
+- [ ] `migrate` runs against Neon, the couple's accounts are made on the host (no test data, `seed_testdata` still refuses production).
+- [ ] Scheduled dump kept outside the hosting account, restore rehearsed on fictional data.
+- [ ] README: how the site is deployed, which variables Vercel needs.
+- [ ] A second Vercel project with its own free Neon database and fictional data, for the assessor.
+- [ ] Manual tests on a real phone (MT-10 Messenger, leave warning, VoiceOver), recorded in `docs/manual-test-plan.md`.

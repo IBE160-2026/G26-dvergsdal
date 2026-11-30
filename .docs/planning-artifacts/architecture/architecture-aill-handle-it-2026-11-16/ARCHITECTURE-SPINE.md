@@ -102,6 +102,7 @@ Arrows show who may depend on whom. `guests` and `dashboard` never import each o
   - **Options:** `timeout` for the busy timeout, WAL journal through `init_command`, `transaction_mode: IMMEDIATE`, short transactions and no `ATOMIC_REQUESTS`.
   - **ORM only:** all queries go through the Django ORM, with no raw SQL, so a later move to PostgreSQL is only a settings change.
   - **Production:** exactly one app instance on a local block disk, never a network file system. Backups use SQLite's backup API (`.backup` or `VACUUM INTO`), never a copy of the live file.
+  - *(Changed 2026-11-30, hosting decision: production runs on Vercel Hobby with PostgreSQL at Neon (free plan, EU region), because the couple wants a free, durable host and Vercel has no durable disk. Reason in `spec-hosting-and-launch-verification.md`. The app picks the engine from `DATABASE_URL`: unset means SQLite for local runs and tests, so the README commands stay as they are; set means PostgreSQL. The "one engine" rule is relaxed on purpose, so the test suite must also run against PostgreSQL before real guest data is admitted. The SQLite options above and the SQLite backup rule apply to local runs only. Neon's free restore window is short (6 hours to 1 day, sources differ), so the couple's own scheduled dump, kept outside the hosting account, stays required.)*
 
 ### AD-6: Personal links
 
