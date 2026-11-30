@@ -37,8 +37,21 @@ Funn:
 
 Det ble ikke endret noen kode i denne økten.
 
+**Oppfølging samme dag** (Rikke: «kjør på»): Historikken var lineær, så den ble delt ved grensene mellom epicene, og hver epic fikk sin egen gren og PR. PR-ene bygger på hverandre, så hver av dem viser bare sin egen epic. Alle grenene er pushet:
+
+| PR | Gren | Base | Siste commit |
+|---|---|---|---|
+| #56 (fantes fra før) | `feat/4-2-ingen-svar-overskrives` | `main` | `3452904` |
+| #57 | `epic/4-endre-svar-til-fristen` | #56 | `28c4425` |
+| #58 | `epic/5-betaling` | #57 | `bb7a38e` |
+| #59 | `epic/6-gjesteliste-og-oppfolging` | #58 | `fae1ecf` |
+| #60 | `epic/7-personvern-og-ferdig-skjema` | #59 | `9b9d073` |
+| #61 | `epic/8-ekstra` | #60 | toppen |
+
+Hver PR-beskrivelse sier at Codex bygde koden og lenker til denne loggen. Ingen PR er merget, fordi storiene venter på Rikkes godkjenning. Videre arbeid fortsetter på `epic/8-ekstra`. Den lokale grenen `codex/story-8-1-move-guest` peker på samme commit og kan slettes.
+
 ### Åpne punkter
 
 - Dokumentere at Codex bygde story 4.2–8.6 mens Claude var utilgjengelig: i KI-styringsindeksen `.logs/rikke/README.md`, i README og som grunnlag for refleksjonsrapporten.
-- Få story 4.2–8.6 inn i `main` med PR-er, gjerne én per epic ved å lage grener ved epic-grensene i den lineære historikken, og avgjøre om PR #56 skal lukkes eller merges.
+- Merge PR #56 og #57–#61 i den rekkefølgen etter at Rikke har godkjent storiene.
 - Rikke godkjenner eller avviser de 23 storiene som står i `review`, med utgangspunkt i nettleserflytene.

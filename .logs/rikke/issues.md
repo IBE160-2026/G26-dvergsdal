@@ -113,7 +113,8 @@
 - [x] 2026-11-26 [story-3-2-svarstatus-og-oppsummering](948-2026-11-26-21-30-00-story-3-2-svarstatus-og-oppsummering.md) — **story 7.2:** last Synnes trukne samtykke i testdata og fjern `SYNNE_UNTIL_7_2` i testene (tre allergitall avviker fra fasiten til da) (løst i 7.2, verifisert 2026-11-29 i test_seed_testdata.py)
 - [x] 2026-11-27 [story-3-3-tall-apner-personene](947-2026-11-27-09-00-00-story-3-3-tall-apner-personene.md) — **story 3.4:** adressen til «Se hva alle har svart», den samtykkesjekkede allergilisten og lenke fra husstandsrader på tellesiden til A6 (løst 2026-11-27 i story 3.4: Gjester `/admin/gjester/`, Allergilisten `/admin/allergier/`; tellesidens husstandsrader peker til radene på Gjester, siden A6 er story 6.3)
 - [ ] 2026-11-27 [story-3-3-tall-apner-personene](947-2026-11-27-09-00-00-story-3-3-tall-apner-personene.md) — **polishstory:** dobbel kolon i tellesidens overskrifter («Betaling: Delbetalt: 0 husstander»)
-- [x] 2026-11-27 [story-3-4-oversikt-og-allergiliste](946-2026-11-27-12-00-00-story-3-4-oversikt-og-allergiliste.md) — **story 6.3:** husstandslenkene på tellesidene og radene på Gjester (`#husstand-<id>`) skal peke til husstandssiden A6 (løst 2026-11-29).
+- [x] 2026-11-27 [story-3-4-oversikt-og-allergiliste](946-2026-11-27-12-00-00-story-3-4-oversikt-og-allergiliste.md) — **story 6.3:** husstandslenkene på tellesidene og radene på Gjester (`#husstand-<id>`) skal peke til husstandssiden A6
+ (løst 2026-11-29).
 - [ ] 2026-11-27 [story-3-4-oversikt-og-allergiliste](946-2026-11-27-12-00-00-story-3-4-oversikt-og-allergiliste.md) — **epic 7:** hvordan allergilisten kommer til Hardingasete (utskrift, sortering, eksport)
 - [ ] 2026-11-27 [retrospektiv-epic-3](944-2026-11-27-16-00-00-retrospektiv-epic-3.md) — **Rikke:** åpne admin-sidene på en ekte telefon og les [forslag]-ordlyden (brukertesten venter på en pussestory, avgjort 2026-11-27)
 - [x] 2026-11-27 [story-4-1-se-eller-endre-svaret](943-2026-11-27-17-00-00-story-4-1-se-eller-endre-svaret.md) — **story 4.2:** første POST uten utkast seedes ved nyeste revisjon, så et skjema åpnet før en annen sendte kan overskrive uten varsel (løst 2026-11-27, story 4.2: skjulte feltet `revisjon` bærer revisjonen skjemaet ble åpnet ved)
@@ -127,7 +128,8 @@
 
 - [x] 2026-11-29 [kvalitetssikring](936-2026-11-29-09-24-03-kvalitetssikring-story-5-3-til-7-3.md) — Story 7.2: en gammel allergifane kan skrive tilbake tilbaketrukket samtykke og allergidata når nettleseren har en nyere utkastcookie. (løst 2026-11-29).
 - [x] 2026-11-29 [kvalitetssikring](936-2026-11-29-09-24-03-kvalitetssikring-story-5-3-til-7-3.md) — Story 7.3: avgang fra tomt skjema oppretter utkast, og Tilbake kan miste nylig valgte felt. (løst 2026-11-29).
-- [x] 2026-11-29 [kvalitetssikring](936-2026-11-29-09-24-03-kvalitetssikring-story-5-3-til-7-3.md) — Admin: verifiser gjenåpning av refusjon ved kontaktendring og konsistent lesing ved samtidig fjerning. (løst 2026-11-29).
+- [x] 2026-11-29 [kvalitetssikring](936-2026-11-29-09-24-03-kvalitetssikring-story-5-3-til-7-3.md) — Admin: verifiser gjenåpning av refusjon ved kontaktendring og konsistent lesing ved samtidig fjerning.
+ (løst 2026-11-29).
 
 - [ ] 2026-11-29 [review og utsatt arbeid](933-2026-11-29-23-18-09-review-og-utsatt-arbeid.md) — Personvern og sikkerhet før lokal brukertest — samtykkebekreftelse, samtykkefiltrering, opplysninger i kladden, redigeringstap og personvernvennlig tilgangslogging. [Stories og prioritering](../../.docs/implementation-artifacts/deferred-work.md)
 - [ ] 2026-11-29 [review og utsatt arbeid](933-2026-11-29-23-18-09-review-og-utsatt-arbeid.md) — Svar og betaling før lokal brukertest — revisjon ved tapt kladd, innstillinger og priser fra ulike faner, beløpsgrenser, betalingsbekreftelse ved gjentakelse og oppfølging ved flytting. [Stories og prioritering](../../.docs/implementation-artifacts/deferred-work.md)
@@ -136,5 +138,6 @@
 - [ ] 2026-11-29 [review og utsatt arbeid](933-2026-11-29-23-18-09-review-og-utsatt-arbeid.md) — Når hosting og testdomene er valgt — gjennomfør [hostingstoryen](../../.docs/implementation-artifacts/spec-hosting-and-launch-verification.md). Bekreftede programfakta, adresse og transport ligger separat i [Story 7.4](../../.docs/implementation-artifacts/spec-7-4-programme-and-practical-information.md).
 
 - [ ] 2026-11-30 [review av Codex-arbeidet](932-2026-11-30-10-12-53-review-av-codex-arbeidet.md) — Dokumenter at Codex bygde story 4.2–8.6 mens Claude var utilgjengelig: i KI-styringsindeksen, i README og som grunnlag for refleksjonsrapporten.
-- [ ] 2026-11-30 [review av Codex-arbeidet](932-2026-11-30-10-12-53-review-av-codex-arbeidet.md) — Få story 4.2–8.6 inn i `main` via PR-er, gjerne én per epic, og avgjør hva som skjer med PR #56.
+- [x] 2026-11-30 [review av Codex-arbeidet](932-2026-11-30-10-12-53-review-av-codex-arbeidet.md) — Få story 4.2–8.6 inn i `main` via PR-er, gjerne én per epic, og avgjør hva som skjer med PR #56. (løst 2026-11-30: PR #57–#61 opprettet som kjede over #56)
 - [ ] 2026-11-30 [review av Codex-arbeidet](932-2026-11-30-10-12-53-review-av-codex-arbeidet.md) — **Rikke:** godkjenn eller avvis de 23 storiene som står i `review`.
+- [ ] 2026-11-30 [review av Codex-arbeidet](932-2026-11-30-10-12-53-review-av-codex-arbeidet.md) — Merge PR #56, #57, #58, #59, #60 og #61 i den rekkefølgen etter at Rikke har godkjent storiene.
