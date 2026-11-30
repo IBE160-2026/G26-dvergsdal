@@ -185,6 +185,7 @@ sheet; the nav bar and footer come from guest_page.html.
                 {% endif %}
                 {% include "rsvp/includes/sent-line.html" with answer=answer only %}
                 {% include "rsvp/includes/total.html" %}
+                {% include "rsvp/includes/payment-report-status.html" with payment_report=payment_report balance=balance refund=refund only %}
                 {% if can_change %}
                     <p class="status-block__window">
                         {% if speaks_to_one %}Du{% else %}Dere{% endif %}
@@ -194,9 +195,9 @@ sheet; the nav bar and footer come from guest_page.html.
                 {% else %}
                     <a class="button" href="{% url 'guests:rsvp_sent' code %}">Se hele svaret</a>
                 {% endif %}
-                {% if balance > 0 %}
+                {% if balance > 0 or payment_report %}
                     <a class="button button--secondary"
-                       href="{% url 'guests:rsvp_pay' code %}">Slik betaler du</a>
+                       href="{% url 'guests:rsvp_pay' code %}">{% if balance <= 0 %}Endre betalingsopplysningene{% elif payment_report %}Slik betaler du eller endrer opplysningene{% else %}Slik betaler du{% endif %}</a>
                 {% endif %}
             </section>
         {% else %}

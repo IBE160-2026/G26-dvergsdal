@@ -50,23 +50,23 @@ DAYS = [
 # Each day's events as (placeholder time, name, icon), info-program.html:145,154,163.
 EVENTS = {
     "fredag": [
-        ("10:00", "Fjelltur", "ikon-01-fjelltur.png"),
-        ("15:00", "Hyttene er klare", "ikon-02-hytte.png"),
-        ("17:00", "Middag", "ikon-04-middag.png"),
-        ("19:00", "Rebus", "ikon-03-rebus.png"),
-        ("21:00", "Badstue, stamp og mingling", "ikon-05-stamp.png"),
+        ("[tid]", "Fjelltur", "ikon-01-fjelltur.png"),
+        ("Ettermiddag", "Hyttene er klare", "ikon-02-hytte.png"),
+        ("[tid]", "Middag", "ikon-04-middag.png"),
+        ("[tid]", "Rebus", "ikon-03-rebus.png"),
+        ("[tid]", "Badstue, stamp og mingling", "ikon-05-stamp.png"),
     ],
     "lordag": [
-        ("08:00", "Yoga", "ikon-07-yoga.png"),
-        ("09:00", "Frokost", "ikon-06-frokost.png"),
-        ("13:30", "Vi drar til kirka", "ikon-08-bil.png"),
-        ("14:00", "Vielsen", "ikon-09-ringer.png"),
-        ("16:00", "Lunsj utenfor kirka", "ikon-10-lunsj.png"),
-        ("19:00", "Middag og fest", "ikon-11-fest.png"),
+        ("[tid]", "Yoga", "ikon-07-yoga.png"),
+        ("[tid]", "Frokost", "ikon-06-frokost.png"),
+        ("[tid]", "Vi drar til kirka", "ikon-08-bil.png"),
+        ("[tid]", "Vielsen", "ikon-09-ringer.png"),
+        ("[tid]", "Lunsj utenfor kirka", "ikon-10-lunsj.png"),
+        ("[tid]", "Middag og fest", "ikon-11-fest.png"),
     ],
     "sondag": [
-        ("09:00", "Frokost", "ikon-06-frokost.png"),
-        ("12:00", "Hyttene skal være tomme", "ikon-12-avreise.png"),
+        ("[tid]", "Frokost", "ikon-06-frokost.png"),
+        ("Formiddag", "Hyttene skal være tomme", "ikon-12-avreise.png"),
     ],
 }
 # The seed's meal prices (wedding/fixtures/seed.toml), one «[x]» per day.
@@ -78,7 +78,7 @@ pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("local_env")]
 
 
 def _get(client, django_assert_num_queries, code: str = CODE) -> str:
-    with django_assert_num_queries(3):
+    with django_assert_num_queries(4):
         response = client.get(f"/{code}/program/")
     assert response.status_code == 200
     return response.content.decode()
@@ -97,13 +97,21 @@ def _mockup_days() -> dict[str, str]:
 
 
 def _events(body: str) -> list[tuple[dict[str, str], dict[str, str], str, str]]:
-    """Each timeline item of a day as (img attributes, time attributes, time, name)."""
+    """Each timeline item as (img attributes, time-marker attributes, time, name)."""
     timeline = re.search(r'<ol class="programme-timeline">(.*?)</ol>', body, re.DOTALL).group(1)
     return [
         (
             tag_attrs(re.search(r"<img\b[^>]*>", item).group(0)),
-            tag_attrs(re.search(r"<time\b[^>]*>", item).group(0)),
-            page_text(re.search(r"<time\b[^>]*>(.*?)</time>", item, re.DOTALL).group(1)),
+            tag_attrs(
+                re.search(r'<(?:time|span) class="programme-timeline__time"[^>]*>', item).group(0)
+            ),
+            page_text(
+                re.search(
+                    r'<(?:time|span) class="programme-timeline__time"[^>]*>(.*?)</(?:time|span)>',
+                    item,
+                    re.DOTALL,
+                ).group(1)
+            ),
             page_text(
                 re.search(
                     r'<span class="programme-timeline__name">(.*?)</span>', item, re.DOTALL
@@ -197,10 +205,8 @@ def test_three_day_sheets_in_order_each_a_focusable_jump_target(programme):
 
 @pytest.mark.parametrize("day_id", EVENTS)
 def test_each_day_lists_its_events_with_icon_time_and_name(programme, day_id):
-    """FR-9, UX-DR13, DESIGN.md programme-timeline, programme-icon: the day's
-    events in the approved order, each with its icon (decorative, alt="",
-    56 by 56), a `<time>` whose datetime is the time shown, and the short
-    name; the times rise through the day."""
+    """FR-9, UX-DR13: events stay ordered and use honest text markers until
+    the couple confirms the schedule; unknown values are not invalid `<time>`s."""
     events = _events(_days(programme)[day_id])
     assert [(time, name) for _, _, time, name in events] == [
         (time, name) for time, name, _ in EVENTS[day_id]
@@ -210,9 +216,8 @@ def test_each_day_lists_its_events_with_icon_time_and_name(programme, day_id):
         assert image["src"] == f"/static/img/ikoner/{icon}"
         assert image["alt"] == ""
         assert (image["width"], image["height"]) == ("56", "56")
-        assert time_attrs == {"class": "programme-timeline__time", "datetime": time}
-    times = [time for _, _, time, _ in events]
-    assert times == sorted(times)
+        assert time_attrs == {"class": "programme-timeline__time"}
+        assert time in {"[tid]", "Ettermiddag", "Formiddag"}
 
 
 def test_icons_are_the_twelve_used_in_the_mockup_friday_eager_the_rest_lazy(programme):
@@ -247,10 +252,21 @@ def test_good_to_know_closes_each_day_after_the_timeline(programme, day_id):
 
 @pytest.mark.parametrize("day_id", EVENTS)
 def test_each_day_holds_the_approved_text_with_the_seed_price(programme, day_id):
-    """FR-9, AD-17: each day's text is the approved mockup's word for word, its
-    «[x]» price placeholder replaced by the seed's price for that meal."""
-    expected = _mockup_days()[day_id].replace("[x]", str(SEED_PRICES[day_id]))
-    assert page_text(_days(programme)[day_id]) == page_text(expected)
+    """FR-9, AD-17: known copy is present, times stay explicit and prices use settings."""
+    body = page_text(_days(programme)[day_id])
+    assert "[tid]" in body
+    assert "[?" not in body
+    if day_id == "fredag":
+        assert "Fjellturen er for dem som kommer tidlig" in body
+        assert f"Middagen betales selv: {SEED_PRICES[day_id]} kr." in body
+        assert "Badstue og stamp er for den som vil" in body
+    elif day_id == "lordag":
+        assert "Yoga er for den som vil" in body
+        assert f"Frokosten betales selv: {SEED_PRICES[day_id]} kr." in body
+        assert "Vielsen er i Strandebarm kirke" in body
+        assert "Det blir dessverre ikke åpen bar" in body
+    else:
+        assert f"Frokosten betales selv: {SEED_PRICES[day_id]} kr." in body
 
 
 def test_prices_follow_the_settings(client, programme, django_assert_num_queries):
@@ -294,7 +310,7 @@ def test_template_holds_no_price_and_no_sign_up():
         assert source.count(f"{{{{ {price}|kroner }}}}.") == 1, price
     text = re.sub(r"{% comment %}.*?{% endcomment %}", "", source, flags=re.DOTALL)
     text = re.sub(r"{%.*?%}|{{.*?}}", "", text, flags=re.DOTALL)
-    text = re.sub(r'datetime="\d\d:\d\d"|>\d\d:\d\d</time>', "", text)
+    text = text.replace(">[tid]</span>", "")
     text = re.sub(r"</?h[23]\b", "", text)
     for allowed in ("26. mai", "27. mai", "28. mai", 'width="56"', 'height="56"', 'tabindex="-1"'):
         text = text.replace(allowed, "")

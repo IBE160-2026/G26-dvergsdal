@@ -6,7 +6,7 @@
 #
 # Story 1.3 loads the settings, the users, the households and the guests.
 # Story 2.6d sends the answers, allergies and consents through the send service
-# (consent_by must be the household's answered_by). The rest is loaded later:
+# (consent_by must be the household's answered_by). The other services load:
 #   payment reports and payments     -> Story 5.2
 #   the withdrawn consent            -> Story 7.2
 # The hand-worked results for exactly this data are in expected.toml (FR-69).

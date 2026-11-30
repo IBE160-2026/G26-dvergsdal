@@ -220,6 +220,8 @@ def _rsvp(request: HttpRequest, code: str, step: str | None) -> HttpResponse:
     settings = site_settings()
     answer = household_answer(actor.household)
     context = _guest_context(actor, settings, answered=answer is not None)
+    context["privacy_step_url"] = reverse("guests:privacy", args=[actor.guest.code])
+    context["exit_url"] = reverse("guests:front_page", args=[actor.guest.code])
     past_deadline = is_past_deadline(settings.rsvp_deadline, timezone.now())
     mount = _guest_mount(actor.guest.code)
     if past_deadline:

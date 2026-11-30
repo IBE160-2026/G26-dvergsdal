@@ -106,6 +106,7 @@ def _apply_consent(
             Consent.objects.create(
                 guest=guest,
                 event=Consent.GIVEN if answer.consent[guest_id] else Consent.REFUSED,
+                channel=Consent.WEBSITE,
                 at=now,
                 given_by=sender,
                 given_by_name=sender.name,

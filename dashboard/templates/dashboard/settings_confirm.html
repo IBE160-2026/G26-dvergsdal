@@ -50,6 +50,17 @@
                 {% endif %}
             </p>
         {% endif %}
+        {% if price_change_count != None %}
+            <section class="settings-confirm__price-impact"
+                     aria-labelledby="price-impact-title">
+                <h2 id="price-impact-title">Endring i husstandenes summer</h2>
+                {% if price_change_count == 0 %}
+                    <p>Ingen husstander som har svart, får endret total med disse prisene.</p>
+                {% else %}
+                    <p>{{ price_change_count }} husstander som har svart, får endret total med disse prisene.</p>
+                {% endif %}
+            </section>
+        {% endif %}
         <div class="settings-confirm__actions">
             <a class="button button--secondary"
                data-settings-cancel

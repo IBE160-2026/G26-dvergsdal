@@ -7,7 +7,9 @@ import pytest
 from django.utils import timezone
 
 from tests.helpers import log_in_as, page_text
-from wedding.models import Household, Settings, Submission
+from wedding.models import Household, HouseholdAnswer, Settings, Submission
+from wedding.rules.price_changes import changed_total_count
+from wedding.selectors import form_prices, sent_answer
 
 URL = "/admin/innstillinger/"
 
@@ -63,11 +65,19 @@ def test_preview_is_read_only_and_confirm_saves_once_even_when_replayed(seeded_w
     client = log_in_as("testpar")
     before = Settings.objects.get()
     changed = settings_post_data(price_cabin_weekend="2468", contact_1_name="  Rikke  ")
+    proposed = Settings.objects.get()
+    proposed.price_cabin_weekend = 2468
+    expected_impact = changed_total_count(
+        [sent_answer(row.household) for row in HouseholdAnswer.objects.select_related("household")],
+        form_prices(before),
+        form_prices(proposed),
+    )
     preview = client.post(URL, changed)
 
     assert preview.status_code == 200
     assert "2 468 kr" in page_text(preview.content.decode())
     assert "Ingenting er lagret ennå." in preview.content.decode()
+    assert f"{expected_impact} husstander som har svart" in page_text(preview.content.decode())
     assert Settings.objects.get().price_cabin_weekend == before.price_cabin_weekend
     assert Submission.objects.filter(kind=Submission.SETTINGS).count() == 0
     token = confirmation_token(preview.content.decode())
@@ -158,6 +168,73 @@ def test_deadline_more_than_fourteen_days_away_has_no_lockout_count(seeded_with_
 
 
 @pytest.mark.django_db
+def test_price_preview_has_no_impact_warning_when_only_contact_changes(seeded_with_answers):
+    response = log_in_as("testpar").post(URL, settings_post_data(contact_1_name="Rikke ny"))
+
+    assert response.status_code == 200
+    assert "Endring i husstandenes summer" not in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_price_preview_reports_zero_when_answered_totals_do_not_change(seeded_with_answers):
+    from wedding.models import PersonAnswer
+
+    PersonAnswer.objects.update(
+        cabin=False,
+        friday_dinner=False,
+        saturday_breakfast=False,
+        sunday_breakfast=False,
+    )
+    response = log_in_as("testpar").post(URL, settings_post_data(price_cabin_weekend="2000"))
+
+    assert response.status_code == 200
+    assert "Ingen husstander som har svart, får endret total" in page_text(
+        response.content.decode()
+    )
+
+
+@pytest.mark.django_db
+def test_price_preview_reports_zero_when_no_households_have_answered(seeded):
+    response = log_in_as("testpar").post(URL, settings_post_data(price_cabin_weekend="2000"))
+
+    assert response.status_code == 200
+    assert "Ingen husstander som har svart, får endret total" in page_text(
+        response.content.decode()
+    )
+
+
+@pytest.mark.django_db
+def test_stale_answer_revision_requires_a_fresh_price_preview(seeded_with_answers):
+    client = log_in_as("testpar")
+    before = Settings.objects.get()
+    preview = client.post(URL, settings_post_data(price_cabin_weekend="2468"))
+    token = confirmation_token(preview.content.decode())
+    Household.objects.filter(answer__isnull=False).update(revision=9)
+
+    response = client.post(URL, {"action": "confirm", "confirmation": token})
+
+    assert response.status_code == 200
+    assert "endret seg siden forhåndsvisningen" in response.content.decode()
+    assert Settings.objects.get().price_cabin_weekend == before.price_cabin_weekend
+    assert Submission.objects.filter(kind=Submission.SETTINGS).count() == 0
+
+
+@pytest.mark.django_db
+def test_stale_current_prices_require_a_fresh_price_preview(seeded_with_answers):
+    client = log_in_as("testpar")
+    preview = client.post(URL, settings_post_data(price_cabin_weekend="2468"))
+    token = confirmation_token(preview.content.decode())
+    Settings.objects.update(price_cabin_weekend=1800)
+
+    response = client.post(URL, {"action": "confirm", "confirmation": token})
+
+    assert response.status_code == 200
+    assert "endret seg siden forhåndsvisningen" in response.content.decode()
+    assert Settings.objects.get().price_cabin_weekend == 1800
+    assert Submission.objects.filter(kind=Submission.SETTINGS).count() == 0
+
+
+@pytest.mark.django_db
 def test_deadline_change_locks_guests_but_couple_page_remains_editable(seeded_with_answers):
     client = log_in_as("testpar")
     deadline = timezone.localdate() - datetime.timedelta(days=1)
@@ -170,3 +247,10 @@ def test_deadline_change_locks_guests_but_couple_page_remains_editable(seeded_wi
 
     assert "Se hele svaret" in page_text(guest_page.content.decode())
     assert client.get(URL).status_code == 200
+
+
+@pytest.mark.django_db
+def test_settings_saved_page_only_allows_safe_requests(seeded_with_answers):
+    client = log_in_as("testpar")
+
+    assert client.post(f"{URL}lagret/").status_code == 405

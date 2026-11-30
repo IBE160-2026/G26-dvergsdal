@@ -1407,6 +1407,27 @@ a:active {
   display: none;
 }
 
+.payment-report-form .form-field {
+  display: grid;
+  gap: 6px;
+  margin: 18px 0;
+}
+
+.payment-report-form input[type="text"] {
+  width: 100%;
+  min-height: var(--space-target-min);
+  padding: 8px 10px;
+  border: 1px solid var(--color-green-dark);
+  border-radius: 3px;
+  font: inherit;
+}
+
+.payment-report-form ul {
+  margin: 0;
+  padding-left: 22px;
+  color: var(--color-error);
+}
+
 /* ---------- Footer band (FR-6, UX-DR12; DESIGN.md › Footer band) ----------
  * Full-bleed green-dark, cream text, each phone number on its own row of at
  * least 44px. */
@@ -1433,6 +1454,12 @@ a:active {
   display: flex;
   align-items: center;
   justify-content: center;
+  min-height: var(--space-target-min);
+}
+
+.guest-privacy-link {
+  display: inline-flex;
+  align-items: center;
   min-height: var(--space-target-min);
 }
 
@@ -2117,9 +2144,34 @@ a:active {
   font-weight: 600;
 }
 
+a.guest-list__names {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-target-min);
+}
+
 .guest-list__line {
   flex-basis: 100%;
   color: var(--color-ink-muted);
+}
+
+.admin-desktop-table-wrap { display: none; }
+
+@media (min-width: 60em) {
+  .admin-main--wide-list { max-width: 72rem; }
+  .admin-mobile-list { display: none; }
+  .admin-desktop-table-wrap { display: block; overflow-x: auto; }
+  .admin-desktop-table { width: 100%; border-collapse: collapse; text-align: left; }
+  .admin-desktop-table th,
+  .admin-desktop-table td { padding: var(--space-2); border-bottom: 1px solid var(--color-divider); vertical-align: top; }
+  .admin-desktop-table thead th { font-weight: 600; }
+  .admin-desktop-table tbody th { font-weight: 600; }
+  .admin-desktop-table tbody th a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--space-target-min);
+  }
+  .admin-table-actions a { display: inline-flex; align-items: center; min-height: var(--space-target-min); margin-right: var(--space-2); }
 }
 
 /* UX-DR17: a status tag is outlined, with an icon and a word; colour is never the only signal. */
@@ -2138,6 +2190,56 @@ a:active {
   flex: none;
   width: 1.2em;
   height: 1.2em;
+}
+
+.status-tag--error {
+  color: var(--color-error);
+}
+
+.payment-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  flex-basis: 100%;
+}
+
+.attention-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attention-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-2);
+  border-bottom: 1px solid var(--color-divider);
+  overflow-wrap: anywhere;
+}
+
+.attention-button {
+  min-height: var(--space-target-min);
+  padding-inline: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.attention-links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+}
+
+.attention-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-target-min);
 }
 
 /* UX A5, FR-58 (Story 3.4): the allergy list. Name, categories and the note on their own lines;

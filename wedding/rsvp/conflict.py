@@ -11,10 +11,11 @@ revision (AD-18), so the closing sentence says it must be given again.
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
+from django.db.models import Q
 from django.utils import dateformat, timezone
 
 from wedding.actors import Actor, GuestActor
-from wedding.models import Household
+from wedding.models import Household, Submission
 from wedding.rsvp.steps import HIKE, MEALS
 from wedding.rsvp.summary import day_names
 from wedding.rsvp.text import join_words
@@ -100,11 +101,22 @@ def conflict_notice(
         generic = NOT_SENT + "svaret for husstanden er endret etter at du begynte."
         return Notice(generic, after=CLOSING, variant="warning")
     local = timezone.localtime(stored.sent_at)
-    text = (
-        f"{NOT_SENT}{stored.sent_by_name} sendte et svar for husstanden "
-        f"{dateformat.format(local, 'l j. F Y')} kl. {dateformat.format(local, 'H:i')} "
-        "etter at du begynte."
+    moved_since_answer = (
+        Submission.objects.filter(
+            kind=Submission.GUEST_MOVED,
+            created_at__gt=stored.sent_at,
+        )
+        .filter(Q(source_household_id=target.pk) | Q(target_household_id=target.pk))
+        .exists()
     )
+    if moved_since_answer:
+        text = f"{NOT_SENT}husstanden er endret etter at du begynte."
+    else:
+        text = (
+            f"{NOT_SENT}{stored.sent_by_name} sendte et svar for husstanden "
+            f"{dateformat.format(local, 'l j. F Y')} kl. {dateformat.format(local, 'H:i')} "
+            "etter at du begynte."
+        )
     found = diff.answer_differences(mine, sent_answer(target))
     if not found:
         return Notice(f"{text} {SAME}", after=CLOSING, variant="warning")

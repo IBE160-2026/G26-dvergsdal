@@ -27,9 +27,9 @@ SEED_GUESTS = [guest for household in SEED["households"] for guest in household[
 
 HEADING = "Dette er en privat invitasjon"
 HELP_LINE = "Virker ikke lenken din? Ta kontakt med brudeparet direkte."
-# An unknown code in the right format costs the resolver's one lookup; a malformed
-# one never reaches the database (AD-6).
-UNKNOWN_CODES = [("AAAAAAAAAAAAAAAAAAAAAA", 1), ("hei", 0)]
+# An unknown code also writes its failure to the shared database cache; a malformed
+# one never reaches the database (AD-6, NFR-4).
+UNKNOWN_CODES = [("AAAAAAAAAAAAAAAAAAAAAA", 18), ("hei", 0)]
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("local_env")]
 

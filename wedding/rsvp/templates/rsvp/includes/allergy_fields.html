@@ -19,6 +19,15 @@ AllergiesForm.
 {% endif %}
 <p class="form-note">{{ lead }}</p>
 {% include "rsvp/includes/consent_text.html" %}
+{% if privacy_step_url %}
+    <p class="form-note">
+        <button class="button button--secondary"
+                type="submit"
+                name="action"
+                value="privacy"
+                formnovalidate>Personvern</button>
+    </p>
+{% endif %}
 {% for group in groups %}
     <fieldset class="form-group allergy-group"
               data-allergy-group

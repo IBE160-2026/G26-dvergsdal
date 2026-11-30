@@ -16,6 +16,10 @@ allow a stay, the line says why (FR-70). The texts come from OvernightForm.
     </p>
 {% endif %}
 <p class="form-note">{{ pay_note }}</p>
+<details>
+    <summary>Les mer om hyttene</summary>
+    <p>Hyttene ligger rundt tunet. En seng bestilles for hele helgen, fra fredag til søndag.</p>
+</details>
 {% for group in groups %}
     <fieldset class="form-group"
               {% if group.error %}aria-describedby="{{ group.field }}_error"{% endif %}>

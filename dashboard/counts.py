@@ -19,8 +19,8 @@ from wedding.rules.money import (
     PAID,
     PART_PAID,
     REFUND_OWED,
-    payment_status,
 )
+from wedding.rules.payments import PaymentPosition
 from wedding.rules.summary import (
     SATURDAY_DINNER,
     SATURDAY_LUNCH,
@@ -117,12 +117,17 @@ def count_text(kind: str, count: int) -> str:
     return persons(count) if kind == PEOPLE else households(count)
 
 
-def payment_statuses(facts: Sequence[GuestFacts], totals: Mapping[int, int]) -> dict[int, str]:
-    """FR-60, AD-12: each household's payment status from its total; received and refunded
-    are 0 until Story 5.2. Oversikt and the count pages share this one helper."""
+def payment_statuses(
+    facts: Sequence[GuestFacts],
+    totals: Mapping[int, int],
+    positions: Mapping[int, PaymentPosition] | None = None,
+) -> dict[int, str]:
+    """FR-60: status codes for the count registry; absent ledger data means no registrations."""
+    if positions is not None:
+        return {household_id: position.status for household_id, position in positions.items()}
     answered = set(answered_households(facts))
     return {
-        household_id: payment_status(household_id in answered, total, 0, 0)
+        household_id: PaymentPosition(household_id in answered, total).status
         for household_id, total in totals.items()
     }
 

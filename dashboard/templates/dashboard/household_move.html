@@ -1,0 +1,41 @@
+{% extends "dashboard/admin_base.html" %}
+{% block title %}Flytt gjest – Administrasjon{% endblock title %}
+{% block admin_content %}
+    <section class="admin-panel settings-confirm" aria-labelledby="move-title">
+        <h1 id="move-title" tabindex="-1">{% if confirmation %}Bekreft flytting av{% else %}Flytt{% endif %} {{ guest.name }}{% if not confirmation %}?{% endif %}</h1>
+        {% if confirmation %}
+            {% if form.non_field_errors %}<div role="alert">{{ form.non_field_errors }}</div>{% endif %}
+            <p>
+                Flytt {{ guest.name }} fra {{ source_name }} til {{ target_name }}?
+                Personens svar på oppmøte nullstilles og må sendes på nytt. Lenkekoden,
+                samtykke og allergiopplysninger følger personen. Husstandenes øvrige svar og
+                betalingsopplysninger blir stående.
+            </p>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="confirmation" value="{{ confirmation }}">
+                <div class="settings-confirm__actions">
+                    <a class="button button--secondary" href="{{ cancel_url }}">Avbryt</a>
+                    <button class="button button--destructive" type="submit">Bekreft flytting</button>
+                </div>
+            </form>
+        {% else %}
+            <p>Velg husstanden {{ guest.name }} skal flyttes til.</p>
+            {% if not targets %}<p>Det finnes ingen annen husstand å flytte personen til.</p>{% endif %}
+            <form method="post" class="settings-form">
+                {% csrf_token %}
+                <div class="settings-form__field">
+                    <label for="{{ form.target_id.id_for_label }}">{{ form.target_id.label }}</label>
+                    {{ form.target_id }}
+                    {% if form.target_id.errors %}<div role="alert">{{ form.target_id.errors }}</div>{% endif %}
+                </div>
+                <div class="settings-confirm__actions">
+                    <a class="button button--secondary" href="{{ cancel_url }}">Avbryt</a>
+                    <button class="button button--primary"
+                            type="submit"
+                            {% if not targets %}disabled{% endif %}>Se gjennom flytting</button>
+                </div>
+            </form>
+        {% endif %}
+    </section>
+{% endblock admin_content %}

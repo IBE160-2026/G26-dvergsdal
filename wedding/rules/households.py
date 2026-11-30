@@ -9,8 +9,8 @@ bestemor» is derived from the guests' names, and the invitation says «deg» to
 one invited person and «dere» to more; the words themselves live in the
 templates.
 
-FR-71, AD-4 (Story 2.7): the payment message «Bryllup Sigmund og bestemor» is
-derived from the same names and never stored.
+FR-71, AD-4: the default payment message «Bryllup Sigmund og bestemor» is
+derived from the same names. Story 5.5 allows the couple to override it.
 
 FR-74 (Story 2.6a): a person's and a household's answer state, from the
 stored facts. The states are derived, never stored (AD-4).
@@ -20,6 +20,8 @@ from collections.abc import Iterable, Sequence
 
 MIN_HOUSEHOLD_SIZE = 1
 MAX_HOUSEHOLD_SIZE = 8
+# Fits the default even when all eight people use the full 100-character name.
+PAYMENT_MESSAGE_MAX_LENGTH = 850
 
 
 def household_size_problem(count: int) -> str | None:
@@ -42,13 +44,13 @@ def household_names(names: Sequence[str]) -> str:
     return f"{', '.join(names[:-1])} og {names[-1]}"
 
 
-def payment_message(names: Sequence[str]) -> str:
+def payment_message(names: Sequence[str], override: str = "") -> str:
     """FR-71, AD-2, AD-4: the message the household writes with its payment.
 
-    «Bryllup » and the household as `household_names` names it, for example
-    «Bryllup Sigmund og bestemor». Derived each time, never stored.
+    Use the couple's adjustment when present. Otherwise derive «Bryllup »
+    and the household names, for example «Bryllup Sigmund og bestemor».
     """
-    return f"Bryllup {household_names(names)}"
+    return override or f"Bryllup {household_names(names)}"
 
 
 def speaks_to_one(household_size: int) -> bool:

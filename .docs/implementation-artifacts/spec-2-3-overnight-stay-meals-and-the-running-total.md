@@ -305,3 +305,7 @@ uv run pytest -q: 1021 passed; ruff check, ruff format --check, djlint --check: 
 
 ## Residual risks
 The script is covered only by the Edge runs, not by automated tests. Screen-reader announcement of the status region is not checked with NVDA/VoiceOver.
+
+## Follow-up from deferred work · 2026-11-29
+
+- [ ] **Before local user testing · P1.** Align steps 3 and 4 with Story 4.5’s zero-price behavior. Remove or adapt self-payment copy for free cabin/meals, retain clear copy for positive charges and test mixed settings. [DW-43](deferred-work.md#dw-43)

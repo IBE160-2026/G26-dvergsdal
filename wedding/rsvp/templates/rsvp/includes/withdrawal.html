@@ -1,0 +1,21 @@
+{% if withdrawal_success %}
+    {% include "wedding/components/notice.html" with variant="success" text=withdrawal_success live=True focus=True only %}
+{% endif %}
+{% if withdrawal_error %}
+    {% include "wedding/components/notice.html" with variant="error" text=withdrawal_error live=True focus=True only %}
+{% endif %}
+{% if withdrawable %}
+    <form method="post"
+          action="{% url 'guests:privacy' code %}#trekke-samtykket">
+        {% csrf_token %}
+        <input type="hidden" name="submission" value="{{ withdrawal_submission }}">
+        {% for id, name in withdrawable %}
+            <button class="button button--secondary"
+                    name="guest"
+                    value="{{ id }}"
+                    type="submit">Trekk samtykket for {{ name }}</button>
+        {% endfor %}
+    </form>
+{% else %}
+    <p>Ingen allergiopplysninger lagret.</p>
+{% endif %}

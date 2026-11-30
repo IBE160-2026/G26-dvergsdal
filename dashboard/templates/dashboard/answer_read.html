@@ -1,0 +1,26 @@
+{% extends "dashboard/admin_base.html" %}
+{% block title %}Svar fra {{ names }} – Administrasjon{% endblock title %}
+{% block admin_content %}
+    <h1 class="admin-title">Svar fra {{ names }}</h1>
+    <p class="count-back-line">
+        <a class="count-back" href="{{ back_url }}">Tilbake til Gjester</a>
+    </p>
+    <div class="admin-panel">
+        {% if answer %}
+            {% include "rsvp/includes/sent-line.html" with answer=answer only %}
+            <ul class="receipt-summary">
+                {% for part in parts %}
+                    <li class="receipt-summary__item">
+                        <h2 class="admin-heading">{{ part.name }}</h2>
+                        {% for line in part.lines %}
+                            <p>{{ line.text|linebreaksbr }}</p>
+                        {% endfor %}
+                    </li>
+                {% endfor %}
+            </ul>
+            {% include "rsvp/includes/total.html" with total=total only %}
+        {% else %}
+            <p>Husstanden har ikke svart ennå.</p>
+        {% endif %}
+    </div>
+{% endblock admin_content %}

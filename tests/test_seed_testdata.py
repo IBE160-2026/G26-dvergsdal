@@ -27,6 +27,7 @@ from wedding.models import (
     Guest,
     Household,
     HouseholdAnswer,
+    Payment,
     PersonAnswer,
     Settings,
     Submission,
@@ -181,6 +182,36 @@ def test_a_second_run_gives_the_same_result_and_leaves_the_couples_household_alo
         "testhjelper",
     }
     assert User.objects.get(username="rikke").is_test_data is False
+
+
+@pytest.mark.django_db
+def test_seeded_payments_match_the_fixture_and_are_replaced_without_touching_real_rows():
+    """Story 5.2: fixture facts are loaded through services and reset only replaces fixtures."""
+    seed()
+    seeded = {
+        (payment.household.guests.first().name, payment.kind, payment.amount)
+        for payment in Payment.objects.all()
+    }
+    assert seeded == {
+        ("Sigmund", "received", 4720),
+        ("Arild", "received", 4000),
+        ("Eva", "received", 2300),
+        ("Eva", "refunded", 200),
+    }
+    real = create_household(make_couple(), [NewGuest("Kari")])
+    from wedding.services.payments import register_payment
+
+    kept = register_payment(
+        make_couple("registrar"),
+        household_id=real.pk,
+        kind="received",
+        amount=500,
+        submission=uuid.uuid4(),
+    )
+    seed()
+    kept.refresh_from_db()
+    assert kept.voided_at is None
+    assert Payment.objects.filter(household__is_test_data=True).count() == 4
 
 
 # Conflicts with data the seed did not make
@@ -359,7 +390,8 @@ def test_first_run_sends_an_answer_for_every_household_but_mona():
     assert Submission.objects.filter(kind=Submission.ANSWER).count() == 6
     mona = Guest.objects.get(name="Mona").household
     for household in Household.objects.all():
-        assert household.revision == (0 if household == mona else 1)
+        revisions = {mona.pk: 0, Guest.objects.get(name="Synne").household_id: 2}
+        assert household.revision == revisions.get(household.pk, 1)
     assert not PersonAnswer.objects.filter(guest__household=mona).exists()
     assert PersonAnswer.objects.count() == 12
 
@@ -392,14 +424,13 @@ def test_allergies_are_stored_only_for_guests_who_said_yes():
     seed()
 
     stored = {a.guest.name: a for a in Allergy.objects.select_related("guest")}
-    assert set(stored) == {"Sigmund", "bestemor", "Arild", "Eva", "Jonas", "Synne"}
+    assert set(stored) == {"Sigmund", "bestemor", "Arild", "Eva", "Jonas"}
     for name in ("Sigmund", "Arild", "Jonas"):
         assert stored[name].none, name
     assert stored["bestemor"].gluten
     assert stored["Eva"].shellfish
     assert stored["Eva"].other
     assert stored["Eva"].note == "Tåler ikke koriander."
-    assert stored["Synne"].nuts
 
 
 @pytest.mark.django_db
@@ -407,8 +438,11 @@ def test_consents_are_given_or_refused_by_the_respondent():
     """FR-26, FR-27, FR-29, FR-68, AD-18: matrix row "Consents"."""
     seed()
 
-    events = {c.guest.name: c for c in Consent.objects.select_related("guest", "given_by")}
-    given = {"Sigmund", "bestemor", "Arild", "Eva", "Jonas", "Synne"}
+    events = {
+        c.guest.name: c
+        for c in Consent.objects.select_related("guest", "given_by").exclude(guest__name="Synne")
+    }
+    given = {"Sigmund", "bestemor", "Arild", "Eva", "Jonas"}
     assert set(events) == given | {"Filippa", "Ida"}
     for name in given:
         assert events[name].event == Consent.GIVEN, name
@@ -417,6 +451,14 @@ def test_consents_are_given_or_refused_by_the_respondent():
     assert events["Filippa"].given_by.name == "Arild"
     assert events["Ida"].given_by.name == "Jonas"
     assert {c.text_version for c in events.values()} == {CONSENT_TEXT_VERSION}
+    synne = Guest.objects.select_related("household").get(name="Synne")
+    given_event, withdrawn = synne.consents.order_by("at", "pk")
+    assert given_event.event == Consent.GIVEN
+    assert withdrawn.event == Consent.WITHDRAWN
+    assert withdrawn.given_by == synne
+    assert withdrawn.text_version == CONSENT_TEXT_VERSION
+    assert synne.household.revision == withdrawn.withdrawn_revision
+    assert synne.household.changed_at == withdrawn.at
 
 
 @pytest.mark.django_db
@@ -468,7 +510,9 @@ def test_a_second_run_keeps_a_real_answer_and_its_submission():
     assert second == first
     assert HouseholdAnswer.objects.get(household=kept) == real
     assert Submission.objects.get(pk=real_submission.pk).object_id == real.pk
-    test_submissions = Submission.objects.exclude(pk=real_submission.pk)
+    test_submissions = Submission.objects.filter(kind=Submission.ANSWER).exclude(
+        pk=real_submission.pk
+    )
     assert test_submissions.count() == 6
     for submission in test_submissions:
         assert HouseholdAnswer.objects.filter(
@@ -629,4 +673,4 @@ def test_a_seed_removes_orphan_answer_submissions_but_keeps_real_ones():
 
     assert not Submission.objects.filter(pk=orphan.pk).exists()
     assert Submission.objects.filter(object_id=real.pk).exists()
-    assert Submission.objects.count() == 7
+    assert Submission.objects.filter(kind=Submission.ANSWER).count() == 7

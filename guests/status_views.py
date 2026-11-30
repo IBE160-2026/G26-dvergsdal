@@ -1,4 +1,6 @@
-"""Guest invitation status, answer receipt and payment views (Stories 2.7, 2.8, 4.3)."""
+"""Guest invitation status, answer receipt and payment views."""
+
+from uuid import uuid4
 
 from django.http import (
     HttpRequest,
@@ -9,13 +11,14 @@ from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_safe
+from django.views.decorators.http import require_http_methods, require_safe
 
 from guests.views import _guest_context, _guest_mount, _unknown_link
 from wedding.actors import GuestActor
 from wedding.links import resolve_code
-from wedding.models import HouseholdAnswer, Settings
+from wedding.models import HouseholdAnswer, PaymentReport, Settings
 from wedding.rsvp.draft import COOKIE_NAME, delete_draft, read_draft
+from wedding.rsvp.payment_forms import PaymentReportForm
 from wedding.rsvp.summary import receipt_parts
 from wedding.rules.answer import Answer, normalise_answer, present_days
 from wedding.rules.deadline import is_past_deadline
@@ -27,9 +30,13 @@ from wedding.selectors import (
     household_answer,
     household_guest_names,
     household_members,
+    household_payment_report,
     sent_answer,
     site_settings,
+    withdrawable_guests,
 )
+from wedding.services.exceptions import NotAllowed
+from wedding.services.payment_reports import report_payment
 
 
 @never_cache
@@ -69,7 +76,12 @@ def front_page(request: HttpRequest, code: str) -> HttpResponse:
         "can_change": not past_deadline,
     }
     if answer is not None:
-        context |= {"answer": answer, **_sent_money(sent_answer(actor.household), settings)}
+        context |= {
+            "answer": answer,
+            **_sent_money(
+                sent_answer(actor.household), settings, household_payment_report(actor.household)
+            ),
+        }
     if COOKIE_NAME not in request.COOKIES:
         return render(request, "guests/front_page.html", context)
     mount = _guest_mount(actor.guest.code)
@@ -86,16 +98,21 @@ def front_page(request: HttpRequest, code: str) -> HttpResponse:
     return response
 
 
-def _sent_money(answer: Answer, settings: Settings) -> dict[str, int]:
-    """FR-33, FR-34, AD-12 (Stories 2.7, 2.8): the sent answer's total and what is owed.
+def _sent_money(
+    answer: Answer, settings: Settings, report: PaymentReport | None
+) -> dict[str, object]:
+    """FR-33, FR-34, FR-36, AD-12: the public amounts for the current answer and report.
 
-    `total` from `household_total` over the stored answer (from `sent_answer`), so
-    it equals the check page's; `balance` from `guest_balance` (no report
-    until Story 5.1). Shared by the receipt and the front page's status block;
-    never reads payment rows.
+    The signed difference supplies the positive amount left to pay or to refund.
     """
     total = household_total(answer, form_prices(settings))
-    return {"total": total, "balance": guest_balance(total, None)}
+    difference = guest_balance(total, report.amount if report else None)
+    return {
+        "total": total,
+        "balance": max(difference, 0),
+        "refund": max(-difference, 0),
+        "payment_report": report,
+    }
 
 
 def _receipt(actor: GuestActor, sent: HouseholdAnswer, settings: Settings) -> dict[str, object]:
@@ -103,8 +120,8 @@ def _receipt(actor: GuestActor, sent: HouseholdAnswer, settings: Settings) -> di
 
     From the stored answer (`sent_answer`): the steps that apply, the summary
     parts, the total from `household_total` (so it equals the check page's),
-    what is owed from `guest_balance` (no report until Story 5.1), whether
-    anyone comes, du/dere and the payment message. Never reads payment rows.
+    the guest balance from the current report, whether anyone comes,
+    du/dere and the payment message.
     """
     members = household_members(actor.household)
     answer = sent_answer(actor.household)
@@ -118,10 +135,10 @@ def _receipt(actor: GuestActor, sent: HouseholdAnswer, settings: Settings) -> di
         "parts": receipt_parts(
             answer, members=members, respondent=sent.sent_by_id or 0, steps=steps
         ),
-        **_sent_money(answer, settings),
+        **_sent_money(answer, settings, household_payment_report(actor.household)),
         "anyone_coming": bool(present),
         "speaks_to_one": speaks_to_one(len(members)),
-        "payment_message": payment_message(names),
+        "payment_message": payment_message(names, actor.household.payment_message_override),
     }
 
 
@@ -158,22 +175,24 @@ def rsvp_sent(request: HttpRequest, code: str) -> HttpResponse:
             and receipt["balance"] > 0
             and request.GET.get("betal") == "senere",
             "locked": locked,
+            "withdrawable": withdrawable_guests(actor.household),
+            "withdrawal_submission": uuid4(),
         }
     )
     return render(request, "rsvp/sent.html", context)
 
 
 @never_cache
-@require_safe
+@require_http_methods(["GET", "HEAD", "POST"])
 def rsvp_pay(request: HttpRequest, code: str) -> HttpResponse:
     """FR-34, FR-64, FR-71, AD-12, UX-DR25 (Story 2.7): «Slik betaler du» (G7).
 
     The amount owed, the Vipps number, the account number and the payment
     message, as selectable text with «Kopier» buttons the script shows. A
-    setting left blank is left out. An unknown code gives G1 with 404; no
-    sent answer gives 302 to step 1; nothing owed gives 302 to the receipt.
-    It only reads, so the deadline does not close it. Only GET and HEAD,
-    never cached (AD-15).
+    blank setting is left out. An unknown code gives G1 with 404; no sent
+    answer gives 302 to step 1. With no balance or report, redirect to the
+    receipt. Existing reports can be corrected regardless of balance or
+    deadline. Never cached (AD-15).
     """
     actor = resolve_code(code)
     if actor is None:
@@ -183,13 +202,31 @@ def rsvp_pay(request: HttpRequest, code: str) -> HttpResponse:
         return HttpResponseRedirect(reverse("guests:rsvp", args=[code]))
     settings = site_settings()
     receipt = _receipt(actor, sent, settings)
-    if receipt["balance"] <= 0:
+    report = receipt["payment_report"]
+    if receipt["balance"] <= 0 and report is None:
         return HttpResponseRedirect(reverse("guests:rsvp_sent", args=[code]))
+    form = PaymentReportForm(
+        request.POST if request.method == "POST" else None,
+        initial={
+            "amount": report.amount if report else receipt["balance"],
+            "method": report.method if report else "",
+            "payer_name": report.payer_name if report else "",
+        },
+    )
+    if request.method == "POST" and form.is_valid():
+        try:
+            report_payment(actor, **form.cleaned_data)
+        except NotAllowed:
+            return HttpResponseRedirect(reverse("guests:rsvp_sent", args=[code]))
+        return HttpResponseRedirect(reverse("guests:front_page", args=[code]) + "#status")
     context = _guest_context(actor, settings) | {
         "balance": receipt["balance"],
+        "refund": receipt["refund"],
         "vipps_number": settings.vipps_number,
         "account_number": settings.account_number,
         "account_digits": digits_only(settings.account_number),
         "payment_message": receipt["payment_message"],
+        "form": form,
+        "payment_report": report,
     }
     return render(request, "rsvp/pay.html", context)

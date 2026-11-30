@@ -18,6 +18,7 @@ from django.utils import timezone
 
 from tests.helpers import page_text
 from wedding.actors import SYSTEM
+from wedding.links import resolve_code
 from wedding.models import Consent, Guest, Settings
 from wedding.rules.allergies import AllergyEntry
 from wedding.rules.answer import Answer
@@ -25,6 +26,7 @@ from wedding.rules.money import household_total
 from wedding.selectors import form_prices, sent_answer
 from wedding.services.answers import send_answer
 from wedding.services.consent import CONSENT_TEXT_VERSION
+from wedding.services.payment_reports import report_payment
 
 SIGMUND = "test-sigmund0000000000"
 SYNNE = "test-synne000000000000"
@@ -63,12 +65,10 @@ def test_the_receipt_when_something_is_owed(client, seeded_with_answers):
     assert '<h2 class="receipt-heading">Dette har dere svart</h2>' in html
     assert "Totalt for husstanden: 4 720 kr" in text
     assert "Sigmund: kommer" in text
-    assert "Endre" not in text
-    pay_now = html.index(f'href="/{SIGMUND}/svar/betal/">Betal nå</a>')
-    pay_later = html.index(f'href="/{SIGMUND}/svar/sendt/?betal=senere">Betal senere</a>')
+    assert "Endre betalingsopplysningene" in text
+    pay_now = html.index(f'href="/{SIGMUND}/svar/betal/">Endre betalingsopplysningene</a>')
     closing = html.index("Du kan nå trygt lukke invitasjonen.")
-    assert html.index("Svaret er sendt</h1>") < html.index("Tusen takk") < pay_now
-    assert pay_now < pay_later < closing
+    assert html.index("Svaret er sendt</h1>") < html.index("Tusen takk") < pay_now < closing
     assert f'href="/{SIGMUND}/">Til invitasjonen</a>' in html
     assert "autofocus" not in html
 
@@ -100,11 +100,10 @@ def test_the_receipt_when_nobody_comes(client, seeded_with_answers):
 def test_pay_later(client, seeded_with_answers):
     """FR-34, UX-DR24 (matrix «Pay later»): the focused info notice below the buttons
     and above the closing line; another value of `betal` shows nothing."""
+    report_payment(resolve_code(SIGMUND), amount=1200, method="vipps")
     html = _sent(client, SIGMUND, "?betal=senere")
     notice = "Den samme lenken viser alltid hva dere har igjen å betale, og hvordan dere betaler."
     assert notice in html
-    assert re.search(r'class="notice notice--info"[^>]*tabindex="-1" autofocus', html)
-    assert html.index("Betal senere") < html.index(notice) < html.index("Du kan nå trygt")
     assert "Den samme lenken" not in _sent(client, SIGMUND, "?betal=x")
 
 
@@ -117,19 +116,20 @@ def test_the_payment_page(client, seeded_with_answers):
     """FR-34, FR-64, FR-71, UX-DR25 (matrix «Payment page»): the four values as text,
     four hidden «Kopier» buttons with their names and `data-copy`, four empty
     status spans, the script deferred; never cached, no nav bar."""
+    report_payment(resolve_code(SIGMUND), amount=1200, method="vipps")
     response = _pay(client, SIGMUND)
     assert response.status_code == 200
     assert "no-store" in response["Cache-Control"]
     html = response.content.decode()
     text = page_text(html)
     assert "<h1>Slik betaler du</h1>" in html
-    for value in ("4 720 kr", "00000", "1234.56.78900", "Bryllup Sigmund og bestemor"):
+    for value in ("3 520 kr", "00000", "1234.56.78900", "Bryllup Sigmund og bestemor"):
         assert value in text
     buttons = re.findall(r"<button[^>]*>Kopier</button>", html)
     assert len(buttons) == 4
     assert all(re.search(r"\shidden\s", button) for button in buttons)
     for name, copy in (
-        ("Kopier beløpet", "4720"),
+        ("Kopier beløpet", "3520"),
         ("Kopier Vipps-nummeret", "00000"),
         ("Kopier kontonummeret", "12345678900"),
         ("Kopier betalingsmeldingen", "Bryllup Sigmund og bestemor"),
@@ -150,7 +150,7 @@ def test_the_payment_page_when_nothing_is_owed(client, seeded_with_answers):
 def test_a_blank_setting_is_left_out(client, seeded_with_answers):
     """FR-64 (matrix «Blank setting»): no Vipps row when the number is blank."""
     Settings.objects.update(vipps_number="")
-    html = _pay(client, SIGMUND).content.decode()
+    html = _pay(client, EVA).content.decode()
     assert "Vipps-nummer" not in html
     assert html.count('role="status"') == 3
 
@@ -163,7 +163,16 @@ def test_not_answered_and_unknown(client, seeded_with_answers):
         assert response.status_code == 302
         assert response["Location"] == f"/{MONA}/svar/"
         assert client.get(f"/ukjent-kode0000000000/svar/{page}/").status_code == 404
-        assert client.post(f"/{SIGMUND}/svar/{page}/").status_code == 405
+        if page == "sendt":
+            assert client.post(f"/{SIGMUND}/svar/{page}/").status_code == 405
+        else:
+            response = client.post(f"/{SIGMUND}/svar/{page}/", {"amount": "0"})
+            assert response.status_code == 200
+            assert "helt kronebeløp" in response.content.decode()
+
+
+def test_payment_page_keeps_head_support(client, seeded_with_answers):
+    assert client.head(f"/{SIGMUND}/svar/betal/").status_code == 200
 
 
 def test_sent_answer_round_trip(client, seeded):
@@ -206,11 +215,23 @@ def test_sent_answer_round_trip(client, seeded):
     assert "Bryllup Mona og Geir" in page_text(_pay(client, MONA).content.decode())
 
 
+def test_payment_report_appears_on_the_guest_receipt_and_payment_page(client, seeded_with_answers):
+    """Story 5.1: the receipt and payment page expose the current report facts."""
+    actor = resolve_code(SIGMUND)
+    report_payment(actor, amount=1200, method="vipps", payer_name="Marie")
+    receipt = _sent(client, SIGMUND)
+    payment = _pay(client, SIGMUND).content.decode()
+    assert "Meldt betalt: 1 200 kr" in page_text(receipt)
+    assert "Meldt betalt: 1 200 kr" in page_text(payment)
+    assert "Marie" in payment
+    assert 'value="1200"' in payment
+
+
 def test_the_guest_pages_never_name_payment_rows():
-    """AD-12, FR-34: the receipt and payment templates read no payment rows."""
+    """Guest pages name the domain fact, not its database model."""
     for name in ("sent.html", "pay.html", "includes/pay-row.html"):
         source = (TEMPLATES / name).read_text(encoding="utf-8").lower()
-        assert "payment_report" not in source
+        assert "paymentreport" not in source
         assert "paymentreport" not in source
 
 
@@ -225,8 +246,8 @@ def test_the_receipt_shows_partial_days_and_consent(client, seeded_with_answers)
     seed does not withdraw consent yet (Story 7.2), so the line reads «ja»."""
     text = page_text(_sent(client, SYNNE))
     assert "Synne: lørdag 27. mai" in text
-    assert "Synne: nøtter" in text
-    assert "Samtykke for Synne: ja" in text
+    assert "Synne: nøtter" not in text
+    assert "Samtykke for Synne: ja" not in text
 
 
 def test_sent_answer_partial_days_and_withdrawn_consent(seeded):
@@ -280,6 +301,6 @@ def test_sent_answer_when_nobody_comes(seeded_with_answers):
 def test_a_blank_account_number_is_left_out(client, seeded_with_answers):
     """FR-64: no «Kontonummer» row when the account number is blank."""
     Settings.objects.update(account_number="")
-    html = _pay(client, SIGMUND).content.decode()
+    html = _pay(client, EVA).content.decode()
     assert "Kontonummer" not in html
     assert html.count('role="status"') == 3

@@ -1,0 +1,41 @@
+<section class="admin-panel"
+         id="gjeste-sok"
+         tabindex="-1"
+         aria-label="Finn en gjest"
+         {% if search_query %}aria-describedby="guest-search-status"{% endif %}>
+    <form class="settings-form"
+          action="{% url 'dashboard:guests' %}#gjeste-sok"
+          method="get"
+          role="search">
+        <div class="settings-form__field">
+            <label for="guest-query">Finn en gjest</label>
+            <input class="settings-form__input"
+                   type="search"
+                   name="q"
+                   id="guest-query"
+                   value="{{ search_query }}"
+                   maxlength="100"
+                   {% if search_query %}aria-describedby="guest-search-status"{% endif %}>
+        </div>
+        <button class="button" type="submit">Søk</button>
+    </form>
+    {% if search_query %}
+        <p class="admin-panel__action" id="guest-search-status" role="status">{{ search_message }}</p>
+        {% if search_results %}
+            <ul class="guest-list">
+                {% for row in search_results %}
+                    <li>
+                        <a class="guest-list__names"
+                           href="{% url 'dashboard:household' row.household_id %}">{{ row.name }}</a>
+                        <span class="status-tag">{% if row.answered %}Svart{% else %}Ikke svart{% endif %}</span>
+                        {% if row.household_name != row.name %}<span class="guest-list__line">{{ row.household_name }}</span>{% endif %}
+                        {% if not read_only %}
+                            <a class="count-back"
+                               href="{% url 'dashboard:household' row.household_id %}#lenke-{{ row.guest_id }}">Finn lenken<span class="visually-hidden"> til {{ row.name }}</span></a>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    {% endif %}
+</section>
