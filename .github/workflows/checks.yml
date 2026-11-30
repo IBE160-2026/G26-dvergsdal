@@ -1,4 +1,5 @@
-# Tests, Ruff and djLint on every push and pull request (Story 1.1, NFR-9).
+# Tests, Ruff and djLint on every push and pull request (Story 1.1, NFR-9), and
+# the tests once more on PostgreSQL.
 # The same commands as in the README, so a green run here means the examiner's
 # run passes too.
 name: Checks
@@ -32,3 +33,32 @@ jobs:
 
       - name: djLint templates
         run: uv run djlint --check .
+
+  # The hosted site runs on PostgreSQL (AD-5, hosting story), so the same tests
+  # also run against it. The password belongs to a throw-away service container.
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.3.3  # this action publishes no floating major tag
+
+      - name: Install the locked dependencies
+        run: uv sync --locked
+
+      - name: Tests on PostgreSQL
+        run: uv run pytest
