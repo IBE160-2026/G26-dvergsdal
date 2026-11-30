@@ -38,7 +38,7 @@ Rikke's answers to the open hosting questions, given while preparing the first t
 
 **Steps.**
 - [x] Settings read `DATABASE_URL` through `config/env.py` (AD-14); `.env.example` and tests cover it.
-- [ ] The suite runs on SQLite and on PostgreSQL; differences found are fixed and written down.
+- [x] The suite runs on SQLite and on PostgreSQL (CI job `postgres`, PostgreSQL 17, since 2026-11-30). First run: 1991 of 1992 passed; the one failure was `test_sqlite_options_and_no_atomic_requests`, which asserted the SQLite engine and now reads the SQLite options from an empty environment. No application code needed a change for PostgreSQL.
 - [x] Neon project in an EU region (`eu-central-1`, Frankfurt), connected to Vercel as `DATABASE_URL`; Vercel functions pinned to `fra1` in `vercel.json`. The deployment is checked after the merge.
 - [ ] `migrate` runs against Neon, the couple's accounts are made on the host (no test data, `seed_testdata` still refuses production).
 - [ ] Scheduled dump kept outside the hosting account, restore rehearsed on fictional data.
