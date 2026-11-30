@@ -55,7 +55,14 @@ Hver PR-beskrivelse sier at Codex bygde koden og lenker til denne loggen. Ingen 
 - `README.md` lenker til tabellen under Dokumentasjon.
 - Beskrivelsene i PR #57–#61 er rettet til «28. og 29. november».
 
+
+**Godkjenning og merge** (Rikke: «jeg godkjenner storiene. må jeg gjøre noe mer, eller holder det at jeg sier det?»): Det holder å si det, og sitatet over er godkjenningen.
+- `af26923`: de seks filene som ikke var formatert, er formatert. Det lukker formatpunktet fra Story 1.1.
+- `1553e1c`: story 4.4–8.6 og epic 4–8 er satt til `done` i sprint-status og specene. Story 7.4 er done, men fakta om programtider, adresse og transport er fortsatt åpne i issues.md.
+- **Funn i Codex-arbeidet:** CI på PR-kjeden viste at mellomtilstandene var røde. Det feilet formatering i #57–#60 og tester i #58 og #59: `test_the_submission_model` og `test_the_frame_is_on_every_admin_page_for_a_logged_in_admin`. Codex hadde lagt til nye `Submission`-typer og et skript i adminrammen uten å oppdatere testene. Etter 5.5 ble bare 90 målrettede tester kjørt, og forventningene ble først rettet i `acdd6f1` (epic 7). Toppen var grønn. Forklaringen ble lagt som kommentar på #57–#60. En første versjon av kommentaren påsto at Codex-loggene rapporterte grønne fulle kjøringer. Det stemte ikke med logg 937 og ble rettet.
+- PR-ene ble merget ovenfra og ned (#61 → #57 inn i hver sin base), slik at `main` bare fikk den grønne sluttilstanden. #56 ble merget til `main` (`160b0c1`) etter grønn CI på hele kjeden.
+- Kontroll: CI var grønn på #61 og på #56 med hele kjeden (99 commits).
+
 ### Åpne punkter
 
-- Merge PR #56 og #57–#61 i den rekkefølgen etter at Rikke har godkjent storiene.
-- Rikke godkjenner eller avviser de 23 storiene som står i `review`, med utgangspunkt i nettleserflytene.
+Ingen.
