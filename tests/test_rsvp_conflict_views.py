@@ -9,6 +9,8 @@ in docs/manual-test-plan.md.
 """
 
 import re
+import uuid
+from datetime import timedelta
 from html import unescape
 from zoneinfo import ZoneInfo
 
@@ -17,7 +19,7 @@ from django.core import signing
 from django.template.loader import render_to_string
 from django.test import Client
 
-from tests.helpers import page_text, row_counts
+from tests.helpers import make_admin, page_text, row_counts
 from tests.test_rsvp_hike_check import _ids, _url
 from tests.test_rsvp_send_views import (
     ARILD,
@@ -27,8 +29,10 @@ from tests.test_rsvp_send_views import (
     _prefilled,
     _walk_to_check,
 )
-from wedding.models import HouseholdAnswer, Submission
+from wedding.models import HouseholdAnswer, Submission, User
+from wedding.rsvp.conflict import conflict_notice
 from wedding.rsvp.draft import COOKIE_NAME, SALT
+from wedding.selectors import sent_answer
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("local_env")]
 
@@ -94,6 +98,33 @@ def test_marie_is_refused_after_arild_sends_and_sends_again(client, seeded_with_
     assert _household(ARILD).revision == n + 2
     assert HouseholdAnswer.objects.get(household=_household(ARILD)).sent_by_name == "Marie"
     assert Submission.objects.count() == before["Submission"] + 1
+
+
+@pytest.mark.parametrize("move_side", ["source", "target"])
+def test_conflict_notice_does_not_blame_a_send_when_a_move_changed_the_revision(
+    seeded_with_answers, move_side
+):
+    household = _household(ARILD)
+    stored = HouseholdAnswer.objects.get(household=household)
+    moved_at = stored.sent_at + timedelta(seconds=1)
+    Submission.objects.create(
+        key=uuid.uuid4(),
+        kind=Submission.GUEST_MOVED,
+        object_id=household.guests.first().pk,
+        source_household_id=household.pk if move_side == "source" else None,
+        target_household_id=household.pk if move_side == "target" else None,
+        created_at=moved_at,
+    )
+    members = list(household.guests.values_list("pk", "name"))
+
+    notice = conflict_notice(
+        make_admin(User.Role.COUPLE), sent_answer(household), members, household
+    )
+
+    assert notice.text.startswith(
+        "Svaret ble ikke sendt, fordi husstanden er endret etter at du begynte."
+    )
+    assert "sendte et svar for husstanden" not in notice.text
 
 
 def test_a_form_opened_before_the_send_is_refused_at_the_send(client, seeded_with_answers):

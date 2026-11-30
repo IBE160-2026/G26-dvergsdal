@@ -36,17 +36,6 @@ class PaymentsList:
     has_registrations: bool
 
 
-def payment_mismatches(
-    names: Mapping[int, str], positions: Mapping[int, PaymentPosition]
-) -> tuple[PaymentRow, ...]:
-    rows = (
-        PaymentRow(household_id, names[household_id], position)
-        for household_id, position in positions.items()
-        if position.report_matches is False
-    )
-    return tuple(sorted(rows, key=lambda row: (row.names.casefold(), row.household_id)))
-
-
 def _row_order(row: PaymentRow) -> tuple[int, str, int]:
     status = row.position.status
     rank = (

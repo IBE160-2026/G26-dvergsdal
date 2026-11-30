@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-16-2026 13:02
-last_updated: 11-28-2026 22:46
+last_updated: 11-30-2026 11:00
 project: AI'll handle it
 project_key: NOKEY
 tracking_system: file-system
@@ -71,45 +71,45 @@ development_status:
   3-5-tests-prove-the-numbers-match-the-expected-results-list: done
   epic-3-retrospective: done
 
-  epic-4: in-progress
+  epic-4: done
   4-1-see-or-change-the-answer-before-the-deadline: done
   4-2-no-answer-is-overwritten-without-anyone-seeing-it: done
   4-3-the-answer-locks-at-the-deadline: done
-  4-4-the-couple-fills-in-or-changes-any-household-s-answer: review
-  4-5-the-couple-changes-the-deadline-prices-and-contact-details: review
+  4-4-the-couple-fills-in-or-changes-any-household-s-answer: done
+  4-5-the-couple-changes-the-deadline-prices-and-contact-details: done
   epic-4-retrospective: optional
 
-  epic-5: in-progress
-  5-1-the-guest-reports-i-have-paid: review
-  5-2-the-couple-registers-money-received-and-refunded: review
-  5-3-payment-status-and-the-payments-list: backlog
-  5-4-the-guest-sees-what-remains-or-will-be-refunded: backlog
-  5-5-the-couple-adjusts-a-payment-message: backlog
+  epic-5: done
+  5-1-the-guest-reports-i-have-paid: done
+  5-2-the-couple-registers-money-received-and-refunded: done
+  5-3-payment-status-and-the-payments-list: done
+  5-4-the-guest-sees-what-remains-or-will-be-refunded: done
+  5-5-the-couple-adjusts-a-payment-message: done
   epic-5-retrospective: optional
 
-  epic-6: backlog
-  6-1-helpers-see-everything-and-change-nothing: backlog
-  6-2-needs-attention-at-the-top: backlog
-  6-3-find-a-guest-and-copy-their-link: backlog
-  6-4-add-and-edit-households: backlog
-  6-5-remove-a-household-or-a-person: backlog
-  6-6-slow-down-repeated-login-attempts: backlog
+  epic-6: done
+  6-1-helpers-see-everything-and-change-nothing: done
+  6-2-needs-attention-at-the-top: done
+  6-3-find-a-guest-and-copy-their-link: done
+  6-4-add-and-edit-households: done
+  6-5-remove-a-household-or-a-person: done
+  6-6-slow-down-repeated-login-attempts: done
   epic-6-retrospective: optional
 
-  epic-7: backlog
-  7-1-the-privacy-page: backlog
-  7-2-withdraw-consent: backlog
-  7-3-read-more-inside-the-form-and-the-leave-warning: backlog
-  7-4-the-full-text-of-the-programme-and-practical-information: backlog
+  epic-7: done
+  7-1-the-privacy-page: done
+  7-2-withdraw-consent: done
+  7-3-read-more-inside-the-form-and-the-leave-warning: done
+  7-4-the-full-text-of-the-programme-and-practical-information: done
   epic-7-retrospective: optional
 
-  epic-8: backlog
-  8-1-move-a-guest-to-another-household: backlog
-  8-2-a-new-link-for-one-guest: backlog
-  8-3-the-couple-registers-consent-given-by-phone: backlog
-  8-4-warning-when-prices-change-after-households-have-answered: backlog
-  8-5-the-admin-pages-on-a-pc-screen: backlog
-  8-6-slow-down-guessing-of-link-codes: backlog
+  epic-8: done
+  8-1-move-a-guest-to-another-household: done
+  8-2-a-new-link-for-one-guest: done
+  8-3-the-couple-registers-consent-given-by-phone: done
+  8-4-warning-when-prices-change-after-households-have-answered: done
+  8-5-the-admin-pages-on-a-pc-screen: done
+  8-6-slow-down-guessing-of-link-codes: done
   epic-8-retrospective: optional
 action_items:
   - id: "epic-1-retro-item-1-rikke-approve-or-reject-the-30px-hero-sp"

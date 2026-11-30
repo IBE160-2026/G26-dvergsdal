@@ -2,13 +2,13 @@
 
 Endelig tekst for sidene *Programmet* (FR-9) og *Praktisk informasjon* (FR-10), skrevet av Rikke og Valdemar før story 7.4 ([epics.md](../../epics.md), story 7.4). Story 7.4 bytter plassholderne i [info-program.html](../../ux-designs/ux-aill-handle-it-2026-11-10/mockups/info-program.html) og [info-praktisk.html](../../ux-designs/ux-aill-handle-it-2026-11-10/mockups/info-praktisk.html) med teksten her. Formen, rekkefølgen og overskriftene er godkjent i EXPERIENCE.md og endres ikke her.
 
-**Status:** utkast. Det som står i `[? …]`, mangler svar fra brudeparet.
+**Status:** utkast tatt i bruk i Story 7.4 (2026-11-29). Synlige plassholdere som `[tid]` står der opplysninger fortsatt mangler; ingenting er gjettet. Bruk teksten som kilde når Rikke og Valdemar bekrefter nye detaljer.
 
 ## Slik brukes dokumentet
 
 - **Kilder.** Det som allerede er avklart, er hentet fra [svarene fra Hardingasete](../../research/hardingasete/svar-hardingasete-2026-11-16.md), [PRD-en](../../prds/prd-aill-handle-it-2026-11-07/prd.md) og [addendumet](../../prds/prd-aill-handle-it-2026-11-07/addendum.md). Kilden står i parentes bak.
 - **Prisene står ikke her.** Prisene er innstillinger som brudeparet endrer i admin (FR-64). «Godt å vite» henter prisen fra innstillingene, så siden aldri viser en annen pris enn svarskjemaet. I teksten står prisen som `{pris for …}`.
-- **Tider som ikke er endelige.** Hardingasetes endelige tider kommer først i starten av 2028. Tider som ikke er endelige 10. desember 2026, står med «ca.» her og føres i PRD-ens endringslogg (story 7.4).
+- **Tider som ikke er endelige.** Hardingasetes endelige tider kommer først i starten av 2028. Ikke bruk gamle mockuptider som fakta. Bruk `[tid]` fram til et tidspunkt er bekreftet; kjente perioder («fredag ettermiddag», «søndag formiddag») kan stå som tekst.
 
 ## Programmet
 
@@ -18,15 +18,15 @@ Linja øverst (avgjort 2026-11-15): «Alt i programmet er frivillig. Bli med på
 
 | Tid | Hendelse |
 |---|---|
-| [? ] | Fjelltur |
-| [? ] | Hyttene er klare (Hardingasete: «fredag ettermiddag») |
-| [? ] | Middag |
-| [? ] | Rebus |
-| [? ] | Badstue, stamp og mingling |
+| [tid] | Fjelltur |
+| Ettermiddag | Hyttene er klare (Hardingasete: «fredag ettermiddag») |
+| [tid] | Middag |
+| [tid] | Rebus |
+| [tid] | Badstue, stamp og mingling |
 
 **Godt å vite**
 
-- Fjellturen er for dem som kommer tidlig. [? Hvor går turen, og hvor møtes dere?] Ta med gode sko.
+- Fjellturen er for dem som kommer tidlig. Ruten og møtestedet er [turmål og møtested]. Ta med gode sko.
 - Middagen betales selv: {pris for fredagsmiddag} kr.
 - Badstue og stamp er for den som vil. Ta med badetøy.
 
@@ -34,12 +34,12 @@ Linja øverst (avgjort 2026-11-15): «Alt i programmet er frivillig. Bli med på
 
 | Tid | Hendelse |
 |---|---|
-| [? ] | Yoga |
-| [? ] | Frokost |
-| [? ] | Vi drar til kirka |
-| [? ] | Vielsen |
-| [? ] | Lunsj utenfor kirka |
-| [? ] | Middag og fest |
+| [tid] | Yoga |
+| [tid] | Frokost |
+| [tid] | Vi drar til kirka |
+| [tid] | Vielsen |
+| [tid] | Lunsj utenfor kirka |
+| [tid] | Middag og fest |
 
 **Godt å vite**
 
@@ -52,8 +52,8 @@ Linja øverst (avgjort 2026-11-15): «Alt i programmet er frivillig. Bli med på
 
 | Tid | Hendelse |
 |---|---|
-| [? ] | Frokost |
-| [? ] | Hyttene skal være tomme (Hardingasete: «søndag formiddag») |
+| [tid] | Frokost |
+| Formiddag | Hyttene skal være tomme (Hardingasete: «søndag formiddag») |
 
 **Godt å vite**
 
@@ -63,30 +63,30 @@ Linja øverst (avgjort 2026-11-15): «Alt i programmet er frivillig. Bli med på
 
 ### Vielsen
 
-Lørdag 27. mai kl. [? tid]
-Strandebarm kirke, [? adresse]
+Lørdag 27. mai kl. [tid]
+Strandebarm kirke, [adresse]
 
-Vi gifter oss i Strandebarm kirke, [? x] minutter fra tunet. [? Hvordan kommer gjestene seg fra tunet til kirka og tilbake: buss, samkjøring, gå?]
+Vi gifter oss i Strandebarm kirke, [antall minutter] fra tunet. [transport til og fra kirka]
 
-Kom gjerne [? x] minutter før. Resten av helgen står i programmet.
+Kom gjerne [antall minutter] før. Resten av helgen står i programmet.
 
 ### Hardingasete og hyttene
 
 Hardingasete er et gammelt gårdstun i Hardanger. Her skal vi feire, spise og bo hele helgen.
 
-Hyttene ligger rundt tunet. Dere leier en seng for hele helgen, fra fredag til søndag. Sengene er redd opp, og håndklær er med, men rommene blir ikke vasket underveis. (Hardingasete, Q1) Prisen for hytta står i svarskjemaet.
+Hyttene ligger rundt tunet. Dere leier en seng for hele helgen, fra fredag til søndag. Sengetøy og håndklær er med, men rommene blir ikke vasket underveis. (Hardingasete, Q1) Prisen for hytta står i svarskjemaet.
 
 Det er stamper og badstue på tunet, som alle kan bruke.
 
 ### Hvordan komme seg dit
 
-Adresse: Hardingasete, [? vegnavn og nummer, postnummer og sted]
+Adresse: Hardingasete, [adresse]
 
-Fra Bergen tar det rundt [? x] timer med bil. [? Rute og stikkord for avkjøringen.]
+Fra Bergen tar det rundt [antall timer] med bil. Kjør [rute], og ta av ved [veibeskrivelse].
 
-[? Uten bil: buss fra hvor til hvor? Skal det stå at dere ordner skyss det siste stykket?]
+[Uten bil: kollektivtransport og eventuell skyss]
 
-[? Parkering: gratis på tunet?]
+Parkering: [parkeringsinformasjon]
 
 Lenken «Åpne veibeskrivelse i kart» bruker adressen over.
 
@@ -100,7 +100,7 @@ Vi ønsker at dere legger bort mobilen under vielsen og middagen, så vi er til 
 
 ### Antrekk
 
-Lørdag: [? pent / dress og kjole / annet]. Ta med noe varmt til kvelden.
+Lørdag: [antrekk]. Ta med noe varmt til kvelden.
 Fredag og søndag: det dere trives i.
 
 ### Ta med
@@ -109,14 +109,15 @@ Fredag og søndag: det dere trives i.
 - Badetøy til stampen
 - Treningstøy hvis du vil være med på yoga
 - Varme klær til kvelden
-- [? Noe mer? Sengetøy og håndklær trengs ikke.]
+- Sengetøy og håndklær trengs ikke.
 
 ### Området rundt
 
-Rundt Hardingasete er det fjord, frukthager og fjell. Kommer dere tidlig, er det fine turer i nærheten, blant annet [? turmål].
+Rundt Hardingasete er det fjord, frukthager og fjell. Kommer dere tidlig, er det fine turer i nærheten, blant annet [turmål].
 
 ## Endringslogg
 
 | Dato | Endring |
 |---|---|
 | 2026-11-20 | Utkast laget av Claude fra planleggingsdokumentene, med hullene markert. Prisene hentes fra innstillingene (FR-64) i stedet for å skrives inn i teksten, så programmet og svarskjemaet ikke kan vise ulike priser. |
+| 2026-11-29 | Rikke ba om at manglende tider og steder står synlig som `[tid]`-lignende plassholdere. Tidene som kun fantes i mockupen, ble derfor ikke behandlet som fakta. Hardingasetes bekreftede «fredag ettermiddag» og «søndag formiddag» beholdes. |

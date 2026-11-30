@@ -6,7 +6,7 @@ import re
 import pytest
 from django.test import Client
 
-from tests.helpers import checked_radios, log_in_as, main_html, tag_attrs
+from tests.helpers import checked_radios, log_in_as, main_html, page_text, tag_attrs
 from wedding.models import Consent, Household, HouseholdAnswer, PersonAnswer, Settings
 from wedding.rules.days import MEAL_KEYS
 
@@ -135,10 +135,32 @@ def test_the_couple_can_change_meals_through_the_shared_form(seeded_with_answers
     assert all(not getattr(person, meal) for meal in MEAL_KEYS)
 
 
-def test_a_helper_cannot_open_the_couple_write_form(seeded_with_answers):
-    household = Household.objects.first()
+@pytest.mark.parametrize("suffix", ["", "allergier/", "se-over/"])
+def test_a_helper_reads_the_answer_instead_of_getting_edit_controls(seeded_with_answers, suffix):
+    household = HouseholdAnswer.objects.select_related("household").first().household
 
-    assert log_in_as("testhjelper").get(_url(household)).status_code == 403
+    response = log_in_as("testhjelper").get(_url(household, suffix))
+    html = response.content.decode()
+    main = main_html(html)
+
+    assert response.status_code == 200
+    assert "Du kan se alt, men ikke endre noe." in html
+    text = page_text(main)
+    assert "Svar fra Sigmund og bestemor" in text
+    assert "Sendt av Sigmund" in text
+    assert "Sigmund: kommer" in text
+    assert "bestemor: gluten" in text
+    assert "Totalt for husstanden: 4 720 kr" in text
+    assert re.search(r"<(?:form|input|button)\b", main) is None
+    assert f'href="/admin/gjester/#husstand-{household.pk}"' in main
+
+
+def test_a_helper_can_see_that_a_household_has_not_answered(seeded_with_answers):
+    household = Household.objects.filter(answer__isnull=True).first()
+    response = log_in_as("testhjelper").get(_url(household))
+
+    assert response.status_code == 200
+    assert "Husstanden har ikke svart ennå." in page_text(main_html(response.content.decode()))
 
 
 def test_consent_is_read_only_and_the_couple_does_not_confirm_for_guests(seeded_with_answers):

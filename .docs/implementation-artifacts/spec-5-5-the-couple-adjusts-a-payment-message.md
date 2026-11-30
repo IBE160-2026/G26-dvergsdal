@@ -55,3 +55,12 @@ context:
 - 90 tests passed in the payment-message, household, seed, service-write and architecture modules.
 - Ruff and djLint passed. Django detected no pending migration, and an isolated SQLite database migrated and seeded successfully.
 - Edge at 393 × 852 with JavaScript disabled passed the named warning, preserved input, save and guest visibility, clear to restore, and helper read-only checks.
+
+## Acceptance review (2026-11-29)
+
+1. [The admin editor](../../dashboard/payment_messages.py) and [guest payment view](../../guests/status_views.py) use the same rule for the effective payment message. [test_payment_messages.py](../../tests/test_payment_messages.py) verifies the derived default and visibility of a couple's override.
+2. [The write service](../../wedding/services/payment_messages.py) stores only a distinct manual override and clears it when the couple restores the default. The test checks clearing and submitting the literal derived value. An already-used submission ID leaves a newer edit intact.
+3. The shared duplicate check compares effective messages and names the conflicting household. Tests cover collisions with defaults and overrides, retained input, clear and create refusal, and transaction rollback for a conflicting fixture reset. [Household creation and editing](../../wedding/services/households.py) both use the same check.
+4. The route and service enforce couple writes. Helper HTTP read and write tests, plus the login and CSRF tests, cover the relevant boundaries.
+
+MT-110 records the mobile browser pass with JavaScript disabled. No new acceptance finding. The sprint record lists this story as `review`. The pre-existing spec frontmatter has `done` from the build.

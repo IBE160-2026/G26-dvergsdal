@@ -57,6 +57,18 @@ class InvalidPaymentMessage(ServiceError):
     default_message = "Betalingsmeldingen ble ikke lagret."
 
 
+class InvalidConsent(ServiceError):
+    """FR-31, AD-18: consent registration is invalid or no longer current."""
+
+    default_message = "Samtykket ble ikke registrert."
+
+
+class InvalidAttentionMark(ServiceError):
+    """FR-56, AD-19: the selected follow-up item has no valid subject."""
+
+    default_message = "Oppfølgingspunktet er ikke tilgjengelig lenger."
+
+
 class DeadlinePassed(ServiceError):
     """FR-41, AD-11 (Story 2.6a): a guest sent an answer after the deadline."""
 

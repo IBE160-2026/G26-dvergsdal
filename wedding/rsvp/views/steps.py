@@ -1,5 +1,6 @@
 """Step routing, draft updates, CSRF recovery, and running totals for the RSVP form."""
 
+from wedding.actors import GuestActor
 from wedding.rsvp.views.common import (
     CHECK,
     CONSENT_TEXT_VERSION,
@@ -28,6 +29,7 @@ from wedding.rsvp.views.common import (
     Prices,
     WhoIsComingForm,
     _answer,
+    _back_url,
     _coming,
     _continue_url,
     _error_url,
@@ -58,6 +60,7 @@ from wedding.rsvp.views.common import (
     posted_respondent,
     posted_revision,
     present_days,
+    previous_step,
     read_draft,
     render,
     replace,
@@ -69,6 +72,8 @@ from wedding.rsvp.views.common import (
 )
 from wedding.rsvp.views.draft_offer import _answer_offer, _render_offer
 from wedding.rsvp.views.send import _render_check, _send, _submission
+from wedding.rsvp.withdrawal import clear_withdrawn_allergies
+from wedding.selectors import withdrawn_guest_ids_since
 
 
 def _switch_respondent(request: HttpRequest, draft: Draft, members: Members) -> Draft:
@@ -216,47 +221,20 @@ def _which_days(
     return HttpResponseRedirect(_continue_url(request, mount, members, new, "days")), new
 
 
-def _with_posted(
-    request: HttpRequest,
-    draft: Draft,
-    members: Members,
-    step: str,
-    *,
-    keep_long: bool = False,
-) -> Draft:
-    """FR-15 to FR-17, FR-25: a copy of `draft` with step 3's to 6's posted choices merged in.
+def _with_posted(request: HttpRequest, draft: Draft, members: Members, step: str) -> Draft:
+    """FR-15 to FR-17: a copy of `draft` with paid or hike choices merged in.
 
     Nothing is validated: on step 3 each coming member's posted «Ja» or «Nei»
     replaces theirs (a «Ja» their days do not allow is removed when the draft
     is normalised, FR-70); on step 4 each member shown a meal group gets
-    exactly the offered meals that were ticked; on step 5 each coming
-    member's entry, consent and confirmation are replaced by the posted ones,
-    and `long` names those whose note was too long (that note is not kept
-    unless `keep_long`, which only the CSRF re-render uses, since it writes
-    nothing); on step 6 each member present on Friday gets their posted hike
-    answer. The draft itself is not changed, so the running total and the
-    CSRF re-render can use the copy.
+    exactly the offered meals that were ticked; on step 6 each member present
+    on Friday gets their posted hike answer. The running total and the CSRF
+    re-render can use the copy without changing the draft itself.
     """
     coming = _coming(draft, members)
     if step == "hike":
         posted = HikeForm(_hiking(draft, members), data=request.POST).posted_hike()
         return replace(draft, done=list(draft.done), hike=draft.hike | posted)
-    if step == "allergies":
-        form = AllergiesForm(coming, data=request.POST)
-        posted = posted_respondent(request.POST, _member_ids(members))
-        respondent = draft.resp if posted is None else posted
-        ids = {guest_id for guest_id, _ in coming}
-        alg = {guest_id: entry for guest_id, entry in draft.alg.items() if guest_id not in ids}
-        cons = {guest_id: given for guest_id, given in draft.cons.items() if guest_id not in ids}
-        conf = [guest_id for guest_id in draft.conf if guest_id not in ids]
-        return replace(
-            draft,
-            done=list(draft.done),
-            alg=alg | form.posted_entries(None if keep_long else draft.alg),
-            cons=cons | form.posted_consent(),
-            conf=conf + form.posted_confirmed(respondent),
-            long=form.long_notes(),
-        )
     if step == "overnight":
         posted = OvernightForm(coming, data=request.POST).posted_night()
         return replace(draft, done=list(draft.done), night=draft.night | posted)
@@ -265,6 +243,44 @@ def _with_posted(
     kept = {guest_id: meals for guest_id, meals in draft.meals.items() if guest_id not in posted}
     chosen = {guest_id: meals for guest_id, meals in posted.items() if meals}
     return replace(draft, done=list(draft.done), meals=kept | chosen)
+
+
+def _posted_allergies(
+    request: HttpRequest,
+    draft: Draft,
+    members: Members,
+    household: Household,
+    *,
+    keep_long: bool = False,
+) -> Draft:
+    """Merge the posted people except where consent was withdrawn after this form opened.
+
+    Browser tabs share a cookie. A more recent cookie cannot establish that an older
+    open form recorded fresh consent. Keep safe existing entries for those people.
+    Without a valid form revision, accept only fields for people without a withdrawal.
+    """
+    revision = posted_revision(request.POST)
+    if revision is None or revision > household.revision:
+        revision = -1
+    ignored = (
+        withdrawn_guest_ids_since(household, revision) if revision < household.revision else set()
+    )
+    editable = [member for member in _coming(draft, members) if member[0] not in ignored]
+    form = AllergiesForm(editable, data=request.POST)
+    posted = posted_respondent(request.POST, _member_ids(members))
+    respondent = draft.resp if posted is None else posted
+    ids = {guest_id for guest_id, _ in editable}
+    alg = {guest_id: entry for guest_id, entry in draft.alg.items() if guest_id not in ids}
+    cons = {guest_id: given for guest_id, given in draft.cons.items() if guest_id not in ids}
+    conf = [guest_id for guest_id in draft.conf if guest_id not in ids]
+    return replace(
+        draft,
+        done=list(draft.done),
+        alg=alg | form.posted_entries(None if keep_long else draft.alg),
+        cons=cons | form.posted_consent(),
+        conf=conf + form.posted_confirmed(respondent),
+        long=[guest_id for guest_id in draft.long if guest_id in ignored] + form.long_notes(),
+    )
 
 
 def _paid_step(
@@ -329,6 +345,7 @@ def _paid_step(
 def _allergies_step(
     request: HttpRequest,
     *,
+    household: Household,
     mount: FormMount,
     members: Members,
     draft: Draft,
@@ -360,14 +377,20 @@ def _allergies_step(
             mount=mount,
             members=members,
             respondent=draft.resp,
-            page_context=page_context,
+            page_context=page_context | {"opened_revision": draft.rev},
             fields=fields,
             errors=errors,
         )
         return response, None
-    new = _switch_respondent(request, _with_posted(request, draft, members, "allergies"), members)
+    new = _switch_respondent(
+        request, _posted_allergies(request, draft, members, household), members
+    )
     # AD-18 (Story 2.6c): the consent text this step showed, checked at send.
     new.cv = CONSENT_TEXT_VERSION
+    if request.POST.get("action") == "privacy" and (
+        privacy_url := page_context.get("privacy_step_url")
+    ):
+        return _see_other(_keep_from(request, privacy_url, query="steg=allergier")), new
     if request.POST.get("action") == SWITCH:
         return HttpResponseRedirect(_keep_from(request, url)), new
     if "allergies" not in new.done:
@@ -495,6 +518,7 @@ def _later_step(
     if step == "allergies":
         return _allergies_step(
             request,
+            household=household,
             mount=mount,
             members=members,
             draft=draft,
@@ -558,6 +582,9 @@ def handle_step(
     send needs a real cookie draft.
     """
     draft, broken, changed = read_draft(request, _member_ids(members), _owner(actor, members))
+    page_context = page_context | {"has_pending_draft": bool(draft and draft.att)}
+    if draft is not None and draft.rev < household.revision:
+        draft = clear_withdrawn_allergies(draft, household)
     if request.method == "POST" and request.POST.get("action") in (RESUME, RESTART):
         response = _answer_offer(
             request,
@@ -590,7 +617,38 @@ def handle_step(
         page_context = page_context | {"opened_revision": draft.rev}
     before = _present(draft, members)
     arguments = {"mount": mount, "members": members, "draft": draft, "page_context": page_context}
-    if step == "who":
+    exit_url = page_context.get("exit_url")
+    action = request.POST.get("action") if request.method == "POST" else None
+    autosave = action == "autosave" and step in ("who", "days", "overnight", "meals", "hike")
+    if action == "autosave" and (not exit_url or not autosave):
+        return HttpResponse(status=400)
+    if exit_url and (action in ("back", "leave") or autosave):
+        target = exit_url
+        if action == "back":
+            steps = _steps(draft, members) if draft is not None else ("who",)
+            if step in steps:
+                target = _back_url(request, mount, previous_step(steps, step))
+        response = HttpResponse(status=204) if autosave else _see_other(target)
+        if step == "who":
+            original = _merged(draft, actor, members, household)
+            new = _switched(request, replace(original), members)
+        elif draft is not None and step == "days":
+            original = draft
+            new = _days_switched(request, replace(draft), members)
+        elif draft is not None and step in ("overnight", "meals", "hike"):
+            original = draft
+            new = _switch_respondent(request, _with_posted(request, draft, members, step), members)
+        elif draft is not None and step == "allergies":
+            original = draft
+            new = _switch_respondent(
+                request, _posted_allergies(request, draft, members, household), members
+            )
+            new.cv = CONSENT_TEXT_VERSION
+        else:
+            original = new = None
+        if new == original:
+            new = None
+    elif step == "who":
         response, new = _who_is_coming(request, actor=actor, household=household, **arguments)
     else:
         response, new = _later_step(
@@ -693,7 +751,14 @@ def render_after_csrf_failure(
                 fields = meals_fields(coming, present=present, meals=merged.meals, prices=prices)
             total = _total(merged, members, prices)
         elif step == "allergies":
-            merged = _with_posted(request, draft, members, step, keep_long=True)
+            household = (
+                actor.household if isinstance(actor, GuestActor) else page_context.get("household")
+            )
+            if household is None:
+                return None
+            draft = clear_withdrawn_allergies(draft, household)
+            merged = _posted_allergies(request, draft, members, household, keep_long=True)
+            page_context = page_context | {"opened_revision": draft.rev}
             fields, _ = allergy_fields(
                 _coming(merged, members),
                 respondent=draft.resp if posted is None else posted,

@@ -1,0 +1,30 @@
+dialog.rsvp-leave {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: min(30rem, calc(100% - 2rem));
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  overflow: auto;
+  padding: var(--space-4);
+  border: 0;
+  background: transparent;
+}
+
+dialog.rsvp-leave::backdrop {
+  background: rgb(20 26 12 / 60%);
+}
+
+.rsvp-leave h2 {
+  margin-top: 0;
+  font-size: var(--font-size-heading-card);
+  font-style: italic;
+}
+
+@media (forced-colors: active) {
+  dialog.rsvp-leave {
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+}

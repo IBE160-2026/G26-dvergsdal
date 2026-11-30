@@ -2,7 +2,7 @@
 
 Every slug in the registry is opened on the seed data: the rows equal the number on
 Oversikt and the length of the rule's tuple, and the numbers expected.toml lists are
-read from it (with Story 3.2's named offset for the allergy counts).
+read from it.
 """
 
 import re
@@ -17,7 +17,6 @@ from dashboard.overview import build_overview
 from dashboard.selectors import guest_facts, household_totals, payment_positions
 from tests.helpers import (
     HELPER_LINE,
-    SYNNE_UNTIL_7_2,
     log_in_as,
     log_in_as_new_couple,
     main_html,
@@ -31,8 +30,7 @@ EXPECTED = tomllib.loads(
         encoding="utf-8"
     )
 )["counts"]
-# slug -> the value expected.toml lists for it (Synne's offset until Story 7.2 loads her
-# withdrawal).
+# slug -> the value expected.toml lists for it.
 KNOWN = {
     "kommer-personer": EXPECTED["people"]["coming"],
     "kommer-husstander": EXPECTED["households"]["coming"],
@@ -46,10 +44,10 @@ KNOWN = {
     "tur-ja": EXPECTED["hike"]["yes"],
     "tur-kanskje": EXPECTED["hike"]["maybe"],
     "tur-nei": EXPECTED["hike"]["no"],
-    "allergi-notter": EXPECTED["allergy_categories"]["nuts"] + SYNNE_UNTIL_7_2,
+    "allergi-notter": EXPECTED["allergy_categories"]["nuts"],
     "allergi-skalldyr": EXPECTED["allergy_categories"]["shellfish"],
-    "allergi-har": EXPECTED["allergy_states"]["has_allergies"] + SYNNE_UNTIL_7_2,
-    "allergi-ingen-lagret": EXPECTED["allergy_states"]["nothing_stored"] - SYNNE_UNTIL_7_2,
+    "allergi-har": EXPECTED["allergy_states"]["has_allergies"],
+    "allergi-ingen-lagret": EXPECTED["allergy_states"]["nothing_stored"],
 }
 
 
@@ -180,25 +178,22 @@ def test_the_page_answers_only_get(couple):
 
 
 def household_links(html):
-    """Every link to a row on Gjester in the page's list: (href, link text)."""
+    """Every household detail link in the page's list: (href, link text)."""
     return re.findall(
-        r'<a [^>]*href="(/admin/gjester/#husstand-\d+)"[^>]*>(.*?)</a>', main_html(html), re.DOTALL
+        r'<a [^>]*href="(/admin/husstand/\d+/)"[^>]*>(.*?)</a>', main_html(html), re.DOTALL
     )
 
 
-def test_each_household_link_lands_on_its_row_on_gjester(couple):
-    """FR-55, FR-57, UX-DR41 (Story 3.4): the names of every household on A3 link to the Gjester
-    row with that household's id and names."""
+def test_each_household_link_opens_its_detail_page(couple):
+    """FR-55, FR-57: each link opens the household named on the count page."""
     html = page(couple, "kommer-husstander").content.decode()
     links = household_links(html)
 
     assert len(links) == EXPECTED["households"]["coming"]
     for href, text in links:
-        path, anchor = href.split("#")
-        gjester = couple.get(path).content.decode()
-        row = re.search(rf'<li id="{anchor}">(.*?)</li>', gjester, re.DOTALL)
-        assert row, href
-        assert page_text(text) in page_text(row.group(1))
+        detail = couple.get(href)
+        assert detail.status_code == 200
+        assert page_text(text) in heading(detail.content.decode())
 
 
 def test_a_person_keeps_their_name_as_text_and_the_household_is_the_link(couple):

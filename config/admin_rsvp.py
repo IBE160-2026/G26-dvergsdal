@@ -1,33 +1,68 @@
-"""The couple's mount of the one shared RSVP form (Story 4.4, AD-7, AD-10)."""
+"""The admin answer pages for the couple and helpers (Stories 4.4 and 6.1)."""
 
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpRequest, HttpResponse
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, render
 from django.urls import Resolver404, resolve, reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods
 
 from dashboard.access import admin_required, is_admin
+from dashboard.navigation import frame
 from wedding.actors import AdminActor
 from wedding.models import Household, User
 from wedding.rsvp.change import last_changed_text
 from wedding.rsvp.steps import KEY_BY_SLUG, FormMount
+from wedding.rsvp.summary import receipt_parts
 from wedding.rsvp.views import handle_step, render_after_csrf_failure, render_total
+from wedding.rules.answer import normalise_answer, present_days
+from wedding.rules.form_steps import form_steps
+from wedding.rules.households import household_names
+from wedding.rules.money import household_total
 from wedding.selectors import (
     footer_contacts,
     form_prices,
     household_answer,
     household_members,
+    sent_answer,
     site_settings,
 )
 
 
+def _read_answer(request: HttpRequest, household: Household) -> HttpResponse:
+    """FR-46, UX-DR35: show the stored answer to helpers using the receipt summary."""
+    members = household_members(household)
+    sent = household_answer(household)
+    context = frame(request, "guests") | {
+        "names": household_names([name for _, name in members]),
+        "answer": sent,
+        "back_url": f"{reverse('dashboard:guests')}#husstand-{household.pk}",
+    }
+    if sent is not None:
+        answer = normalise_answer(sent_answer(household))
+        present = present_days(answer)
+        steps = form_steps(
+            [answer.attendance.get(guest_id, False) for guest_id, _ in members],
+            [present.get(guest_id) for guest_id, _ in members],
+        )
+        context |= {
+            "parts": receipt_parts(
+                answer, members=members, respondent=sent.sent_by_id or 0, steps=steps
+            ),
+            "total": household_total(answer, form_prices()),
+        }
+    return render(request, "dashboard/answer_read.html", context)
+
+
 def _form(request: HttpRequest, household_id: int, step: str) -> HttpResponse:
     """FR-63, AD-7, AD-10: mount the shared form for one household."""
-    household = get_object_or_404(Household, pk=household_id)
-    if request.user.role != User.Role.COUPLE:
+    can_edit = request.user.role == User.Role.COUPLE
+    if not can_edit and request.method == "POST":
         raise PermissionDenied
+    household = get_object_or_404(Household, pk=household_id)
+    if not can_edit:
+        return _read_answer(request, household)
     members = household_members(household)
     if not members:
         raise PermissionDenied

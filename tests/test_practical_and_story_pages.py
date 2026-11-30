@@ -93,7 +93,7 @@ def _mockup_parts() -> dict[str, str]:
 
 
 def _get(client, django_assert_num_queries, path: str) -> str:
-    with django_assert_num_queries(3):
+    with django_assert_num_queries(4):
         response = client.get(f"/{CODE}/{path}")
     assert response.status_code == 200
     return response.content.decode()
@@ -166,19 +166,23 @@ def test_seven_sheets_in_order_each_a_focusable_jump_target(practical):
 
 @pytest.mark.parametrize(("part_id", "heading"), SECTIONS)
 def test_each_sheet_holds_the_approved_text(practical, part_id, heading):
-    """FR-10, AD-17: each sheet's text is the approved mockup's word for word,
-    placeholders in square brackets included; the map button is left out
-    until Story 7.4."""
+    """FR-10, AD-17: approved facts remain and missing details are explicit."""
     sections = {attrs["id"]: body for attrs, body in sections_of(main_html(practical))}
-    assert page_text(sections[part_id]) == page_text(_mockup_parts()[part_id])
-    assert page_text(sections[part_id]).startswith(heading)
+    body = page_text(sections[part_id])
+    assert body.startswith(heading)
+    assert "[?" not in body
+    if part_id == "stedet":
+        assert "Sengetøy og håndklær er med" in body
+        assert "Rommene blir ikke vasket underveis" in body
+    if part_id == "husregler":
+        assert "barnefritt bryllup" in body
 
 
 def test_facts_use_strong_not_b(practical):
     """FR-10, DESIGN.md > Info sheet: the facts' labels are `strong`."""
     main = main_html(practical)
     assert "<b>" not in main
-    for label in ("Lørdag 27. mai kl. [14:00]", "Adresse:", "Lørdag:", "Fredag og søndag:"):
+    for label in ("Lørdag 27. mai kl. [tid]", "Adresse:", "Lørdag:", "Fredag og søndag:"):
         assert f"<strong>{label}</strong>" in main, label
 
 
@@ -216,18 +220,35 @@ def test_practical_images_are_framed_with_alt_size_and_loading(practical):
             assert image.get("loading") == expected, (part_id, image["src"])
 
 
-def test_practical_leaves_out_what_later_stories_bring(
-    client, practical, django_assert_num_queries
-):
-    """Story 1.6 boundaries: no map button (7.4), no «Godt å vite» (1.7) and no
-    du/dere logic: a one-person household gets the same text as a household of
-    several (the placeholder text stays as written until 7.4)."""
+def test_practical_map_link_and_one_person_copy(client, practical, django_assert_num_queries):
+    """Story 7.4: map search is venue-only; no «Godt å vite» or guest-code leak."""
     main = main_html(practical)
-    assert "veibeskrivelse" not in main
+    map_link = re.search(r"<a\b[^>]*>Åpne veibeskrivelse i kart</a>", main)
+    assert map_link
+    attrs = tag_attrs(map_link.group(0).split(">", 1)[0] + ">")
+    assert attrs["class"] == "button button--secondary"
+    assert attrs["rel"] == "noreferrer"
+    assert "google.com/maps/search/" in attrs["href"]
+    assert "Hardingasete" in attrs["href"]
+    assert CODE not in attrs["href"]
     assert "Godt å vite" not in main
-    with django_assert_num_queries(3):
+    with django_assert_num_queries(4):
         one = client.get(f"/{SYNNE}/praktisk/").content.decode()
     assert page_text(main_html(one)) == page_text(main)
+
+
+def test_unknown_practical_facts_are_visible_placeholders(practical):
+    """The user-approved exception permits only clear, unconfirmed tokens."""
+    text = page_text(main_html(practical))
+    for placeholder in (
+        "[tid]",
+        "[adresse]",
+        "[antall minutter]",
+        "[transport til og fra kirka]",
+        "[turmål]",
+    ):
+        assert placeholder in text
+    assert "[?" not in text
 
 
 # Vår historie (UX-DR14)

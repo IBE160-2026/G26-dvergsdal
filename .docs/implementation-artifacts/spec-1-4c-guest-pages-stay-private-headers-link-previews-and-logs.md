@@ -197,3 +197,7 @@ Status: done
 **Verification:** `uv run pytest` 492 passed; ruff and djlint clean; image script rerun leaves `static/img` unchanged; MT-8 and MT-9 run by Claude with Playwright in Edge (before and after the patches); 1.4b's MT-5/MT-6 re-run still pass.
 
 **Residual risks:** production access logs, `SECURE_PROXY_SSL_HEADER` and `SECURE_SSL_REDIRECT` wait for the hosting work; MT-10 (real Messenger/SMS preview) needs a public address; a DisallowedHost 400 page (Story 1.8) must not call `request.get_host` in the preview.
+
+## Follow-up from deferred work · 2026-11-29
+
+- [ ] **Before local user testing · P2.** Use the approved preview title «Bryllupsinvitasjon» and description «Åpne lenken for å se den.» Update metadata, privacy tests and MT-8/MT-10 expectations. Keep the real chat preview check in the hosting story; the local metadata change can be verified now. [DW-28](deferred-work.md#dw-28)

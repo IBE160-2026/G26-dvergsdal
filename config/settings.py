@@ -62,6 +62,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "config.middleware.noindex_middleware",  # X-Robots-Tag on every response (AD-15)
     "whitenoise.middleware.WhiteNoiseMiddleware",
+    "config.middleware.guest_link_throttle_middleware",  # NFR-4: slow repeated link guesses
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -119,6 +120,15 @@ DATABASES = {
             "transaction_mode": "IMMEDIATE",
         },
     }
+}
+
+CACHES = {
+    "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
+    "rate_limits": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "wedding_rate_limits",
+        "OPTIONS": {"MAX_ENTRIES": 4096, "CULL_FREQUENCY": 4},
+    },
 }
 
 

@@ -1223,6 +1223,8 @@ So that I know who to remind and who to pay back.
 **When** the expected-results tests run
 **Then** every payment status, report match and the Betaling summary panel equal `expected.toml`
 
+*Implementation notes (2026-11-28, Story 5.3):* Betalinger is `/admin/betalinger/`. Mottatt is net of refunds. Mangler and Skal betales tilbake sum each household's amount separately so they cannot cancel each other. The payment panel on Oversikt counts coming households and links to mismatched households. Both admin roles can read the list and details. The registration preview derives its result from the same position. The full follow-up workflow is Story 6.2.
+
 ### Story 5.4: The guest sees what remains or will be refunded
 
 As onkel Arild,
@@ -1249,6 +1251,8 @@ So that I always know where we stand.
 **When** they compute the amounts
 **Then** they use only `guest_balance`, never the couple's registered payments (AD-12)
 
+*Implementation notes (2026-11-28, Story 5.4):* The rule returns a signed difference for the shared guest status text. When a report covers the full total, the payment details page still permits report correction and hides the amounts and instructions that could prompt a second payment. The corresponding admin follow-up item belongs to Story 6.2.
+
 ### Story 5.5: The couple adjusts a payment message
 
 As Rikke,
@@ -1268,6 +1272,8 @@ So that every payment can be matched to the right household.
 **When** Rikke tries to save it
 **Then** she is warned before saving, and the warning names the other household (FR-71, UX-DR46)
 **And** the same duplicate check runs when a household is added (Story 6.4) and when the seed command runs
+
+*Implementation notes (2026-11-28, Story 5.5):* A10 is `/admin/husstand/<id>/betaling/melding/`. An exact duplicate of an effective message keeps the field and names the other household. The couple must choose a distinct message before saving. Creation and the seed use the same check. The write has a submission ID so a replay cannot restore a superseded message.
 
 ## Epic 6: The couple manages the guest list and follows up
 
@@ -1291,6 +1297,8 @@ So that I can help with planning without risk of mistakes.
 **Given** a forged POST from a helper to any admin write
 **When** it reaches the service
 **Then** `require_couple` refuses it, and a test covers every admin write service (NFR-4, AD-10)
+
+*Implementation notes (2026-11-28, Story 6.1):* Helpers open the current household answer over the admin RSVP routes. They see the recorded values, total and unanswered state as text. Gjester provides «Se svaret» and «Se betalingen». Service tests cover every couple write available at this point; later stories extend the coverage.
 
 ### Story 6.2: "Needs attention" at the top
 
@@ -1325,6 +1333,8 @@ So that nothing slips.
 **When** the panel renders
 **Then** it reads «Ingenting trenger oppfølging nå» with a check icon, and «Vis håndterte» below
 
+*Implementation notes (2026-11-28, Story 6.2):* Red payment mismatches move from the payment summary into the first panel. The panel shows two items by default. The reported excess is included before the couple registers a receipt. Later recorded refunds reduce the reported excess. The handled list shows current reasons with a handled mark. A newer event reopens the reason, and an undo is scoped to the exact mark. At 360 × 560 the answer progress text ended at y=506 in Edge.
+
 ### Story 6.3: Find a guest and copy their link
 
 As Rikke,
@@ -1351,6 +1361,8 @@ So that I can send it again when she has lost it.
 **Given** Rikke on a 360px phone
 **When** she finds a guest, copies the link and checks whether they have answered
 **Then** each task fits one screen (FR-48)
+
+*Implementation notes (2026-11-29, Story 6.3):* Gjester searches the loaded roster with NFC normalization and Unicode case folding. A6 is `/admin/husstand/<id>/`. Households in Gjester, count pages and follow-up link there. A search result shows that person's answer status and gives the couple a shortcut to the person's copy control. Helpers receive the household answers, contact details and payment information without invitation codes.
 
 ### Story 6.4: Add and edit households
 
@@ -1381,6 +1393,8 @@ So that the guest list is right before invitations go out.
 **When** the form is sent
 **Then** the error summary and field errors appear, and everything typed is kept
 
+*Implementation notes (2026-11-29, Story 6.4):* The couple adds households at `/admin/gjester/ny/` and edits at `/admin/husstand/<id>/endre/`. The signed preview shows changes, including the effective payment message. The save rechecks the roster and message in the transaction. Adding a guest bumps the RSVP revision and timestamps a follow-up reason until all guests have an answer.
+
 ### Story 6.5: Remove a household or a person
 
 As Rikke,
@@ -1407,6 +1421,8 @@ So that people who are no longer invited disappear from the numbers.
 **Given** a household or guest with payments that are not voided
 **When** removal is attempted
 **Then** it is refused with an explanation (AD-4)
+
+*Implementation notes (2026-11-29, Story 6.5):* The couple confirms with `FJERN` on a separate page that becomes a dialog when JavaScript is available. Removal is blocked while any household payment is active. A voided payment keeps its original household ID in the ledger after the guest records are removed. Used submission IDs prevent replay from recreating a removed household.
 
 ### Story 6.6: Slow down repeated login attempts
 
@@ -1462,6 +1478,8 @@ So that I can trust the invitation with our information.
 **Then** it is a button that first saves what is typed on the step to the draft (without checking it) and then opens the privacy page
 **And** «Tilbake» from the privacy page returns to the same step with everything kept (UX-DR21)
 
+*Implementation notes (2026-11-29, Story 7.1):* The public page is `/personvern/`. A valid invitation links to its own privacy page. The consent button saves the draft using the existing step handler and preserves the return path to the check page when applicable.
+
 ### Story 7.2: Withdraw consent
 
 As bestemor,
@@ -1493,6 +1511,8 @@ So that I decide over my own health information.
 **When** it runs
 **Then** it now applies the withdrawn consent in `seed.toml` through `withdraw_consent`, and the expected-results tests assert that household
 
+*Implementation notes (2026-11-29, Story 7.2):* The seed now withdraws Synne's consent through the same service as the guest flow. The withdrawal stores its resulting revision so later attempts from old drafts discard the affected data. The expected-results values match the seed directly.
+
 ### Story 7.3: "Read more" inside the form and the leave warning
 
 As bestefar Sigmund,
@@ -1517,6 +1537,8 @@ So that I don't lose my place or think I have answered when I haven't.
 **Then** no leave warning is shown, since the answer is kept (FR-78)
 **And** the manual test plan records the warning on iOS Safari and in Messenger's in-app browser
 
+*Implementation notes (2026-11-29, Story 7.3):* The invitation exit opens a dialog and preserves the draft on confirmation. Ordinary refresh remains unprompted. The browser API does not reliably distinguish tab closure from a toolbar reload, so no native close prompt is registered. Edge was verified and the iOS Safari and Messenger checks remain open.
+
 ### Story 7.4: The full text of the programme and practical information
 
 As a guest,
@@ -1527,11 +1549,11 @@ So that I can plan the weekend.
 
 **Acceptance Criteria:**
 
-**Given** the couple's final texts and times, delivered by Rikke and Valdemar before this story starts
+**Given** the couple's final texts and times, delivered by Rikke and Valdemar before this story starts, with missing facts explicitly marked if they are not yet known
 **When** the Programme and Practical information pages render
-**Then** the placeholders are replaced, the programme marks what costs money and what to bring, and practical information covers every FR-10 topic (FR-9, FR-10)
+**Then** known facts replace old mockup placeholders, the programme marks what costs money and what to bring, practical information covers every FR-10 topic, and unknown values remain clear square-bracket placeholders such as `[tid]` (FR-9, FR-10)
 
-**Given** the full text
+**Given** the full text and clearly marked unknown details
 **When** the pages are checked at 360 × 560, 320 × 568 and 180 × 320
 **Then** there is no horizontal scroll and the check is recorded in the manual test plan
 
@@ -1545,10 +1567,9 @@ So that I can plan the weekend.
 
 **Given** the guest pages after the full text is in
 **When** the tests run
-**Then** a test fails if any guest page still contains a square-bracket placeholder such as «[14:00]» or «[adresse]», so no placeholder reaches a guest
-**And** the one exception is «[stilling]» on Vår historie, which the test allows until Rikke's job title is decided *(added 2026-11-23: Rikke decided the placeholder stays through the course submission, since the title is not decided before then; see `deferred-work.md`)*
+**Then** a test fails if any guest page contains an editorial question marker such as `[? ...]`; descriptive placeholders are allowed only for facts the couple has not supplied, including «[stilling]» on Vår historie *(changed 2026-11-29 at Rikke's explicit request; see the PRD change log and Story 7.4 spec)*
 
-*(Changed 2026-11-20 in Story 1.6: the map button from `mockups/info-praktisk.html` moved here, since there is no real address yet and no map service decided; the placeholder test was added so the placeholders that Story 1.6 keeps on Praktisk informasjon cannot be forgotten. See `deferred-work.md`.)*
+*(Changed 2026-11-20 in Story 1.6: the map button from `mockups/info-praktisk.html` moved here, since there is no real address yet and no map service decided. On 2026-11-29 Rikke authorized visible placeholders for missing facts; until the street address is confirmed, the map search uses only the known venue name.)*
 
 ## Epic 8: Cut-first extras (T3)
 
@@ -1645,6 +1666,12 @@ So that nobody can find a guest's invitation by trying codes.
 **When** the limit is reached
 **Then** for the next 15 minutes every request with a link code from that address is answered only after a delay of 1 second, using the shared limiter from Story 6.6, so guessing is slowed (NFR-4)
 **And** a valid code still opens its invitation from a limited address, only later, so a family on shared Wi-Fi is never locked out; a test covers it
+
+## Follow-up stories from the 29 November review
+
+- [Pretest polish and device checks](../implementation-artifacts/spec-pretest-polish.md) delivers the polish agreed on 27 November before the local usability test. The app findings that can be verified locally remain in their feature stories.
+- [Hosting and launch verification](../implementation-artifacts/spec-hosting-and-launch-verification.md) delivers the previously deferred production checks for the selected host and a test hostname. The usability test remains local and uses fictional data.
+- The [triage and source index](../implementation-artifacts/deferred-work.md) records the owning story, priority, trigger, and evidence for each reviewed entry. Confirmation of programme facts is governed by Story 7.4 and the content source.
 
 ## Requirements Inventory (reference)
 

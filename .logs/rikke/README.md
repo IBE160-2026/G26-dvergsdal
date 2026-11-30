@@ -4,11 +4,26 @@ Denne mappen dokumenterer hvordan KI er brukt i prosjektet. Hver fil beskriver �
 
 Loggen føres med `sesjonslogg`-skillen fra faglærer ([.claude/skills/sesjonslogg/SKILL.md](../../.claude/skills/sesjonslogg/SKILL.md)). Filene har et nedtellende nummer, så den nyeste ligger øverst. Det som gjenstår, står i [issues.md](issues.md).
 
-Loggen gjør KI-bruken sporbar for sensor (kriterium 1 i [sensorveiledningen](../../docs/sensorveiledning/sensorveiledning-del1.md)) og er grunnlaget for refleksjonsrapporten i del 2. Fullstendige transkripsjoner ligger lokalt hos Claude Code og er ikke lagt i repoet; øktenes ID står i hver logg. Ingen ekte gjestedata eller hemmeligheter, for repoet er offentlig.
+Loggen gjør KI-bruken sporbar for sensor (kriterium 1 i [sensorveiledningen](../../docs/sensorveiledning/sensorveiledning-del1.md)) og er grunnlaget for refleksjonsrapporten i del 2. Fullstendige transkripsjoner ligger lokalt hos KI-verktøyet og er ikke lagt i repoet. Ingen ekte gjestedata eller hemmeligheter, for repoet er offentlig.
+
+## KI-verktøy
+
+| Periode | Verktøy | Arbeid |
+|---|---|---|
+| 23.09.–27.11.2026 | **Claude Code** (Anthropic) | Planlegging (brief, PRD, UX, arkitektur, epics), story 1.1–4.2 og retrospektivene for epic 1–3 |
+| 28.11.–29.11.2026 | **Codex** (OpenAI) | Story 4.3–8.6, kvalitetssikringen av 5.3–7.3, review av de 23 storiene og ruting av utsatt arbeid (loggene `942` til `933`) |
+| Fra 30.11.2026 | **Claude Code** | Review av Codex-arbeidet, PR per epic og videre arbeid |
+
+Codex tok over fordi Claude Code hadde nådd bruksgrensen. Codex arbeidet etter de samme instruksene (`AGENTS.md`, sensorveiledningen og sesjonslogg-skillen), så loggene har samme format. Loggene fra Codex-perioden sier likevel ikke selv hvilket verktøy som skrev dem, og derfor står det her. Koden fra Codex ble gjennomgått av Claude før noe ble merget. [Logg](932-2026-11-30-10-12-53-review-av-codex-arbeidet.md)
 
 ## Eksempler på styring av KI
 
 En samlet liste over tilfeller der jeg har presisert, avvist eller rettet KI. Detaljene står i hver logg.
+
+- **Lot én KI gjennomgå arbeidet til en annen før jeg bestemte om det skulle bygges på nytt** (2026-11-30): Codex hadde bygd story 4.3–8.6 mens Claude var utilgjengelig. Jeg ba Claude om en review og en vurdering av om alt burde bygges på nytt. Claude kjørte hele testpakken (1949 bestått), sjekket lint, sporene for hver story og et utvalg av koden, og anbefalte å beholde arbeidet. Reviewen fant også at ingen dokumenter sa at Codex hadde gjort jobben, og at alt lå på én upushet gren uten PR-er. Jeg valgte å beholde arbeidet. Claude delte grenen i én PR per epic (#57–#61) og dokumenterte verktøybyttet. [Logg](932-2026-11-30-10-12-53-review-av-codex-arbeidet.md)
+- **Styrte rekkefølgen og statusen for review** (2026-11-29): Jeg ba KI kontrollere de 23 storyene mot akseptansekriteriene før utsatt arbeid ble fordelt. Sprintstatus skulle stå på review. KI brukte subagenter, dokumenterte funn og fordelte oppfølgingen etter hva som kan testes lokalt og hva som avhenger av hosting. [Logg](933-2026-11-29-23-18-09-review-og-utsatt-arbeid.md)
+
+- **Krevde fasitkontroll for betaling** (2026-11-28): Jeg ba KI gjenbruke betalingsstatusregelen med aktive betalinger og svarstatus, sjekke liste, avvik og oversiktstall mot fasiten og vise resultatstatus i bekreftelsen. [Logg](937-2026-11-29-07-55-00-betalingsliste-og-oppfolging.md)
 
 - **Avviste `git init`** (2026-09-23): KI opprettet et git-repo på eget initiativ. Jeg ba den angre, fordi repoet skulle kobles til gruppens repo på GitHub. [Logg](999-2026-09-23-18-41-07-product-brief.md)
 - **Fjernet KI-funksjonene** (2026-09-26): Briefen sa at emnet krevde en KI-funksjon. Jeg rettet det, og fjernet KI-assistenten fordi den koster penger å drifte. [Logg](998-2026-09-26-12-49-07-fjern-ki-funksjoner.md)

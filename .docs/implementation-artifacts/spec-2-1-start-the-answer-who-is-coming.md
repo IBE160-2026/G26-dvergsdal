@@ -241,3 +241,7 @@ Status: done
 **Verification:** `uv run pytest` 840 passed; ruff and djlint clean; MT-1 (2.1), MT-23, MT-24 (incl. Enter in a radio), MT-25 (360/180px and 20px text, normal and error state) and MT-26 run by Claude with Playwright in Edge 158 after the patches.
 
 **Residual risks:** the spec's Errors rule inside the intent contract was amended (logged) because it contradicted the story's Back-button AC; the CSRF 403 page is still a POST response; the closed-page, «Velg» and CSRF wording were [forslag] and are now godkjent av Rikke 2026-11-23 («Punkt 2: ja»).
+
+## Follow-up from deferred work · 2026-11-29
+
+- [ ] **Only if user testing reproduces it · P3.** Observe Back after a recoverable CSRF failure with fictional data. If it leads to an actual navigation or data-loss problem, revisit the existing POST/redirect/error handling and record expectations in the test plan. [DW-36](deferred-work.md#dw-36)

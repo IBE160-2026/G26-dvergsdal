@@ -1,5 +1,7 @@
 """Guest invitation status, answer receipt and payment views."""
 
+from uuid import uuid4
+
 from django.http import (
     HttpRequest,
     HttpResponse,
@@ -31,6 +33,7 @@ from wedding.selectors import (
     household_payment_report,
     sent_answer,
     site_settings,
+    withdrawable_guests,
 )
 from wedding.services.exceptions import NotAllowed
 from wedding.services.payment_reports import report_payment
@@ -172,6 +175,8 @@ def rsvp_sent(request: HttpRequest, code: str) -> HttpResponse:
             and receipt["balance"] > 0
             and request.GET.get("betal") == "senere",
             "locked": locked,
+            "withdrawable": withdrawable_guests(actor.household),
+            "withdrawal_submission": uuid4(),
         }
     )
     return render(request, "rsvp/sent.html", context)

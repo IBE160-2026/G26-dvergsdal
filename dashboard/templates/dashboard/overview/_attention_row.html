@@ -1,0 +1,38 @@
+{% load money %}
+<li class="attention-row" data-attention-key="{{ row.key }}">
+    {% if row.just_handled %}
+        <p>Merket som håndtert.</p>
+    {% else %}
+        <p>
+            {% if row.detail_url %}
+                <a href="{{ row.detail_url }}">{{ row.name }}</a>
+            {% else %}
+                <strong>{{ row.name }}</strong>
+            {% endif %}
+            {% if row.kind == "payment_mismatch" %}
+                {% include "dashboard/_payment_mismatch.html" %}
+            {% else %}
+                · {{ row.label }}
+            {% endif %}
+            {% if row.amount %}· {{ row.amount|kroner }}{% endif %}
+        </p>
+    {% endif %}
+    {% if attention_can_edit %}
+        <form action="{% url 'dashboard:attention-change' %}" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="item" value="{{ row.token }}">
+            {% if attention_all %}<input type="hidden" name="show_all" value="1">{% endif %}
+            {% if attention_handled %}<input type="hidden" name="handled" value="1">{% endif %}
+            <button type="submit"
+                    class="attention-button"
+                    aria-label="{% if row.just_handled or attention_handled %}Angre{% else %}{{ row.action_label }}{% endif %}: {{ row.name }}"
+                    {% if row.just_handled %}autofocus{% endif %}>
+                {% if row.just_handled or attention_handled %}
+                    Angre
+                {% else %}
+                    {{ row.action_label }}
+                {% endif %}
+            </button>
+        </form>
+    {% endif %}
+</li>

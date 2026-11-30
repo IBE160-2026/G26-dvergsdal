@@ -8,7 +8,12 @@ with status 404, for every code under `/<code>/` that resolves to nobody (Story
 footer, and no seal and no seal tab icon, because the seal carries the couple's
 initials. The sheet, the gypsophila and the empty `data:,` icon come from the
 frame, guests/error_page.html, which it shares with the error pages. The
-«Personvern» link under the sheet arrives with Story 7.1.
+«Personvern» link under the sheet opens the public page.
 {% endcomment %}
 {% block heading %}Dette er en privat invitasjon{% endblock heading %}
 {% block message %}<p>Virker ikke lenken din? Ta kontakt med brudeparet direkte.</p>{% endblock message %}
+{% block below_sheet %}
+    <p class="private-invitation__privacy">
+        <a class="guest-privacy-link" href="{% url 'guests:privacy_public' %}">Personvern</a>
+    </p>
+{% endblock below_sheet %}

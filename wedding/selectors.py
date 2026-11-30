@@ -22,7 +22,7 @@ from wedding.models import (
     Submission,
     User,
 )
-from wedding.rules.allergies import ALLERGY_KEYS, AllergyEntry
+from wedding.rules.allergies import ALLERGY_KEYS, AllergyEntry, has_allergy_info
 from wedding.rules.answer import Answer
 from wedding.rules.contacts import tel_number
 from wedding.rules.days import DAY_KEYS, MEAL_KEYS, WHOLE_WEEKEND
@@ -208,6 +208,28 @@ def consent_versions(household: Household) -> dict[int, str]:
     """
     events = Consent.objects.filter(guest__household=household).order_by("at", "pk")
     return {event.guest_id: event.text_version for event in events}
+
+
+def withdrawable_guests(household: Household) -> tuple[tuple[int, str], ...]:
+    """FR-30, UX-DR32: guests with any allergy information stored with current consent."""
+    answer = sent_answer(household)
+    eligible = [
+        guest_id
+        for guest_id, entry in answer.allergies.items()
+        if answer.consent.get(guest_id) is True and has_allergy_info(entry)
+    ]
+    return tuple(
+        Guest.objects.filter(household=household, pk__in=eligible).values_list("pk", "name")
+    )
+
+
+def withdrawn_guest_ids_since(household: Household, revision: int) -> set[int]:
+    """AD-18: guests whose withdrawal invalidates the allergy entries in this draft."""
+    return set(
+        Consent.objects.filter(
+            guest__household=household, event=Consent.WITHDRAWN, withdrawn_revision__gt=revision
+        ).values_list("guest_id", flat=True)
+    )
 
 
 def submitted(household: Household, key: UUID) -> bool:

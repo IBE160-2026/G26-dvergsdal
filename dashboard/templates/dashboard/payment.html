@@ -1,8 +1,10 @@
 {% extends "dashboard/admin_base.html" %}
 {% load money %}
-{% block title %}Registrer betaling – Administrasjon{% endblock title %}
+{% block title %}
+    {% if can_edit %}Registrer betaling{% else %}Betaling{% endif %} – Administrasjon
+{% endblock title %}
 {% block admin_content %}
-    <h1 class="admin-title">Registrer betaling</h1>
+    <h1 class="admin-title">{% if can_edit %}Registrer betaling{% else %}Betaling{% endif %}</h1>
     <p>For {{ names }}.</p>
     <p class="count-back-line">
         <a class="count-back" href="{% url 'dashboard:payments' %}">Alle betalinger</a>

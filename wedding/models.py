@@ -19,8 +19,10 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 
 from wedding.rules.allergies import NOTE_MAX
+from wedding.rules.attention import CHANGED, MISSING_ALLERGY, PAYMENT_MISMATCH
 from wedding.rules.days import HIKE_ANSWERS, HIKE_LABELS
-from wedding.rules.households import PAYMENT_MESSAGE_MAX_LENGTH
+from wedding.rules.households import NOT_ANSWERED, PAYMENT_MESSAGE_MAX_LENGTH
+from wedding.rules.money import REFUND_OWED
 
 PHONE_MAX_LENGTH = 30
 
@@ -104,6 +106,29 @@ class Guest(models.Model):
         return self.name
 
 
+class DeactivatedGuestLink(models.Model):
+    """A retired guest link that must never be issued again (Story 8.2, FR-53)."""
+
+    code = models.CharField("deaktivert lenkekode", max_length=22, unique=True)
+    guest = models.ForeignKey(
+        Guest,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="deactivated_links",
+        verbose_name="gjest",
+    )
+    deactivated_at = models.DateTimeField("deaktivert tidspunkt")
+
+    class Meta:
+        ordering = ("deactivated_at", "pk")
+        verbose_name = "deaktivert gjestelenke"
+        verbose_name_plural = "deaktiverte gjestelenker"
+
+    def __str__(self):
+        return f"Deaktivert lenke {self.pk}"
+
+
 class Settings(models.Model):
     """The one row of settings: contacts, prices, deadline and payment details.
 
@@ -125,6 +150,7 @@ class Settings(models.Model):
     price_friday_dinner = models.PositiveIntegerField("pris for middag fredag (kr)")
     price_saturday_breakfast = models.PositiveIntegerField("pris for frokost lørdag (kr)")
     price_sunday_breakfast = models.PositiveIntegerField("pris for frokost søndag (kr)")
+    prices_changed_at = models.DateTimeField("prisene endret", null=True, blank=True)
     rsvp_deadline = models.DateField("svarfrist")
     vipps_number = models.CharField("Vipps-nummer", max_length=20, blank=True)
     account_number = models.CharField("kontonummer", max_length=20, blank=True)
@@ -247,20 +273,35 @@ class Allergy(models.Model):
 class Consent(models.Model):
     """One consent event for a guest's allergy data (Story 2.6b, FR-26, FR-29, AD-18).
 
-    Append-only: given, refused or withdrawn (Story 7.2), when, by whom (the
-    respondent guest, or a user for the couple's override in Story 4.4, and
-    the name as text, kept if they are removed) and `CONSENT_TEXT_VERSION`.
+    Append-only: given, refused or withdrawn (Story 7.2), when, through which
+    channel, by whom (the respondent guest or a user for the couple's override
+    and phone registration) and `CONSENT_TEXT_VERSION`.
     """
 
     GIVEN = "given"
     REFUSED = "refused"
     WITHDRAWN = "withdrawn"
     EVENTS = ((GIVEN, "gitt"), (REFUSED, "nektet"), (WITHDRAWN, "trukket tilbake"))
+    WEBSITE = "website"
+    PHONE = "phone"
+    SMS = "sms"
+    EMAIL = "email"
+    IN_PERSON = "in_person"
+    OTHER = "other"
+    CHANNELS = (
+        (WEBSITE, "Nettside"),
+        (PHONE, "Telefon"),
+        (SMS, "SMS"),
+        (EMAIL, "E-post"),
+        (IN_PERSON, "Personlig"),
+        (OTHER, "Annet"),
+    )
 
     guest = models.ForeignKey(
         Guest, on_delete=models.CASCADE, related_name="consents", verbose_name="gjest"
     )
     event = models.CharField("hendelse", max_length=10, choices=EVENTS)
+    channel = models.CharField("kanal", max_length=12, choices=CHANNELS, default=WEBSITE)
     at = models.DateTimeField("tidspunkt")
     given_by = models.ForeignKey(
         Guest,
@@ -278,6 +319,8 @@ class Consent(models.Model):
     )
     given_by_name = models.CharField("svart av (navn)", max_length=100)
     text_version = models.CharField("versjon av samtykketeksten", max_length=20)
+    # Story 7.2: verify whether an existing draft predates this particular withdrawal.
+    withdrawn_revision = models.PositiveIntegerField(null=True, blank=True)
 
     class Meta:
         ordering = ("at", "pk")
@@ -302,17 +345,37 @@ class Submission(models.Model):
     PAYMENT = "payment"
     PAYMENT_VOID = "payment_void"
     PAYMENT_MESSAGE = "payment_message"
+    HOUSEHOLD_CREATED = "household_created"
+    HOUSEHOLD_EDITED = "household_edited"
+    HOUSEHOLD_EXPANDED = "household_expanded"
+    HOUSEHOLD_REMOVED = "household_removed"
+    GUEST_REMOVED = "guest_removed"
+    GUEST_MOVED = "guest_moved"
+    GUEST_LINK_ROTATED = "guest_link_rotated"
+    CONSENT_REGISTERED = "consent_registered"
+    CONSENT_WITHDRAWN = "consent_withdrawn"
     KINDS = (
         (ANSWER, "svar"),
         (SETTINGS, "innstillinger"),
         (PAYMENT, "betaling"),
         (PAYMENT_VOID, "angret betaling"),
         (PAYMENT_MESSAGE, "betalingsmelding"),
+        (HOUSEHOLD_CREATED, "ny husstand"),
+        (HOUSEHOLD_EDITED, "redigert husstand"),
+        (HOUSEHOLD_EXPANDED, "ny person i husstand"),
+        (HOUSEHOLD_REMOVED, "fjernet husstand"),
+        (GUEST_REMOVED, "fjernet gjest"),
+        (GUEST_MOVED, "flyttet gjest"),
+        (GUEST_LINK_ROTATED, "ny gjestelenke"),
+        (CONSENT_REGISTERED, "registrert samtykke"),
+        (CONSENT_WITHDRAWN, "trukket samtykke"),
     )
 
     key = models.UUIDField("innsendings-id", unique=True)
     kind = models.CharField("type", max_length=20, choices=KINDS)
     object_id = models.PositiveBigIntegerField("id for det som ble lagret")
+    source_household_id = models.PositiveBigIntegerField(null=True, blank=True)
+    target_household_id = models.PositiveBigIntegerField(null=True, blank=True)
     created_at = models.DateTimeField("tidspunkt")
 
     class Meta:
@@ -362,7 +425,12 @@ class Payment(models.Model):
         RECEIVED = "received", "mottatt"
         REFUNDED = "refunded", "tilbakebetalt"
 
-    household = models.ForeignKey(Household, on_delete=models.PROTECT, related_name="payments")
+    household = models.ForeignKey(
+        Household, on_delete=models.PROTECT, related_name="payments", null=True
+    )
+    # Story 6.5: an explicitly removed invitation leaves only its numeric ID on voided rows.
+    removed_household_id = models.PositiveBigIntegerField(null=True)
+    removed_household_is_test_data = models.BooleanField(default=False)
     kind = models.CharField(max_length=10, choices=Kind)
     amount = models.PositiveIntegerField()
     # A normal row always names the couple account that registered it.  The
@@ -379,7 +447,72 @@ class Payment(models.Model):
             models.CheckConstraint(
                 condition=models.Q(amount__gt=0), name="payment_amount_positive"
             ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        household__isnull=False,
+                        removed_household_id__isnull=True,
+                        removed_household_is_test_data=False,
+                    )
+                    | models.Q(
+                        household__isnull=True,
+                        removed_household_id__isnull=False,
+                        voided_at__isnull=False,
+                    )
+                ),
+                name="payment_household_or_voided_history",
+            ),
         )
 
     def __str__(self):
         return f"{self.get_kind_display()} {self.amount} kr"
+
+
+class AttentionMark(models.Model):
+    """FR-56, AD-19: when the couple handled one reason for a guest or household."""
+
+    class Kind(models.TextChoices):
+        PAYMENT_MISMATCH = PAYMENT_MISMATCH, "betalingen stemmer ikke"
+        REFUND_OWED = REFUND_OWED, "skal ha penger tilbake"
+        NOT_ANSWERED = NOT_ANSWERED, "har ikke svart ennå"
+        MISSING_ALLERGY = MISSING_ALLERGY, "mangler allergiopplysninger"
+        CHANGED = CHANGED, "endret svar"
+
+    kind = models.CharField("årsak", max_length=20, choices=Kind)
+    guest = models.ForeignKey(
+        Guest, on_delete=models.CASCADE, related_name="+", null=True, blank=True
+    )
+    household = models.ForeignKey(
+        Household, on_delete=models.CASCADE, related_name="+", null=True, blank=True
+    )
+    handled_at = models.DateTimeField("håndtert")
+
+    class Meta:
+        constraints = (
+            models.CheckConstraint(
+                condition=(
+                    models.Q(kind=MISSING_ALLERGY, guest__isnull=False, household__isnull=True)
+                    | models.Q(
+                        kind__in=(PAYMENT_MISMATCH, REFUND_OWED, NOT_ANSWERED, CHANGED),
+                        guest__isnull=True,
+                        household__isnull=False,
+                    )
+                ),
+                name="attention_mark_matching_subject",
+            ),
+            models.UniqueConstraint(fields=("kind", "guest"), name="attention_mark_guest_unique"),
+            models.UniqueConstraint(
+                fields=("kind", "household"), name="attention_mark_household_unique"
+            ),
+        )
+
+    def __str__(self):
+        return f"{self.get_kind_display()} ({self.subject_id})"
+
+    @property
+    def subject_id(self) -> int:
+        return self.guest_id if self.kind == self.Kind.MISSING_ALLERGY else self.household_id
+
+    @property
+    def key(self) -> tuple[str, int]:
+        return self.kind, self.subject_id

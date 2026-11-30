@@ -2,7 +2,7 @@
 title: 'Payment status and the payments list'
 type: 'feature'
 created: '2026-11-28'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 baseline_commit: '631e1bfa26183fdb2566cd82966ae7b1aedef386'
 ---
@@ -57,3 +57,18 @@ Use current prices and the real household answer marker. Derive the position on 
 
 - `uv run pytest tests/test_admin_payments.py tests/test_registered_payments.py`
 - `uv run ruff check` and `uv run djlint --check .`
+
+## Acceptance review (2026-11-29)
+
+1. [The pure status rule](../../wedding/rules/money.py) separates unanswered from the five answered states. [test_payment_rules.py](../../tests/test_payment_rules.py) covers each state, and the admin list/detail tests check the amounts and «Ikke svart». Guest templates derive their own position under Story 5.4.
+2. [PaymentPosition](../../wedding/rules/payments.py) compares the report to net receipts. [test_admin_payments.py](../../tests/test_admin_payments.py) checks the threshold after a refund, «Stemmer ikke» in the overview and list, and the accessible icon plus visible text.
+3. [The list builder](../../dashboard/payments.py) aggregates per-household differences, filters by amount due or active ledger entries, and orders mismatches ahead of the five status groups. HTTP tests cover totals, seed order, a household that declined with an active receipt, its disappearance after void and the no-registrations message. MT-108 covers mobile list and preview.
+4. [test_expected_results.py](../../tests/test_expected_results.py) maps the Betaling drill-downs to `counts.payment_status_coming` and checks their values on Oversikt. The same fixture drives each household status, the list totals, and each report match. The fixture includes an actual refund that affects net receipts.
+
+**P2 · The confirmation consequence can become stale.** The projected status uses the shared position correctly when the preview is rendered. The follow-up belongs to Story 5.2's confirmation write, where a current answer, price or ledger change needs to invalidate a changed consequence.
+
+**P3 · Extend defensive and ordering coverage.** A negative net cannot be created by the current ledger service. Pin the pure rule for legacy or inconsistent facts where refunded exceeds received, including its zero-total case. Add a sort case spanning «Ikke betalt» and a fully refunded «Ingenting å betale» row with active ledger entries. Existing seed-order assertions cover the other ranks.
+
+## Follow-up from deferred work · 2026-11-29
+
+- [ ] **When next editing payment rules · P3.** The Betaling panel already has real receipt/refund and count assertions and the service prevents negative net. Add a pure-rule assertion of the existing fallback for inconsistent historical totals only if such totals are supported as input. [DW-74](deferred-work.md#dw-74)

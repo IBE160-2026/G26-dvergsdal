@@ -176,3 +176,7 @@ Status: done
 **Verification:** 1291 tests pass; ruff, ruff format and djlint clean; MT-51 to MT-54 run with Playwright in Edge before and after the patches, all passed.
 
 **Residual risks:** Screen-reader announcement of «Kopiert» needs NVDA/VoiceOver on Rikke's devices. Synne's seeded withdrawn consent is not applied by the seed until Story 7.2, so the receipt shows «ja» for her.
+
+## Follow-up from deferred work · 2026-11-29
+
+- [ ] **Device check before user testing.** Hear «Kopiert» in NVDA or VoiceOver on the real payment page. MT-52 covers the DOM behavior; record the spoken result in the manual test plan and cross-link the pretest story. [DW-01](deferred-work.md#dw-01)

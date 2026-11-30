@@ -17,17 +17,6 @@ and cells, which wrap so they need no width at 180px. A count above 0 is a link 
         {% endfor %}
     </dl>
     {% if panel.note %}<p class="overview-note">{{ panel.note }}</p>{% endif %}
-    {% if panel.payment_mismatches %}
-        <ul class="guest-list" aria-label="Betalingsrapporter med avvik">
-            {% for row in panel.payment_mismatches %}
-                <li>
-                    <a class="guest-list__names"
-                       href="{% url 'dashboard:household-payment' row.household_id %}">{{ row.names }}</a>
-                    {% include "dashboard/_payment_mismatch.html" %}
-                </li>
-            {% endfor %}
-        </ul>
-    {% endif %}
     {% if panel.link %}
         <p class="overview-note">
             <a href="{% url panel.link.1 %}">{{ panel.link.0 }}</a>

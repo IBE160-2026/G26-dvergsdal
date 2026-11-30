@@ -21,7 +21,6 @@ from dashboard.counts import (
     count_text,
     payment_statuses,
 )
-from dashboard.payments import PaymentRow
 from wedding.rules.allergies import ALLERGY_KEYS
 from wedding.rules.payments import PaymentPosition
 from wedding.rules.summary import GuestFacts, all_households, answered_households
@@ -60,7 +59,6 @@ class Panel:
     rows: tuple[Row, ...]
     note: str = ""
     link: tuple[str, str] | None = None
-    payment_mismatches: tuple[PaymentRow, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -183,12 +181,11 @@ def _hike(counter: _Counter) -> Panel:
     )
 
 
-def _payment(counter: _Counter, mismatches: tuple[PaymentRow, ...]) -> Panel:
-    """FR-60, FR-61: counts for coming households and links for mismatched reports."""
+def _payment(counter: _Counter) -> Panel:
+    """FR-60: payment status counts for coming households."""
     return Panel(
         "Betaling (husstander som kommer)",
         tuple(counter.row(label, slug) for _, slug, label in PAYMENTS),
-        payment_mismatches=mismatches,
     )
 
 
@@ -196,7 +193,6 @@ def build_overview(
     facts: Sequence[GuestFacts],
     totals: Mapping[int, int],
     positions: Mapping[int, PaymentPosition] | None = None,
-    mismatches: tuple[PaymentRow, ...] = (),
 ) -> Overview:
     """FR-54, FR-55, UX-DR39, UX-DR40: the Svar panel and the six summary panels, in order.
 
@@ -211,6 +207,6 @@ def build_overview(
             _meals(counter),
             _allergies(counter),
             _hike(counter),
-            _payment(counter, mismatches),
+            _payment(counter),
         ),
     )

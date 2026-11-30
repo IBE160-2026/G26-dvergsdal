@@ -7,12 +7,10 @@ docs recommend; it is never used outside the tests.
 `production_urls` rebuilds the URLconf as production sees it (Story 1.4a and 1.4b).
 `assert_loads_only_own_host` checks that a page names no other site (Story 1.4c).
 `local_env` and `seeded` give the examiner's machine and the seeded test data
-(Story 1.5); `seeded_with_answers` keeps the answers the seed sends (Story 2.6d);
-`seeded_with_synne_withdrawal` adds Synne's withdrawal for the expected-results tests (Story 3.5).
+(Story 1.5); `seeded_with_answers` keeps the answers and withdrawal applied by the seed.
 Plain helpers that tests import are in tests/helpers.py.
 """
 
-import datetime
 import importlib
 import re
 from collections.abc import Callable
@@ -28,7 +26,6 @@ import guests.urls
 from wedding.models import (
     Allergy,
     Consent,
-    Guest,
     Household,
     HouseholdAnswer,
     PersonAnswer,
@@ -55,24 +52,6 @@ def seeded_with_answers(local_env, db):
 
 
 @pytest.fixture
-def seeded_with_synne_withdrawal(seeded_with_answers):
-    """FR-26, FR-30, AD-18: Synne withdraws her consent the day after she gave it, through the
-    same `Consent` model the loader reads, so every number of expected.toml holds with no offset
-    (Story 3.5). The seed does not load the withdrawal until Story 7.2; that story deletes this
-    fixture, `test_the_seed_alone_differs_from_expected_only_by_synne_until_7_2` and
-    `SYNNE_UNTIL_7_2`."""
-    given = Consent.objects.filter(guest__name="Synne", event=Consent.GIVEN).latest("at")
-    Consent.objects.create(
-        guest=Guest.objects.get(name="Synne"),
-        event=Consent.WITHDRAWN,
-        at=given.at + datetime.timedelta(days=1),
-        given_by=given.given_by,
-        given_by_name="Synne",
-        text_version=given.text_version,
-    )
-
-
-@pytest.fixture
 def seeded(seeded_with_answers):
     """FR-68, AD-16: the seeded data before any answer: every household at revision 0.
 
@@ -84,7 +63,7 @@ def seeded(seeded_with_answers):
     PersonAnswer.objects.all().delete()
     Allergy.objects.all().delete()
     Consent.objects.all().delete()
-    Household.objects.update(revision=0)
+    Household.objects.update(revision=0, changed_at=None)
 
 
 def _reload_urlconf():
@@ -117,14 +96,21 @@ _PROTOCOL_RELATIVE = re.compile(
 )
 
 
-def _loads_only_own_host(html: str, scheme: str = "http") -> None:
+def _loads_only_own_host(
+    html: str, scheme: str = "http", allowed_hosts: tuple[str, ...] = ()
+) -> None:
     """AD-15, NFR-4: every `://` in `html` starts the test client's own address with
     the request's own scheme (the og:image is absolute, from the request host),
     and no URL attribute or CSS `url()` is protocol-relative (`//other.site/`),
     which would load from another site."""
     own = f"{scheme}://{OWN_HOST}/"
     addresses = re.findall(r"""[\w+.-]*://[^/\s"'<>]*/?""", html)
-    assert [address for address in addresses if address != own] == []
+    assert [
+        address
+        for address in addresses
+        if address != own
+        and not any(address.startswith(f"https://{host}/") for host in allowed_hosts)
+    ] == []
     assert not _PROTOCOL_RELATIVE.search(html)
 
 

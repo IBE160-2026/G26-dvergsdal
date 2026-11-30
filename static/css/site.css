@@ -1457,6 +1457,12 @@ a:active {
   min-height: var(--space-target-min);
 }
 
+.guest-privacy-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-target-min);
+}
+
 /* ---------- Info-page frame (FR-11, UX-DR11; DESIGN.md › Info pages, Back link, Info page title) ----------
  * The back link 10px below the nav bar, the italic title with a cream
  * hairline, and the outlined back button 14px below the content. */
@@ -2149,6 +2155,25 @@ a.guest-list__names {
   color: var(--color-ink-muted);
 }
 
+.admin-desktop-table-wrap { display: none; }
+
+@media (min-width: 60em) {
+  .admin-main--wide-list { max-width: 72rem; }
+  .admin-mobile-list { display: none; }
+  .admin-desktop-table-wrap { display: block; overflow-x: auto; }
+  .admin-desktop-table { width: 100%; border-collapse: collapse; text-align: left; }
+  .admin-desktop-table th,
+  .admin-desktop-table td { padding: var(--space-2); border-bottom: 1px solid var(--color-divider); vertical-align: top; }
+  .admin-desktop-table thead th { font-weight: 600; }
+  .admin-desktop-table tbody th { font-weight: 600; }
+  .admin-desktop-table tbody th a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--space-target-min);
+  }
+  .admin-table-actions a { display: inline-flex; align-items: center; min-height: var(--space-target-min); margin-right: var(--space-2); }
+}
+
 /* UX-DR17: a status tag is outlined, with an icon and a word; colour is never the only signal. */
 .status-tag {
   display: inline-flex;
@@ -2176,6 +2201,45 @@ a.guest-list__names {
   flex-wrap: wrap;
   gap: var(--space-1);
   flex-basis: 100%;
+}
+
+.attention-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attention-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-2);
+  border-bottom: 1px solid var(--color-divider);
+  overflow-wrap: anywhere;
+}
+
+.attention-button {
+  min-height: var(--space-target-min);
+  padding-inline: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.attention-links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+}
+
+.attention-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-target-min);
 }
 
 /* UX A5, FR-58 (Story 3.4): the allergy list. Name, categories and the note on their own lines;
