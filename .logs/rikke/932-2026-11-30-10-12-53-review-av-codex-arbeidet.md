@@ -65,4 +65,4 @@ Hver PR-beskrivelse sier at Codex bygde koden og lenker til denne loggen. Ingen 
 
 ### Åpne punkter
 
-Ingen.
+- Oppdater README-beskrivelsen av testdata etter Story 7.2. Dette er resten av formatpunktet fra 29.11.
