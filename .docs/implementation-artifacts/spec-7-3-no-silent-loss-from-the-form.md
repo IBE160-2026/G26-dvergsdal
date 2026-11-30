@@ -2,7 +2,7 @@
 title: 'Story 7.3 follow-up: no silent loss of what the guest typed'
 type: 'bugfix'
 created: '2026-11-30'
-status: 'in-progress'
+status: 'done'
 baseline_commit: '063b4bcc4fee2f97abe1b717791774808e445232'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -57,13 +57,13 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `wedding/rsvp/views/` -- handle `action=privacy` on every step and on the check page: save without validation, then 303 to the privacy page with `steg` (and `fra` when present). Nothing is sent.
-- [ ] `guests/privacy.py` -- a back link for any known step slug and for `se-over`.
-- [ ] `footer-band.html`, `step.html`, `check.html` -- the form-button variant of «Personvern» on form pages.
-- [ ] `allergy_fields.html` -- the status line.
-- [ ] `static/js/rsvp-leave.js` -- flush pending autosave on `pagehide` with `sendBeacon`, non-allergy steps only.
-- [ ] Tests -- one per I/O matrix row, plus: the footer renders as a form button on step and check pages and as a link elsewhere, and the allergy status line is shown.
-- [ ] `docs/manual-test-plan.md` -- a new MT row in Edge: type an allergy note and press footer «Personvern» then «Tilbake», and the note is there. Change a day choice and reload at once, and the choice is kept. Run once with JS and once without.
+- [x] `wedding/rsvp/views/` -- handle `action=privacy` on every step and on the check page: save without validation, then 303 to the privacy page with `steg` (and `fra` when present). Nothing is sent.
+- [x] `guests/privacy.py` -- a back link for any known step slug and for `se-over`.
+- [x] `footer-band.html`, `step.html`, `check.html` -- the form-button variant of «Personvern» on form pages.
+- [x] `allergy_fields.html` -- the status line.
+- [x] `static/js/rsvp-leave.js` -- flush pending autosave on `pagehide` with `sendBeacon`, non-allergy steps only.
+- [x] Tests -- one per I/O matrix row, plus: the footer renders as a form button on step and check pages and as a link elsewhere, and the allergy status line is shown.
+- [x] `docs/manual-test-plan.md` -- a new MT row in Edge: type an allergy note and press footer «Personvern» then «Tilbake», and the note is there. Change a day choice and reload at once, and the choice is kept. Run once with JS and once without.
 
 **Acceptance Criteria:**
 - Given a guest who has typed on any step, when they use any in-page link or button that leaves the form, then what they typed is either kept or the leave dialog has warned them.
@@ -72,10 +72,32 @@ context:
 ## Implementation Notes
 
 - Planning (2026-11-30): the spec is about 1,900 tokens, above the 1,600 guide. It was kept whole because the three parts (footer, flush, allergy line) serve one goal; splitting them would leave the same loss open in another path.
+- Implementation (2026-11-30, Claude): step 1 has no slug in its address, so the privacy page's `steg` for it is `hvem-kommer` (`WHO_RETURN_SLUG` in `wedding/rsvp/steps.py`); `RETURN_KEY_BY_SLUG` is `KEY_BY_SLUG` plus that one. The back label is «Tilbake til <step name lower-case>», and from the check page «Tilbake til svaret ditt». Decided under the goal-run delegation; wording can be changed in `guests/privacy.py`.
+- Implementation (2026-11-30, Claude): `action=privacy` now goes through the same unvalidated save as «Tilbake» and «Gå uten å sende» in `handle_step`, so the old allergy-only branch in `_allergies_step` was removed rather than kept as a second path.
+- Implementation (2026-11-30, Claude): the `pagehide` beacon is skipped after a submit (the POST carries the whole step) and re-armed on `pageshow`. Verified in Edge: a choice clicked and reloaded in the same task was kept with the beacon and lost without it (MT-126).
 
 ## Spec Change Log
 
 ## Review Triage Log
+
+Review pass 1 (2026-11-30): Blind Hunter (BH), Edge Case Hunter (EC), Verification Gap (VG).
+
+| # | Finding | Verdict | Evidence / route |
+|---|---|---|---|
+| 1 | BH: `handle_step`'s docstring says the draft is written only on «Fortsett»/«Velg», contradicting the new paragraph | low | Direct correction. patch |
+| 2 | BH: the footer link→button change (no new tab, announced as button) is not recorded in the UX documents | medium | AGENTS.md requires planning docs to follow deviations. patch: dated note in EXPERIENCE.md › Footer band |
+| 3 | BH: nothing proves «Send svaret» still works after a privacy round trip from the check page | medium | The test stopped at GET 200. patch: the test now sends with the re-rendered hidden fields and checks the stored answer |
+| 4 | BH, EC: the `pagehide` beacon does not abort an in-flight autosave fetch, so an older response might win | maybe-false | Depends on whether browsers apply `Set-Cookie` from a fetch cancelled by navigation; would be medium. defer with a Playwright throttling check |
+| 5 | VG, BH: the beacon, `submitting` and `pageshow` have no automated test | low | No JS test runner in the repo; MT-126 is the chosen check. Rejected, as in the 7.2 follow-up |
+| 6 | BH: the allergy line does not mention «Tilbake»/«Gå uten å sende» or that reload loses text | low | The line is the frozen wording and is true for the two named buttons. Rejected |
+| 7 | BH: `action=privacy` needs `exit_url` too | low | Both keys are set together in `guests/views.py:223-224`; no mount sets one without the other. Rejected |
+| 8 | BH: the back label uses `.lower()` on step names | low | Correct for every current name; a future proper noun is hypothetical. Rejected |
+| 9 | BH: the button lacks `:active` feedback | false | `:active` was removed because it broke `test_press_never_rings_the_whole_page`; the design forbids a pressed ring |
+| 10 | BH: the spec and `.gitignore` are missing from the diff | false | The spec is the claims file by design; `.gitignore` is not part of this change |
+| 11 | BH: no test of a CSRF failure on the footer button | low | The CSRF recovery path is shared and pre-existing for every action. Rejected |
+| 12 | EC: `submitting` stays true if a submit is interrupted by a reload | low | A reload loads a fresh script with `submitting` false; only the unloading page skips the beacon, and its POST carries the step. Rejected |
+| 13 | EC: `saved` is updated when the beacon is only queued | low | Matters only after a rejected beacon plus a bfcache restore. Rejected |
+| 14 | EC: `action=privacy` saves posted allergy or hike data for a step that does not apply | false | `_settled` runs on every write and `normalise_answer` drops answers for people and days that do not apply (`wedding/rsvp/views/common.py:244-262`) |
 
 ## Verification
 

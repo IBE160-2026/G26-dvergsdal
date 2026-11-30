@@ -1,6 +1,7 @@
 """Step routing, draft updates, CSRF recovery, and running totals for the RSVP form."""
 
 from wedding.actors import GuestActor
+from wedding.rsvp.steps import return_slug
 from wedding.rsvp.views.common import (
     CHECK,
     CONSENT_TEXT_VERSION,
@@ -387,10 +388,6 @@ def _allergies_step(
     )
     # AD-18 (Story 2.6c): the consent text this step showed, checked at send.
     new.cv = CONSENT_TEXT_VERSION
-    if request.POST.get("action") == "privacy" and (
-        privacy_url := page_context.get("privacy_step_url")
-    ):
-        return _see_other(_keep_from(request, privacy_url, query="steg=allergier")), new
     if request.POST.get("action") == SWITCH:
         return HttpResponseRedirect(_keep_from(request, url)), new
     if "allergies" not in new.done:
@@ -568,14 +565,20 @@ def handle_step(
 ) -> HttpResponse:
     """AD-7, AD-8, FR-75: GET or POST one step (a key of `STEPS`, or `CHECK`) of the form.
 
-    Reads the draft cookie, answers the step, and writes the draft only on a
-    «Fortsett» (valid or not) or a «Velg», always normalised. When the write
+    Reads the draft cookie, answers the step, and writes the draft on
+    «Fortsett» (valid or not), «Velg» and the Story 7.3 exits below, always
+    normalised. When the write
     changes who is there on which days (`present_days`), by step 1, step 2 or
     «Velg», the steps after step 2 are no longer done, so the guest goes
     through the questions that now ask more. `prices` are `form_prices` of the
     settings. A broken draft is deleted and the form starts empty. The
     database is written only by «Send svaret» on the check page, through
     `send_answer` (Story 2.6a).
+
+    Story 7.3: on a guest mount, «Tilbake», «Gå uten å sende», autosave and
+    «Personvern» (`action=privacy`, from any step or the check page) save the
+    step unvalidated; «Personvern» then goes (303) to the privacy page with
+    `steg` (and `fra`), so its back link returns here. The check page saves nothing.
 
     Story 4.1 (FR-37, AD-8): an `answered` household without a cookie draft
     works on `seeded_draft` (in memory, never offered or written by a GET); a
@@ -622,9 +625,13 @@ def handle_step(
     autosave = action == "autosave" and step in ("who", "days", "overnight", "meals", "hike")
     if action == "autosave" and (not exit_url or not autosave):
         return HttpResponse(status=400)
-    if exit_url and (action in ("back", "leave") or autosave):
+    # Story 7.3: «Personvern» (the consent block or the footer) keeps the step unvalidated.
+    privacy_url = page_context.get("privacy_step_url") if action == "privacy" else None
+    if exit_url and (action in ("back", "leave") or autosave or privacy_url):
         target = exit_url
-        if action == "back":
+        if privacy_url:
+            target = _keep_from(request, privacy_url, query=f"steg={return_slug(step)}")
+        elif action == "back":
             steps = _steps(draft, members) if draft is not None else ("who",)
             if step in steps:
                 target = _back_url(request, mount, previous_step(steps, step))

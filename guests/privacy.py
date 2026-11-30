@@ -13,7 +13,7 @@ from django.views.decorators.http import require_http_methods
 from guests.views import _guest_context, _unknown_link
 from wedding.actors import GuestActor
 from wedding.links import resolve_code
-from wedding.rsvp.steps import CHECK_SLUG, STEPS
+from wedding.rsvp.steps import CHECK, CHECK_SLUG, RETURN_KEY_BY_SLUG, STEPS
 from wedding.rsvp.summary import FROM_QUERY
 from wedding.selectors import household_members, site_settings, withdrawable_guests
 from wedding.services.consent import withdraw_consent
@@ -23,6 +23,7 @@ PRIVACY_TEMPLATE = "guests/privacy_page.html"
 RECEIPT_ORIGIN = "svar"
 WITHDRAWAL_ANCHOR = "#trekke-samtykket"
 NO_LONGER_ACTIVE = "Samtykket er ikke lenger aktivt."
+CHECK_BACK_LABEL = "Tilbake til svaret ditt"
 
 
 @never_cache
@@ -46,19 +47,31 @@ def privacy_page(request: HttpRequest, code: str | None = None) -> HttpResponse:
         context |= _withdrawal_response(request, actor)
     context["withdrawable"] = withdrawable_guests(actor.household)
     context["withdrawal_submission"] = uuid4()
-    canonical_code = actor.guest.code
-    allergies = STEPS["allergies"].slug
-    if request.GET.get("steg") == allergies:
-        back_url = reverse("guests:rsvp_step", args=[canonical_code, allergies])
-        if request.GET.get(FROM_QUERY) == CHECK_SLUG:
-            back_url += f"?{urlencode({FROM_QUERY: CHECK_SLUG})}"
-        back_label = "Tilbake til allergier og matbehov"
-    else:
-        back_url = reverse("guests:front_page", args=[canonical_code])
-        back_label = "Tilbake til invitasjonen"
+    back_url, back_label = _back_link(request, actor.guest.code)
     return render(
         request, PRIVACY_TEMPLATE, context | {"back_url": back_url, "back_label": back_label}
     )
+
+
+def _back_link(request: HttpRequest, code: str) -> tuple[str, str]:
+    """Story 7.3, UX-DR21: back to the form page named by `steg`, else the invitation.
+
+    A step opened from the check page keeps `fra=se-over`.
+    """
+    key = RETURN_KEY_BY_SLUG.get(request.GET.get("steg", ""))
+    if key is None:
+        return reverse("guests:front_page", args=[code]), "Tilbake til invitasjonen"
+    if key == CHECK:
+        return reverse("guests:rsvp_step", args=[code, CHECK_SLUG]), CHECK_BACK_LABEL
+    slug = STEPS[key].slug
+    url = (
+        reverse("guests:rsvp_step", args=[code, slug])
+        if slug
+        else reverse("guests:rsvp", args=[code])
+    )
+    if request.GET.get(FROM_QUERY) == CHECK_SLUG:
+        url += f"?{urlencode({FROM_QUERY: CHECK_SLUG})}"
+    return url, f"Tilbake til {STEPS[key].name.lower()}"
 
 
 def _withdrawal_response(request: HttpRequest, actor: GuestActor) -> dict[str, object]:

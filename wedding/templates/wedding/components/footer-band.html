@@ -4,7 +4,10 @@ valid-link page, the couple's phone numbers as `tel:` links, each on its own
 row of at least 44px, contact 1 first. `contacts` comes from
 wedding.selectors.footer_contacts, which leaves out a contact whose phone has
 no digit (wedding.rules.contacts). The privacy link stays available without
-phone numbers (Story 7.1).
+phone numbers (Story 7.1). On an RSVP form page (`privacy_via_form`, with a
+guest `privacy_step_url`) «Personvern» is a button that posts the form with
+`action=privacy`, unvalidated, so the step is kept in the draft and the privacy
+page leads back to it (Story 7.3); it works without JavaScript.
 {% endcomment %}
 {% if contacts or code %}
     <footer class="footer-band">
@@ -18,7 +21,14 @@ phone numbers (Story 7.1).
                 {% endfor %}
             </ul>
         {% endif %}
-        {% if code %}
+        {% if privacy_via_form and privacy_step_url %}
+            <button class="guest-privacy-link"
+                    type="submit"
+                    form="rsvp-form"
+                    name="action"
+                    value="privacy"
+                    formnovalidate>Personvern</button>
+        {% elif code %}
             <a class="guest-privacy-link" href="{% url 'guests:privacy' code %}">Personvern</a>
         {% else %}
             <a class="guest-privacy-link" href="{% url 'guests:privacy_public' %}">Personvern</a>

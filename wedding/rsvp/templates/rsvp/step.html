@@ -108,5 +108,5 @@ and swaps in the fragment; without JavaScript the next page shows the total.
     {% if exit_url %}
         {% include "rsvp/includes/leave.html" %}
     {% endif %}
-    {% include "wedding/components/footer-band.html" %}
+    {% include "wedding/components/footer-band.html" with privacy_via_form=True %}
 {% endblock content %}
