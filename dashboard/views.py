@@ -47,6 +47,7 @@ from wedding.actors import AdminActor
 from wedding.models import Household, HouseholdAnswer, Payment, Settings, Submission, User
 from wedding.rules.households import payment_message
 from wedding.rules.price_changes import changed_total_count
+from wedding.rules.settings_gaps import settings_gaps
 from wedding.rules.summary import answered_households
 from wedding.selectors import form_prices, sent_answer
 from wedding.services.exceptions import ServiceError
@@ -202,10 +203,22 @@ def home(request: HttpRequest) -> HttpResponse:
             recent=tuple(recent) if recent else None,
         )
     overview = build_overview(facts, totals, positions)
+    row = Settings.objects.get()
+    gaps = settings_gaps(
+        (
+            row.price_cabin_weekend,
+            row.price_friday_dinner,
+            row.price_saturday_breakfast,
+            row.price_sunday_breakfast,
+        ),
+        (row.contact_1_phone, row.contact_2_phone),
+        row.vipps_number,
+        row.account_number,
+    )
     return render(
         request,
         "dashboard/home.html",
-        {**frame(request, "home"), **attention, "overview": overview},
+        {**frame(request, "home"), **attention, "overview": overview, "settings_gaps": gaps},
     )
 
 

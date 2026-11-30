@@ -14,6 +14,14 @@ link to its page (Story 3.3). The texts are [forslag] (EXPERIENCE › A2).
 {% endblock head %}
 {% block admin_content %}
     <h1 class="admin-title">Oversikt</h1>
+    {% if settings_gaps %}
+        {% include "wedding/components/notice.html" with variant="warning" text="Innstillingene er ikke ferdig utfylt. Gjestene kan se 0 kr eller mangle betalingsopplysninger." items=settings_gaps only %}
+        {% if attention_can_edit %}
+            <p>
+                <a href="{% url 'dashboard:settings' %}">Fyll ut under Innstillinger</a>
+            </p>
+        {% endif %}
+    {% endif %}
     {% include "dashboard/overview/_attention_panel.html" %}
     {% include "dashboard/overview/_progress.html" with progress=overview.progress %}
     {% for panel in overview.panels %}
