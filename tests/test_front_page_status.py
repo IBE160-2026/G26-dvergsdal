@@ -20,6 +20,7 @@ from django.utils import timezone
 
 from tests.helpers import page_text, row_counts
 from wedding.models import Guest, Settings
+from wedding.rsvp.draft import COOKIE_NAME
 from wedding.selectors import household_answer
 
 MARIE = "test-marie000000000000"
@@ -66,6 +67,21 @@ def test_the_front_page_before_an_answer_is_unchanged(client, seeded_with_answer
     assert 'id="status"' not in html
 
 
+def test_an_unanswered_household_sees_contacts_after_the_deadline(client, seeded_with_answers):
+    """FR-42, UX-DR10: the expired RSVP sheet explains the deadline and offers phone links."""
+    _past_deadline()
+    html = _front(client, MONA)
+    hero = page_text(_hero_line(html))
+    assert hero.startswith("Svarfristen gikk ut ")
+    assert hero.endswith(" · Ring oss")
+    assert '<a href="#svar">Ring oss</a>' in _hero_line(html)
+    sheet = re.search(r'<section class="paper-sheet rsvp".*?</section>', html, re.S)[0]
+    assert "Svarfristen gikk ut" in page_text(sheet)
+    assert 'class="button" href=' not in sheet
+    assert "tel:" in sheet
+    assert "Rikke" in sheet
+
+
 def test_the_front_page_after_an_answer_that_owes(client, seeded_with_answers):
     """FR-24, FR-34, AD-12, UX-DR10 (matrix «Answered, owes»): Marie sees that
     Arild has answered: the hero line «Svar sendt <j. F> · Se svaret», and in
@@ -98,7 +114,9 @@ def test_the_front_page_after_an_answer_that_owes(client, seeded_with_answers):
     assert f"kl. {sent_at:%H:%M}." in text
     assert "Totalt for husstanden: 6 480 kr" in text
     assert re.search(
-        rf'class="button button--secondary"\s+href="/{MARIE}/svar/betal/">Slik betaler du<', block
+        rf'class="button button--secondary"\s+href="/{MARIE}/svar/betal/">'
+        "Slik betaler du eller endrer opplysningene<",
+        block,
     )
     assert _nav_svar(html) == "#status"
     assert html.count("#status") == 2
@@ -153,11 +171,38 @@ def test_an_answered_household_opening_the_form_before_the_deadline_gets_it(
 def test_an_answered_household_opening_the_form_after_the_deadline_goes_to_the_status(
     client, seeded_with_answers, method, path
 ):
-    """FR-24, FR-41, UX-DR10 (matrix «After the deadline»): every form address,
-    GET or HEAD, sends an answered household (302) to the status block."""
+    """FR-42, UX-DR10: every expired form address sends an answered household to G9."""
     _past_deadline()
     response = getattr(client, method)(f"/{MARIE}/{path}")
-    assert (response.status_code, response["Location"]) == (302, f"/{MARIE}/#status")
+    assert (response.status_code, response["Location"]) == (302, f"/{MARIE}/svar/sendt/")
+
+
+def test_an_answered_household_loses_its_draft_when_the_form_locks(client, seeded_with_answers):
+    """AD-11: redirecting to G9 also deletes a stale answer draft from this device."""
+    _past_deadline()
+    client.cookies[COOKIE_NAME] = "stale-draft"
+    response = client.get(f"/{MARIE}/svar/")
+    assert response["Location"] == f"/{MARIE}/svar/sendt/"
+    assert response.cookies[COOKIE_NAME]["max-age"] == 0
+
+
+def test_the_locked_answer_view_is_read_only_and_keeps_contacts(client, seeded_with_answers):
+    """FR-42, UX-DR33: G9 shows the stored answer, deadline and phones without edit actions."""
+    _past_deadline()
+    deadline = Settings.objects.get().rsvp_deadline
+    response = client.get(f"/{MARIE}/svar/sendt/")
+    html = response.content.decode()
+    text = page_text(html)
+    assert response.status_code == 200
+    assert "<h1>Hele svaret</h1>" in html
+    assert f"Fristen gikk ut {date(deadline, 'l j. F Y')} kl. 23:59." in text
+    assert "Totalt for husstanden: 6 480 kr" in text
+    assert "Filippa: kommer" in text
+    assert "tel:" in html
+    assert "Se eller endre svar" not in html
+    assert 'name="action"' not in html
+    assert html.count("<form") == 1
+    assert "/personvern/#trekke-samtykket" in html
 
 
 def test_after_the_deadline_an_answered_household_keeps_its_status(client, seeded_with_answers):
@@ -167,9 +212,10 @@ def test_after_the_deadline_an_answered_household_keeps_its_status(client, seede
     html = _front(client, MARIE)
     assert page_text(_hero_line(html)).startswith("Svar sendt")
     assert "Svaret er sendt" in _status_block(html)
+    assert "Se hele svaret" in _status_block(html)
     response = client.get(f"/{MARIE}/svar/")
     assert response.status_code == 302
-    assert response["Location"] == f"/{MARIE}/#status"
+    assert response["Location"] == f"/{MARIE}/svar/sendt/"
 
 
 def test_after_the_deadline_an_unanswered_household_gets_the_closed_page(
@@ -212,7 +258,7 @@ def test_the_check_page_with_sending_after_the_deadline_goes_to_the_status(
     status, also on `se-over/?sending=…`."""
     _past_deadline()
     response = client.get(f"/{MARIE}/svar/se-over/?sending=endret")
-    assert (response.status_code, response["Location"]) == (302, f"/{MARIE}/#status")
+    assert (response.status_code, response["Location"]) == (302, f"/{MARIE}/svar/sendt/")
 
 
 def test_an_unknown_code_still_gets_g1(client, seeded_with_answers):
@@ -231,7 +277,7 @@ def test_the_answered_front_page_only_reads(client, seeded_with_answers):
     assert response.status_code == 200
     sql = [query["sql"] for query in captured.captured_queries]
     assert all(statement.lstrip().upper().startswith("SELECT") for statement in sql)
-    assert len(sql) == 7
+    assert len(sql) == 9  # one read of the shared link-rate-limit cache
     assert row_counts() == before
     assert not response.cookies
     assert Session.objects.count() == 0
@@ -267,6 +313,7 @@ def test_after_the_deadline_the_block_has_no_window_or_button(client, seeded_wit
     block = _status_block(_front(client, MARIE))
     assert "kan endre svaret" not in block
     assert "Se eller endre svar" not in block
+    assert f'href="/{MARIE}/svar/sendt/">Se hele svaret</a>' in block
 
 
 def test_a_non_check_step_with_sending_opens_the_form_before_the_deadline(

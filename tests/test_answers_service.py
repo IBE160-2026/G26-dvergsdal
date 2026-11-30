@@ -249,13 +249,125 @@ def test_another_household_is_refused(deadline):
     assert _counts() == before
 
 
-def test_an_admin_actor_is_refused(deadline):
-    """AD-10 (matrix «Admin actor»): the couple's override is Story 4.4."""
+def test_a_helper_actor_is_refused(deadline):
+    """AD-10: a helper cannot use the couple's answer service."""
+    sigmund, _ = _ids(SIGMUND)
+    helper = User.objects.create(username="hjelper-test", role=User.Role.HELPER)
+    with pytest.raises(NotAllowed):
+        _send(AdminActor(helper), SIGMUND, sigmund, _sigmund_answer())
+    assert HouseholdAnswer.objects.count() == 0
+
+
+def test_the_couple_can_record_a_first_answer_after_the_deadline(deadline):
+    """FR-63, AD-3, AD-10: a couple send is authored by the couple and is not a change."""
     sigmund, _ = _ids(SIGMUND)
     couple = User.objects.create(username="par-test", role=User.Role.COUPLE)
-    with pytest.raises(NotAllowed):
-        _send(AdminActor(couple), SIGMUND, sigmund, _sigmund_answer())
-    assert HouseholdAnswer.objects.count() == 0
+    sent = _send(AdminActor(couple), SIGMUND, sigmund, _sigmund_answer(), now=CLOSED)
+
+    assert (sent.sent_by_id, sent.sent_by_user_id, sent.sent_by_name) == (
+        None,
+        couple.pk,
+        "Rikke og Valdemar",
+    )
+    assert sent.sent_at == CLOSED
+    assert Household.objects.get(guests__code=SIGMUND).changed_at is None
+
+
+def test_the_couple_can_override_after_the_deadline_without_changing_consent(deadline):
+    """FR-63, FR-39, AD-18, AD-19: override only allergies covered by stored consent."""
+    sigmund, bestemor = _ids(SIGMUND)
+    household = Guest.objects.get(code=SIGMUND).household
+    original = _with(_sigmund_answer(), {sigmund: GLUTEN}, {sigmund: True})
+    _send(
+        _actor(SIGMUND),
+        SIGMUND,
+        sigmund,
+        original,
+        now=LAST_SECOND - datetime.timedelta(hours=1),
+    )
+    couple = User.objects.create(username="par-test", role=User.Role.COUPLE)
+    replacement = Answer(
+        {sigmund: True, bestemor: False},
+        True,
+        allergies={sigmund: LACTOSE},
+        consent={sigmund: False, bestemor: True},
+    )
+
+    sent = _send(
+        AdminActor(couple),
+        SIGMUND,
+        sigmund,
+        replacement,
+        now=CLOSED,
+        household=household,
+    )
+
+    assert (sent.sent_by_id, sent.sent_by_user_id, sent.sent_by_name) == (
+        None,
+        couple.pk,
+        "Rikke og Valdemar",
+    )
+    assert _allergy(sigmund)["cats"] == ("lactose",)
+    assert _allergy(bestemor) is None
+    assert Consent.objects.count() == 1
+    assert _events(sigmund) == [Consent.GIVEN]
+    household.refresh_from_db()
+    assert household.changed_at == CLOSED
+
+
+def test_the_couple_cannot_write_allergies_without_stored_consent(deadline):
+    """AD-18: submitted consent fields cannot authorize allergy writes."""
+    sigmund, _ = _ids(SIGMUND)
+    couple = User.objects.create(username="par-test", role=User.Role.COUPLE)
+    forged = _with(_sigmund_answer(), {sigmund: GLUTEN}, {sigmund: True})
+    with pytest.raises(InvalidAnswer):
+        _send(AdminActor(couple), SIGMUND, sigmund, forged, now=CLOSED)
+    assert (HouseholdAnswer.objects.count(), Allergy.objects.count(), Consent.objects.count()) == (
+        0,
+        0,
+        0,
+    )
+
+
+def test_a_guest_send_makes_the_couples_open_revision_stale(deadline):
+    """FR-38, AD-9: the couple's write is refused when a guest sends first."""
+    sigmund, _ = _ids(SIGMUND)
+    household = Guest.objects.get(code=SIGMUND).household
+    couple = User.objects.create(username="par-test", role=User.Role.COUPLE)
+    _send(_actor(SIGMUND), SIGMUND, sigmund, _sigmund_answer())
+    before = _counts()
+
+    with pytest.raises(RevisionConflict):
+        _send(
+            AdminActor(couple),
+            SIGMUND,
+            sigmund,
+            _sigmund_answer(),
+            household=household,
+            revision=0,
+        )
+
+    assert _counts() == before
+    assert HouseholdAnswer.objects.get().sent_by_name == "Sigmund"
+
+
+def test_a_guest_with_a_draft_from_before_the_couples_override_is_refused(deadline):
+    """FR-38, AD-9: a stale guest send sees the couple's public author label."""
+    sigmund, bestemor = _ids(SIGMUND)
+    household = Guest.objects.get(code=SIGMUND).household
+    guest = _actor(SIGMUND)
+    _send(guest, SIGMUND, sigmund, _sigmund_answer())
+    couple = User.objects.create(username="par-test", role=User.Role.COUPLE)
+    override = Answer({sigmund: True, bestemor: False}, True)
+    _send(AdminActor(couple), SIGMUND, sigmund, override, now=CLOSED, household=household)
+    before = _counts()
+
+    with pytest.raises(RevisionConflict):
+        _send(guest, SIGMUND, sigmund, _sigmund_answer(), revision=1, now=CLOSED)
+
+    assert _counts() == before
+    sent = HouseholdAnswer.objects.get()
+    assert (sent.sent_by_user_id, sent.sent_by_name) == (couple.pk, "Rikke og Valdemar")
 
 
 def test_a_missing_member_is_refused(deadline):
@@ -296,7 +408,14 @@ def test_the_models_store_no_derived_values():
     """AD-4, FR-74: the two models hold facts only, no total and no status."""
     household_fields = {field.name for field in HouseholdAnswer._meta.get_fields()}
     person_fields = {field.name for field in PersonAnswer._meta.get_fields()}
-    assert household_fields == {"id", "household", "sent_by", "sent_by_name", "sent_at"}
+    assert household_fields == {
+        "id",
+        "household",
+        "sent_by",
+        "sent_by_user",
+        "sent_by_name",
+        "sent_at",
+    }
     assert person_fields == {"id", "guest", *NOTHING}
     choices = PersonAnswer._meta.get_field("hike").choices
     assert choices == [("yes", "Ja"), ("no", "Nei"), ("maybe", "Kanskje")]
@@ -469,13 +588,13 @@ def test_stopping_coming_deletes_without_an_event(deadline):
 
 
 def test_a_refused_send_writes_no_allergy_data(deadline):
-    """AD-3, FR-41 (matrix «Refused send»): other household, admin, deadline."""
+    """AD-3, FR-41: other household, helper and deadline refusals write nothing."""
     sigmund, _ = _ids(SIGMUND)
     answer = _with(_sigmund_answer(), {sigmund: GLUTEN}, {sigmund: True})
-    couple = User.objects.create(username="par-test", role=User.Role.COUPLE)
+    helper = User.objects.create(username="hjelper-test", role=User.Role.HELPER)
     attempts = [
         (_actor(ARILD), LAST_SECOND, NotAllowed),
-        (AdminActor(couple), LAST_SECOND, NotAllowed),
+        (AdminActor(helper), LAST_SECOND, NotAllowed),
         (_actor(SIGMUND), CLOSED, DeadlinePassed),
     ]
     for actor, now, error in attempts:
@@ -494,11 +613,13 @@ def test_the_allergy_models_store_facts_only():
         "id",
         "guest",
         "event",
+        "channel",
         "at",
         "given_by",
         "given_by_user",
         "given_by_name",
         "text_version",
+        "withdrawn_revision",
     }
     assert [key for key, _ in Consent.EVENTS] == ["given", "refused", "withdrawn"]
 
@@ -653,9 +774,32 @@ def test_the_submission_model():
     """AD-20, AD-4 (Story 2.6c): the id, the kind, what was written and when;
     `str()` without a name."""
     fields = {field.name for field in Submission._meta.get_fields()}
-    assert fields == {"id", "key", "kind", "object_id", "created_at"}
+    assert fields == {
+        "id",
+        "key",
+        "kind",
+        "object_id",
+        "source_household_id",
+        "target_household_id",
+        "created_at",
+    }
     assert Submission._meta.get_field("key").unique
-    assert [key for key, _ in Submission.KINDS] == [Submission.ANSWER] == ["answer"]
+    assert [key for key, _ in Submission.KINDS] == [
+        Submission.ANSWER,
+        Submission.SETTINGS,
+        Submission.PAYMENT,
+        Submission.PAYMENT_VOID,
+        Submission.PAYMENT_MESSAGE,
+        Submission.HOUSEHOLD_CREATED,
+        Submission.HOUSEHOLD_EDITED,
+        Submission.HOUSEHOLD_EXPANDED,
+        Submission.HOUSEHOLD_REMOVED,
+        Submission.GUEST_REMOVED,
+        Submission.GUEST_MOVED,
+        Submission.GUEST_LINK_ROTATED,
+        Submission.CONSENT_REGISTERED,
+        Submission.CONSENT_WITHDRAWN,
+    ]
     submission = Submission(pk=7, key=uuid.uuid4(), kind=Submission.ANSWER, object_id=1)
     assert str(submission) == "Innsending 7"
 

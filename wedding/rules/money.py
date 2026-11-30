@@ -11,11 +11,11 @@ who stays (expected.toml), and each chosen paid meal costs its price.
 `prices` holds the price of the cabin under `CABIN` and each meal under its
 key in `MEAL_KEYS` (wedding/selectors.py, `form_prices`).
 
-FR-34, FR-36, AD-12 (Story 2.7): what a household still owes is the total
-less the amount it has reported paid (`guest_balance`); until Story 5.1 adds
-«Jeg har betalt» there is no report, so it is the total.
+FR-34, FR-36, AD-12 (Stories 2.7 and 5.4): a guest's balance is the total
+less the amount the household has reported paid (`guest_balance`).
 """
 
+import re
 from collections.abc import Mapping
 
 from wedding.rules.answer import Answer, normalise_answer
@@ -47,13 +47,31 @@ def digits_only(text: str) -> str:
 
 
 def guest_balance(total: int, report: int | None) -> int:
-    """FR-34, FR-36, AD-12: what the guest is shown as left to pay, never below 0.
+    """FR-34, FR-36, AD-12: the difference shown to the guest.
 
-    `total` is `household_total`; `report` is the amount the household has
-    reported paid, None while it has reported nothing (always None until
-    Story 5.1). The receipt offers «Betal nå» only when this is above 0.
+    A positive result is still owed, zero is settled and a negative result
+    is due back to the guest. With no report, the entire total is owed.
     """
-    return max(total - (report or 0), 0)
+    return total - (report or 0)
+
+
+_GUEST_AMOUNT = re.compile(
+    r"(?:[0-9]+|[0-9]{1,3}(?:[ \u00a0\u202f][0-9]{3})+)(?:\s*kr)?", re.IGNORECASE
+)
+
+
+def parse_guest_amount(value: str) -> int | None:
+    """Parse positive whole kroner in Norwegian guest-facing formats.
+
+    Accepts ungrouped digits, correctly grouped thousands, and an optional
+    ``kr`` suffix. Decimal and signed notation are deliberately rejected.
+    """
+    text = value.strip()
+    if not text or not _GUEST_AMOUNT.fullmatch(text):
+        return None
+    digits = re.sub(r"[ \u00a0\u202f]|\s*kr$", "", text, flags=re.IGNORECASE)
+    amount = int(digits)
+    return amount if amount > 0 else None
 
 
 # FR-60: a household's payment statuses (Story 3.2; `refund_owed` and the

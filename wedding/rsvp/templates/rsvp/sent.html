@@ -15,25 +15,36 @@ info notice; then the closing line and «Til invitasjonen». Nothing owed: no
 payment buttons. «Betal nå» gets no autofocus, so screen readers start at
 the heading (avgjort av Claude in Story 2.7). No form and no script.
 {% endcomment %}
-{% block title %}Svaret er sendt – Invitasjon{% endblock title %}
+{% block title %}{% if locked %}Hele svaret{% else %}Svaret er sendt{% endif %} – Invitasjon{% endblock title %}
 {% block content %}
     <main class="column form-page">
         <div class="paper-sheet form-sheet">
-            <div class="notice notice--success sent-notice">
-                {% include "wedding/components/state-icon.html" with variant="success" class="notice__icon" only %}
+            <div class="notice notice--{% if locked %}info{% else %}success{% endif %} sent-notice">
+                {% if locked %}
+                    {% include "wedding/components/state-icon.html" with variant="info" class="notice__icon" only %}
+                {% else %}
+                    {% include "wedding/components/state-icon.html" with variant="success" class="notice__icon" only %}
+                {% endif %}
                 <div class="notice__text">
-                    <h1>Svaret er sendt</h1>
-                    {% include "rsvp/includes/sent-line.html" with answer=answer only %}
+                    {% if locked %}
+                        <h1>Hele svaret</h1>
+                        <p>Fristen gikk ut {{ deadline|date:"l j. F Y" }} kl. 23:59.</p>
+                    {% else %}
+                        <h1>Svaret er sendt</h1>
+                        {% include "rsvp/includes/sent-line.html" with answer=answer only %}
+                    {% endif %}
                 </div>
             </div>
-            {% if anyone_coming %}
-                <p class="receipt-message">
-                    Tusen takk for at du tok deg tiden til å svare, vi gleder oss til å feire den store dagen med {% if speaks_to_one %}deg{% else %}dere{% endif %}!
-                </p>
-            {% else %}
-                <p class="receipt-message">
-                    Så leit at {% if speaks_to_one %}du{% else %}dere{% endif %} ikke har mulighet til å delta, men dette har vi full forståelse for.
-                </p>
+            {% if not locked %}
+                {% if anyone_coming %}
+                    <p class="receipt-message">
+                        Tusen takk for at du tok deg tiden til å svare, vi gleder oss til å feire den store dagen med {% if speaks_to_one %}deg{% else %}dere{% endif %}!
+                    </p>
+                {% else %}
+                    <p class="receipt-message">
+                        Så leit at {% if speaks_to_one %}du{% else %}dere{% endif %} ikke har mulighet til å delta, men dette har vi full forståelse for.
+                    </p>
+                {% endif %}
             {% endif %}
             <h2 class="receipt-heading">Dette har {% if speaks_to_one %}du{% else %}dere{% endif %} svart</h2>
             <ul class="receipt-summary">
@@ -47,6 +58,7 @@ the heading (avgjort av Claude in Story 2.7). No form and no script.
                 {% endfor %}
             </ul>
             {% include "rsvp/includes/total.html" %}
+            {% include "rsvp/includes/payment-report-status.html" with payment_report=payment_report balance=balance refund=refund only %}
             {% if balance > 0 %}
                 <div class="form-actions">
                     <a class="button" href="{% url 'guests:rsvp_pay' code %}">Betal nå</a>
@@ -63,6 +75,10 @@ the heading (avgjort av Claude in Story 2.7). No form and no script.
                     </div>
                 {% endif %}
             {% endif %}
+            {% if payment_report and balance <= 0 %}
+                <p><a href="{% url 'guests:rsvp_pay' code %}">Endre betalingsopplysningene</a></p>
+            {% endif %}
+            {% include "rsvp/includes/withdrawal.html" %}
             <p class="receipt-close">Du kan nå trygt lukke invitasjonen.</p>
             <p class="receipt-back">
                 <a href="{% url 'guests:front_page' code %}">Til invitasjonen</a>

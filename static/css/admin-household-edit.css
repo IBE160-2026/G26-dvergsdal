@@ -1,0 +1,23 @@
+[data-household-people] {
+  display: grid;
+  gap: var(--space-3);
+}
+
+[data-household-people] fieldset {
+  display: grid;
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--space-2) 0 0;
+  gap: var(--space-2);
+  border: 0;
+  border-block-start: 1px solid var(--color-divider);
+}
+
+[data-household-people] legend {
+  padding-inline-end: var(--space-2);
+  font-weight: 600;
+}
+
+.settings-confirm {
+  overflow-wrap: anywhere;
+}

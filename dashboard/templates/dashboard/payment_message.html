@@ -1,0 +1,26 @@
+{% extends "dashboard/admin_base.html" %}
+{% block title %}Betalingsmelding – Administrasjon{% endblock title %}
+{% block admin_content %}
+    <p class="count-back-line">
+        <a class="count-back"
+           href="{% url 'dashboard:household-payment' household_id %}">Tilbake til betalingen</a>
+    </p>
+    <h1 class="admin-title">Betalingsmelding</h1>
+    <p>{{ names }}</p>
+    {% for message in messages %}
+        {% include "wedding/components/notice.html" with variant="success" text=message focus=True only %}
+    {% endfor %}
+    {% if can_edit %}
+        <form class="settings-form admin-panel" method="post">
+            {% csrf_token %}
+            {{ form.submission }}
+            {{ form.submission.errors }}
+            <div class="settings-form__field">{{ form.message.as_field_group }}</div>
+            <button class="button" type="submit">Lagre betalingsmeldingen</button>
+        </form>
+    {% else %}
+        <section class="admin-panel" aria-label="Gjeldende betalingsmelding">
+            <p>{{ current_message }}</p>
+        </section>
+    {% endif %}
+{% endblock admin_content %}

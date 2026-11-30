@@ -1,9 +1,11 @@
 """`guests`, `dashboard` and `wedding.rsvp` never import each other the wrong way (Story 3.1).
 
 The architecture keeps the guest side and the couple's side apart: `dashboard`
-imports neither `guests` nor `wedding.rsvp` (yet), `guests` does not import
+imports neither `guests` nor `wedding.rsvp`, `guests` does not import
 `dashboard`, and `wedding.rsvp` imports neither `guests` nor `dashboard`; `guests`
-may import `wedding.rsvp`, since it mounts the form (AD-1, AD-7, AD-10; epic 1
+may import `wedding.rsvp`, since it mounts the form; the config adapter mounts
+the couple's form without adding a dashboard-to-RSVP import (Story 4.4; AD-1,
+AD-7, AD-10; epic 1
 retrospective D1, epic 2 A1). `config/error_handlers.py` imports both and is
 neither, so it is not scanned. `wedding.rules` keeps its own purity test
 (tests/test_rules_purity.py). The scanner reads the imports with `ast`, as that

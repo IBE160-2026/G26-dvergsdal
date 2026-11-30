@@ -11,35 +11,110 @@ du var borte en stund.» once, and the cookie is then deleted. Logout deletes it
 too, so a deliberate logout shows no such text.
 """
 
+from uuid import UUID, uuid4
+
 from django.conf import settings
 from django.contrib.auth import logout
-from django.contrib.auth.views import LoginView
+from django.core import signing
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_POST, require_safe
+from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from dashboard.access import admin_required, safe_next
-from dashboard.counts import HOUSEHOLDS, count_for, count_text, payment_statuses
-from dashboard.forms import AdminLoginForm
+from dashboard.attention import attention_context
+from dashboard.counts import HOUSEHOLDS, PAYMENTS, count_for, count_text, payment_statuses
+from dashboard.forms import AdminLoginForm, PaymentForm, SettingsForm
 from dashboard.guest_list import build_allergy_list, build_guest_list
+from dashboard.guest_search import guest_search_context
+from dashboard.login_limits import ThrottledLoginView
 from dashboard.navigation import frame
 from dashboard.overview import build_overview
+from dashboard.payments import build_payments_list, status_label
 from dashboard.selectors import (
     guest_facts,
     guest_names,
+    household_payment_position,
     household_totals,
     households_behind,
+    payment_positions,
     people_behind,
 )
-from wedding.selectors import form_prices
+from wedding.actors import AdminActor
+from wedding.models import Household, HouseholdAnswer, Payment, Settings, Submission, User
+from wedding.rules.households import payment_message
+from wedding.rules.price_changes import changed_total_count
+from wedding.rules.summary import answered_households
+from wedding.selectors import form_prices, sent_answer
+from wedding.services.exceptions import ServiceError
+from wedding.services.payments import register_payment, void_payment
+from wedding.services.settings import PRICE_FIELDS, SettingsValues, update_settings
 
 SEEN_COOKIE = "admin_seen"
 SEEN_COOKIE_AGE = 30 * 24 * 60 * 60
 EXPIRED_TEXT = "Du ble logget ut fordi du var borte en stund."
+SETTINGS_SIGNING_SALT = "dashboard.settings.confirmation.v1"
+PAYMENT_SIGNING_SALT = "dashboard.payment.confirmation.v1"
 
 
-class AdminLoginView(LoginView):
+def _undo_token(
+    household: Household, payment: Payment, *, immediate: bool, confirmed: bool = False
+) -> str:
+    """A household-scoped, one-use undo operation; older rows need a second confirmation."""
+    return signing.dumps(
+        {
+            "household_id": household.pk,
+            "payment_id": payment.pk,
+            "submission": str(uuid4()),
+            "immediate": immediate,
+            "confirmed": confirmed,
+        },
+        salt=PAYMENT_SIGNING_SALT,
+    )
+
+
+def _settings_values(settings_row: Settings) -> SettingsValues:
+    return SettingsValues(
+        **{name: getattr(settings_row, name) for name in SettingsValues.__dataclass_fields__}
+    )
+
+
+def _settings_form_data(values: SettingsValues) -> dict[str, object]:
+    data = vars(values).copy()
+    data["rsvp_deadline"] = values.rsvp_deadline.isoformat()
+    return data
+
+
+def _unanswered_household_count() -> int:
+    answered = HouseholdAnswer.objects.values("household_id")
+    return Household.objects.exclude(pk__in=answered).count()
+
+
+def _answered_households_price_impact(
+    current: Settings, proposed: SettingsValues, *, lock: bool = False
+):
+    """Return changed-total count and revision snapshot, or None if prices are unchanged."""
+    if not any(getattr(current, name) != getattr(proposed, name) for name in PRICE_FIELDS):
+        return None, None
+    households_query = Household.objects.order_by("pk")
+    if lock:
+        households_query = households_query.select_for_update()
+    households = list(households_query)
+    answered_ids = set(HouseholdAnswer.objects.values_list("household_id", flat=True))
+    answers = [sent_answer(household) for household in households if household.pk in answered_ids]
+    count = changed_total_count(answers, form_prices(current), form_prices(proposed))
+    revisions = [[household.pk, household.revision] for household in households]
+    return count, revisions
+
+
+def _price_snapshot(settings_row: Settings) -> dict[str, int]:
+    return {name: getattr(settings_row, name) for name in PRICE_FIELDS}
+
+
+class AdminLoginView(ThrottledLoginView):
     """FR-46, NFR-4, AD-13: the login page at `/admin/logg-inn/` (UX A1: error and expired)."""
 
     template_name = "dashboard/login.html"
@@ -111,14 +186,26 @@ def logout_view(request: HttpRequest) -> HttpResponse:
 def home(request: HttpRequest) -> HttpResponse:
     """FR-46, FR-54, UX A2, UX-DR39, UX-DR40 (Story 3.2): Oversikt, the Svar panel and the summary.
 
-    The attention list at the top is Story 6.2. The couple and a helper see the same numbers.
+    The couple and a helper see the same data. Only the couple can handle follow-up items.
     """
-    facts = guest_facts()
-    overview = build_overview(facts, household_totals(facts, form_prices()))
+    recent = request.session.pop("attention_recent", None) if request.method == "GET" else None
+    with transaction.atomic():
+        facts = guest_facts()
+        totals = household_totals(facts, form_prices())
+        positions = payment_positions(totals, answered_households(facts))
+        attention = attention_context(
+            request,
+            facts,
+            positions,
+            guest_names(),
+            show_all=request.GET.get("oppfolging") == "alle",
+            recent=tuple(recent) if recent else None,
+        )
+    overview = build_overview(facts, totals, positions)
     return render(
         request,
         "dashboard/home.html",
-        {**frame(request, "home"), "overview": overview},
+        {**frame(request, "home"), **attention, "overview": overview},
     )
 
 
@@ -135,17 +222,24 @@ def count_page(request: HttpRequest, slug: str) -> HttpResponse:
         count = count_for(slug)
     except KeyError:
         raise Http404 from None
-    facts = guest_facts()
-    statuses = payment_statuses(facts, household_totals(facts, form_prices()))
-    ids = count.ids(facts, statuses)
     by_household = count.kind == HOUSEHOLDS
+    with transaction.atomic():
+        facts = guest_facts()
+        statuses = {}
+        if slug in {payment_slug for _, payment_slug, _ in PAYMENTS}:
+            totals = household_totals(facts, form_prices())
+            statuses = payment_statuses(
+                facts, totals, payment_positions(totals, answered_households(facts))
+            )
+        ids = count.ids(facts, statuses)
+        rows = households_behind(ids) if by_household else people_behind(ids)
     return render(
         request,
         "dashboard/count.html",
         {
             **frame(request, "home"),
             "heading": f"{count.title}: {count_text(count.kind, len(ids))}",
-            "rows": households_behind(ids) if by_household else people_behind(ids),
+            "rows": rows,
             "by_household": by_household,
             "empty_text": "Ingen husstander." if by_household else "Ingen personer.",
         },
@@ -157,15 +251,43 @@ def count_page(request: HttpRequest, slug: str) -> HttpResponse:
 def guests_page(request: HttpRequest) -> HttpResponse:
     """FR-48, FR-57, UX-DR42, UX A4 (Story 3.4): Gjester, one row per household, unanswered first.
 
-    Each row carries the anchor `husstand-<id>` that the household links on the count pages
-    point to (the household page A6 is Story 6.3). The couple and a helper see the same page.
+    The couple and a helper can search the same guest names and open the household page.
     """
-    facts = guest_facts()
-    guest_list = build_guest_list(facts, guest_names(), household_totals(facts, form_prices()))
+    with transaction.atomic():
+        facts = guest_facts()
+        names = guest_names()
+        totals = household_totals(facts, form_prices())
+        positions = payment_positions(totals, answered_households(facts))
+    guest_list = build_guest_list(facts, names, totals, positions)
     return render(
         request,
         "dashboard/guests.html",
-        {**frame(request, "guests"), "guest_list": guest_list},
+        {
+            **frame(request, "guests"),
+            **guest_search_context(request.GET.get("q", ""), facts, names),
+            "guest_list": guest_list,
+            "can_edit_answers": request.user.role == User.Role.COUPLE,
+            "answer_saved": request.GET.get("svar") == "lagret",
+            "removal_notice": request.session.pop("removal_notice", None)
+            if request.method == "GET"
+            else None,
+        },
+    )
+
+
+@admin_required
+@require_safe
+def payments_page(request: HttpRequest) -> HttpResponse:
+    """Story 5.3: the household payment list, available to both admin roles."""
+    # Keep names and positions in the same snapshot if a household is removed.
+    with transaction.atomic():
+        facts = guest_facts()
+        totals = household_totals(facts, form_prices())
+        positions = payment_positions(totals, answered_households(facts))
+        names = guest_names().households
+    payments = build_payments_list(facts, names, positions)
+    return render(
+        request, "dashboard/payments.html", {**frame(request, "payments"), "payments": payments}
     )
 
 
@@ -177,11 +299,315 @@ def allergies_page(request: HttpRequest) -> HttpResponse:
     Name, categories and note of every coming guest whose allergy data is stored with consent;
     `allergy_list` is the one rule that decides, the same one behind Oversikt's count.
     """
-    allergy_list = build_allergy_list(guest_facts(), guest_names())
+    with transaction.atomic():
+        facts = guest_facts()
+        names = guest_names()
+    allergy_list = build_allergy_list(facts, names)
     return render(
         request,
         "dashboard/allergies.html",
         {**frame(request), "allergy_list": allergy_list},
+    )
+
+
+@admin_required
+@transaction.atomic
+@require_http_methods(["GET", "POST"])
+def settings_page(request: HttpRequest) -> HttpResponse:
+    """FR-64, Story 4.5: couple edits after preview; helpers only read settings."""
+    is_couple = request.user.role == User.Role.COUPLE
+    lock_settings = (
+        request.method == "POST" and is_couple and request.POST.get("action") == "confirm"
+    )
+    settings_query = Settings.objects.select_for_update() if lock_settings else Settings.objects
+    settings_row = settings_query.get()
+    if request.method == "POST":
+        if not is_couple:
+            raise PermissionDenied
+        action = request.POST.get("action")
+        if action == "confirm":
+            try:
+                payload = signing.loads(
+                    request.POST.get("confirmation", ""),
+                    salt=SETTINGS_SIGNING_SALT,
+                    max_age=60 * 60,
+                )
+                submission = UUID(payload.pop("submission"))
+            except signing.BadSignature, KeyError, TypeError, ValueError:
+                raise PermissionDenied from None
+            price_change_count = payload.pop("price_change_count", None)
+            reviewed_prices = payload.pop("price_snapshot", None)
+            reviewed_revisions = payload.pop("answer_revisions", None)
+            form = SettingsForm(data=payload)
+            if not form.is_valid():
+                raise PermissionDenied
+            values = SettingsValues(**form.cleaned_data)
+            already_saved = Submission.objects.filter(
+                key=submission, kind=Submission.SETTINGS, object_id=1
+            ).exists()
+            if price_change_count is not None and not already_saved:
+                current_count, current_revisions = _answered_households_price_impact(
+                    settings_row, values, lock=True
+                )
+                if (
+                    reviewed_prices != _price_snapshot(settings_row)
+                    or reviewed_revisions != current_revisions
+                    or price_change_count != current_count
+                ):
+                    return render(
+                        request,
+                        "dashboard/settings.html",
+                        {
+                            **frame(request, "settings"),
+                            "settings": settings_row,
+                            "form": SettingsForm(initial=_settings_form_data(values)),
+                            "can_edit": True,
+                            "saved": False,
+                            "stale_price_preview": True,
+                        },
+                    )
+            update_settings(AdminActor(user=request.user), values, submission=submission)
+            return redirect("dashboard:settings-saved")
+        form = SettingsForm(request.POST)
+        if action == "preview" and form.is_valid():
+            values = SettingsValues(**form.cleaned_data)
+            price_change_count, answer_revisions = _answered_households_price_impact(
+                settings_row, values
+            )
+            signed_preview = _settings_form_data(values) | {"submission": str(uuid4())}
+            if price_change_count is not None:
+                signed_preview |= {
+                    "price_change_count": price_change_count,
+                    "price_snapshot": _price_snapshot(settings_row),
+                    "answer_revisions": answer_revisions,
+                }
+            confirmation = signing.dumps(
+                signed_preview,
+                salt=SETTINGS_SIGNING_SALT,
+            )
+            deadline_delta = (values.rsvp_deadline - timezone.localdate()).days
+            close_soon = deadline_delta <= 14
+            unanswered = _unanswered_household_count() if close_soon else None
+            return render(
+                request,
+                "dashboard/settings_confirm.html",
+                {
+                    **frame(request, "settings"),
+                    "values": values,
+                    "confirmation": confirmation,
+                    "close_soon": close_soon,
+                    "deadline_passed": deadline_delta < 0,
+                    "unanswered": unanswered,
+                    "price_change_count": price_change_count,
+                },
+            )
+    else:
+        form = SettingsForm(initial=_settings_form_data(_settings_values(settings_row)))
+    return render(
+        request,
+        "dashboard/settings.html",
+        {
+            **frame(request, "settings"),
+            "settings": settings_row,
+            "form": form,
+            "can_edit": is_couple,
+            "saved": request.GET.get("lagret") == "ja",
+            "stale_price_preview": False,
+        },
+    )
+
+
+@admin_required
+@require_safe
+def settings_saved(request: HttpRequest) -> HttpResponse:
+    """The one-time settings confirmation returns to the current values with a notice."""
+    return render(
+        request,
+        "dashboard/settings.html",
+        {
+            **frame(request, "settings"),
+            "settings": Settings.objects.get(),
+            "can_edit": request.user.role == User.Role.COUPLE,
+            "saved": True,
+        },
+    )
+
+
+@admin_required
+@require_http_methods(["GET", "POST"])
+def household_payment(request: HttpRequest, household_id: int) -> HttpResponse:
+    """Story 5.2: received/refunded facts and their deliberately small local history."""
+    household = Household.objects.filter(pk=household_id).first()
+    if household is None:
+        raise Http404
+    is_couple = request.user.role == User.Role.COUPLE
+    payment_error = None
+    if request.method == "POST":
+        if not is_couple:
+            raise PermissionDenied
+        action = request.POST.get("action")
+        if action == "confirm":
+            try:
+                payload = signing.loads(
+                    request.POST.get("confirmation", ""),
+                    salt=PAYMENT_SIGNING_SALT,
+                    max_age=60 * 60,
+                )
+                if payload["household_id"] != household.pk:
+                    raise ValueError
+                submission = UUID(payload["submission"])
+                kind = payload["kind"]
+                amount = payload["amount"]
+            except signing.BadSignature, KeyError, TypeError, ValueError:
+                raise PermissionDenied from None
+            try:
+                payment = register_payment(
+                    AdminActor(user=request.user),
+                    household_id=household.pk,
+                    kind=kind,
+                    amount=amount,
+                    submission=submission,
+                )
+            except ServiceError as error:
+                form = PaymentForm(initial={"kind": kind, "amount": amount})
+                payment_error = error.message
+            else:
+                request.session["registered_payment"] = payment.pk
+                return redirect("dashboard:household-payment", household_id=household.pk)
+        elif action == "undo":
+            try:
+                payload = signing.loads(
+                    request.POST.get("undo", ""), salt=PAYMENT_SIGNING_SALT, max_age=60 * 60
+                )
+                payment_id = payload["payment_id"]
+                if payload["household_id"] != household.pk:
+                    raise ValueError
+                submission = UUID(payload["submission"])
+                if not (payload.get("immediate") or payload.get("confirmed")):
+                    raise ValueError
+            except signing.BadSignature, KeyError, TypeError, ValueError:
+                raise PermissionDenied from None
+            try:
+                void_payment(
+                    AdminActor(user=request.user),
+                    payment_id=payment_id,
+                    submission=submission,
+                )
+            except ServiceError as error:
+                form = PaymentForm()
+                payment_error = error.message
+            else:
+                request.session["undone_payment_household"] = household.pk
+                return redirect("dashboard:household-payment", household_id=household.pk)
+        elif action == "undo-preview":
+            try:
+                payload = signing.loads(
+                    request.POST.get("undo", ""), salt=PAYMENT_SIGNING_SALT, max_age=60 * 60
+                )
+                payment_id = payload["payment_id"]
+                if payload["household_id"] != household.pk or payload.get("immediate"):
+                    raise ValueError
+                UUID(payload["submission"])
+                payment = Payment.objects.get(
+                    pk=payment_id, household=household, voided_at__isnull=True
+                )
+            except signing.BadSignature, KeyError, TypeError, ValueError, Payment.DoesNotExist:
+                raise PermissionDenied from None
+            confirmation = _undo_token(household, payment, immediate=False, confirmed=True)
+            return render(
+                request,
+                "dashboard/payment_undo_confirm.html",
+                {
+                    **frame(request, "payments"),
+                    "names": ", ".join(household.guests.values_list("name", flat=True)),
+                    "payment": payment,
+                    "confirmation": confirmation,
+                },
+            )
+        else:
+            position = household_payment_position(household)
+            form = PaymentForm(request.POST, refundable=position.net)
+            if form.is_valid():
+                values = form.cleaned_data
+                if values["kind"] == Payment.Kind.RECEIVED:
+                    projected = position.after_registration(received=values["amount"])
+                else:
+                    projected = position.after_registration(refunded=values["amount"])
+                confirmation = signing.dumps(
+                    {
+                        "household_id": household.pk,
+                        "kind": values["kind"],
+                        "amount": values["amount"],
+                        "submission": str(uuid4()),
+                    },
+                    salt=PAYMENT_SIGNING_SALT,
+                )
+                return render(
+                    request,
+                    "dashboard/payment_confirm.html",
+                    {
+                        **frame(request, "payments"),
+                        "household": household,
+                        "names": ", ".join(household.guests.values_list("name", flat=True)),
+                        "values": values,
+                        "projected": projected,
+                        "projected_label": status_label(projected),
+                        "confirmation": confirmation,
+                    },
+                )
+    else:
+        form = PaymentForm()
+
+    payment = None
+    undone = (
+        request.method == "GET" and request.session.get("undone_payment_household") == household.pk
+    )
+    if undone:
+        request.session.pop("undone_payment_household")
+    if request.method == "GET" and (payment_id := request.session.get("registered_payment")):
+        payment = Payment.objects.filter(
+            pk=payment_id, household=household, voided_at__isnull=True
+        ).first()
+        if payment is not None:
+            request.session.pop("registered_payment")
+    history = list(
+        Payment.objects.filter(household=household, voided_at__isnull=True).order_by(
+            "-registered_at", "-pk"
+        )
+    )
+    history_rows = (
+        [
+            {
+                "payment": row,
+                "undo": _undo_token(
+                    household, row, immediate=payment is not None and row.pk == payment.pk
+                ),
+                "immediate": payment is not None and row.pk == payment.pk,
+            }
+            for row in history
+        ]
+        if is_couple
+        else [{"payment": row} for row in history]
+    )
+    position = household_payment_position(household)
+    names = list(household.guests.values_list("name", flat=True))
+    return render(
+        request,
+        "dashboard/payment.html",
+        {
+            **frame(request, "payments"),
+            "household": household,
+            "names": ", ".join(names),
+            "payment_message": payment_message(names, household.payment_message_override),
+            "form": form,
+            "payment_error": payment_error,
+            "can_edit": is_couple,
+            "payment": payment,
+            "history_rows": history_rows,
+            "position": position,
+            "status_label": status_label(position),
+            "undone": undone,
+        },
     )
 
 

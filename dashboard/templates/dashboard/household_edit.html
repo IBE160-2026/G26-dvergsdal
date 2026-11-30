@@ -1,0 +1,76 @@
+{% extends "dashboard/admin_base.html" %}
+{% load static %}
+{% block head %}
+    <link rel="stylesheet" href="{% static 'css/admin-household-edit.css' %}">
+{% endblock head %}
+{% block title %}
+    {% if household %}Endre navn og kontaktinfo{% else %}Legg til husstand{% endif %} – Administrasjon
+{% endblock title %}
+{% block admin_content %}
+    <h1 class="admin-title">{% if household %}Endre navn og kontaktinfo{% else %}Legg til husstand{% endif %}</h1>
+    <p class="count-back-line">
+        {% if household %}
+            <a class="count-back"
+               href="{% url 'dashboard:household' household.pk %}">Til husstanden</a>
+        {% else %}
+            <a class="count-back" href="{% url 'dashboard:guests' %}">Til Gjester</a>
+        {% endif %}
+    </p>
+    {% if error %}
+        {% include "wedding/components/notice.html" with variant="error" text=error focus=True only %}
+    {% endif %}
+    <form class="settings-form admin-panel"
+          method="post"
+          data-household-form
+          data-max-people="{{ max_people }}"
+          novalidate>
+        {% csrf_token %}
+        {{ formset.management_form }}
+        <input type="hidden" name="state" value="{{ state }}">
+        {% if show_errors and formset.total_error_count %}
+            <div class="settings-form__error"
+                 role="alert"
+                 tabindex="-1"
+                 data-household-errors>
+                <h2>Kontroller opplysningene</h2>
+                {{ formset.non_form_errors }}
+                <ul>
+                    {% for person in formset %}
+                        {% for field in person %}
+                            {% for error in field.errors %}
+                                <li><a href="#{{ field.id_for_label }}">Person {{ forloop.parentloop.parentloop.counter }} · {{ error }}</a></li>
+                            {% endfor %}
+                        {% endfor %}
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+        <div data-household-people>
+            {% for person in formset %}
+                {% include "dashboard/_household_person_fields.html" with person=person number=forloop.counter show_errors=show_errors household=household existing_people=formset.initial_form_count only %}
+            {% endfor %}
+        </div>
+        {% if is_stale %}
+            <a class="button"
+               href="{% url 'dashboard:household-edit' household.pk %}">Åpne skjemaet på nytt</a>
+        {% else %}
+            <button class="button"
+                    type="submit"
+                    name="action"
+                    value="{% if household %}preview{% else %}save{% endif %}">
+                {% if household %}Lagre endringene{% else %}Lagre husstanden{% endif %}
+            </button>
+            {% if can_add_person %}
+                <button class="button button--secondary"
+                        type="submit"
+                        name="action"
+                        value="add-person"
+                        data-household-add-person>Legg til en person til</button>
+            {% endif %}
+        {% endif %}
+    </form>
+    <template data-household-person-template>
+        {% include "dashboard/_household_person_fields.html" with person=formset.empty_form only %}
+    </template>
+    <script src="{% static 'js/admin-household-edit.js' %}" defer></script>
+{% endblock admin_content %}

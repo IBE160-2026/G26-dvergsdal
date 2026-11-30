@@ -26,6 +26,7 @@ from django.contrib.sessions.models import Session
 from django.core import signing
 from django.db import IntegrityError, OperationalError
 from django.test import Client
+from django.utils import timezone
 
 from tests.helpers import page_text, row_counts, tag_attrs
 from tests.test_rsvp_hike_check import _arild_to_hike, _ids, _sigmund_to_check, _url
@@ -183,6 +184,33 @@ def test_the_deadline_passes_at_send(client, seeded, monkeypatch):
     assert "tel:" in response.content.decode()
     assert HouseholdAnswer.objects.count() == 0
     assert row_counts() == before
+
+
+def test_an_answered_send_that_hits_the_deadline_opens_the_locked_view(
+    client, seeded_with_answers, monkeypatch
+):
+    """FR-42, AD-11: a deadline race refuses the write, clears the draft and lands on G9."""
+    _walk_to_check(client, ARILD)
+    Settings.objects.filter(pk=1).update(
+        rsvp_deadline=timezone.localdate() - datetime.timedelta(days=2)
+    )
+    before = row_counts()
+    with monkeypatch.context() as patcher:
+        # The form request began before the close; the service sees that the deadline passed.
+        patcher.setattr("guests.views.is_past_deadline", lambda *_: False)
+        patcher.setattr("wedding.services.answers.is_past_deadline", lambda *_: True)
+        response = _send(client, ARILD)
+    assert response.status_code == 303
+    assert response["Location"] == _url(ARILD, "sendt")
+    assert response.cookies[COOKIE_NAME]["max-age"] == 0
+    assert row_counts() == before
+
+    locked = client.get(response["Location"])
+    text = page_text(locked.content.decode())
+    assert locked.status_code == 200
+    assert "Hele svaret" in text
+    assert "Fristen gikk ut" in text
+    assert "tel:" in locked.content.decode()
 
 
 def test_a_member_missing_from_step_1_goes_to_step_1(client, seeded):
@@ -349,8 +377,8 @@ def test_a_double_send_writes_once(client, seeded):
 def test_a_send_from_an_older_revision(client, seeded):
     """AD-9, AD-18 (Story 2.6c, matrix «Two tabs / devices», epics AC): a draft
     at revision 0 after another send is refused: 303 `?sending=endret`, the
-    draft moved to revision 1 without consent answers, the notice names
-    Sigmund and the time; the next send is a new send. The check page is open
+    draft moved to revision 1 without consent answers, the warning (Story
+    4.2) names Sigmund and the time; the next send is a new send. The check page is open
     before the other send (since Story 2.8 a later GET goes to the status
     block), and the next send uses the hidden fields of the refused send's
     check page."""
@@ -371,9 +399,9 @@ def test_a_send_from_an_older_revision(client, seeded):
     assert Submission.objects.count() == 1
     html = client.get(response["Location"]).content.decode()
     sent = HouseholdAnswer.objects.get().sent_at.astimezone(OSLO)
-    notice = re.search(r'notice--error"\s+tabindex="-1" autofocus>(.*?)</div>', html, re.S)
+    notice = re.search(r'notice--warning"\s+tabindex="-1" autofocus>(.*?)</div>', html, re.S)
     text = page_text(notice.group(1))
-    assert "Feil: Svaret ble ikke sendt, fordi Sigmund sendte et svar" in text
+    assert "Obs: Svaret ble ikke sendt, fordi Sigmund sendte et svar" in text
     assert f"kl. {sent:%H:%M} etter at du begynte." in text
     assert "Samtykke til å lagre allergier må gis på nytt." in text
     assert "Allergiopplysningene om Sigmund blir ikke lagret" in page_text(html)
@@ -410,7 +438,7 @@ def test_a_failed_database_write(client, seeded, monkeypatch, caplog):
     def fails(*_, **__):
         raise OperationalError("database is locked")
 
-    monkeypatch.setattr("wedding.rsvp.views.send_answer", fails)
+    monkeypatch.setattr("wedding.rsvp.views.send.send_answer", fails)
     with caplog.at_level(logging.DEBUG):
         response = _send(client)
     assert response["Location"] == _url(SIGMUND, "se-over") + "?sending=feilet"
@@ -492,7 +520,7 @@ def test_a_same_id_race_lands_on_the_sent_page(client, seeded, monkeypatch):
         real(actor, **kwargs)
         raise IntegrityError("UNIQUE constraint failed")
 
-    monkeypatch.setattr("wedding.rsvp.views.send_answer", races)
+    monkeypatch.setattr("wedding.rsvp.views.send.send_answer", races)
     response = _send(client)
     assert response["Location"] == _url(SIGMUND, "sendt")
     assert response.cookies[COOKIE_NAME]["max-age"] == 0
@@ -603,10 +631,11 @@ def test_a_changed_answer_is_sent_and_marks_the_household(client, seeded_with_an
         assert "4 980 kr" in page_text(client.get(page).content.decode()).replace("\xa0", " ")
 
 
-def test_an_unchanged_answer_re_sent_keeps_changed_at_empty(client, seeded_with_answers):
+def test_an_unchanged_answer_re_sent_keeps_the_existing_changed_marker(client, seeded_with_answers):
     """FR-39, AD-19 (matrix «Identical re-send»): Synne's «Fortsett» on every
     step shown and a send moves the revision and the time, not `changed_at`."""
-    revision = _household(SYNNE).revision
+    initial = _household(SYNNE)
+    revision = initial.revision
     sent_at = HouseholdAnswer.objects.get(household=_household(SYNNE)).sent_at
     html = _walk_to_check(client, SYNNE)
     assert (
@@ -615,7 +644,7 @@ def test_an_unchanged_answer_re_sent_keeps_changed_at_empty(client, seeded_with_
     )
     household = _household(SYNNE)
     assert household.revision == revision + 1
-    assert household.changed_at is None
+    assert household.changed_at == initial.changed_at
     assert HouseholdAnswer.objects.get(household=household).sent_at > sent_at
 
 

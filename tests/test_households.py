@@ -115,8 +115,8 @@ def test_phone_and_email_are_stored_and_names_trimmed():
 def test_codes_are_distinct_across_50_guests():
     """FR-1, AD-6: every guest gets a different code."""
     actor = make_admin(User.Role.COUPLE)
-    for _ in range(10):
-        create_household(actor, names(5))
+    for group in range(10):
+        create_household(actor, [NewGuest(f"Gjest {group * 5 + i}") for i in range(1, 6)])
 
     codes = list(Guest.objects.values_list("code", flat=True))
     assert len(codes) == 50
@@ -288,7 +288,7 @@ def test_a_failure_halfway_leaves_no_household_behind(monkeypatch):
     """AD-3: the service is one transaction, so a failing second guest undoes the first."""
     create_household(SYSTEM, [NewGuest("Sigmund", code=FIXED_CODE)])
     fresh_codes = iter(["Brand_new-code-for-k01", FIXED_CODE])  # the second one collides
-    monkeypatch.setattr("wedding.services.households.new_code", lambda: next(fresh_codes))
+    monkeypatch.setattr("wedding.services.households.new_available_code", lambda: next(fresh_codes))
 
     with pytest.raises(IntegrityError):
         create_household(SYSTEM, [NewGuest("Kari"), NewGuest("Ola")])

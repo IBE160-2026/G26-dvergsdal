@@ -4,11 +4,26 @@ Denne mappen dokumenterer hvordan KI er brukt i prosjektet. Hver fil beskriver �
 
 Loggen føres med `sesjonslogg`-skillen fra faglærer ([.claude/skills/sesjonslogg/SKILL.md](../../.claude/skills/sesjonslogg/SKILL.md)). Filene har et nedtellende nummer, så den nyeste ligger øverst. Det som gjenstår, står i [issues.md](issues.md).
 
-Loggen gjør KI-bruken sporbar for sensor (kriterium 1 i [sensorveiledningen](../../docs/sensorveiledning/sensorveiledning-del1.md)) og er grunnlaget for refleksjonsrapporten i del 2. Fullstendige transkripsjoner ligger lokalt hos Claude Code og er ikke lagt i repoet; øktenes ID står i hver logg. Ingen ekte gjestedata eller hemmeligheter, for repoet er offentlig.
+Loggen gjør KI-bruken sporbar for sensor (kriterium 1 i [sensorveiledningen](../../docs/sensorveiledning/sensorveiledning-del1.md)) og er grunnlaget for refleksjonsrapporten i del 2. Fullstendige transkripsjoner ligger lokalt hos KI-verktøyet og er ikke lagt i repoet. Ingen ekte gjestedata eller hemmeligheter, for repoet er offentlig.
+
+## KI-verktøy
+
+| Periode | Verktøy | Arbeid |
+|---|---|---|
+| 23.09.–27.11.2026 | **Claude Code** (Anthropic) | Planlegging (brief, PRD, UX, arkitektur, epics), story 1.1–4.2 og retrospektivene for epic 1–3 |
+| 28.11.–29.11.2026 | **Codex** (OpenAI) | Story 4.3–8.6, kvalitetssikringen av 5.3–7.3, review av de 23 storiene og ruting av utsatt arbeid (loggene `942` til `933`) |
+| Fra 30.11.2026 | **Claude Code** | Review av Codex-arbeidet, PR per epic og videre arbeid |
+
+Codex tok over fordi Claude Code hadde nådd bruksgrensen. Codex arbeidet etter de samme instruksene (`AGENTS.md`, sensorveiledningen og sesjonslogg-skillen), så loggene har samme format. Loggene fra Codex-perioden sier likevel ikke selv hvilket verktøy som skrev dem, og derfor står det her. Koden fra Codex ble gjennomgått av Claude før noe ble merget. [Logg](932-2026-11-30-10-12-53-review-av-codex-arbeidet.md)
 
 ## Eksempler på styring av KI
 
 En samlet liste over tilfeller der jeg har presisert, avvist eller rettet KI. Detaljene står i hver logg.
+
+- **Lot én KI gjennomgå arbeidet til en annen før jeg bestemte om det skulle bygges på nytt** (2026-11-30): Codex hadde bygd story 4.3–8.6 mens Claude var utilgjengelig. Jeg ba Claude om en review og en vurdering av om alt burde bygges på nytt. Claude kjørte hele testpakken (1949 bestått), sjekket lint, sporene for hver story og et utvalg av koden, og anbefalte å beholde arbeidet. Reviewen fant også at ingen dokumenter sa at Codex hadde gjort jobben, og at alt lå på én upushet gren uten PR-er. Jeg valgte å beholde arbeidet. Claude delte grenen i én PR per epic (#57–#61) og dokumenterte verktøybyttet. [Logg](932-2026-11-30-10-12-53-review-av-codex-arbeidet.md)
+- **Styrte rekkefølgen og statusen for review** (2026-11-29): Jeg ba KI kontrollere de 23 storyene mot akseptansekriteriene før utsatt arbeid ble fordelt. Sprintstatus skulle stå på review. KI brukte subagenter, dokumenterte funn og fordelte oppfølgingen etter hva som kan testes lokalt og hva som avhenger av hosting. [Logg](933-2026-11-29-23-18-09-review-og-utsatt-arbeid.md)
+
+- **Krevde fasitkontroll for betaling** (2026-11-28): Jeg ba KI gjenbruke betalingsstatusregelen med aktive betalinger og svarstatus, sjekke liste, avvik og oversiktstall mot fasiten og vise resultatstatus i bekreftelsen. [Logg](937-2026-11-29-07-55-00-betalingsliste-og-oppfolging.md)
 
 - **Avviste `git init`** (2026-09-23): KI opprettet et git-repo på eget initiativ. Jeg ba den angre, fordi repoet skulle kobles til gruppens repo på GitHub. [Logg](999-2026-09-23-18-41-07-product-brief.md)
 - **Fjernet KI-funksjonene** (2026-09-26): Briefen sa at emnet krevde en KI-funksjon. Jeg rettet det, og fjernet KI-assistenten fordi den koster penger å drifte. [Logg](998-2026-09-26-12-49-07-fjern-ki-funksjoner.md)
@@ -51,3 +66,7 @@ En samlet liste over tilfeller der jeg har presisert, avvist eller rettet KI. De
 - **Nettleserkjøringen fant en feil som testene ikke så** (2026-11-25): I story 2.6c gikk alle 1252 testene grønt. Likevel fant Claudes egen Playwright-kjøring i Edge at det KI-skrevne sendeskriptet postet til `[object HTMLButtonElement]`. Grunnen var at `form.action` pekte på knappen `name="action"`. Meldingen om brutt forbindelse kunne dermed aldri vises. Feilen ble rettet og kjørt på nytt. Samme kjøring viste at forventningen i testplanen for MT-46 b) stred mot en regel fra 2.6b. Da ble forventningen rettet, ikke koden. [Logg](955-2026-11-25-19-59-25-story-2-6c-trygg-sending.md)
 - **Fant en feil i KI-ens menymerking** (2026-11-27): Allergilisten merket «Gjester» som åpen side i menyen. Feilen ble sett i Edge i MT-82 og rettet etter gjennomgangen, og testen sjekker nå at ingen lenke er merket. [Logg](946-2026-11-27-12-00-00-story-3-4-oversikt-og-allergiliste.md)
 - **Avviste å sende `now` overalt, og lot en vakttest bevise at det ikke trengs** (2026-11-27): AC-en i story 3.5 sa «med `now` eksplisitt». Ingen telleregel tar en klokke, så planleggeren la inn en test som feiler den dagen en regel får `now`, og avviket ble ført i epics.md. [Logg](945-2026-11-27-15-00-00-story-3-5-tester-mot-fasit.md)
+- **Ba KI fortsette storyarbeidet uten avklaringspauser** (2026-11-28): KI opprettet en egen branch og fullførte Story 4.4. Uavhengig review fant manglende route-dekning og at parets CSRF-feilside mistet valgene; KI rettet dette og la reviewbeslutningene i specen. Påstanden om manglende cachevern ble avvist fordi `admin_required` allerede bruker `never_cache`. [Logg](942-2026-11-28-09-24-00-story-4-4.md)
+- **Oppdaterte en gammel menyforventning etter story 4.5** (2026-11-28): Fulltesten fant at rutetesten fortsatt forventet at «Innstillinger» var ren tekst. Den ble oppdatert til å kontrollere den nye, fungerende lenken, i tråd med storyen. [Logg](941-2026-11-28-09-41-51-story-4-5-innstillinger.md)
+- **Skilte betalingsrapport fra betalingsmelding** (2026-11-28): KI brukte samme ord om gjestens rapport og husstandens betalingsreferanse. Gjennomgangen rettet ordlyden og tjenestelaget før Story 5.1 ble godkjent. [Logg](940-2026-11-28-12-53-00-story-5-1-betalingsrapport.md)
+- **Ba KI følge opp en stikkprøve av betalingsflyten** (2026-11-28): Gjennomgangen fant at avvist refusjon og angring kunne gi 500. KI la til rutetester, rettet visningen og kjørte MT-107 i Edge. [Logg](939-2026-11-28-12-55-00-story-5-2-betalingsregistrering.md)

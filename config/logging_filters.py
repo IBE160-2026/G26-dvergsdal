@@ -18,7 +18,7 @@ import re
 # much only makes a log line less helpful, masking too little leaks a login.
 # tests/test_admin_routing.py checks that every reserved first segment of the
 # root URLconf is listed.
-NOT_LINK_CODES = frozenset({"static", "stil", "robots.txt", "admin"})
+NOT_LINK_CODES = frozenset({"static", "stil", "robots.txt", "admin", "personvern"})
 
 # `wedding.links.CODE_LENGTH`; a test keeps the two equal, as for `Guest.code`.
 CODE_LENGTH = 22

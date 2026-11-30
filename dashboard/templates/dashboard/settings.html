@@ -1,0 +1,78 @@
+{% extends "dashboard/admin_base.html" %}
+{% load money %}
+{% block title %}Innstillinger – Administrasjon{% endblock title %}
+{% block admin_content %}
+    <h1 class="admin-title">Innstillinger</h1>
+    {% if stale_price_preview %}
+        {% include "wedding/components/notice.html" with variant="error" text="Prisene eller svarene har endret seg siden forhåndsvisningen. Se over endringene på nytt før dere lagrer." live=True only %}
+    {% endif %}
+    {% if saved %}
+        {% include "wedding/components/notice.html" with variant="success" text="Innstillingene er lagret." focus=True only %}
+    {% endif %}
+    {% if can_edit %}
+        <p>Her kan dere endre svarfrist, priser og kontakt- og betalingsopplysninger.</p>
+        <form class="settings-form admin-panel" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="preview">
+            {% for field in form %}
+                <div class="settings-form__field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% for error in field.errors %}<p class="settings-form__error"
+                                                      id="{{ field.id_for_label }}-error">{{ error }}</p>{% endfor %}
+                </div>
+            {% endfor %}
+            {% if form.non_field_errors %}<div role="alert">{{ form.non_field_errors }}</div>{% endif %}
+            <button class="button" type="submit">Se over endringene</button>
+        </form>
+    {% else %}
+        <section class="admin-panel settings-values"
+                 aria-label="Gjeldende innstillinger">
+            <h2>Kontaktpersoner</h2>
+            <dl>
+                <dt>{{ settings.contact_1_name }}</dt>
+                <dd>
+                    {{ settings.contact_1_phone|default:"Telefonnummer ikke oppgitt" }}
+                </dd>
+                <dt>{{ settings.contact_2_name }}</dt>
+                <dd>
+                    {{ settings.contact_2_phone|default:"Telefonnummer ikke oppgitt" }}
+                </dd>
+            </dl>
+            <h2>Priser</h2>
+            <dl>
+                <dt>Hytte hele helgen</dt>
+                <dd>
+                    {{ settings.price_cabin_weekend|kroner }}
+                </dd>
+                <dt>Middag fredag</dt>
+                <dd>
+                    {{ settings.price_friday_dinner|kroner }}
+                </dd>
+                <dt>Frokost lørdag</dt>
+                <dd>
+                    {{ settings.price_saturday_breakfast|kroner }}
+                </dd>
+                <dt>Frokost søndag</dt>
+                <dd>
+                    {{ settings.price_sunday_breakfast|kroner }}
+                </dd>
+            </dl>
+            <h2>Svarfrist og betaling</h2>
+            <dl>
+                <dt>Svarfrist</dt>
+                <dd>
+                    {{ settings.rsvp_deadline|date:"l j. F Y" }}
+                </dd>
+                <dt>Vipps</dt>
+                <dd>
+                    {{ settings.vipps_number|default:"Ikke oppgitt" }}
+                </dd>
+                <dt>Kontonummer</dt>
+                <dd>
+                    {{ settings.account_number|default:"Ikke oppgitt" }}
+                </dd>
+            </dl>
+        </section>
+    {% endif %}
+{% endblock admin_content %}

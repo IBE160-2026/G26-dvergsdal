@@ -9,9 +9,8 @@
 #   payment statuses and report matches -> Story 5.3
 #   Synne's withdrawn consent           -> Story 7.2
 #   the lock cases                      -> Story 4.3
-# Synne's nuts = 0 and nothing_stored = 4 hold in the seed itself only after Story 7.2
-# loads the withdrawal; until then the seed (Story 2.6d) stores her nut allergy, and the
-# Story 3.5 tests apply her withdrawal themselves, so they match this file with no offset.
+# Story 7.2 applies Synne's withdrawal through the seed, so the rules and pages
+# now match these allergy counts directly.
 # Changing this file is a deliberate commit with the reason in the message.
 #
 # Prices from seed.toml: cabin 1500, Friday dinner 340, Saturday breakfast 260,

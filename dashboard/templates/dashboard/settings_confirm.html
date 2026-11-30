@@ -1,0 +1,77 @@
+{% extends "dashboard/admin_base.html" %}
+{% load static %}
+{% load money %}
+{% block title %}Bekreft innstillinger – Administrasjon{% endblock title %}
+{% block admin_content %}
+    <h1 class="admin-title">Se over endringene</h1>
+    <section class="admin-panel settings-confirm"
+             data-settings-dialog
+             aria-labelledby="settings-confirm-title">
+        <h2 id="settings-confirm-title">Bekreft nye innstillinger</h2>
+        <p id="settings-confirm-description">Kontroller opplysningene før dere lagrer. Ingenting er lagret ennå.</p>
+        <dl class="settings-values">
+            <dt>Kontaktperson 1</dt><dd>{{ values.contact_1_name }}{% if values.contact_1_phone %}, {{ values.contact_1_phone }}{% endif %}</dd>
+            <dt>Kontaktperson 2</dt><dd>{{ values.contact_2_name }}{% if values.contact_2_phone %}, {{ values.contact_2_phone }}{% endif %}</dd>
+            <dt>Hytte hele helgen</dt>
+            <dd>
+                {{ values.price_cabin_weekend|kroner }}
+            </dd>
+            <dt>Middag fredag</dt>
+            <dd>
+                {{ values.price_friday_dinner|kroner }}
+            </dd>
+            <dt>Frokost lørdag</dt>
+            <dd>
+                {{ values.price_saturday_breakfast|kroner }}
+            </dd>
+            <dt>Frokost søndag</dt>
+            <dd>
+                {{ values.price_sunday_breakfast|kroner }}
+            </dd>
+            <dt>Svarfrist</dt>
+            <dd>
+                {{ values.rsvp_deadline|date:"l j. F Y" }}
+            </dd>
+            <dt>Vipps</dt>
+            <dd>
+                {{ values.vipps_number|default:"Ikke oppgitt" }}
+            </dd>
+            <dt>Kontonummer</dt>
+            <dd>
+                {{ values.account_number|default:"Ikke oppgitt" }}
+            </dd>
+        </dl>
+        {% if close_soon %}
+            <p class="settings-confirm__deadline">
+                {% if deadline_passed %}
+                    Svarfristen gikk ut {{ values.rsvp_deadline|date:"l j. F Y" }}. {{ unanswered }} husstander som ikke har svart, er låst ute.
+                {% else %}
+                    Svarfristen er {{ values.rsvp_deadline|date:"l j. F Y" }}. {{ unanswered }} husstander har ikke svart og blir låst ute når fristen går ut.
+                {% endif %}
+            </p>
+        {% endif %}
+        {% if price_change_count != None %}
+            <section class="settings-confirm__price-impact"
+                     aria-labelledby="price-impact-title">
+                <h2 id="price-impact-title">Endring i husstandenes summer</h2>
+                {% if price_change_count == 0 %}
+                    <p>Ingen husstander som har svart, får endret total med disse prisene.</p>
+                {% else %}
+                    <p>{{ price_change_count }} husstander som har svart, får endret total med disse prisene.</p>
+                {% endif %}
+            </section>
+        {% endif %}
+        <div class="settings-confirm__actions">
+            <a class="button button--secondary"
+               data-settings-cancel
+               href="{% url 'dashboard:settings' %}">Gå tilbake</a>
+            <form method="post" action="{% url 'dashboard:settings' %}">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="confirm">
+                <input type="hidden" name="confirmation" value="{{ confirmation }}">
+                <button class="button" type="submit">Bekreft og lagre</button>
+            </form>
+        </div>
+    </section>
+    <script src="{% static 'js/settings-confirm.js' %}" defer></script>
+{% endblock admin_content %}

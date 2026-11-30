@@ -12,7 +12,10 @@ draft from an older revision, a consent answer to an older consent text or a
 total that differs from the one the check page showed is refused, writing
 nothing and recording no `Submission`. Story 4.1 (FR-39, AD-19): a send that
 changes an already sent answer's content also sets the household's `changed_at`
-through `mark_changed`.
+through `mark_changed`. Story 4.4: the couple is checked with `require_couple`,
+may send after the guest deadline, records the user and a fixed public label,
+and may only change allergy data when stored consent is given; this path adds
+no consent events.
 """
 
 from datetime import datetime
@@ -21,7 +24,7 @@ from uuid import UUID
 from django.db import transaction
 from django.db.models import F
 
-from wedding.actors import Actor, GuestActor, SystemActor
+from wedding.actors import Actor, AdminActor, GuestActor, SystemActor
 from wedding.models import (
     Allergy,
     Consent,
@@ -57,6 +60,7 @@ from wedding.services.exceptions import (
     RevisionConflict,
     TotalChanged,
 )
+from wedding.services.permissions import require_couple
 
 # The `PersonAnswer` field for each day key in `wedding.rules.days`; the meal
 # keys (`MEAL_KEYS`) are the field names themselves.
@@ -102,11 +106,31 @@ def _apply_consent(
             Consent.objects.create(
                 guest=guest,
                 event=Consent.GIVEN if answer.consent[guest_id] else Consent.REFUSED,
+                channel=Consent.WEBSITE,
                 at=now,
                 given_by=sender,
                 given_by_name=sender.name,
                 text_version=CONSENT_TEXT_VERSION,
             )
+
+
+def _apply_couple_allergies(guests: dict[int, Guest], present, answer: Answer) -> None:
+    """FR-26, AD-18: edit allergies only where stored consent is currently given."""
+    for guest_id, guest in guests.items():
+        if answer.consent.get(guest_id) is not True:
+            continue
+        entry = answer.allergies.get(guest_id, EMPTY)
+        if guest_id in present and has_allergy_info(entry):
+            Allergy.objects.update_or_create(
+                guest=guest,
+                defaults={
+                    **{key: key in entry.cats for key in ALLERGY_KEYS},
+                    "none": entry.none,
+                    "note": entry.note,
+                },
+            )
+        else:
+            Allergy.objects.filter(guest=guest).delete()
 
 
 def send_answer(
@@ -154,8 +178,10 @@ def send_answer(
     the unique key instead of writing twice.
     """
     with transaction.atomic():
-        if not isinstance(actor, GuestActor | SystemActor):
+        if not isinstance(actor, GuestActor | AdminActor | SystemActor):
             raise NotAllowed()
+        if isinstance(actor, AdminActor):
+            require_couple(actor)
         if isinstance(actor, GuestActor) and actor.household.pk != household.pk:
             raise NotAllowed()
         repeat = Submission.objects.filter(key=submission).first()
@@ -177,21 +203,42 @@ def send_answer(
         settings = Settings.objects.get()
         if isinstance(actor, GuestActor) and is_past_deadline(settings.rsvp_deadline, now):
             raise DeadlinePassed()
+        stored = sent_answer(household) if isinstance(actor, AdminActor) else None
+        if isinstance(actor, AdminActor):
+            # Consent is read-only on the couple's mount and comes from the event log.
+            trusted_consent = dict(stored.consent)
+            for guest_id, entry in answer.allergies.items():
+                if trusted_consent.get(guest_id) is not True and has_allergy_info(entry):
+                    raise InvalidAnswer()
+            answer = Answer(
+                answer.attendance,
+                answer.whole,
+                answer.days,
+                answer.night,
+                answer.meals,
+                answer.allergies,
+                trusted_consent,
+                frozenset(),
+                answer.hike,
+            )
         answer = normalise_answer(answer)
         present = present_days(answer)
-        changed = household_answer(household) is not None and answer_changed(
-            sent_answer(household), answer
-        )
-        for guest_id in present:
-            if allergy_problems(
-                answer.allergies.get(guest_id, EMPTY),
-                answer.consent.get(guest_id),
-                guest_id in answer.confirmed,
-                guest_id == respondent,
-            ):
-                raise InvalidAnswer()
-        if consent_version != CONSENT_TEXT_VERSION and any(
-            guest_id in answer.consent for guest_id in present
+        existing = household_answer(household)
+        previous = stored if stored is not None else sent_answer(household)
+        changed = existing is not None and answer_changed(previous, answer)
+        if not isinstance(actor, AdminActor):
+            for guest_id in present:
+                if allergy_problems(
+                    answer.allergies.get(guest_id, EMPTY),
+                    answer.consent.get(guest_id),
+                    guest_id in answer.confirmed,
+                    guest_id == respondent,
+                ):
+                    raise InvalidAnswer()
+        if (
+            not isinstance(actor, AdminActor)
+            and consent_version != CONSENT_TEXT_VERSION
+            and any(guest_id in answer.consent for guest_id in present)
         ):
             raise ConsentTextChanged()
         if household_total(answer, form_prices(settings)) != shown_total:
@@ -209,11 +256,29 @@ def send_answer(
                     "hike": answer.hike.get(guest_id, "") if guest_id in present else "",
                 },
             )
-        sender = guests[respondent]
-        _apply_consent(guests, present, answer, sender, now)
+        sender = guests[respondent] if not isinstance(actor, AdminActor) else None
+        if isinstance(actor, AdminActor):
+            _apply_couple_allergies(guests, present, answer)
+        else:
+            _apply_consent(guests, present, answer, sender, now)
+        defaults = (
+            {
+                "sent_by": None,
+                "sent_by_user": actor.user,
+                "sent_by_name": "Rikke og Valdemar",
+                "sent_at": now,
+            }
+            if isinstance(actor, AdminActor)
+            else {
+                "sent_by": sender,
+                "sent_by_user": None,
+                "sent_by_name": sender.name,
+                "sent_at": now,
+            }
+        )
         sent, _ = HouseholdAnswer.objects.update_or_create(
             household=household,
-            defaults={"sent_by": sender, "sent_by_name": sender.name, "sent_at": now},
+            defaults=defaults,
         )
         Household.objects.filter(pk=household.pk).update(revision=F("revision") + 1)
         if changed:

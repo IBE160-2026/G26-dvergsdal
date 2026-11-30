@@ -1,0 +1,9 @@
+{% load money %}
+<span class="status-tag">
+    {{ label }}
+    {% if position.status == "part_paid" %}
+        · Mangler {{ position.missing|kroner }}
+    {% elif position.status == "refund_owed" %}
+        · {{ position.refund|kroner }}
+    {% endif %}
+</span>

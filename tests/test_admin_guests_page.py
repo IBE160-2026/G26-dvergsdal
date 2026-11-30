@@ -49,6 +49,14 @@ def test_the_counts_and_one_row_per_household_come_from_expected_toml(page):
     assert len(rows_of(page)) == households == Household.objects.count()
 
 
+def test_pc_table_has_headers_and_the_phone_list_remains_available(page):
+    assert '<table class="admin-desktop-table">' in page
+    assert '<th scope="col">Husstand</th>' in page
+    assert '<th scope="col">Kommer</th>' in page
+    assert '<ul class="guest-list admin-mobile-list">' in page
+    assert "Husstander og svarstatus" in page
+
+
 def test_the_household_not_answered_is_first_with_the_tag(page):
     """FR-57, UX-DR17: «Ikke svart» as tag (icon and word) on mona's household only, which is
     first, with the unanswered line."""
@@ -58,8 +66,12 @@ def test_the_household_not_answered_is_first_with_the_tag(page):
     assert tagged == rows[:1]
     assert rows[0][1].startswith(household_names(["Mona", "Geir"]))
     assert "Har ikke svart ennå" in rows[0][1]
-    assert page.count('class="status-tag"') == EXPECTED["counts"]["households"]["not_answered"]
-    assert re.search(r'class="status-tag">\s*<svg[^>]*aria-hidden="true"', page)
+    assert len(tagged) == EXPECTED["counts"]["households"]["not_answered"]
+    assert re.search(
+        r'class="status-tag[^\"]*">\s*<svg[^>]*aria-hidden="true".*?</svg>\s*Ikke svart',
+        page,
+        re.DOTALL,
+    )
 
 
 def test_each_household_shows_its_total_from_expected_toml(page):
@@ -116,7 +128,9 @@ def test_helper_sees_the_same_page_and_the_read_only_line(seeded_with_answers):
 
     assert HELPER_LINE in helper
     assert HELPER_LINE not in couple
-    assert rows_of(helper) == rows_of(couple)
+    assert [id_ for id_, _ in rows_of(helper)] == [id_ for id_, _ in rows_of(couple)]
+    assert "Endre svaret" not in helper
+    assert "Endre svaret" in couple
 
 
 def test_the_nav_marks_gjester_as_the_open_page(page):

@@ -1,0 +1,21 @@
+# Pretest story — polish and device checks
+
+**Status** Planned before the local usability test, following Rikke’s decision on 27 November. The test uses fictional data on Rikke’s machine. This story covers NFR-5, NFR-6, the existing DESIGN.md and EXPERIENCE.md requirements, and the Epic 1–3 retrospective actions.
+
+## Acceptance and verification
+
+- [ ] Apply approved polish and run Impeccable `critique` and `audit` on the invitation, RSVP and admin views. Use the existing UX specifications as the design source. Record findings in this story or link another owning story. Route proposals that depart from DESIGN.md to Rikke before implementation.
+- [ ] Run the key guest flows at default and enlarged text, narrow widths and dark forced colors. Recheck MT-11 and the affected form-component checks. Preserve keyboard focus, labels, visible notices and empty states.
+- [ ] Use the owning stories’ device checks for the paper fallback (1.4b), payment copy announcement (2.7) and draft recovery in Safari and Messenger (2.9). Record device, browser, assistive technology and outcome in the manual test plan. Read proposed guest/admin copy with the person responsible for that copy.
+- [ ] Verify the first part of the guest session locally with fictional data. Only revisit the low-impact Back/fragment/Draft offer items in Stories 2.1, 2.2 and 2.9 if participants encounter those symptoms.
+- [ ] Use the ordering in [deferred-work.md](deferred-work.md) for privacy, security, RSVP and payment defects that should be addressed before the usability test. Keep production TLS, logging and real social previews in the separate [hosting story](spec-hosting-and-launch-verification.md).
+
+## Follow-up from deferred work · 2026-11-29
+
+- [ ] **Before local user testing · P2.** Remeasure the already implemented front page in MT-11 at 360 × 560 and 320 × 568. [DW-26](deferred-work.md#dw-26)
+- [ ] **Before local user testing · P2.** Apply the approved white circle behind programme icons under forced colors; verify with dark forced-color simulation and a real contrast theme. [DW-27](deferred-work.md#dw-27)
+- [ ] **Before local user testing · P2.** Convert the three permitted px width breakpoints to em and remove their test exceptions after checking default and 20px text. [DW-29](deferred-work.md#dw-29)
+- [ ] **Before local user testing · P2.** Map RSVP raw spacing values to existing DESIGN.md tokens where applicable. [DW-34](deferred-work.md#dw-34)
+- [ ] **Before local user testing · P2.** Run Impeccable critique and audit against existing DESIGN.md and EXPERIENCE.md on the guest, RSVP and admin surfaces. Verify the narrow-width and 400px-height behavior. Record any design departures as proposals for Rikke. [DW-68](deferred-work.md#dw-68)
+- [ ] **Before local user testing · P2.** Remove doubled punctuation from count headings, preserving the payment and hike categories and the suggested copy review. [DW-77](deferred-work.md#dw-77)
+- [ ] **Before local user testing · P2.** Use a visible target for household-row links at both viewport sizes, with Story 8.5. Review the allergy navigation link’s treatment and muted note contrast. [DW-81](deferred-work.md#dw-81)

@@ -42,6 +42,9 @@
   }
 
   form.addEventListener("submit", function (event) {
+    if (event.submitter !== button) {
+      return;
+    }
     event.preventDefault();
     if (busy) {
       return;

@@ -11,8 +11,8 @@ the printout say so.
 
 Story 1.3 loads settings, users, households and the guests' name, phone, email
 and code. Story 2.6d sends each answered household's answer, allergies and
-consents through `send_answer` with the system actor (FR-68, AD-3, AD-16); the
-withdrawn consent and the payments are loaded by Stories 7.2 and 5.2.
+consents through `send_answer` with the system actor (FR-68, AD-3, AD-16).
+Stories 5.2 and 7.2 apply payments and withdrawals through their services.
 """
 
 import datetime
@@ -28,7 +28,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from config.env import validate_app_env
-from wedding.actors import SYSTEM
+from wedding.actors import SYSTEM, GuestActor
 from wedding.models import Household
 from wedding.rules.allergies import AllergyEntry
 from wedding.rules.answer import Answer
@@ -36,9 +36,11 @@ from wedding.rules.days import WHOLE_WEEKEND
 from wedding.rules.money import household_total
 from wedding.selectors import form_prices, seed_conflicts, site_settings
 from wedding.services.answers import send_answer
-from wedding.services.consent import CONSENT_TEXT_VERSION
+from wedding.services.consent import CONSENT_TEXT_VERSION, withdraw_consent
 from wedding.services.exceptions import ServiceError
 from wedding.services.households import NewGuest, create_household
+from wedding.services.payment_reports import report_payment
+from wedding.services.payments import register_payment
 from wedding.services.settings import SettingsValues, update_settings
 from wedding.services.testdata import reset_test_data
 from wedding.services.users import create_admin_user
@@ -102,6 +104,7 @@ class Command(BaseCommand):
                     create_admin_user(SYSTEM, user["username"], user["password"], user["role"])
                 for household_seed, household in zip(seed["households"], created, strict=True):
                     send_seed_answer(household_seed, household)
+                    seed_payments(household_seed, household)
             except ServiceError as error:
                 raise CommandError(
                     f"Testdata ble ikke lagt inn: {error.message} {NOTHING_CHANGED}"
@@ -175,7 +178,7 @@ def seed_answer(household_seed: dict, ids: dict[str, int]) -> tuple[int, Answer]
 
     `whole` is True when every coming guest comes all three days; otherwise every
     coming guest's days are set. A consent recorded by someone other than the guest
-    puts the guest in `confirmed` (FR-27). `consent_withdrawn` is left to Story 7.2.
+    puts the guest in `confirmed` (FR-27). Withdrawal is a later service call.
     """
     guests = household_seed["guests"]
     coming = [guest for guest in guests if guest["coming"]]
@@ -221,6 +224,35 @@ def send_seed_answer(household_seed: dict, household: Household) -> None:
         shown_total=household_total(answer, form_prices(site_settings())),
         consent_version=CONSENT_TEXT_VERSION,
     )
+    for guest in household_seed["guests"]:
+        if guest.get("consent_withdrawn"):
+            withdraw_consent(
+                SYSTEM, household=household, guest_id=ids[guest["key"]], submission=uuid.uuid4()
+            )
+
+
+def seed_payments(household_seed: dict, household: Household) -> None:
+    """Load fixture reports and received/refunded facts through their public services."""
+    report = household_seed.get("payment_report")
+    if report is not None:
+        first_guest = household.guests.order_by("pk").first()
+        if first_guest is None:  # The household service normally makes this impossible.
+            raise ServiceError("Testhusstanden mangler en gjest.")
+        report_payment(
+            GuestActor(guest=first_guest, household=household),
+            amount=report["amount"],
+            method=report["method"],
+            payer_name=report.get("paid_by", ""),
+            now=timezone.now(),
+        )
+    for payment in household_seed.get("payments", []):
+        register_payment(
+            SYSTEM,
+            household_id=household.pk,
+            kind=payment["kind"],
+            amount=payment["amount"],
+            submission=uuid.uuid4(),
+        )
 
 
 def settings_values(seed_settings: dict, deadline: datetime.date) -> SettingsValues:
