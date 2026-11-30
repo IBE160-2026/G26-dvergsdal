@@ -7,6 +7,8 @@ Norwegian because they are what a person sees when the app refuses to start.
 """
 
 from collections.abc import Mapping
+from pathlib import Path
+from urllib.parse import parse_qsl, unquote, urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -69,6 +71,45 @@ def read_list(environ: Mapping[str, str], name: str, *, default: list[str]) -> l
     if value is None:
         return list(default)
     return [item.strip() for item in value.split(",") if item.strip()]
+
+
+def read_database(environ: Mapping[str, str], *, sqlite_path: Path) -> dict:
+    """Build Django's default database from DATABASE_URL (AD-5, AD-14).
+
+    Unset or empty means the local SQLite file, so the examiner needs no setup.
+    A `postgres://` or `postgresql://` address means PostgreSQL, which is what
+    the hosted site uses. Anything else is refused. The message never repeats
+    the address, because it contains the password.
+    """
+    url = _read(environ, "DATABASE_URL")
+    if url is None:
+        return {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": sqlite_path,
+            "OPTIONS": {
+                "timeout": 20,
+                "init_command": "PRAGMA journal_mode=WAL;",
+                "transaction_mode": "IMMEDIATE",
+            },
+        }
+    parts = urlsplit(url.strip())
+    name = parts.path.lstrip("/")
+    if parts.scheme not in ("postgres", "postgresql") or not parts.hostname or not name:
+        raise ImproperlyConfigured(
+            "DATABASE_URL må ha formen postgresql://bruker:passord@vert/database."
+        )
+    return {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": name,
+        "USER": unquote(parts.username or ""),
+        "PASSWORD": unquote(parts.password or ""),
+        "HOST": parts.hostname,
+        "PORT": str(parts.port or ""),
+        "OPTIONS": dict(parse_qsl(parts.query)),
+        # Neon's pooled address shares connections between requests, where a
+        # server-side cursor would not survive.
+        "DISABLE_SERVER_SIDE_CURSORS": True,
+    }
 
 
 def production_problems(debug: bool, secret_key: str, allowed_hosts: list[str]) -> list[str]:

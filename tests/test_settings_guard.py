@@ -19,6 +19,7 @@ from config.env import (
     LOCAL_SECRET_KEY,
     production_problems,
     read_bool,
+    read_database,
     read_list,
     read_str,
     refusal_message,
@@ -27,7 +28,7 @@ from config.env import (
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 SETTINGS_FILE = BASE_DIR / "config" / "settings.py"
-ENV_VARS = ("APP_ENV", "DEBUG", "SECRET_KEY", "ALLOWED_HOSTS")
+ENV_VARS = ("APP_ENV", "DEBUG", "SECRET_KEY", "ALLOWED_HOSTS", "DATABASE_URL")
 REAL_KEY = "a-long-random-production-key-for-tests-only-0123456789"
 
 
@@ -113,6 +114,43 @@ def test_production_without_hosts_names_allowed_hosts():
     problems = production_problems(False, REAL_KEY, [])
     assert len(problems) == 1
     assert "ALLOWED_HOSTS" in problems[0]
+
+
+# The database address (AD-5): SQLite locally, PostgreSQL on the host
+
+SQLITE_FILE = BASE_DIR / "db.sqlite3"
+
+
+def test_database_is_the_local_sqlite_file_when_no_address_is_set():
+    """NFR-8: the README commands need no database setup."""
+    for environ in ({}, {"DATABASE_URL": ""}, {"DATABASE_URL": "  "}):
+        database = read_database(environ, sqlite_path=SQLITE_FILE)
+        assert database["ENGINE"] == "django.db.backends.sqlite3"
+        assert database["NAME"] == SQLITE_FILE
+        assert database["OPTIONS"]["transaction_mode"] == "IMMEDIATE"
+
+
+def test_database_address_gives_postgresql_with_its_parts():
+    """AD-5: the hosted site's address is split into Django's settings, query kept as options."""
+    url = "postgresql://bruker:p%40ss@ep-x.eu-central-1.aws.neon.tech/bryllup?sslmode=require"
+    database = read_database({"DATABASE_URL": url}, sqlite_path=SQLITE_FILE)
+    assert database["ENGINE"] == "django.db.backends.postgresql"
+    assert database["NAME"] == "bryllup"
+    assert database["USER"] == "bruker"
+    assert database["PASSWORD"] == "p@ss"
+    assert database["HOST"] == "ep-x.eu-central-1.aws.neon.tech"
+    assert database["OPTIONS"] == {"sslmode": "require"}
+
+
+@pytest.mark.parametrize(
+    "url", ["mysql://u:secret@host/db", "postgresql://u:secret@host", "not a url", "sqlite:///x"]
+)
+def test_unusable_database_address_is_refused_without_repeating_it(url):
+    """AD-14: the message never contains the address, which holds the password."""
+    with pytest.raises(ImproperlyConfigured) as excinfo:
+        read_database({"DATABASE_URL": url}, sqlite_path=SQLITE_FILE)
+    assert "DATABASE_URL" in str(excinfo.value)
+    assert "secret" not in str(excinfo.value)
 
 
 def test_several_problems_are_listed_in_one_message():
@@ -216,3 +254,10 @@ def test_manage_py_refuses_to_start_in_production_with_defaults():
     assert "Appen starter ikke med APP_ENV=production" in result.stderr
     assert "SECRET_KEY" in result.stderr
     assert "ALLOWED_HOSTS" in result.stderr
+
+
+def test_settings_use_postgresql_when_the_address_is_set(monkeypatch):
+    """AD-5: `config/settings.py` picks the engine from DATABASE_URL."""
+    settings = load_settings(monkeypatch, DATABASE_URL="postgresql://u:p@host/db?sslmode=require")
+    assert settings["DATABASES"]["default"]["ENGINE"] == "django.db.backends.postgresql"
+    assert load_settings(monkeypatch)["DATABASES"]["default"]["ENGINE"].endswith("sqlite3")
