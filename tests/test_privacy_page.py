@@ -1,6 +1,7 @@
 """Story 7.1 (FR-66, NFR-3, UX-DR21, UX-DR31): the privacy page and draft-safe entry."""
 
 import re
+from pathlib import Path
 
 import pytest
 from django.core import signing
@@ -10,7 +11,7 @@ from tests.helpers import checked_radios, main_html, page_text, tag_attrs, ticke
 from tests.test_rsvp_allergies import SIGMUND, _sigmund_to_allergies
 from tests.test_rsvp_hike_check import _sigmund_to_check
 from wedding.models import Allergy, Consent, HouseholdAnswer, Submission
-from wedding.rsvp.draft import COOKIE_NAME, SALT
+from wedding.rsvp.draft import COOKIE_NAME, MAX_AGE, SALT
 
 HEADINGS = (
     "Hva vi lagrer, og hvorfor",
@@ -284,3 +285,29 @@ def test_the_footer_stays_a_link_off_the_form(client, seeded):
 
     assert not FOOTER_BUTTON.search(html)
     assert re.search(rf'<a\b[^>]*href="{_privacy(SIGMUND)}"[^>]*>Personvern</a>', _footer(html))
+
+
+@pytest.mark.parametrize("guest_link", [False, True])
+def test_the_draft_paragraph_matches_how_the_draft_is_kept(client, seeded_with_answers, guest_link):
+    """Story 7.1 follow-up (DW-47): the «Kladd» text states the facts the code enforces.
+
+    The behaviour behind each sentence is tested elsewhere: consent-gated storage on send
+    (Story 2.6b, tests/test_rsvp_send*.py), «Nei, begynn på nytt» (Story 2.9) and the
+    deadline (Story 4.3). `write_draft` re-signs the cookie on every save, so the 90 days
+    count from the last save.
+    """
+    url = _privacy(SIGMUND) if guest_link else reverse("guests:privacy_public")
+    html = client.get(url).content.decode()
+    match = re.search(r'<div id="kladd">(.*?)</div>', html, re.S)
+    assert match, "the privacy page has no «Kladd» block"
+    text = " ".join(re.sub(r"<[^>]+>", " ", match.group(1)).split())
+    assert f"{MAX_AGE.days} dager etter at du sist lagret noe i den" in text
+    assert "allergier du har skrevet inn uten å gi samtykke, også for andre i husstanden" in text
+    assert "Den som åpner invitasjonen i samme nettleser, kan se kladden." in text
+    assert "Vi lagrer det ikke hos oss før du sender svaret." in text
+    assert "når du åpner invitasjonen etter svarfristen" in text
+    assert "Allergier uten samtykke blir ikke lagret hos oss når du sender." in text
+    assert "forsvinner når du lukker nettleseren" in text
+    assert "«Nei, begynn på nytt»" in text
+    offer = Path(__file__).parent.parent / "wedding/rsvp/templates/rsvp/draft_offer.html"
+    assert "Nei, begynn på nytt" in offer.read_text(encoding="utf-8")
