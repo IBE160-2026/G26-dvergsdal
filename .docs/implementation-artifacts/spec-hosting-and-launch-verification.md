@@ -37,9 +37,9 @@ Rikke's answers to the open hosting questions, given while preparing the first t
 **Facts checked.** Neon's free plan has 1 GB per project and 100 compute hours a month without a card ([limits](https://neon.com/faqs/free-plan-limits-and-quotas)). Its restore window is short, 6 hours to 1 day depending on the source ([history window](https://neon.com/docs/postgres/backup-restore/history-window)), so the couple's own backups are needed. Whether Postgres can be created in Frankfurt on the free plan is checked when the project is made.
 
 **Steps.**
-- [ ] Settings read `DATABASE_URL` through `config/env.py` (AD-14); `.env.example` and tests cover it.
+- [x] Settings read `DATABASE_URL` through `config/env.py` (AD-14); `.env.example` and tests cover it.
 - [ ] The suite runs on SQLite and on PostgreSQL; differences found are fixed and written down.
-- [ ] Neon project in an EU region, connected to Vercel; Vercel functions pinned to an EU region.
+- [x] Neon project in an EU region (`eu-central-1`, Frankfurt), connected to Vercel as `DATABASE_URL`; Vercel functions pinned to `fra1` in `vercel.json`. The deployment is checked after the merge.
 - [ ] `migrate` runs against Neon, the couple's accounts are made on the host (no test data, `seed_testdata` still refuses production).
 - [ ] Scheduled dump kept outside the hosting account, restore rehearsed on fictional data.
 - [ ] README: how the site is deployed, which variables Vercel needs.
