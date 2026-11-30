@@ -120,6 +120,8 @@ Alle testene kjøres med én kommando:
 uv run pytest
 ```
 
+På GitHub kjører de samme testene to ganger for hver pull request: mot SQLite (som lokalt) og mot PostgreSQL 17, siden den ekte siden bruker Postgres. Vil du kjøre dem mot Postgres selv, setter du `DATABASE_URL` til en tom testdatabase du kan miste før du kjører `uv run pytest`; pytest lager og fjerner en egen `test_`-database ved siden av.
+
 Kodesjekkene (de samme som GitHub Actions kjører på hver push og pull request, se [.github/workflows/checks.yml](.github/workflows/checks.yml)):
 
 ```bash
