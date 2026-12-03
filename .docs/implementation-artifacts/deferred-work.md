@@ -338,6 +338,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   summary: Stories 4.x/7.2: `Submission.object_id` is a plain integer; decide what happens to `Submission` rows when a `HouseholdAnswer` is deleted.
   evidence: Blind Hunter; no deletion path exists yet.
   triage (2026-11-29, DW-58): Routed for before local user testing · P1. [Story 6.5](spec-6-5-remove-a-household-or-a-person.md).
+  status (2026-12-03): done in [spec-6-5-submissions-after-a-removal.md](spec-6-5-submissions-after-a-removal.md): answer and consent ids are deleted with the removed data, guard ids are kept, and the reset follows the same rule.
 
 - <a id="dw-59"></a>source_spec: `.docs/implementation-artifacts/spec-2-6d-test-data-with-answers-and-a-real-browser-send.md`
   summary: Story 3.5: Synne's nut allergy and her «Ja» to consent are stored by the seed until Story 7.2 loads the withdrawal, so `expected.toml` (`nuts = 0`, `nothing_stored = 4`) holds only after it. 3.5's counts against `expected.toml` must load the withdrawal first or be ordered after 7.2.
@@ -539,3 +540,6 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   evidence: Blind Hunter in the follow-up review; harmless on a local machine.
   status (2026-12-03): volume done in [spec-6-6-log-volume-is-bounded.md](spec-6-6-log-volume-is-bounded.md); retention stays with the hosting story's log task.
 
+- source_spec: `.docs/implementation-artifacts/spec-6-5-submissions-after-a-removal.md`
+  summary: A re-send of a household's answer that commits while the couple removes that household could leave an `ANSWER` id pointing at nothing, since `send_answer` does not lock the household row.
+  evidence: maybe-false, would be medium. Edge Case Hunter, DW-58 review. Settled by a PostgreSQL test that runs `send_answer` and `remove_invitation` in two connections at once; the next reseed's sweep removes any such id meanwhile.

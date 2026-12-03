@@ -41,6 +41,7 @@ from wedding.services.answers import send_answer
 from wedding.services.consent import CONSENT_TEXT_VERSION
 from wedding.services.exceptions import NotAllowed
 from wedding.services.households import NewGuest, create_household
+from wedding.services.removals import CONSENT_KINDS
 from wedding.services.testdata import reset_test_data
 
 SEED_FILE = Path(__file__).resolve().parent.parent / "wedding" / "fixtures" / "seed.toml"
@@ -212,6 +213,74 @@ def test_seeded_payments_match_the_fixture_and_are_replaced_without_touching_rea
     kept.refresh_from_db()
     assert kept.voided_at is None
     assert Payment.objects.filter(household__is_test_data=True).count() == 4
+
+
+@pytest.mark.django_db
+def test_a_reseed_keeps_real_removal_ids_and_leaves_no_dangling_answer_or_consent_id():
+    """DW-58, AD-20: the reset follows the removal rule and never touches real guard ids."""
+    from wedding.services.households import profile_version
+    from wedding.services.removals import remove_invitation
+
+    seed()
+    couple = make_couple()
+    created = uuid.uuid4()
+    real = create_household(couple, [NewGuest("Kari")], submission=created)
+    removed = uuid.uuid4()
+    remove_invitation(
+        couple,
+        household_id=real.pk,
+        guest_id=None,
+        version=profile_version(real, list(real.guests.all())),
+        revision=real.revision,
+        submission=removed,
+    )
+    seed()
+    seed()
+
+    assert Submission.objects.filter(key__in=[created, removed]).count() == 2
+    assert not Submission.objects.filter(kind=Submission.ANSWER).exclude(
+        object_id__in=HouseholdAnswer.objects.values("pk")
+    )
+    assert not Submission.objects.filter(kind__in=CONSENT_KINDS).exclude(
+        object_id__in=Consent.objects.values("pk")
+    )
+    # Synne's withdrawal in seed.toml, sent again by each seed: one id, not three.
+    assert Submission.objects.filter(kind=Submission.CONSENT_WITHDRAWN).count() == 1
+
+
+@pytest.mark.django_db
+def test_a_seed_removes_orphan_consent_submissions_but_keeps_real_ones():
+    """DW-58, AD-20: consent ids that point at no consent are swept, also a real
+    household's, since they can reach nothing; a real live consent id stays."""
+    from wedding.services.consent_registration import register_consent
+    from wedding.services.households import profile_version
+
+    seed()
+    couple = make_couple()
+    kept = create_household(couple, [NewGuest("Kari")])
+    (kari,) = kept.guests.all()
+    real = uuid.uuid4()
+    register_consent(
+        couple,
+        household_id=kept.pk,
+        guest_id=kari.pk,
+        channel=Consent.PHONE,
+        expected_latest_id=None,
+        version=profile_version(kept, [kari]),
+        revision=kept.revision,
+        submission=real,
+    )
+    orphans = [
+        Submission.objects.create(
+            key=uuid.uuid4(), kind=kind, object_id=999_999, created_at=timezone.now()
+        ).pk
+        for kind in CONSENT_KINDS
+    ]
+
+    seed()
+
+    assert not Submission.objects.filter(pk__in=orphans).exists()
+    assert Submission.objects.filter(key=real, kind=Submission.CONSENT_REGISTERED).exists()
 
 
 # Conflicts with data the seed did not make

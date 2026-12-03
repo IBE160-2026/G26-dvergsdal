@@ -4,7 +4,10 @@ Only rows marked `is_test_data` are removed: households, with everything in
 them (also a guest added to one later), and admin users. Households and users
 the seed did not make are never removed. Story 2.6d: the test households'
 answer `Submission` rows go first, since `Submission.object_id` is a plain id
-that does not cascade (AD-4, AD-20).
+that does not cascade (AD-4, AD-20). Story 6.5 follow-up (DW-58): the reset
+follows the removal rule, so the answer and consent ids of test households go
+through `forget_data_submissions`, and no answer or consent id is left
+pointing at a deleted row.
 """
 
 import uuid
@@ -16,6 +19,7 @@ from wedding.actors import Actor, SystemActor
 from wedding.models import Consent, Household, HouseholdAnswer, Payment, Submission, User
 from wedding.services.exceptions import NotAllowed
 from wedding.services.payments import void_payment
+from wedding.services.removals import CONSENT_KINDS, forget_data_submissions
 
 
 def reset_test_data(actor: Actor) -> None:
@@ -26,21 +30,24 @@ def reset_test_data(actor: Actor) -> None:
     test households' payments first. Story 2.6d (AD-20): the `Submission` rows
     that point at a test household's answer are deleted first, and so are answer
     `Submission`s whose answer no longer exists (left by seeds run before 2.6d);
-    real ones stay.
+    real answers keep theirs. DW-58: consent ids are handled the same way. The
+    sweep of ids that point at nothing reaches real households too; that is
+    safe, since such an id can reach no row. The ids that guard a real
+    household against a stale form are never touched.
     """
     with transaction.atomic():
         if not isinstance(actor, SystemActor):
             raise NotAllowed()
-        test_answers = HouseholdAnswer.objects.filter(household__is_test_data=True)
-        Submission.objects.filter(
-            kind=Submission.ANSWER, object_id__in=test_answers.values("pk")
-        ).delete()
+        forget_data_submissions(
+            answer_ids=HouseholdAnswer.objects.filter(household__is_test_data=True).values("pk"),
+            consent_ids=Consent.objects.filter(guest__household__is_test_data=True).values("pk"),
+        )
+        # Ids left pointing at nothing by seeds and removals before the rule above.
         Submission.objects.filter(kind=Submission.ANSWER).exclude(
             object_id__in=HouseholdAnswer.objects.values("pk")
         ).delete()
-        test_consents = Consent.objects.filter(guest__household__is_test_data=True).values("pk")
-        Submission.objects.filter(
-            kind=Submission.CONSENT_WITHDRAWN, object_id__in=test_consents
+        Submission.objects.filter(kind__in=CONSENT_KINDS).exclude(
+            object_id__in=Consent.objects.values("pk")
         ).delete()
         # Fixture payments are facts too: model an undo before removing the
         # disposable fixture rows.  The associated one-time ids go with the

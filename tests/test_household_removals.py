@@ -17,16 +17,24 @@ from wedding.models import (
     Consent,
     Guest,
     Household,
+    HouseholdAnswer,
     Payment,
     PersonAnswer,
     Submission,
     User,
 )
-from wedding.services.exceptions import InvalidHousehold, InvalidPaymentMessage, NotAllowed
+from wedding.services.consent import withdraw_consent
+from wedding.services.consent_registration import register_consent
+from wedding.services.exceptions import (
+    InvalidConsent,
+    InvalidHousehold,
+    InvalidPaymentMessage,
+    NotAllowed,
+)
 from wedding.services.households import NewGuest, create_household, profile_version
 from wedding.services.payment_messages import save_payment_message
 from wedding.services.payments import register_payment, void_payment
-from wedding.services.removals import remove_invitation
+from wedding.services.removals import CONSENT_KINDS, remove_invitation
 
 pytestmark = pytest.mark.django_db
 
@@ -261,3 +269,176 @@ def test_whole_household_removal_requires_csrf_and_invalidates_both_invitation_l
     assert not Household.objects.filter(pk=household.pk).exists()
     for code in codes:
         assert client.get(f"/{code}/").status_code == 404
+
+
+# DW-58 (Story 6.5 follow-up): which one-time ids outlive a removal.
+DATA_KINDS = (Submission.ANSWER, *CONSENT_KINDS)
+
+
+def _void_all(couple, household):
+    for payment in household.payments.filter(voided_at__isnull=True):
+        void_payment(couple, payment_id=payment.pk, submission=uuid4())
+
+
+def _register(couple, guest, channel=Consent.PHONE):
+    household = Household.objects.get(pk=guest.household_id)
+    latest = guest.consents.order_by("-at", "-pk").first()
+    key = uuid4()
+    register_consent(
+        couple,
+        household_id=household.pk,
+        guest_id=guest.pk,
+        channel=channel,
+        expected_latest_id=latest.pk if latest else None,
+        version=profile_version(household, list(household.guests.all())),
+        revision=household.revision,
+        submission=key,
+    )
+    return key
+
+
+def _dangling_data_ids():
+    answers = Submission.objects.filter(kind=Submission.ANSWER).exclude(
+        object_id__in=HouseholdAnswer.objects.values("pk")
+    )
+    consents = Submission.objects.filter(kind__in=CONSENT_KINDS).exclude(
+        object_id__in=Consent.objects.values("pk")
+    )
+    return [*answers.values_list("kind", "object_id"), *consents.values_list("kind", "object_id")]
+
+
+def test_submission_rows_hold_only_numbers_a_kind_and_a_time():
+    """AD-20, DW-58: a kept id holds nothing sensitive; a new text field must fail here."""
+    fields = {field.name: type(field).__name__ for field in Submission._meta.concrete_fields}
+
+    assert fields == {
+        "id": "BigAutoField",
+        "key": "UUIDField",
+        "kind": "CharField",
+        "object_id": "PositiveBigIntegerField",
+        "source_household_id": "PositiveBigIntegerField",
+        "target_household_id": "PositiveBigIntegerField",
+        "created_at": "DateTimeField",
+    }
+
+
+def test_removing_a_household_forgets_its_answer_and_consent_ids_and_keeps_the_guards(
+    seeded_with_answers,
+):
+    """FR-49, AD-4, AD-20, DW-58: data ids go with the data; guard ids stay."""
+    couple = make_admin(User.Role.COUPLE)
+    synne = Guest.objects.get(name="Synne")
+    household = synne.household
+    registered = _register(couple, synne)
+    payment = register_payment(
+        couple,
+        household_id=household.pk,
+        kind=Payment.Kind.RECEIVED,
+        amount=100,
+        submission=uuid4(),
+    )
+    void_payment(couple, payment_id=payment.pk, submission=uuid4())
+    answer_id = household.answer.pk
+    consent_ids = list(synne.consents.values_list("pk", flat=True))
+    assert Submission.objects.filter(kind=Submission.CONSENT_WITHDRAWN).filter(
+        object_id__in=consent_ids
+    )
+    target = _target(household)
+    before = dict(Submission.objects.values_list("key", "kind"))
+
+    remove_invitation(couple, **target)
+
+    after = set(Submission.objects.values_list("key", flat=True))
+    forgotten = {kind for key, kind in before.items() if key not in after}
+    assert forgotten == set(DATA_KINDS)
+    assert not Submission.objects.filter(kind=Submission.ANSWER, object_id=answer_id).exists()
+    assert not Submission.objects.filter(kind__in=CONSENT_KINDS, object_id__in=consent_ids).exists()
+    assert not Submission.objects.filter(key=registered).exists()
+    assert (
+        Submission.objects.filter(
+            kind__in=(Submission.PAYMENT, Submission.PAYMENT_VOID), object_id=payment.pk
+        ).count()
+        == 2
+    )
+    assert Submission.objects.filter(
+        key=target["submission"], kind=Submission.HOUSEHOLD_REMOVED
+    ).exists()
+    assert _dangling_data_ids() == []
+
+
+def test_removing_a_person_forgets_only_their_consent_ids(seeded_with_answers):
+    """FR-49, AD-20, DW-58: the household's answer id and the others' consent ids stay."""
+    couple = make_admin(User.Role.COUPLE)
+    marie = Guest.objects.get(name="Marie")
+    filippa = Guest.objects.get(name="Filippa")
+    household = marie.household
+    _void_all(couple, household)
+    registered = _register(couple, marie)
+    withdrawn = uuid4()
+    withdraw_consent(SYSTEM, household=household, guest_id=marie.pk, submission=withdrawn)
+    kept = _register(couple, filippa)
+    answer_id = household.answer.pk
+    target = _target(household, marie)
+    before = set(Submission.objects.values_list("key", flat=True))
+
+    remove_invitation(couple, **target)
+
+    after = set(Submission.objects.values_list("key", flat=True))
+    assert before - after == {registered, withdrawn}
+    assert Submission.objects.filter(key=kept, kind=Submission.CONSENT_REGISTERED).exists()
+    assert Submission.objects.filter(kind=Submission.ANSWER, object_id=answer_id).exists()
+    assert _dangling_data_ids() == []
+
+
+def test_a_removed_persons_old_consent_ids_cannot_write_again(seeded_with_answers):
+    """AD-20, NFR-1, DW-58: replaying a forgotten id after a removal writes nothing.
+
+    The forgotten key is no longer recognised as a repeat. What stops the write
+    is that the person is gone: both services look the guest up in the household
+    and refuse. That is the trade-off DW-58 accepts, since the id can only point
+    at data that no longer exists."""
+    couple = make_admin(User.Role.COUPLE)
+    marie = Guest.objects.get(name="Marie")
+    household = marie.household
+    _void_all(couple, household)
+    registered = _register(couple, marie)
+    withdrawn = uuid4()
+    withdraw_consent(SYSTEM, household=household, guest_id=marie.pk, submission=withdrawn)
+    marie_id = marie.pk
+    remove_invitation(couple, **_target(household, marie))
+    household.refresh_from_db()
+    consents_before = Consent.objects.count()
+
+    with pytest.raises(NotAllowed):
+        withdraw_consent(SYSTEM, household=household, guest_id=marie_id, submission=withdrawn)
+    with pytest.raises(InvalidConsent):
+        register_consent(
+            couple,
+            household_id=household.pk,
+            guest_id=marie_id,
+            channel=Consent.PHONE,
+            expected_latest_id=None,
+            version=profile_version(household, list(household.guests.all())),
+            revision=household.revision,
+            submission=registered,
+        )
+
+    assert Consent.objects.count() == consents_before
+    assert not Submission.objects.filter(key__in=[registered, withdrawn]).exists()
+
+
+def test_a_new_consent_never_gets_the_id_of_a_removed_one(seeded_with_answers):
+    """AD-20, DW-58: primary keys are not reused, so a kept id cannot reach later data."""
+    couple = make_admin(User.Role.COUPLE)
+    synne = Guest.objects.get(name="Synne")
+    household = synne.household
+    _register(couple, synne)
+    highest = Consent.objects.order_by("-pk").first().pk
+    assert Consent.objects.filter(pk=highest, guest__household=household).exists()
+    remove_invitation(couple, **_target(household))
+
+    fresh = create_household(couple, [NewGuest("Ny")])
+    newcomer = fresh.guests.get()
+    _register(couple, newcomer)
+
+    assert newcomer.consents.get().pk > highest

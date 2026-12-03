@@ -61,4 +61,4 @@ The 11 removal tests passed in this review. Story 6.1 tracks direct service cove
 
 ## Follow-up from deferred work · 2026-11-29
 
-- [ ] **Before local user testing · P1.** Define which submission rows may retain deletion audit/replay context and which answer-submission references must be removed with a deleted household. Test that the intended retained records are non-sensitive and that deleted answers cannot be reused. Keep the test-data reset and production retention policies aligned. [DW-58](deferred-work.md#dw-58)
+- [x] **Before local user testing · P1.** Define which submission rows may retain deletion audit/replay context and which answer-submission references must be removed with a deleted household. Test that the intended retained records are non-sensitive and that deleted answers cannot be reused. Keep the test-data reset and production retention policies aligned. [DW-58](deferred-work.md#dw-58) Done 2026-12-03 in [the follow-up spec](spec-6-5-submissions-after-a-removal.md).
