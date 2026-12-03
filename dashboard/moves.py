@@ -33,6 +33,18 @@ class MoveChoiceForm(forms.Form):
         ]
 
 
+def _confirmed(confirmation: str, household_id: int, guest_id: int) -> dict:
+    """Return the signed review for this source and guest, or refuse it with 403."""
+    try:
+        payload = signing.loads(confirmation, salt=_SIGNING_SALT, max_age=60 * 60)
+        if (payload["source_id"], payload["guest_id"]) != (household_id, guest_id):
+            raise ValueError
+        payload["submission"] = UUID(payload["submission"])
+    except signing.BadSignature, KeyError, TypeError, ValueError:
+        raise PermissionDenied from None
+    return payload
+
+
 @admin_required
 @require_http_methods(["GET", "HEAD", "POST"])
 def move_guest_view(request: HttpRequest, household_id: int, guest_id: int) -> HttpResponse:
@@ -41,11 +53,13 @@ def move_guest_view(request: HttpRequest, household_id: int, guest_id: int) -> H
     source = get_object_or_404(Household, pk=household_id)
     source_members = list(source.guests.all())
     confirmation = request.POST.get("confirmation", "") if request.method == "POST" else ""
+    payload = _confirmed(confirmation, household_id, guest_id) if confirmation else None
     guest = next((member for member in source_members if member.pk == guest_id), None)
-    if guest is None:
-        # After a move the guest has left the source; a repeated confirmation
-        # still reaches the service, which answers it as a replay or refuses it.
-        if not confirmation:
+    guest_left = guest is None
+    if guest_left:
+        # Only a validly signed confirmation for this guest gets past here: once
+        # the guest has moved, the service answers it as a replay or refuses it.
+        if payload is None:
             raise Http404
         guest = get_object_or_404(Guest, pk=guest_id)
 
@@ -56,15 +70,8 @@ def move_guest_view(request: HttpRequest, household_id: int, guest_id: int) -> H
         request.POST if request.method == "POST" and not confirmation else None,
         households=targets,
     )
-    if request.method == "POST" and confirmation:
-        try:
-            payload = signing.loads(confirmation, salt=_SIGNING_SALT, max_age=60 * 60)
-            if (payload["source_id"], payload["guest_id"]) != (household_id, guest_id):
-                raise ValueError
-            submission = UUID(payload["submission"])
-            target_name = payload["target_name"]
-        except signing.BadSignature, KeyError, TypeError, ValueError:
-            raise PermissionDenied from None
+    if payload is not None:
+        target_name = payload["target_name"]
         try:
             moved = move_guest(
                 AdminActor(request.user),
@@ -75,7 +82,7 @@ def move_guest_view(request: HttpRequest, household_id: int, guest_id: int) -> H
                 target_version=payload["target_version"],
                 source_revision=payload["source_revision"],
                 target_revision=payload["target_revision"],
-                submission=submission,
+                submission=payload["submission"],
             )
         except NotAllowed:
             raise PermissionDenied from None
@@ -129,8 +136,11 @@ def move_guest_view(request: HttpRequest, household_id: int, guest_id: int) -> H
             "form": form,
             "confirmation": confirmation,
             "confirm_error": confirm_error,
+            # A guest who has left the source cannot be moved from it again.
+            "can_confirm": not guest_left,
             "source_name": household_names([member.name for member in source_members]),
             "target_name": target_name,
-            "cancel_url": reverse("dashboard:household", args=[source.pk]) + f"#flytt-{guest.pk}",
+            "cancel_url": reverse("dashboard:household", args=[source.pk])
+            + ("" if guest_left else f"#flytt-{guest.pk}"),
         },
     )

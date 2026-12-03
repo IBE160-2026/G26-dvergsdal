@@ -220,7 +220,7 @@ def test_move_confirmation_post_is_csrf_protected(seeded_with_answers):
 
 
 def _confirm_move(client, guest, target):
-    """Choose the target and return the move path and its signed confirmation."""
+    """Choose the target; return the move path and the confirmation page response."""
     path = reverse("dashboard:guest-move", args=[guest.household_id, guest.pk])
     reviewed = client.post(path, {"target_id": str(target.pk)})
     assert reviewed.status_code == 200
@@ -244,7 +244,10 @@ def test_repeated_confirmation_shows_the_completed_move_without_moving_again(
     assert replay.redirect_chain[0][0] == reverse("dashboard:household", args=[target.pk])
     text = page_text(replay.content.decode())
     assert "Mona var allerede flyttet til denne husstanden, så ingenting ble endret." in text
-    assert 'class="notice notice--info"' in replay.content.decode()
+    assert re.search(
+        r'class="notice notice--info"\s+role="status"\s+tabindex="-1" autofocus',
+        replay.content.decode(),
+    )
     assert dict(Household.objects.values_list("pk", "revision")) == revisions
     assert Submission.objects.filter(kind=Submission.GUEST_MOVED).count() == 1
     guest.refresh_from_db()
@@ -276,7 +279,16 @@ def test_replay_is_refused_once_the_guest_has_moved_on(seeded_with_answers):
     assert guest.household_id == other.pk
 
 
-def test_service_replay_must_match_the_recorded_households():
+@pytest.mark.parametrize(
+    "changed",
+    [
+        {"source_household_id": 999999},
+        {"target_household_id": 999999},
+        {"guest_id": "other"},
+        {"kind": Submission.HOUSEHOLD_EDITED},
+    ],
+)
+def test_service_replay_must_match_the_recorded_move(changed):
     couple = make_admin(User.Role.COUPLE)
     source = create_household(couple, [NewGuest("Ada"), NewGuest("Bo")])
     target = create_household(couple, [NewGuest("Cora")])
@@ -284,8 +296,74 @@ def test_service_replay_must_match_the_recorded_households():
     args = _move_args(source, target, guest)
     assert move_guest(couple, **args) is True
     assert move_guest(couple, **args) is False
+    if "kind" in changed:
+        Submission.objects.filter(key=args["submission"]).update(kind=changed["kind"])
+        changed = {}
+    elif changed.get("guest_id") == "other":
+        changed = {"guest_id": source.guests.get(name="Bo").pk}
     with pytest.raises(NotAllowed):
-        move_guest(couple, **(args | {"source_household_id": 999999}))
+        move_guest(couple, **(args | changed))
+    guest.refresh_from_db()
+    assert guest.household_id == target.pk
+
+
+def test_a_second_post_that_waited_on_the_locks_is_a_replay(monkeypatch):
+    """The double-click race: the first post records the move while the second waits."""
+    couple = make_admin(User.Role.COUPLE)
+    source = create_household(couple, [NewGuest("Ada"), NewGuest("Bo")])
+    target = create_household(couple, [NewGuest("Cora")])
+    guest = source.guests.get(name="Ada")
+    args = _move_args(source, target, guest)
+    real_lock = Household.objects.select_for_update
+
+    def first_post_wins_while_waiting(*lock_args, **lock_kwargs):
+        monkeypatch.setattr(Household.objects, "select_for_update", real_lock)
+        assert move_guest(couple, **args) is True
+        return real_lock(*lock_args, **lock_kwargs)
+
+    monkeypatch.setattr(Household.objects, "select_for_update", first_post_wins_while_waiting)
+    assert move_guest(couple, **args) is False
+    source.refresh_from_db()
+    target.refresh_from_db()
+    assert source.revision == target.revision == 1
+    assert Submission.objects.filter(kind=Submission.GUEST_MOVED).count() == 1
+
+
+def test_a_guest_outside_the_source_needs_a_valid_confirmation(seeded_with_answers):
+    couple = log_in_as("testpar")
+    guest = Guest.objects.get(name="Mona")
+    other = Household.objects.exclude(pk=guest.household_id).first()
+    path = reverse("dashboard:guest-move", args=[other.pk, guest.pk])
+    assert couple.get(path).status_code == 404
+    assert couple.post(path, {"target_id": str(guest.household_id)}).status_code == 404
+    assert couple.post(path, {"confirmation": "forged"}).status_code == 403
+    assert (
+        couple.post(
+            reverse("dashboard:guest-move", args=[other.pk, 999999]), {"confirmation": "forged"}
+        ).status_code
+        == 403
+    )
+
+
+def test_an_unused_confirmation_for_a_guest_who_left_cannot_be_confirmed(seeded_with_answers):
+    couple = log_in_as("testpar")
+    guest = Guest.objects.get(name="Mona")
+    source_id = guest.household_id
+    target, other = Household.objects.exclude(pk=source_id)[:2]
+    path, stale = _confirm_move(couple, guest, other)
+    _, reviewed = _confirm_move(couple, guest, target)
+    assert couple.post(path, {"confirmation": reviewed.context["confirmation"]}).status_code == 302
+
+    page = couple.post(path, {"confirmation": stale.context["confirmation"]})
+
+    assert page.status_code == 200
+    html = page.content.decode()
+    assert "Husstanden har endret seg" in page_text(html)
+    assert "Personens svar på oppmøte nullstilles" not in page_text(html)
+    assert "Bekreft flytting</button>" not in html
+    assert f"#flytt-{guest.pk}" not in html
+    guest.refresh_from_db()
+    assert guest.household_id == target.pk
 
 
 def test_move_confirmation_focuses_the_safe_action_and_cancels_back_to_the_link(
@@ -308,7 +386,7 @@ def test_move_confirmation_focuses_the_safe_action_and_cancels_back_to_the_link(
     stale = couple.post(path, {"confirmation": reviewed.context["confirmation"]})
     stale_html = stale.content.decode()
     assert stale.status_code == 200
-    assert re.search(
-        r'<p role="alert" tabindex="-1" autofocus>\s*Mål-husstanden har endret seg', stale_html
-    )
-    assert not re.search(r"autofocus[^>]*>\s*Avbryt", stale_html)
+    assert re.search(r'class="notice notice--error"\s+tabindex="-1" autofocus', stale_html)
+    assert "Feil: Mål-husstanden har endret seg" in page_text(stale_html)
+    assert stale_html.count("autofocus") == 1
+    assert html.count("autofocus") == 1
