@@ -193,7 +193,8 @@ def test_every_handler_masks_first_and_none_sends_mail(settings):
     assert logging_config["root"] == {"handlers": ["errors"], "level": "WARNING"}
     errors = logging_config["handlers"]["errors"]
     assert errors["level"] == "WARNING"
-    assert errors["filters"] == ["mask_link_codes"]  # no DEBUG filter
+    # No DEBUG filter; the budget caps floods (Story 6.6 follow-up).
+    assert errors["filters"] == ["mask_link_codes", "log_budget"]
     assert logging_config["loggers"]["django"]["handlers"] == ["console"]
     configured = [
         handler

@@ -39,7 +39,7 @@ Blind Hunter (one layer; Edge Case and Acceptance layers skipped for a oneshot),
 - **medium, patched.** Every guest page ran an extra `COUNT(*)`. Replaced by the «full» marker read in the existing `get_many`.
 - **low, patched.** A full store shows the same notice as a real lockout. The README now explains the state and the log line that tells them apart; a separate text was not added, because it would tell an attacker that the store is full.
 - **medium, patched.** Missing tests: added a view test of a full admin share (429, `Retry-After: 60`, both log lines), a test that expired rows free a scope and Django's real cull keeps a live lock, and the IPv6 test. Mutation check: disabling the room check, the per-scope share, the /64 grouping or the read-back each fails at least one test.
-- **medium, deferred to the hosting story.** Refused attempts write a log line each, so an attacker can make the log large. Volume and retention belong with the hosting story's log item.
+- **medium, patched in a follow-up.** Refused attempts write a log line each, so an attacker can make the log large. Volume is capped in [the log volume spec](spec-6-6-log-volume-is-bounded.md); retention stays with the hosting story's log item.
 - **false.** "The spec is in-progress and lacks sections." It was mid-workflow; a oneshot spec has only Intent, notes and this log by design. Finalised below.
 - **low, recorded.** Fail-closed was decided by Claude, not Rikke. Recorded above as «decided by Claude» and in the session log, as agreed for the goal run.
 - **low, patched.** `_has_room` read settings with `KeyError` risk; it now uses the cache's own `_max_entries` and `_table`, names the Django behaviour it relies on, and the test fixture keeps `CULL_FREQUENCY`.

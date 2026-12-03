@@ -537,4 +537,5 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 - source_spec: `.docs/implementation-artifacts/spec-6-6-login-limits-hold-and-failures-are-logged.md`
   summary: Hosting story: every refused admin login writes a WARNING (and a full store an ERROR), so an attacker can make the log large. Set log volume limits and retention together with the hosting story's log item, or log only the first refusal per key per window.
   evidence: Blind Hunter in the follow-up review; harmless on a local machine.
+  status (2026-12-03): volume done in [spec-6-6-log-volume-is-bounded.md](spec-6-6-log-volume-is-bounded.md); retention stays with the hosting story's log task.
 

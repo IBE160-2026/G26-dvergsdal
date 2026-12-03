@@ -89,7 +89,7 @@ Logg inn med dem på <http://127.0.0.1:8000/admin/logg-inn/> (se [Admin](#admin)
 
 Brudeparet og hjelperne logger inn med brukernavn og passord på `/admin/logg-inn/`. Etter innlogging åpnes Oversikt, med lenker til Gjester, Betalinger og Innstillinger. Uten innlogging sender sidene under `/admin/` deg til innloggingssiden. Økten varer i 20 timer fra siste bruk. Kjør `seed_testdata` og logg inn med `testpar` eller `testhjelper`. [Testdata](#testdata)
 
-Etter fem feil passord for samme brukernavn, eller tjue fra samme adresse, i løpet av 15 minutter, stenges innloggingen for dem i 15 minutter. Hvert mislykket eller stengt forsøk skrives i terminalen som `Admin login failed: user=… address=…` (eller `refused`), der brukernavnet og adressen bare vises som en kort kode. Navn, adresse og passord havner aldri i loggen. Fylles lageret for innloggingsgrensen opp (over 12 500 ulike brukernavn eller adresser på et kvarter, altså et angrep), stenges nye innlogginger i ett minutt om gangen med samme melding, og terminalen viser `Rate limit store is full` (story 6.6).
+Etter fem feil passord for samme brukernavn, eller tjue fra samme adresse, i løpet av 15 minutter, stenges innloggingen for dem i 15 minutter. Hvert mislykket eller stengt forsøk skrives i terminalen som `Admin login failed: user=… address=…` (eller `refused`), der brukernavnet og adressen bare vises som en kort kode. Navn, adresse og passord havner aldri i loggen. Fylles lageret for innloggingsgrensen opp (over 12 500 ulike brukernavn eller adresser på et kvarter, altså et angrep), stenges nye innlogginger i ett minutt om gangen med samme melding, og terminalen viser `Rate limit store is full` (story 6.6). Hver slags logglinje skrives høyst 20 ganger i hvert minutt-vindu (regnet fra første linje): den 21. får tillegget `(limit reached: similar lines are dropped for the rest of this minute)`, og den første i neste vindu sier `(N similar lines were dropped before this one)`. Det gjelder også 404-linjene over, slik at et angrep ikke drukner resten av loggen.
 
 Under **Betalinger** ser du gjeldende totalsum, registrert netto, manglende betaling og refusjon per husstand. Brudeparet kan registrere betalinger, angre en registrering eller endre betalingsmeldingen. En gjests kvittering bruker gjestens egen betalingsrapport for å vise hvor mye som gjenstår eller skal betales tilbake.
 
@@ -255,7 +255,7 @@ Lukk terminalvinduet etterpå. Nye versjoner publiseres av Vercel når en pull r
 │   ├── error_handlers.py     Feilsidene for hele nettstedet: brudeparets egne under /admin/, gjestenes ellers
 │   ├── admin_rsvp.py         Kobler svarskjemaet inn under /admin/ for brudeparet og hjelperne (story 4.4 og 6.1)
 │   ├── admin_household.py    Viser det lagrede svaret på husstandssiden i admin (story 6.3)
-│   └── logging_filters.py    Loggfilter som bytter lenkekoder ut med [code]
+│   └── logging_filters.py    Loggfiltre: lenkekoder blir [code], gjestesøk blir [search], og like linjer begrenses
 ├── wedding/                  Dataeieren: modeller (også brukermodellen) og forretningslogikk
 │   ├── rules/                Rene regelfunksjoner uten Django: summer, tellinger, frist, betalingsstatus, oppfølgingspunkter, forskjeller mellom svar og prisendringer
 │   ├── services/             Den eneste koden som skriver til databasen: svar, samtykke, betalinger og betalingsrapporter, husstander, flytting, fjerning, nye lenker, innstillinger og innloggingsgrenser (rate_limits.py)
