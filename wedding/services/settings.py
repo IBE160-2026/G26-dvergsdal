@@ -14,8 +14,10 @@ from django.utils import timezone
 
 from wedding.actors import Actor, SystemActor
 from wedding.models import Settings, Submission
+from wedding.rules.contacts import tel_number
 from wedding.services.exceptions import InvalidSettings, NotAllowed
 from wedding.services.permissions import require_couple
+from wedding.templatetags.money import kroner
 
 TEXT_FIELDS = {
     "contact_1_name": "Navnet på kontaktperson 1",
@@ -26,6 +28,11 @@ TEXT_FIELDS = {
     "account_number": "Kontonummeret",
 }
 REQUIRED_TEXT_FIELDS = ("contact_1_name", "contact_2_name")
+# DW-22: a phone the footer cannot dial (`tel_number` gives "") would vanish from every page.
+PHONE_FIELDS = ("contact_1_phone", "contact_2_phone")
+# Story 4.5 review P2: far above any real price, so every household total stays well
+# inside the database integer and the payment bound (`MAX_REGISTERED_AMOUNT`).
+MAX_PRICE = 100_000
 PRICE_FIELDS = {
     "price_cabin_weekend": "Prisen for hytte",
     "price_friday_dinner": "Prisen for middag fredag",
@@ -116,6 +123,8 @@ def _validated(values: SettingsValues) -> dict:
             raise InvalidSettings(f"{label} kan ikke være tomt.")
         if len(text) > max_length:
             raise InvalidSettings(f"{label} kan ha høyst {max_length} tegn.")
+        if name in PHONE_FIELDS and text and not tel_number(text):
+            raise InvalidSettings(f"{label} må ha minst ett siffer.")
         cleaned[name] = text
     for name, label in PRICE_FIELDS.items():
         price = cleaned[name]
@@ -124,6 +133,8 @@ def _validated(values: SettingsValues) -> dict:
             raise InvalidSettings(f"{label} må være et helt antall kroner.")
         if price < 0:
             raise InvalidSettings(f"{label} kan ikke være negativ.")
+        if price > MAX_PRICE:
+            raise InvalidSettings(f"{label} kan være høyst {kroner(MAX_PRICE)}.")
     deadline = cleaned["rsvp_deadline"]
     # datetime is a subclass of date, but the deadline is a date only (AD-11).
     if type(deadline) is not datetime.date:

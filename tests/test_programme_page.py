@@ -279,6 +279,16 @@ def test_prices_follow_the_settings(client, programme, django_assert_num_queries
     assert "Frokosten betales selv: 265 kr." in page_text(days["sondag"])
 
 
+def test_a_free_meal_is_covered_by_the_couple(client, programme, django_assert_num_queries):
+    """DW-14 (Rikke 2026-11-21): a price of 0 reads as covered, never «0 kr»."""
+    _set_prices(dinner=0, saturday=0, sunday=265)
+    days = _days(_get(client, django_assert_num_queries))
+    assert "Middagen dekker vi." in page_text(days["fredag"])
+    assert "Frokosten dekker vi." in page_text(days["lordag"])
+    assert "Frokosten betales selv: 265 kr." in page_text(days["sondag"])
+    assert "0 kr" not in page_text(days["fredag"]) + page_text(days["lordag"])
+
+
 def test_one_invited_reads_the_same_programme(client, programme, django_assert_num_queries):
     """Story 1.7 boundaries: no du/dere logic yet (the decided voluntary line
     says «dere»), so a one-person household reads the same page text."""

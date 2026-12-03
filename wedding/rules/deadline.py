@@ -21,5 +21,8 @@ def is_past_deadline(deadline: date, now: datetime) -> bool:
     """
     if now.tzinfo is None or now.utcoffset() is None:
         raise ValueError("now must be an aware datetime")
+    if deadline == date.max:
+        # DW-35: the latest date a form accepts has no day after it; it never closes.
+        return False
     closes = datetime.combine(deadline + timedelta(days=1), time(0), tzinfo=OSLO)
     return now >= closes

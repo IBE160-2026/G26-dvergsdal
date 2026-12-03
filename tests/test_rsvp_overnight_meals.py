@@ -310,6 +310,30 @@ def test_a_price_of_zero(client, seeded):
     assert "Ja, hytte hele helgen </label>" in re.sub(r"\s+", " ", html)
     assert "form-price" not in html
     assert _total(html) == "0 kr"
+    text = page_text(html)
+    assert "Overnattingen dekker vi." in text
+    assert "Begge nettene betales" not in text
+    assert "Dette dekker vi, i tillegg til lunsj og middag på bryllupsdagen." in text
+    assert "hver gjest betaler selv" not in text
+
+
+def test_free_meals_say_the_couple_covers_them(client, seeded):
+    """DW-43: when every meal offered on step 4 is 0, the note does not say guests pay."""
+    Settings.objects.update(
+        price_friday_dinner=0, price_saturday_breakfast=0, price_sunday_breakfast=0
+    )
+    _both_stay(client)
+    text = page_text(client.get(_url(SIGMUND, "maltider")).content.decode())
+    assert "Dette dekker vi, i tillegg til lunsj og middag på bryllupsdagen." in text
+    assert "hver gjest betaler selv" not in text
+
+
+def test_one_free_meal_keeps_the_pay_note(client, seeded):
+    """DW-43: with other meals still priced, guests still pay for those."""
+    Settings.objects.update(price_friday_dinner=0)
+    _both_stay(client)
+    text = page_text(client.get(_url(SIGMUND, "maltider")).content.decode())
+    assert "Dette er Hardingasetes priser, og hver gjest betaler selv." in text
 
 
 def test_sum(client, seeded, django_assert_num_queries):

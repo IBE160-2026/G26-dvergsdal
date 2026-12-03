@@ -453,3 +453,41 @@ def test_the_same_value_saved_in_another_tab_is_no_conflict(seeded_with_answers)
 
     assert response.status_code == 302
     assert Settings.objects.get().contact_2_phone == "400 00 002"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("phone", ["ring meg", "(0)"])
+def test_a_phone_without_digits_is_a_field_error_not_a_preview(seeded_with_answers, phone):
+    """DW-22: the footer cannot dial it, so the contact would vanish from every guest page."""
+    before = Settings.objects.get().contact_1_phone
+    response = log_in_as("testpar").post(URL, settings_post_data(contact_1_phone=phone))
+    text = page_text(response.content.decode())
+
+    assert "Skriv et telefonnummer med sifre, eller la feltet stå tomt." in text
+    assert "Bekreft og lagre" not in text
+    assert Settings.objects.get().contact_1_phone == before
+
+
+@pytest.mark.django_db
+def test_a_price_above_the_bound_is_a_field_error_not_a_preview(seeded_with_answers):
+    response = log_in_as("testpar").post(URL, settings_post_data(price_cabin_weekend="100001"))
+    text = page_text(response.content.decode())
+
+    assert "Prisen kan være høyst 100 000 kr." in text
+    assert "Bekreft og lagre" not in text
+
+
+@pytest.mark.django_db
+def test_the_latest_date_as_deadline_keeps_settings_and_guest_pages_working(seeded_with_answers):
+    """DW-35: 9999-12-31 is saved, and no page overflows on the day after it."""
+    client = log_in_as("testpar")
+    preview = client.post(URL, settings_post_data(rsvp_deadline="9999-12-31"))
+    client.post(
+        URL, {"action": "confirm", "confirmation": confirmation_token(preview.content.decode())}
+    )
+
+    assert Settings.objects.get().rsvp_deadline == datetime.date.max
+    assert client.get(URL).status_code == 200
+    assert client.get("/admin/").status_code == 200
+    for path in ("/test-marie000000000000/", "/test-sigmund0000000000/svar/"):
+        assert client.get(path).status_code in (200, 302)

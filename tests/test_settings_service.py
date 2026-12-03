@@ -159,6 +159,15 @@ def test_zero_prices_and_blank_optional_texts_are_allowed():
             "Svarfristen må være en dato.",
         ),
         ({"rsvp_deadline": "2027-12-15"}, "Svarfristen må være en dato."),
+        (
+            {"contact_1_phone": "ring meg"},
+            "Telefonnummeret til kontaktperson 1 må ha minst ett siffer.",
+        ),
+        ({"contact_2_phone": "(0)"}, "Telefonnummeret til kontaktperson 2 må ha minst ett siffer."),
+        (
+            {"price_cabin_weekend": 100_001},
+            "Prisen for hytte kan være høyst 100\N{NO-BREAK SPACE}000\N{NO-BREAK SPACE}kr.",
+        ),
     ],
 )
 def test_an_invalid_value_is_refused_and_nothing_is_written(change, message):
@@ -170,6 +179,18 @@ def test_an_invalid_value_is_refused_and_nothing_is_written(change, message):
 
     assert refused.value.message == message
     assert stored_values() == before
+
+
+@pytest.mark.django_db
+def test_the_highest_price_and_the_latest_date_are_stored():
+    """Story 4.5 review P2, DW-35: the bounds themselves are allowed."""
+    values = dataclasses.replace(
+        VALUES, price_friday_dinner=100_000, rsvp_deadline=datetime.date.max
+    )
+
+    update_settings(SYSTEM, values)
+
+    assert stored_values() == values
 
 
 @pytest.mark.django_db

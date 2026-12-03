@@ -12,9 +12,11 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.core.exceptions import ValidationError
 
 from wedding.models import Payment, User
+from wedding.rules.contacts import tel_number
 from wedding.rules.money import parse_guest_amount
 from wedding.rules.payments import MAX_REGISTERED_AMOUNT, REFUND_EXCEEDS_RECEIPTS
-from wedding.services.settings import PRICE_FIELDS, TEXT_FIELDS
+from wedding.services.settings import MAX_PRICE, PRICE_FIELDS, TEXT_FIELDS
+from wedding.templatetags.money import kroner
 
 LOGIN_FAILED = "Brukernavnet eller passordet stemmer ikke. Prøv igjen."
 
@@ -50,15 +52,17 @@ class SettingsForm(forms.Form):
     contact_2_phone = forms.CharField(
         label=TEXT_FIELDS["contact_2_phone"], max_length=30, required=False
     )
-    price_cabin_weekend = forms.IntegerField(label="Prisen for hytte hele helgen (kr)", min_value=0)
+    price_cabin_weekend = forms.IntegerField(
+        label="Prisen for hytte hele helgen (kr)", min_value=0, max_value=MAX_PRICE
+    )
     price_friday_dinner = forms.IntegerField(
-        label=PRICE_FIELDS["price_friday_dinner"] + " (kr)", min_value=0
+        label=PRICE_FIELDS["price_friday_dinner"] + " (kr)", min_value=0, max_value=MAX_PRICE
     )
     price_saturday_breakfast = forms.IntegerField(
-        label=PRICE_FIELDS["price_saturday_breakfast"] + " (kr)", min_value=0
+        label=PRICE_FIELDS["price_saturday_breakfast"] + " (kr)", min_value=0, max_value=MAX_PRICE
     )
     price_sunday_breakfast = forms.IntegerField(
-        label=PRICE_FIELDS["price_sunday_breakfast"] + " (kr)", min_value=0
+        label=PRICE_FIELDS["price_sunday_breakfast"] + " (kr)", min_value=0, max_value=MAX_PRICE
     )
     rsvp_deadline = forms.DateField(
         label="Svarfrist", widget=forms.DateInput(attrs={"type": "date"})
@@ -82,6 +86,24 @@ class SettingsForm(forms.Form):
         for name in PRICE_FIELDS:
             self.fields[name].error_messages["min_value"] = "Prisen kan ikke være negativ."
             self.fields[name].error_messages["invalid"] = "Skriv et helt antall kroner."
+            self.fields[name].error_messages["max_value"] = (
+                f"Prisen kan være høyst {kroner(MAX_PRICE)}."
+            )
+
+    def _clean_phone(self, name: str) -> str:
+        """DW-22: a phone must have a digit, or the footer leaves the contact out."""
+        phone = self.cleaned_data[name]
+        if phone.strip() and not tel_number(phone):
+            raise forms.ValidationError(
+                "Skriv et telefonnummer med sifre, eller la feltet stå tomt."
+            )
+        return phone
+
+    def clean_contact_1_phone(self) -> str:
+        return self._clean_phone("contact_1_phone")
+
+    def clean_contact_2_phone(self) -> str:
+        return self._clean_phone("contact_2_phone")
 
     def full_clean(self):
         super().full_clean()
