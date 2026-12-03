@@ -8,16 +8,15 @@ a bad `consent_by`, a missing or unreadable seed.toml and the printed labels.
 """
 
 import datetime
-import tomllib
 import uuid
 from io import StringIO
-from pathlib import Path
 
 import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.utils import timezone
 
+from tests.helpers import SEED_FILE, load_expected, load_seed
 from wedding import selectors
 from wedding.actors import SYSTEM, AdminActor
 from wedding.management.commands.seed_testdata import seed_answer
@@ -44,11 +43,10 @@ from wedding.services.households import NewGuest, create_household
 from wedding.services.removals import CONSENT_KINDS
 from wedding.services.testdata import reset_test_data
 
-SEED_FILE = Path(__file__).resolve().parent.parent / "wedding" / "fixtures" / "seed.toml"
-SEED = tomllib.loads(SEED_FILE.read_text(encoding="utf-8"))
+SEED = load_seed()
 SEED_GUESTS = [guest for household in SEED["households"] for guest in household["guests"]]
 SIGMUNDS_CODE = SEED_GUESTS[0]["code"]
-EXPECTED = tomllib.loads((SEED_FILE.parent / "expected.toml").read_text(encoding="utf-8"))
+EXPECTED = load_expected()
 ANSWERED = [household for household in SEED["households"] if "answered_by" in household]
 DAY_FIELDS = {"fri": "friday", "sat": "saturday", "sun": "sunday"}
 MEAL_FIELDS = ("friday_dinner", "saturday_breakfast", "sunday_breakfast")

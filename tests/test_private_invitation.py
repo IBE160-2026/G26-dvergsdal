@@ -11,18 +11,15 @@ MT-6 in docs/manual-test-plan.md.
 """
 
 import re
-import tomllib
 from io import StringIO
-from pathlib import Path
 
 import pytest
 from django.core.management import call_command
 
-from tests.helpers import IMPERSONAL_FORBIDDEN, LIMITER_LOCK_QUERIES, page_text
+from tests.helpers import IMPERSONAL_FORBIDDEN, LIMITER_LOCK_QUERIES, load_seed, page_text
 from wedding.models import Guest, Household
 
-SEED_FILE = Path(__file__).resolve().parent.parent / "wedding" / "fixtures" / "seed.toml"
-SEED = tomllib.loads(SEED_FILE.read_text(encoding="utf-8"))
+SEED = load_seed()
 SEED_GUESTS = [guest for household in SEED["households"] for guest in household["guests"]]
 
 HEADING = "Dette er en privat invitasjon"

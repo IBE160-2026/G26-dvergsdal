@@ -9,11 +9,9 @@ set counts as the whole weekend, `first_unfinished`, and the registry's
 questions and days.
 """
 
-import tomllib
-from pathlib import Path
-
 import pytest
 
+from tests.helpers import load_seed
 from wedding.rsvp.steps import CHECK, CHECK_SLUG, DAYS, KEY_BY_SLUG, STEPS, FormMount
 from wedding.rules.days import DAY_KEYS
 from wedding.rules.form_steps import (
@@ -25,8 +23,7 @@ from wedding.rules.form_steps import (
     step_position,
 )
 
-SEED_FILE = Path(__file__).resolve().parent.parent / "wedding" / "fixtures" / "seed.toml"
-SEED = tomllib.loads(SEED_FILE.read_text(encoding="utf-8"))
+SEED = load_seed()
 ALL = ("who", "days", "overnight", "meals", "allergies", "hike")
 
 

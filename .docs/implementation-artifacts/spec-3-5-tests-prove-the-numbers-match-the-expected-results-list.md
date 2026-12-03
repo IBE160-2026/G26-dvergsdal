@@ -166,4 +166,5 @@ Status: done
 
 ## Follow-up from deferred work · 2026-11-29
 
-- [ ] **When next editing these tests · P3.** Consolidate duplicate fixture lookup only where behavior and call signatures match; keep the expected-results source and ordering assertions independent. [DW-84](deferred-work.md#dw-84)
+- [x] **When next editing these tests · P3.** Consolidate duplicate fixture lookup only where behavior and call signatures match; keep the expected-results source and ordering assertions independent. [DW-84](deferred-work.md#dw-84) Done 2026-12-04 in [a follow-up](spec-3-5-shared-seed-fixtures.md): `load_seed()` and `guest_id()` in `tests/helpers.py`; `expected.toml` is still read only through `load_expected()`, and no assertion changed.
+- **Note 2026-12-04:** the Synne fixture, the seed-alone pin test and `SYNNE_UNTIL_7_2` described above (Summary, Residual risks) were removed by Story 7.2 (commit `f0b93f8`, DW-85); the seed now loads the withdrawal through `withdraw_consent`, checked in `tests/test_seed_testdata.py`.

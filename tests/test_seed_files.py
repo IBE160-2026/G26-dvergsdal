@@ -8,26 +8,17 @@ rules assert those (AD-16).
 """
 
 import re
-import tomllib
 from collections import Counter
-from pathlib import Path
 
 import pytest
 
+from tests.helpers import load_expected, load_seed
 from wedding.links import CODE_LENGTH, is_code_format
 from wedding.models import User
 from wedding.rules.households import MAX_HOUSEHOLD_SIZE, MIN_HOUSEHOLD_SIZE
 
-FIXTURES = Path(__file__).resolve().parent.parent / "wedding" / "fixtures"
-
-
-def load(name):
-    with (FIXTURES / name).open("rb") as file:
-        return tomllib.load(file)
-
-
-SEED = load("seed.toml")
-EXPECTED = load("expected.toml")
+SEED = load_seed()
+EXPECTED = load_expected()
 HOUSEHOLDS = SEED["households"]
 GUESTS = [guest for household in HOUSEHOLDS for guest in household["guests"]]
 

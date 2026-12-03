@@ -5,15 +5,14 @@ Counts come from expected.toml and Oversikt; consent is checked against the seed
 
 import datetime
 import re
-import tomllib
 
 import pytest
 from django.test import Client
 
 from tests.helpers import (
-    FIXTURES,
     HELPER_LINE,
     load_expected,
+    load_seed,
     log_in_as,
     log_in_as_new_couple,
     main_html,
@@ -22,7 +21,7 @@ from tests.helpers import (
 from wedding.models import Allergy, Consent, Guest
 
 EXPECTED = load_expected()
-SEED = tomllib.loads((FIXTURES / "seed.toml").read_text(encoding="utf-8"))
+SEED = load_seed()
 URL = "/admin/allergier/"
 LABELS = {
     "gluten": "Gluten",

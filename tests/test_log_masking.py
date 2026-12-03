@@ -13,20 +13,18 @@ terminal shows is MT-9 in docs/manual-test-plan.md.
 
 import logging
 import sys
-import tomllib
 from io import StringIO
-from pathlib import Path
 
 import pytest
 from django.core.management import call_command
 from django.test import Client
 
 from config.logging_filters import CODE_LENGTH, MaskLinkCodes, mask_link_codes
+from tests.helpers import load_seed
 from wedding.links import CODE_LENGTH as LINK_CODE_LENGTH
 from wedding.models import User
 
-SEED_FILE = Path(__file__).resolve().parent.parent / "wedding" / "fixtures" / "seed.toml"
-SEED = tomllib.loads(SEED_FILE.read_text(encoding="utf-8"))
+SEED = load_seed()
 CODE = SEED["households"][0]["guests"][0]["code"]
 UNKNOWN_CODE = "AAAAAAAAAAAAAAAAAAAAAA"
 SERVER_LINE = '"%s" %s %s'

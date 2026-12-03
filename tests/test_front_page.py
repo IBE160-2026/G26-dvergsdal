@@ -13,21 +13,18 @@ a browser is MT-11 to MT-14 in docs/manual-test-plan.md.
 
 import datetime
 import re
-import tomllib
-from pathlib import Path
 
 import pytest
 from django.contrib.sessions.models import Session
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
-from tests.helpers import FRONT_PAGE, page_text, row_counts, tel_rows
+from tests.helpers import FRONT_PAGE, load_seed, page_text, row_counts, tel_rows
 from wedding.links import new_code
 from wedding.models import Guest, Household, Settings
 from wedding.rules.households import household_names
 
-SEED_FILE = Path(__file__).resolve().parent.parent / "wedding" / "fixtures" / "seed.toml"
-SEED = tomllib.loads(SEED_FILE.read_text(encoding="utf-8"))
+SEED = load_seed()
 SEED_NAMES = [guest["name"] for household in SEED["households"] for guest in household["guests"]]
 
 SIGMUND = "test-sigmund0000000000"

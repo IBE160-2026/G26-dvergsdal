@@ -8,12 +8,11 @@ choices and a price of 0, the shared `kroner` display, and the Friday
 hike answer kept only for someone present on Friday (FR-17, Story 2.5).
 """
 
-import tomllib
 from itertools import combinations
-from pathlib import Path
 
 import pytest
 
+from tests.helpers import load_expected, load_seed
 from wedding.rules.answer import Answer, normalise_answer, present_days
 from wedding.rules.days import (
     DAY_KEYS,
@@ -28,9 +27,8 @@ from wedding.rules.days import (
 from wedding.rules.money import CABIN, household_total
 from wedding.templatetags.money import kroner
 
-FIXTURES = Path(__file__).resolve().parent.parent / "wedding" / "fixtures"
-SEED = tomllib.loads((FIXTURES / "seed.toml").read_text(encoding="utf-8"))
-EXPECTED = tomllib.loads((FIXTURES / "expected.toml").read_text(encoding="utf-8"))
+SEED = load_seed()
+EXPECTED = load_expected()
 PRICES = {
     CABIN: SEED["settings"]["price_cabin_weekend"],
     "friday_dinner": SEED["settings"]["price_friday_dinner"],

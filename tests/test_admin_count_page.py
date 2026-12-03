@@ -6,8 +6,6 @@ read from it.
 """
 
 import re
-import tomllib
-from pathlib import Path
 
 import pytest
 from django.test import Client
@@ -17,6 +15,7 @@ from dashboard.overview import build_overview
 from dashboard.selectors import guest_facts, household_totals, payment_positions
 from tests.helpers import (
     HELPER_LINE,
+    load_expected,
     log_in_as,
     log_in_as_new_couple,
     main_html,
@@ -25,11 +24,7 @@ from tests.helpers import (
 from wedding.rules.summary import answered_households
 from wedding.selectors import form_prices
 
-EXPECTED = tomllib.loads(
-    (Path(__file__).resolve().parent.parent / "wedding" / "fixtures" / "expected.toml").read_text(
-        encoding="utf-8"
-    )
-)["counts"]
+EXPECTED = load_expected()["counts"]
 # slug -> the value expected.toml lists for it.
 KNOWN = {
     "kommer-personer": EXPECTED["people"]["coming"],

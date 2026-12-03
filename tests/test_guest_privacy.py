@@ -16,7 +16,6 @@ docs/manual-test-plan.md.
 """
 
 import re
-import tomllib
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -27,9 +26,10 @@ from django.test import Client
 from django.urls import URLResolver, get_resolver
 
 from config.logging_filters import NOT_LINK_CODES
+from tests.helpers import load_seed
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-SEED = tomllib.loads((BASE_DIR / "wedding" / "fixtures" / "seed.toml").read_text(encoding="utf-8"))
+SEED = load_seed()
 TEMPLATE_DIRS = (
     BASE_DIR / "wedding" / "templates",
     BASE_DIR / "wedding" / "rsvp" / "templates",
