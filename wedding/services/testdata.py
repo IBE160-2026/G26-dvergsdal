@@ -57,9 +57,12 @@ def reset_test_data(actor: Actor) -> None:
                 Q(household__is_test_data=True) | Q(removed_household_is_test_data=True)
             ).order_by("-registered_at", "-pk")
         )
-        for payment in test_payments:
-            if payment.voided_at is None:
-                void_payment(actor, payment_id=payment.pk, submission=uuid.uuid4())
+        # Refunds go first: a refund can always be undone, and once none is
+        # active no receipt still funds one. Newest first alone could meet an
+        # older refund backed by a newer receipt after a corrected ledger.
+        active = [payment for payment in test_payments if payment.voided_at is None]
+        for payment in sorted(active, key=lambda row: row.kind != Payment.Kind.REFUNDED):
+            void_payment(actor, payment_id=payment.pk, submission=uuid.uuid4())
         payment_ids = [payment.pk for payment in test_payments]
         Submission.objects.filter(
             kind__in=(Submission.PAYMENT, Submission.PAYMENT_VOID), object_id__in=payment_ids

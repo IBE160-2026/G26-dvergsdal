@@ -235,7 +235,7 @@ action_items:
     action: "Stories 5.2 and 5.3: test payment_status with real amounts (refunded
       above received) and add the Betaling panel to the expected-results tests"
     owner: "Claude, Stories 5.2 and 5.3"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-3-retro-2026-11-27.md"
   - id: "epic-3-retro-item-16-runner-process-for-epic-4-keep-commits-n"
     epic: 3

@@ -15,6 +15,9 @@
     {% if undone %}
         {% include "wedding/components/notice.html" with variant="success" text="Betalingen er angret." only %}
     {% endif %}
+    {% if replayed_notice %}
+        {% include "wedding/components/notice.html" with variant="info" text=replayed_notice only %}
+    {% endif %}
     {% if payment %}
         <p>Registrert: {{ payment.get_kind_display }} {{ payment.amount|kroner }}.</p>
     {% endif %}

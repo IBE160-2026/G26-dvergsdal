@@ -216,6 +216,38 @@ def test_seeded_payments_match_the_fixture_and_are_replaced_without_touching_rea
 
 
 @pytest.mark.django_db
+def test_a_reseed_succeeds_after_a_fixture_receipt_was_replaced_under_its_refund():
+    """5.2 acceptance review P2: an older active refund backed by a newer receipt.
+
+    Voiding newest first would undo the newer receipt while the refund is still
+    active, which `void_payment` refuses, and the reset would stop.
+    """
+    from wedding.actors import SYSTEM
+    from wedding.services.payments import register_payment, void_payment
+
+    seed()
+    eva = Payment.objects.get(household__guests__name="Eva", kind="received").household
+    original = eva.payments.get(kind="received")
+    register_payment(
+        SYSTEM, household_id=eva.pk, kind="received", amount=2300, submission=uuid.uuid4()
+    )
+    void_payment(SYSTEM, payment_id=original.pk, submission=uuid.uuid4())
+    # The state that stopped the old newest-first reset: an older active refund
+    # covered only by a newer active receipt.
+    refund, receipt = eva.payments.filter(voided_at__isnull=True).order_by("registered_at", "pk")
+    assert (refund.kind, receipt.kind) == ("refunded", "received")
+
+    seed()
+
+    seeded = {
+        (payment.household.guests.first().name, payment.kind, payment.amount)
+        for payment in Payment.objects.all()
+    }
+    assert ("Eva", "refunded", 200) in seeded
+    assert Payment.objects.count() == 4
+
+
+@pytest.mark.django_db
 def test_a_reseed_keeps_real_removal_ids_and_leaves_no_dangling_answer_or_consent_id():
     """DW-58, AD-20: the reset follows the removal rule and never touches real guard ids."""
     from wedding.services.households import profile_version

@@ -50,10 +50,23 @@ def _active_totals(payments) -> tuple[int, int]:
     return received, refunded
 
 
-@transaction.atomic
 def register_payment(
     actor: AdminActor | SystemActor, *, household_id: int, kind: str, amount: int, submission: UUID
 ) -> Payment:
+    return register_payment_once(
+        actor, household_id=household_id, kind=kind, amount=amount, submission=submission
+    )[0]
+
+
+@transaction.atomic
+def register_payment_once(
+    actor: AdminActor | SystemActor, *, household_id: int, kind: str, amount: int, submission: UUID
+) -> tuple[Payment, bool]:
+    """Register a payment; the flag is False when the one-time id was already used.
+
+    Story 5.2 follow-up: the couple's page gives the immediate «Angre» only to a
+    row this call created, never to the earlier row a repeated post gets back.
+    """
     _may_register(actor)
     if type(amount) is not int or amount <= 0 or kind not in Payment.Kind.values:
         raise InvalidPayment("Beløpet må være et positivt, helt antall kroner.")
@@ -61,10 +74,15 @@ def register_payment(
         raise InvalidPayment("Beløpet er for stort.")
     prior = _prior_payment(submission, Submission.PAYMENT)
     if prior is not None:
-        return prior
+        return prior, False
     household = Household.objects.select_for_update().filter(pk=household_id).first()
     if household is None:
         raise InvalidPayment("Husstanden finnes ikke.")
+    # Look again under the lock: a double-click's first post may have committed
+    # while this one waited, and its refund must not be refused as too large.
+    prior = _prior_payment(submission, Submission.PAYMENT)
+    if prior is not None:
+        return prior, False
     payments = list(
         Payment.objects.select_for_update().filter(household=household, voided_at__isnull=True)
     )
@@ -89,9 +107,9 @@ def register_payment(
                 object_id=payment.pk,
                 created_at=timezone.now(),
             )
-            return payment
+            return payment, True
     except IntegrityError as error:
-        return _raced_payment(submission, Submission.PAYMENT, error)
+        return _raced_payment(submission, Submission.PAYMENT, error), False
 
 
 @transaction.atomic

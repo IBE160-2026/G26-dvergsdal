@@ -3,6 +3,9 @@
 {% block title %}Bekreft betaling – Administrasjon{% endblock title %}
 {% block admin_content %}
     <h1 class="admin-title">Bekreft betaling</h1>
+    {% if stale_notice %}
+        {% include "wedding/components/notice.html" with variant="warning" text=stale_notice focus=True only %}
+    {% endif %}
     <p>For {{ names }}: {{ values.amount|kroner }} blir registrert som {% if values.kind == "received" %}mottatt{% else %}refundert{% endif %}.</p>
     <p>Da er {{ projected.net|kroner }} av {{ projected.total|kroner }} mottatt.</p>
     <p>{% include "dashboard/_payment_status.html" with label=projected_label position=projected only %}</p>
