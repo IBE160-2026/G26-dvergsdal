@@ -2,7 +2,7 @@
 title: 'Story 5.2 follow-up: a repeated or outdated payment confirmation'
 type: 'bugfix'
 created: '2026-12-03'
-status: 'in-progress'
+status: 'done'
 route: 'oneshot'
 review_loop_iteration: 0
 context:
@@ -42,6 +42,39 @@ context:
 
 ## Implementation Notes
 
+- **Route:** the light (oneshot) route; no migration. The only new service API is `register_payment_once` in `wedding/services/payments.py`, which returns `(payment, created)`; `register_payment` keeps its signature for the seed and the tests and returns only the payment.
+- **Replay (P1):** `household_payment` stores the id as «just registered» only when `created` is True. A replay redirects with a household-scoped session notice. After the review, the service also looks for the one-time id again after taking the household lock, so the second post of a double-click gets the first post's row back instead of a refund refusal, and `created` stays correct under a race.
+- **Stale consequence (P2):** the preview signs `shown` = projected net, total and status (`_shown` in `dashboard/views.py`). On confirm the view reads the position first and then checks for the one-time id, so a double-click's second post that already sees the first payment also sees its id and is a replay. A stale page keeps the original one-time id (changed after review; the first build gave it a new one), so confirming it after a late first post is a replay, not a second payment. An old token without `shown` (made before the deploy) is treated as stale.
+- **Deviation from the matrix:** «Stale and now invalid» is tested with an extra refund that lowers what can be refunded (`test_refund_is_revalidated_if_the_ledger_changes_after_preview`), not with an undone receipt; both go through the same form check. The error now comes from the form (field error and `STALE_PAYMENT_INVALID_TEXT`, «Betalingene eller svarene er endret siden dere så over. Se over beløpet på nytt.»), not from the service, so the field value is the typed string `"2100"`.
+- **Replay after undo (added in review):** «Denne betalingen ble registrert og så angret. Registrer den på nytt hvis den skal med.» instead of the plain replay text, since the payment no longer counts.
+- **Reset ordering (P2):** `reset_test_data` voids active refunds first and then receipts; `sorted` is stable, so each group stays newest first. Voiding a refund is always allowed, so no step can break the refund invariant.
+- **DW-74:** two pure-rule rows in `tests/test_payment_rules.py`. Retro item 15's other half (the Betaling panel in the expected-results tests) was done in Story 5.3 (`tests/test_expected_results.py`).
+- **Failing against old code:** checked with `git stash`: the replay test failed on `page.context["payment"] is None`, the stale tests on the missing warning, and the reseed test on the refused void.
+
 ## Verification
 
+**Commands:**
+- `uv run pytest` -- 2107 passed, 4 skipped before review; see the final count in the session log after the review fixes.
+- `uv run ruff check`, `uv run ruff format --check`, `uv run djlint --check .`, `uv run manage.py makemigrations --check --dry-run` -- clean.
+
 ## Review Triage Log
+
+Three reviewers ran as separate subagents on the first build (commit `2bfda32`): Blind Hunter on the diff only, Edge Case Hunter and Verification Gap with the repository.
+
+**Patched**
+- Double-click race: the second post can pass the replay check, then see the first payment as a stale change and get a page with a new one-time id, which could save the payment twice (Blind Hunter, Edge Case Hunter). Verdict: medium. The position is read before the id check, and the stale page keeps the original id.
+- Under a race the second post could still get `registered_payment` for the first post's row, or a refund refusal for a refund that was saved (Verification Gap 12, Edge Case Hunter). Verdict: medium. `register_payment_once` reports `created`, and looks for the id again under the household lock.
+- A replay after «Angre» said the payment was registered (all three). Verdict: medium; the couple could leave the ledger short. Own text, tested.
+- The replay check ignored `kind` (Blind Hunter). Verdict: low. Now `kind=Submission.PAYMENT`.
+- Stale-and-invalid showed only the field error, with no reason (Blind Hunter). Verdict: low. `STALE_PAYMENT_INVALID_TEXT` as the page's error notice.
+- Missing tests (Blind Hunter, Verification Gap 7–11, 13, 14): a price change (total), warning variant and focus, kept kind/amount/id in the fresh token, the replayed row's undo going through confirmation, replay after undo, the stale page confirmed twice, the notice scoped to its household, and the reseed test's precondition. All added.
+- Docs (Verification Gap 1–6): deferred-work (triage row, DW-60, DW-74, new entries), 5.2 and 5.3 acceptance reviews, epics, MT-107 and retro item 15 updated; the 5.3 P3 sort case is marked still open. The matrix deviation is recorded above.
+
+**Deferred**
+- The consequence check runs before the household lock, so a change committed in that window is saved under old numbers (Edge Case Hunter). Verdict: maybe-false, would be low to medium; same shape as the settings confirmation. New deferred-work entry.
+
+**Rejected**
+- A replay notice and another tab's «Registrert» on the same page (Edge Case Hunter). Verdict: low. Needs two tabs and an already-used confirmation for the same household within seconds; nothing is saved wrongly.
+- The replay notice has no focus (Blind Hunter). Verdict: low. It matches «Betalingen er angret.», which is also an unfocused page-load notice; nothing is lost if it is read in order.
+- Imports inside test functions (Blind Hunter). Verdict: low. `signing` moved to the top; the seed test keeps the file's existing local-import style.
+- The registration `ServiceError` path is now mostly unreachable (Blind Hunter). Verdict: low. It still guards the race above; a comment says so.
