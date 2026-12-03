@@ -120,12 +120,13 @@ def _assert_reachable(html: str) -> None:
 # 404 (FR-5, FR-6)
 
 
-@pytest.mark.parametrize(("path", "queries"), [("/hei/x/", 0), (f"/{UNKNOWN}/svar/", 18)])
+@pytest.mark.parametrize(("path", "queries"), [("/hei/x/", 0), (f"/{UNKNOWN}/svar/", 21)])
 @pytest.mark.parametrize("seed", [True, False], ids=["seeded", "empty"])
 def test_404_without_a_valid_code_is_g1(request, django_assert_num_queries, path, queries, seed):
     """FR-5: an address that is not a page and does not start with a valid code
     gives 404 and G1, byte for byte the page on `/`. A well-formed unknown code
-    also records its failed attempt in the shared rate-limit cache."""
+    also records its failed attempt in the shared rate-limit cache, including the
+    scope's capacity count and the read-back of each write (Story 6.6 follow-up)."""
     if seed:
         request.getfixturevalue("seeded")
     bare = _get("/").content.decode()

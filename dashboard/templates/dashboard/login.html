@@ -7,7 +7,9 @@ fill them, and nothing blocks paste (WCAG 3.3.8). A failed login shows one error
 notice with focus on it, the username kept and the password empty; the text is
 the same whatever went wrong. An expired session shows an info notice once
 (dashboard/views.py). No «glemt passord» and no self-registration: accounts are
-made with `create_admin`. The slowed state comes with Story 6.6.
+made with `create_admin`. Repeated failures give the slowed state (Story 6.6,
+dashboard/login_limits.py), and every failed or refused login is logged
+without the name, address or password.
 {% endcomment %}
 {% block title %}Logg inn – Administrasjon{% endblock title %}
 {% block admin_content %}

@@ -64,11 +64,11 @@ Use the server's remote address, and record no cleartext identifiers or entered 
 
 ### Review Findings
 
-- [ ] **P1 · Preserve active limiter state when cache storage is under pressure.** `config/settings.py:127` enables Django DatabaseCache culling at a fixed capacity. The backend can discard unexpired rows under pressure, and `wedding/services/rate_limits.py:107` assumes cache writes persist even when the backend drops a write. The fixed lock and pending-slot guarantees then cease to hold. Establish an explicit protective policy when the limiter is full or cannot persist a reservation, and cover it before deployment for both consumers, including Story 8.6. Verify trusted address propagation separately when hosting is chosen.
+- [x] **P1 · Preserve active limiter state when cache storage is under pressure.** `config/settings.py:127` enables Django DatabaseCache culling at a fixed capacity. The backend can discard unexpired rows under pressure, and `wedding/services/rate_limits.py:107` assumes cache writes persist even when the backend drops a write. The fixed lock and pending-slot guarantees then cease to hold. Establish an explicit protective policy when the limiter is full or cannot persist a reservation, and cover it before deployment for both consumers, including Story 8.6. Verify trusted address propagation separately when hosting is chosen. Done 2026-12-03 in [the follow-up spec](spec-6-6-login-limits-hold-and-failures-are-logged.md); trusted addresses and production capacity stay with the [hosting story](spec-hosting-and-launch-verification.md).
 
 The focused login-limit tests passed in this review. The earlier browser and parallel-worker runs supply the platform-specific evidence described above.
 
 ## Follow-up from deferred work · 2026-11-29
 
-- [ ] **Before local user testing · P1.** Make failed admin login outcomes observable via a privacy-preserving app log. Verify credentials, raw usernames and guest links are absent. Configure production collection and retention in the hosting story. [DW-71](deferred-work.md#dw-71)
+- [x] **Before local user testing · P1.** Make failed admin login outcomes observable via a privacy-preserving app log. Verify credentials, raw usernames and guest links are absent. Configure production collection and retention in the hosting story. [DW-71](deferred-work.md#dw-71). Done 2026-12-03 in [the follow-up spec](spec-6-6-login-limits-hold-and-failures-are-logged.md).
 - [ ] **Deployment dependency.** The [hosting story](spec-hosting-and-launch-verification.md) checks proxy-provided client identity, log retention and production capacity. The application-side checks above can run using local fixtures.

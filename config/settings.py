@@ -116,10 +116,13 @@ DATABASES = {"default": read_database(os.environ, sqlite_path=BASE_DIR / "db.sql
 
 CACHES = {
     "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
+    # Story 6.6: the login and unknown-link limiter. `wedding.services.rate_limits`
+    # refuses new rows before the live ones pass MAX_ENTRIES, so the cull only ever
+    # removes expired rows. 50 000 rows is a few MB of SQLite.
     "rate_limits": {
         "BACKEND": "django.core.cache.backends.db.DatabaseCache",
         "LOCATION": "wedding_rate_limits",
-        "OPTIONS": {"MAX_ENTRIES": 4096, "CULL_FREQUENCY": 4},
+        "OPTIONS": {"MAX_ENTRIES": 50_000, "CULL_FREQUENCY": 4},
     },
 }
 
