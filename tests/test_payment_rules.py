@@ -89,6 +89,11 @@ def test_digits_only(text, digits):
         (True, 1840, 2040, 200, "paid"),
         (True, 0, 100, 0, "refund_owed"),
         (True, 1000, 100, 100, "not_paid"),
+        # DW-74: refunded above received cannot be stored (`register_payment` and
+        # `void_payment` refuse it), but the pure rule still falls back to
+        # «Ikke betalt», also with nothing to pay.
+        (True, 1000, 100, 200, "not_paid"),
+        (True, 0, 100, 200, "not_paid"),
         (False, 0, 0, 0, "not_answered"),
         (False, 4200, 4200, 0, "not_answered"),
     ],

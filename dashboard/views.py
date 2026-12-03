@@ -46,6 +46,7 @@ from dashboard.selectors import (
 from wedding.actors import AdminActor
 from wedding.models import Household, HouseholdAnswer, Payment, Settings, Submission, User
 from wedding.rules.households import payment_message
+from wedding.rules.payments import PaymentPosition
 from wedding.rules.price_changes import changed_total_count, total_changes
 from wedding.rules.settings_gaps import settings_gaps
 from wedding.rules.summary import answered_households
@@ -69,6 +70,67 @@ STALE_ANSWERS_TEXT = (
     "Se over endringene på nytt før dere lagrer."
 )
 STALE_UNKNOWN_TEXT = "Forhåndsvisningen er for gammel. Se over endringene på nytt før dere lagrer."
+# Story 5.2 follow-up: a confirmation posted again, or one whose numbers changed.
+PAYMENT_REPLAYED_TEXT = (
+    "Denne betalingen var allerede registrert, så den ble ikke registrert en gang til."
+)
+STALE_PAYMENT_TEXT = (
+    "Betalingene eller svarene er endret siden dere så over, så tallene under er oppdatert. "
+    "Se over på nytt før dere registrerer."
+)
+
+
+def _shown(position: PaymentPosition, kind: str, amount: int) -> tuple[PaymentPosition, list]:
+    """The position after this payment, and what the confirmation page shows of it."""
+    if kind == Payment.Kind.RECEIVED:
+        projected = position.after_registration(received=amount)
+    else:
+        projected = position.after_registration(refunded=amount)
+    return projected, [projected.net, projected.total, projected.status]
+
+
+def _pop_flag(request: HttpRequest, key: str, household: Household) -> bool:
+    """A one-time page notice for this household, shown on the next GET only."""
+    if request.method == "GET" and request.session.get(key) == household.pk:
+        request.session.pop(key)
+        return True
+    return False
+
+
+def _payment_confirm_page(
+    request: HttpRequest,
+    household: Household,
+    values: dict,
+    position: PaymentPosition,
+    *,
+    stale: bool = False,
+) -> HttpResponse:
+    """The tier-2 confirmation: a fresh one-time id, signed with the consequence it shows."""
+    projected, shown = _shown(position, values["kind"], values["amount"])
+    confirmation = signing.dumps(
+        {
+            "household_id": household.pk,
+            "kind": values["kind"],
+            "amount": values["amount"],
+            "submission": str(uuid4()),
+            "shown": shown,
+        },
+        salt=PAYMENT_SIGNING_SALT,
+    )
+    return render(
+        request,
+        "dashboard/payment_confirm.html",
+        {
+            **frame(request, "payments"),
+            "household": household,
+            "names": ", ".join(household.guests.values_list("name", flat=True)),
+            "values": values,
+            "projected": projected,
+            "projected_label": status_label(projected),
+            "confirmation": confirmation,
+            "stale_notice": STALE_PAYMENT_TEXT if stale else "",
+        },
+    )
 
 
 def _undo_token(
@@ -538,20 +600,43 @@ def household_payment(request: HttpRequest, household_id: int) -> HttpResponse:
                 amount = payload["amount"]
             except signing.BadSignature, KeyError, TypeError, ValueError:
                 raise PermissionDenied from None
-            try:
-                payment = register_payment(
-                    AdminActor(user=request.user),
-                    household_id=household.pk,
-                    kind=kind,
-                    amount=amount,
-                    submission=submission,
-                )
-            except ServiceError as error:
-                form = PaymentForm(initial={"kind": kind, "amount": amount})
-                payment_error = error.message
+            # A replay is told apart before the consequence check: once the first
+            # post has saved, the ledger differs and the old preview looks stale.
+            replay = Submission.objects.filter(key=submission).exists()
+            stale_form = None
+            if not replay:
+                position = household_payment_position(household)
+                if _shown(position, kind, amount)[1] != payload.get("shown"):
+                    stale_form = PaymentForm(
+                        {"kind": kind, "amount": str(amount)}, refundable=position.net
+                    )
+                    if stale_form.is_valid():
+                        return _payment_confirm_page(
+                            request, household, stale_form.cleaned_data, position, stale=True
+                        )
+            if stale_form is not None:
+                # The amount is no longer valid, for example a refund above what is
+                # now received: the form comes back with its own field error.
+                form = stale_form
             else:
-                request.session["registered_payment"] = payment.pk
-                return redirect("dashboard:household-payment", household_id=household.pk)
+                try:
+                    payment = register_payment(
+                        AdminActor(user=request.user),
+                        household_id=household.pk,
+                        kind=kind,
+                        amount=amount,
+                        submission=submission,
+                    )
+                except ServiceError as error:
+                    form = PaymentForm(initial={"kind": kind, "amount": amount})
+                    payment_error = error.message
+                else:
+                    # Only a new row gets the immediate undo (5.2 acceptance review P1).
+                    if replay:
+                        request.session["replayed_payment_household"] = household.pk
+                    else:
+                        request.session["registered_payment"] = payment.pk
+                    return redirect("dashboard:household-payment", household_id=household.pk)
         elif action == "undo":
             try:
                 payload = signing.loads(
@@ -606,42 +691,13 @@ def household_payment(request: HttpRequest, household_id: int) -> HttpResponse:
             position = household_payment_position(household)
             form = PaymentForm(request.POST, refundable=position.net)
             if form.is_valid():
-                values = form.cleaned_data
-                if values["kind"] == Payment.Kind.RECEIVED:
-                    projected = position.after_registration(received=values["amount"])
-                else:
-                    projected = position.after_registration(refunded=values["amount"])
-                confirmation = signing.dumps(
-                    {
-                        "household_id": household.pk,
-                        "kind": values["kind"],
-                        "amount": values["amount"],
-                        "submission": str(uuid4()),
-                    },
-                    salt=PAYMENT_SIGNING_SALT,
-                )
-                return render(
-                    request,
-                    "dashboard/payment_confirm.html",
-                    {
-                        **frame(request, "payments"),
-                        "household": household,
-                        "names": ", ".join(household.guests.values_list("name", flat=True)),
-                        "values": values,
-                        "projected": projected,
-                        "projected_label": status_label(projected),
-                        "confirmation": confirmation,
-                    },
-                )
+                return _payment_confirm_page(request, household, form.cleaned_data, position)
     else:
         form = PaymentForm()
 
     payment = None
-    undone = (
-        request.method == "GET" and request.session.get("undone_payment_household") == household.pk
-    )
-    if undone:
-        request.session.pop("undone_payment_household")
+    undone = _pop_flag(request, "undone_payment_household", household)
+    replayed = _pop_flag(request, "replayed_payment_household", household)
     if request.method == "GET" and (payment_id := request.session.get("registered_payment")):
         payment = Payment.objects.filter(
             pk=payment_id, household=household, voided_at__isnull=True
@@ -685,6 +741,7 @@ def household_payment(request: HttpRequest, household_id: int) -> HttpResponse:
             "position": position,
             "status_label": status_label(position),
             "undone": undone,
+            "replayed_notice": PAYMENT_REPLAYED_TEXT if replayed else "",
         },
     )
 

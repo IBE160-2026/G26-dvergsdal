@@ -4,9 +4,11 @@ import uuid
 
 import pytest
 
+from dashboard import views
 from tests.helpers import log_in_as, make_admin
 from wedding.actors import SYSTEM
 from wedding.models import Household, Payment, Submission, User
+from wedding.rules.payments import REFUND_EXCEEDS_RECEIPTS
 from wedding.services.exceptions import InvalidPayment, NotAllowed
 from wedding.services.payments import register_payment, void_payment
 
@@ -163,7 +165,9 @@ def test_refund_is_revalidated_if_the_ledger_changes_after_preview(seeded_with_a
 
     assert response.status_code == 200
     assert "Refusjonen kan ikke være større enn mottatt beløp." in response.content.decode()
-    assert response.context["form"]["amount"].value() == 2100
+    # The changed ledger is caught before the save, as a field error on the form.
+    assert response.context["form"].errors["amount"] == [REFUND_EXCEEDS_RECEIPTS]
+    assert response.context["form"]["amount"].value() == "2100"
     assert list(household.payments.values()) == before
 
 
@@ -201,3 +205,104 @@ def test_undo_refusal_is_explained_and_keeps_the_receipt(seeded_with_answers):
     assert "en refusjon fortsatt må dekkes" in response.content.decode()
     receipt.refresh_from_db()
     assert receipt.voided_at is None
+
+
+def _preview(client, path, kind, amount):
+    response = client.post(path, {"action": "preview", "kind": kind, "amount": amount})
+    assert response.status_code == 200
+    return response
+
+
+def test_a_replayed_confirmation_saves_nothing_and_gives_no_immediate_undo(seeded_with_answers):
+    """5.2 acceptance review P1: Back and «Registrer betalingen» again after the notice."""
+    client = log_in_as("testpar")
+    household = Household.objects.get(guests__name="Sigmund")
+    path = f"/admin/husstand/{household.pk}/betaling/"
+    confirmation = _preview(client, path, "received", "300").context["confirmation"]
+    client.post(path, {"action": "confirm", "confirmation": confirmation})
+    payment = Payment.objects.get(household=household, amount=300)
+    first = client.get(path)
+    assert next(r for r in first.context["history_rows"] if r["payment"] == payment)["immediate"]
+    count = household.payments.count()
+
+    replay = client.post(path, {"action": "confirm", "confirmation": confirmation})
+    assert replay.status_code == 302
+    page = client.get(replay["Location"])
+
+    assert household.payments.count() == count
+    assert page.context["payment"] is None
+    row = next(r for r in page.context["history_rows"] if r["payment"] == payment)
+    assert not row["immediate"]
+    assert views.PAYMENT_REPLAYED_TEXT in page.content.decode()
+    # The notice is shown once.
+    assert views.PAYMENT_REPLAYED_TEXT not in client.get(path).content.decode()
+
+
+def test_a_preview_whose_numbers_changed_is_shown_again_with_a_warning(seeded_with_answers):
+    """5.2 acceptance review P2: another receipt arrives between «Se over» and confirm."""
+    client = log_in_as("testpar")
+    household = Household.objects.get(guests__name="Sigmund")
+    path = f"/admin/husstand/{household.pk}/betaling/"
+    preview = _preview(client, path, "received", "300")
+    confirmation = preview.context["confirmation"]
+    register_payment(
+        SYSTEM,
+        household_id=household.pk,
+        kind=Payment.Kind.RECEIVED,
+        amount=100,
+        submission=uuid.uuid4(),
+    )
+    before = list(household.payments.values())
+
+    response = client.post(path, {"action": "confirm", "confirmation": confirmation})
+
+    assert response.status_code == 200
+    assert list(household.payments.values()) == before
+    assert views.STALE_PAYMENT_TEXT in response.content.decode()
+    fresh = response.context["confirmation"]
+    assert fresh != confirmation
+    assert response.context["projected"].net == preview.context["projected"].net + 100
+    saved = client.post(path, {"action": "confirm", "confirmation": fresh})
+    assert saved.status_code == 302
+    assert household.payments.count() == len(before) + 1
+
+
+def test_a_change_that_keeps_the_shown_numbers_does_not_ask_again(seeded_with_answers):
+    """Only the consequence the page showed counts: a receipt and an equal refund cancel out."""
+    client = log_in_as("testpar")
+    household = Household.objects.get(guests__name="Sigmund")
+    path = f"/admin/husstand/{household.pk}/betaling/"
+    confirmation = _preview(client, path, "received", "300").context["confirmation"]
+    for kind in (Payment.Kind.RECEIVED, Payment.Kind.REFUNDED):
+        register_payment(
+            SYSTEM, household_id=household.pk, kind=kind, amount=50, submission=uuid.uuid4()
+        )
+
+    response = client.post(path, {"action": "confirm", "confirmation": confirmation})
+
+    assert response.status_code == 302
+    assert household.payments.filter(amount=300).exists()
+
+
+def test_a_confirmation_from_before_this_check_is_shown_again(seeded_with_answers):
+    """A signed preview without `shown` (made before the deploy) asks once more."""
+    from django.core import signing
+
+    client = log_in_as("testpar")
+    household = Household.objects.get(guests__name="Sigmund")
+    path = f"/admin/husstand/{household.pk}/betaling/"
+    old = signing.dumps(
+        {
+            "household_id": household.pk,
+            "kind": "received",
+            "amount": 300,
+            "submission": str(uuid.uuid4()),
+        },
+        salt=views.PAYMENT_SIGNING_SALT,
+    )
+
+    response = client.post(path, {"action": "confirm", "confirmation": old})
+
+    assert response.status_code == 200
+    assert views.STALE_PAYMENT_TEXT in response.content.decode()
+    assert not household.payments.filter(amount=300).exists()
