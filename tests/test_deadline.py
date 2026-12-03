@@ -59,3 +59,9 @@ def test_a_naive_now_is_refused():
     """AD-11: a naive `now` has no known moment, so the rule refuses to guess."""
     with pytest.raises(ValueError, match="aware"):
         is_past_deadline(date(2028, 1, 4), datetime(2028, 1, 5, 12, 0))
+
+
+def test_the_latest_date_never_closes():
+    """DW-35: 31 December 9999 has no day after it, so it must not overflow."""
+    assert is_past_deadline(date.max, datetime(9999, 12, 31, 22, 59, tzinfo=UTC)) is False
+    assert is_past_deadline(date.max - timedelta(days=1), datetime(9999, 12, 31, tzinfo=UTC))

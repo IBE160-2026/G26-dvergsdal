@@ -9,7 +9,7 @@ Use the linked story for implementation and verification. The original entries b
 | When | First work and owning stories |
 | --- | --- |
 | Before the local usability test, with fictional data | **P1 privacy and security:** [7.1](spec-7-1-the-privacy-page.md) for browser-draft disclosure, [7.2](spec-7-2-withdraw-consent.md) for the withdrawal confirmation, [7.3](spec-7-3-read-more-inside-the-form-and-the-leave-warning.md) for draft preservation, [6.1](spec-6-1-helpers-see-everything-and-change-nothing.md) for consent-gated summaries, [6.3](spec-6-3-find-a-guest-and-copy-their-link.md) for log redaction, and [6.6](spec-6-6-slow-down-repeated-login-attempts.md) for privacy-preserving login logs and retained limits. |
-| Before the local usability test, after privacy and access work | **P1 RSVP and payment:** [4.2](spec-4-2-no-answer-is-overwritten-without-anyone-seeing-it.md) for revision conflicts and cookie loss, [4.5](spec-4-5-the-couple-changes-the-deadline-prices-and-contact-details.md) and [8.4](spec-8-4-warning-when-prices-change-after-answers.md) for stale price/settings previews (stale previews done 2026-12-03 in [the follow-up](spec-4-5-stale-settings-preview.md); DW-14, DW-22, DW-35 and DW-43 remain), [5.1](spec-5-1-the-guest-reports-i-have-paid.md) for amount bounds, [5.2](spec-5-2-the-couple-registers-money-received-and-refunded.md) for payment confirmation replay, and [8.1](spec-8-1-move-a-guest-to-another-household.md) with [6.2](spec-6-2-needs-attention-at-the-top.md) for moving guests and follow-up state. |
+| Before the local usability test, after privacy and access work | **P1 RSVP and payment:** [4.2](spec-4-2-no-answer-is-overwritten-without-anyone-seeing-it.md) for revision conflicts and cookie loss, [4.5](spec-4-5-the-couple-changes-the-deadline-prices-and-contact-details.md) and [8.4](spec-8-4-warning-when-prices-change-after-answers.md) for stale price/settings previews (done 2026-12-03: stale previews in [one follow-up](spec-4-5-stale-settings-preview.md), DW-14, DW-22, DW-35 and DW-43 in [another](spec-4-5-price-zero-phone-and-latest-deadline.md)), [5.1](spec-5-1-the-guest-reports-i-have-paid.md) for amount bounds, [5.2](spec-5-2-the-couple-registers-money-received-and-refunded.md) for payment confirmation replay, and [8.1](spec-8-1-move-a-guest-to-another-household.md) with [6.2](spec-6-2-needs-attention-at-the-top.md) for moving guests and follow-up state. |
 | Before and during the local usability test | [Pretest polish story](spec-pretest-polish.md) for design and device checks. Observe Back/CSRF, leftover URL fragments and Draft offer recovery in the test. Reopen their implementation if participants hit the recorded symptoms. |
 | When confirmed content arrives | [7.4](spec-7-4-programme-and-practical-information.md) for the programme, transport, address and map destination. Known-fact consistency and placeholder tests can run before hand-in. [7.1](spec-7-1-the-privacy-page.md) owns the minimum-data handoff decision before sharing real allergy information with the venue. |
 | When hosting is chosen, before launch | [Hosting story](spec-hosting-and-launch-verification.md) for proxy, TLS, production logging, deployment checks, and real Messenger/SMS previews on a test hostname. |
@@ -87,6 +87,7 @@ Use the linked story for implementation and verification. The original entries b
   evidence: low. `update_settings` accepts 0 (`wedding/services/settings.py:90`); invitations are not sent before the real prices are entered, so no guest sees it today.
   decision: Rikke, 2026-11-21: let the programme show the meal as free (the couple covers it), and the RSVP form show it without a price. A price of 0 is allowed.
   triage (2026-11-29, DW-14): Routed for before local user testing · P1. [Story 4.5](spec-4-5-the-couple-changes-the-deadline-prices-and-contact-details.md).
+  status (2026-12-03): done in the [follow-up](spec-4-5-price-zero-phone-and-latest-deadline.md): a meal at 0 reads «**Middagen dekker vi.**» / «**Frokosten dekker vi.**» (`guests/templates/guests/programme.html`; `test_a_free_meal_is_covered_by_the_couple` checks each day at 0 and priced).
 
 - source_spec: `.docs/implementation-artifacts/spec-1-8-error-pages-that-still-show-how-to-reach-the-couple.md`
   summary: Story 3.1: the error handlers are site-wide, so `/admin/` paths get the impersonal guest error pages («ta kontakt med brudeparet direkte»), and a 404 under `/admin/` gives G1. Decide the couple's own 404, 500 and CSRF pages there (for example by checking the path in `guests.views._reachable` or the handlers, or a dashboard frame). Add `admin` to `NOT_LINK_CODES` in `config/logging_filters.py`, as already planned.
@@ -131,6 +132,7 @@ Routed from [epic-1-retro-2026-11-21.md](epic-1-retro-2026-11-21.md); the findin
   summary: Story 4.5 (settings page): `update_settings` accepts a phone with no digit («ring meg»), and `tel_number` then returns "", so the contact silently vanishes from every guest page. Refuse a non-empty phone without a digit. Decide this together with the price-0 entry above.
   evidence: low. Only reachable once the couple can edit settings.
   triage (2026-11-29, DW-22): Routed for before local user testing · P1. [Story 4.5](spec-4-5-the-couple-changes-the-deadline-prices-and-contact-details.md).
+  status (2026-12-03): done in the [follow-up](spec-4-5-price-zero-phone-and-latest-deadline.md): the settings form and `update_settings` refuse a phone `tel_number` cannot dial, and Oversikt's settings notice counts such a phone as unfilled (`tests/test_admin_settings.py`, `tests/test_settings_service.py`, `tests/test_settings_gaps.py`).
 
 - source_spec: `.docs/implementation-artifacts/epic-1-retro-2026-11-21.md` (B8)
   summary: The next story that touches `config/settings.py`: add a test that `whitenoise.runserver_nostatic` is in `INSTALLED_APPS` before `django.contrib.staticfiles`, as `test_noindex_middleware_comes_before_whitenoise` does for the middleware. Removing the line leaves all 666 tests green, and it is the exact bug MT-8 found in 1.4c.
@@ -204,6 +206,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   summary: The settings-editing story: validate `rsvp_deadline`; `date.max` makes `is_past_deadline` overflow on `deadline + 1 day` and every /svar/ address would give 500.
   evidence: low. Edge-case review; not reachable until the couple can edit the deadline.
   triage (2026-11-29, DW-35): Routed for before local user testing · P1. [Story 4.5](spec-4-5-the-couple-changes-the-deadline-prices-and-contact-details.md).
+  status (2026-12-03): done in the [follow-up](spec-4-5-price-zero-phone-and-latest-deadline.md): `is_past_deadline` treats 9999-12-31 as never closing; `test_the_latest_date_as_deadline_keeps_settings_and_guest_pages_working` saves it and opens settings, Oversikt, the front page and the form.
 
 - <a id="dw-36"></a>source_spec: `.docs/implementation-artifacts/spec-2-1-start-the-answer-who-is-coming.md`
   summary: The CSRF 403 re-render of a step is still a POST response, so the browser's Back to it asks for a resubmission (the invalid-«Fortsett» case was fixed with PRG in 2.1). Revisit if the usability test meets it.
@@ -251,6 +254,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   summary: Story 4.5: with a cabin or meal price of 0 the pay note («hver gjest betaler selv») and the cabin lead («Begge nettene betales …») on steps 3–4 still say guests pay; adjust the texts together with the programme's price-0 entry.
   evidence: low. Blind review; no price is 0 until the couple can edit Settings in Story 4.5.
   triage (2026-11-29, DW-43): Routed for before local user testing · P1. [Story 2.3](spec-2-3-overnight-stay-meals-and-the-running-total.md).
+  status (2026-12-03): done in the [follow-up](spec-4-5-price-zero-phone-and-latest-deadline.md): at cabin price 0 step 3's lead stops after the dates, and a step where every price is 0 gets «Dette dekker vi, i tillegg til lunsj og middag på bryllupsdagen.»; a step with any price keeps the pay note (`tests/test_rsvp_overnight_meals.py`).
 
 ## From Story 2.4 (2026-11-23)
 

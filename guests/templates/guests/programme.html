@@ -5,7 +5,8 @@ Programmet (Story 1.7; FR-9, FR-11, AD-17, UX-DR13; DESIGN.md › Info pages,
 Programme timeline, Programme icon, «Godt å vite», Voluntary line; approved in
 mockups/info-program.html). Unknown event times are explicit text placeholders;
 the best-known periods for cabin readiness and checkout stay visible. Meal
-prices come from settings through the shared `kroner` filter (FR-32, AD-12).
+prices come from settings through the shared `kroner` filter (FR-32, AD-12); a
+price of 0 means the couple covers the meal (Rikke 2026-11-21, DW-14).
 {% endcomment %}
 {% block title %}Programmet – Invitasjon{% endblock title %}
 {% block info_title %}Programmet{% endblock info_title %}
@@ -82,7 +83,11 @@ prices come from settings through the shared `kroner` filter (FR-32, AD-12).
             <ul>
                 <li>Fjellturen er for dem som kommer tidlig. Ruten og møtestedet er [turmål og møtested]. Meld dere på i svarskjemaet, og ta med gode sko.</li>
                 <li>
-                    <strong>Middagen betales selv:</strong> {{ prices.friday_dinner|kroner }}.
+                    {% if prices.friday_dinner %}
+                        <strong>Middagen betales selv:</strong> {{ prices.friday_dinner|kroner }}.
+                    {% else %}
+                        <strong>Middagen dekker vi.</strong>
+                    {% endif %}
                 </li>
                 <li>Badstue og stamp er for den som vil. Ta med badetøy.</li>
             </ul>
@@ -163,7 +168,11 @@ prices come from settings through the shared `kroner` filter (FR-32, AD-12).
             <ul>
                 <li>Yoga er for den som vil. Ta med treningstøy.</li>
                 <li>
-                    <strong>Frokosten betales selv:</strong> {{ prices.saturday_breakfast|kroner }}.
+                    {% if prices.saturday_breakfast %}
+                        <strong>Frokosten betales selv:</strong> {{ prices.saturday_breakfast|kroner }}.
+                    {% else %}
+                        <strong>Frokosten dekker vi.</strong>
+                    {% endif %}
                 </li>
                 <li>
                     Vielsen er i Strandebarm kirke, og lunsjen er utenfor kirka. Til lunsjen serverer vi cider fra Hardanger.
@@ -207,7 +216,11 @@ prices come from settings through the shared `kroner` filter (FR-32, AD-12).
             <h3>Godt å vite</h3>
             <ul>
                 <li>
-                    <strong>Frokosten betales selv:</strong> {{ prices.sunday_breakfast|kroner }}.
+                    {% if prices.sunday_breakfast %}
+                        <strong>Frokosten betales selv:</strong> {{ prices.sunday_breakfast|kroner }}.
+                    {% else %}
+                        <strong>Frokosten dekker vi.</strong>
+                    {% endif %}
                 </li>
                 <li>Ta med klær dere trives i.</li>
             </ul>

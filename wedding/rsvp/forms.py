@@ -24,6 +24,8 @@ Step 6 (Story 2.5; FR-17, FR-22) asks each coming person present on Friday
 its texts are avgjort av Claude 2026-11-23 (EXPERIENCE.md, Microcopy).
 """
 
+from collections.abc import Iterable
+
 from django import forms
 
 from wedding.rsvp.steps import ALLERGIES, DAYS, HIKE, MEALS
@@ -48,6 +50,14 @@ PAY_NOTE = (
     "Dette er Hardingasetes priser, og hver gjest betaler selv. "
     "Lunsj og middag på bryllupsdagen dekker vi."
 )
+# FR-32, DW-43: the note when every price on the step is 0 (Rikke 2026-11-21: 0 means free).
+FREE_NOTE = "Dette dekker vi, i tillegg til lunsj og middag på bryllupsdagen."
+
+
+def pay_note(prices: Iterable[int]) -> str:
+    """FR-32, DW-43: who pays for what a step offers: guests if anything costs, else the couple."""
+    prices = list(prices)
+    return PAY_NOTE if not prices or any(prices) else FREE_NOTE
 
 
 def attendance_field(guest_id: int) -> str:
@@ -231,14 +241,20 @@ class OvernightForm(forms.Form):
         self.coming = coming
 
     @staticmethod
-    def lead() -> str:
-        """FR-16, FR-70: why the cabin is paid for both nights, with the dates from `DAYS`."""
+    def lead(price: int) -> str:
+        """FR-16, FR-70: why the cabin is paid for both nights, with the dates from `DAYS`.
+
+        DW-43: at price 0 the couple covers the cabin; the pay note says so, and the lead
+        says nothing about paying.
+        """
         first, last = DAYS[DAY_KEYS[0]], DAYS[DAY_KEYS[-1]]
-        return (
+        rented = (
             f"Hyttene er leid for hele helgen, fra {first.name.lower()} {first.date} til "
-            f"{last.name.lower()} {last.date}. Begge nettene betales, også for den som bare "
-            "sover der én natt."
+            f"{last.name.lower()} {last.date}."
         )
+        if not price:
+            return rented
+        return f"{rented} Begge nettene betales, også for den som bare sover der én natt."
 
     @classmethod
     def choices(cls, price: int) -> tuple[tuple[str, str], ...]:

@@ -4,7 +4,6 @@ from wedding.rsvp.draft import Draft
 from wedding.rsvp.forms import (
     ATTENDANCE_CHOICES,
     NO,
-    PAY_NOTE,
     WHOLE_CHOICES,
     WHOLE_FIELD,
     YES,
@@ -24,6 +23,7 @@ from wedding.rsvp.forms import (
     meals_field,
     note_field,
     overnight_field,
+    pay_note,
 )
 from wedding.rsvp.steps import DAYS
 from wedding.rules.allergies import (
@@ -154,11 +154,11 @@ def overnight_fields(
         if error:
             errors.append({"target": f"{field}_{YES}", "text": OvernightForm.summary_text(name)})
     fields = {
-        "lead": OvernightForm.lead(),
+        "lead": OvernightForm.lead(prices[CABIN]),
         "price_label": OvernightForm.PRICE_LABEL,
         "price_unit": OvernightForm.PRICE_UNIT,
         "cabin_price": prices[CABIN],
-        "pay_note": PAY_NOTE,
+        "pay_note": pay_note([prices[CABIN]]),
         "choices": OvernightForm.choices(prices[CABIN]),
         "groups": groups,
     }
@@ -179,7 +179,9 @@ def meals_fields(
 ) -> dict[str, object]:
     """FR-15, FR-32, FR-73: step 4's note, hint and meal groups."""
     groups = []
+    offered_prices = []
     for guest_id, name, offered in meal_groups(coming, present):
+        offered_prices += [prices[meal] for meal in offered]
         field = meals_field(guest_id)
         chosen = meals.get(guest_id, [])
         boxes = [
@@ -192,7 +194,7 @@ def meals_fields(
             for meal in offered
         ]
         groups.append({"name": name, "field": field, "boxes": boxes})
-    return {"pay_note": PAY_NOTE, "hint": MealsForm.HINT, "groups": groups}
+    return {"pay_note": pay_note(offered_prices), "hint": MealsForm.HINT, "groups": groups}
 
 
 def allergy_fields(

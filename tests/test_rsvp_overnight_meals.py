@@ -310,6 +310,41 @@ def test_a_price_of_zero(client, seeded):
     assert "Ja, hytte hele helgen </label>" in re.sub(r"\s+", " ", html)
     assert "form-price" not in html
     assert _total(html) == "0 kr"
+    text = page_text(html)
+    assert "fra fredag 26. mai til søndag 28. mai." in text
+    assert "Begge nettene betales" not in text
+    assert "Dette dekker vi, i tillegg til lunsj og middag på bryllupsdagen." in text
+    assert "hver gjest betaler selv" not in text
+
+
+def test_free_meals_say_the_couple_covers_them(client, seeded):
+    """DW-43: when every meal offered on step 4 is 0, the note does not say guests pay."""
+    Settings.objects.update(
+        price_friday_dinner=0, price_saturday_breakfast=0, price_sunday_breakfast=0
+    )
+    _both_stay(client)
+    text = page_text(client.get(_url(SIGMUND, "maltider")).content.decode())
+    assert "Dette dekker vi, i tillegg til lunsj og middag på bryllupsdagen." in text
+    assert "hver gjest betaler selv" not in text
+
+
+def test_one_free_meal_keeps_the_pay_note(client, seeded):
+    """DW-43: with other meals still priced, guests still pay for those."""
+    Settings.objects.update(price_friday_dinner=0)
+    _both_stay(client)
+    text = page_text(client.get(_url(SIGMUND, "maltider")).content.decode())
+    assert "Dette er Hardingasetes priser, og hver gjest betaler selv." in text
+    assert f"Middag fredag {DASH}" not in text
+    assert f"Frokost lørdag {DASH} 260 kr" in text
+
+
+def test_pay_note_follows_the_prices_on_the_step():
+    """DW-43: guests pay if anything on the step costs; the couple covers an all-free step."""
+    from wedding.rsvp.forms import FREE_NOTE, PAY_NOTE, pay_note
+
+    assert pay_note([0, 0]) == FREE_NOTE
+    assert pay_note([0, 340]) == PAY_NOTE
+    assert pay_note([]) == PAY_NOTE
 
 
 def test_sum(client, seeded, django_assert_num_queries):

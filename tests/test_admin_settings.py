@@ -12,6 +12,7 @@ from tests.helpers import log_in_as, page_text
 from wedding.models import Household, HouseholdAnswer, Settings, Submission
 from wedding.rules.price_changes import changed_total_count
 from wedding.selectors import form_prices, sent_answer
+from wedding.services.settings import PRICE_FIELDS
 
 URL = "/admin/innstillinger/"
 
@@ -453,3 +454,69 @@ def test_the_same_value_saved_in_another_tab_is_no_conflict(seeded_with_answers)
 
     assert response.status_code == 302
     assert Settings.objects.get().contact_2_phone == "400 00 002"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("field", ["contact_1_phone", "contact_2_phone"])
+@pytest.mark.parametrize("phone", ["ring meg", "(0)"])
+def test_a_phone_without_digits_is_a_field_error_not_a_preview(seeded_with_answers, field, phone):
+    """DW-22: the footer cannot dial it, so the contact would vanish from every guest page.
+
+    «(0)» is the trunk prefix `tel_number` drops, so it leaves nothing to dial either.
+    """
+    before = Settings.objects.get()
+    response = log_in_as("testpar").post(URL, settings_post_data(**{field: phone}))
+    text = page_text(response.content.decode())
+
+    assert "Skriv et telefonnummer som kan ringes, eller la feltet stå tomt." in text
+    assert "Bekreft og lagre" not in text
+    assert getattr(Settings.objects.get(), field) == getattr(before, field)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("field", list(PRICE_FIELDS))
+def test_a_price_above_the_bound_is_a_field_error_not_a_preview(seeded_with_answers, field):
+    before = getattr(Settings.objects.get(), field)
+    response = log_in_as("testpar").post(URL, settings_post_data(**{field: "100001"}))
+    text = page_text(response.content.decode())
+
+    assert "Prisen kan være høyst 100 000 kr." in text
+    assert "Bekreft og lagre" not in text
+    assert getattr(Settings.objects.get(), field) == before
+
+
+@pytest.mark.django_db
+def test_the_latest_date_as_deadline_keeps_settings_and_guest_pages_working(seeded_with_answers):
+    """DW-35: 9999-12-31 is saved, and no page overflows on the day after it."""
+    client = log_in_as("testpar")
+    preview = client.post(URL, settings_post_data(rsvp_deadline="9999-12-31"))
+    saved = client.post(
+        URL, {"action": "confirm", "confirmation": confirmation_token(preview.content.decode())}
+    )
+
+    assert saved.status_code == 302
+    assert Settings.objects.get().rsvp_deadline == datetime.date.max
+    assert client.get(URL).status_code == 200
+    assert client.get("/admin/").status_code == 200
+    front = client.get("/test-marie000000000000/")
+    assert front.status_code == 200
+    assert "fram til fredag 31. desember 9999 kl. 23:59" in page_text(front.content.decode())
+    form = client.get("/test-sigmund0000000000/svar/")
+    assert form.status_code == 200
+    assert "Hvem kommer?" in page_text(form.content.decode())
+
+
+@pytest.mark.django_db
+def test_the_bounds_themselves_reach_the_preview(seeded_with_answers):
+    """The inclusive price bound, a free meal, a dialable and a blank phone pass the form."""
+    response = log_in_as("testpar").post(
+        URL,
+        settings_post_data(
+            price_cabin_weekend="100000",
+            price_friday_dinner="0",
+            contact_1_phone="+47 400 00 001",
+            contact_2_phone="  ",
+        ),
+    )
+
+    assert "Bekreft og lagre" in page_text(response.content.decode())

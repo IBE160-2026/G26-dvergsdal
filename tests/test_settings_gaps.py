@@ -26,7 +26,10 @@ def test_all_prices_zero_is_a_gap_but_one_free_item_is_not():
     assert gaps(prices=(3200, 0, 120, 120)) == []
 
 
-@pytest.mark.parametrize("phones", [("", "+47 900 00 002"), ("+47 900 00 001", "  "), ("", "")])
+@pytest.mark.parametrize(
+    "phones",
+    [("", "+47 900 00 002"), ("+47 900 00 001", "  "), ("", ""), ("ring meg", "+47 900 00 002")],
+)
 def test_a_blank_phone_number_is_a_gap(phones):
     assert gaps(phones=phones) == [PHONES]
 

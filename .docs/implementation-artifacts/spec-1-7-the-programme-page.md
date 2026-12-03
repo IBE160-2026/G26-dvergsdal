@@ -158,4 +158,4 @@ Status: done
 
 **Verification:** `uv run pytest` 628 passed; ruff and djlint clean; MT-1 (1.7), MT-19 (click, keyboard, touch, short viewport, lines), MT-20 (alternating at 360/320/260px, one-sided at 259/180px, dots level with the time, larger default text) and MT-21 (accessibility tree, emulated forced colours) run by Claude with Playwright in Edge 157 after the patches.
 
-**Residual risks:** times and text are placeholders until Story 7.4; a meal price of 0 would read «betales selv: 0 kr.» until Story 4.5 decides; under a real dark contrast theme the ink icons may be hard to see (decorative; not tested with a real Windows theme).
+**Residual risks:** times and text are placeholders until Story 7.4; a meal price of 0 would read «betales selv: 0 kr.» until Story 4.5 decides (done 2026-12-03: it reads «… dekker vi.», [follow-up](spec-4-5-price-zero-phone-and-latest-deadline.md)); under a real dark contrast theme the ink icons may be hard to see (decorative; not tested with a real Windows theme).
