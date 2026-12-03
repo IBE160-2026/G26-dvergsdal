@@ -195,6 +195,7 @@ LOGGING = {
         "mask_link_codes": {"()": "config.logging_filters.MaskLinkCodes"},
         "require_debug_true": {"()": "django.utils.log.RequireDebugTrue"},
         "below_warning": {"()": "config.logging_filters.BelowWarning"},
+        "log_budget": {"()": "config.logging_filters.LogBudget"},
     },
     "formatters": {
         "django.server": {
@@ -211,7 +212,7 @@ LOGGING = {
         },
         "errors": {
             "level": "WARNING",
-            "filters": ["mask_link_codes"],
+            "filters": ["mask_link_codes", "log_budget"],
             "class": "logging.StreamHandler",
         },
         "django.server": {

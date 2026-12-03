@@ -10,11 +10,15 @@ to `[code]`, and any bare 22-character code (Story 3.1 widened both). It also
 hides what the couple typed into the guest search (`?q=<name>` becomes
 `?q=[search]`, a Story 6.3 follow-up), since that is a guest's name.
 `BelowWarning` keeps the debug-only console handler to INFO, since
-the `errors` handler already writes WARNING and above.
+the `errors` handler already writes WARNING and above. `LogBudget` caps repeated
+WARNING and ERROR lines on that handler (Story 6.6 follow-up).
 """
 
 import logging
 import re
+import threading
+import time
+from collections.abc import Callable
 
 # First path segments that are never link codes, so they stay readable in the
 # log (Story 3.1 adds `admin`). Anything not listed here is masked: masking too
@@ -127,3 +131,63 @@ class BelowWarning(logging.Filter):
 
     def filter(self, record: logging.LogRecord) -> bool:
         return record.levelno < logging.WARNING
+
+
+class LogBudget(logging.Filter):
+    """Story 6.6 follow-up: caps repeated records so a flood cannot bury the rest.
+
+    At most `per_window` records pass per window of `window` seconds (a fixed
+    window from its first record) for each source: logger, level, file and line,
+    plus the response status Django puts on `django.request` records and an
+    optional `budget_key` from `extra`. A source is fixed in the code, so the
+    refused-login lines with their different digests, or Django's 404s for any
+    path, share one budget, also after `MaskLinkCodes` has formatted the message,
+    while 404, 403, 429 and 500 lines, and failed and refused logins, each keep
+    their own. The record that reaches the cap passes with a note that further
+    lines are dropped, and the first record of a later window says how many were.
+    Each process keeps its own count; on Vercel that is per function instance.
+    """
+
+    def __init__(
+        self,
+        per_window: int = 20,
+        window: float = 60.0,
+        clock: Callable[[], float] = time.monotonic,
+    ):
+        super().__init__()
+        self.per_window, self.window, self.clock = per_window, window, clock
+        self._lock = threading.Lock()
+        # source -> (window start, records passed, records dropped)
+        self._budgets: dict[tuple, tuple[float, int, int]] = {}
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        source = (
+            record.name,
+            record.levelno,
+            record.pathname,
+            record.lineno,
+            getattr(record, "status_code", None),
+            getattr(record, "budget_key", None),
+        )
+        now = self.clock()
+        with self._lock:
+            started, passed, dropped = self._budgets.get(source, (now, 0, 0))
+            if now - started >= self.window:
+                started, passed = now, 0
+            if passed > self.per_window:
+                self._budgets[source] = (started, passed, dropped + 1)
+                return False
+            self._budgets[source] = (started, passed + 1, 0)
+        if passed == self.per_window:
+            note = "limit reached: similar lines are dropped for the rest of this minute"
+        elif dropped:
+            note = f"{dropped} similar lines were dropped before this one"
+        else:
+            return True
+        try:
+            message = record.getMessage()
+        except Exception:
+            return True  # an unformattable record passes as it is, without the note
+        record.msg = f"{message} ({note})"
+        record.args = ()
+        return True

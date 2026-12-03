@@ -39,6 +39,8 @@ def _log_attempt(outcome: str, username: str, remote_addr: str, suffix: str = ""
         _tag("user", _normalised_name(username)),
         _tag("address", rate_limit_address(remote_addr)),
         suffix,
+        # Failed and refused logins get separate log budgets (config/logging_filters.py).
+        extra={"budget_key": outcome},
     )
 
 
