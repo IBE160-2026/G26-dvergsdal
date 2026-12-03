@@ -1151,7 +1151,7 @@ So that they know to look for the money.
 **Given** «Jeg har betalt» on the payment details or status block
 **When** the guest opens it
 **Then** the amount is prefilled with what is owed, the method is Vipps or bank, and an optional field says who paid if it was someone else (FR-35)
-**And** amounts accept «900», «900 kr» and «1 450»; zero, negative amounts and øre («1 450,50») are refused with FR-22 errors
+**And** amounts accept «900», «900 kr» and «1 450»; zero, negative amounts, øre («1 450,50») and amounts above 10 000 000 kr are refused with FR-22 errors (upper bound added 2026-12-03, 5.1 acceptance review P2)
 **And** «Jeg har betalt» is not shown when the household owes nothing
 
 **Given** a saved report

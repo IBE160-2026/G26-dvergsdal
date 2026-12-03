@@ -55,6 +55,13 @@ def guest_balance(total: int, report: int | None) -> int:
     return total - (report or 0)
 
 
+# Story 5.1 review P2: the most a guest can report paid. It is above the largest
+# total a household can reach (`MAX_HOUSEHOLD_SIZE` people with everything
+# chosen at `MAX_PRICE`), leaving room for an overpayment, and at most the
+# couple's `MAX_REGISTERED_AMOUNT`, which fits the database integer.
+# tests/test_payment_rules.py pins the chain with `household_total`.
+MAX_REPORTED_AMOUNT = 10_000_000
+
 _GUEST_AMOUNT = re.compile(
     r"(?:[0-9]+|[0-9]{1,3}(?:[ \u00a0\u202f][0-9]{3})+)(?:\s*kr)?", re.IGNORECASE
 )

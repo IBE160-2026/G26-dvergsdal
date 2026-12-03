@@ -375,7 +375,7 @@ Some Vipps payments and bank transfers have come in.
 - **FR-34** After sending, a household with something to pay chooses "Pay now" or "Pay later". [UJ-1, D8]
   - **Pay now** shows the amount, the Vipps number, the bank account number and the household's payment message (FR-71).
   - **Pay later** explains that the link always shows what is owed and how to pay.
-- **FR-35** The guest can report "I have paid", with the amount (pre-filled with what is owed), the method (Vipps or bank) and, if someone else paid, who. Afterwards the guest sees what they reported and when, and can correct it. [UJ-1, UJ-5, review]
+- **FR-35** The guest can report "I have paid", with the amount (pre-filled with what is owed), the method (Vipps or bank) and, if someone else paid, who. Afterwards the guest sees what they reported and when, and can correct it. An amount above 10 000 000 kr, which is above any total a household can reach with the FR-64 price bound, is refused with a field error (Story 5.1 follow-up, 2026-12-03). [UJ-1, UJ-5, review]
 - **FR-36** If the total changes after the guest has reported paying, the guest sees what remains to pay, or that the couple has been told and will refund the difference. [UJ-2]
 - **FR-71** Each household has its own payment message: "Bryllup" followed by the household's names. The couple can adjust it, and the site warns if two households would get the same message. [review]
 

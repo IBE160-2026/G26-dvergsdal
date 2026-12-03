@@ -10,10 +10,13 @@ from tests.helpers import page_text
 from wedding.actors import GuestActor
 from wedding.links import resolve_code
 from wedding.models import PaymentReport, Settings
+from wedding.rsvp.payment_forms import PaymentReportForm
 from wedding.rules.answer import Answer
+from wedding.rules.money import MAX_REPORTED_AMOUNT
 from wedding.services.answers import send_answer
 from wedding.services.exceptions import InvalidPaymentReport, NotAllowed
-from wedding.services.payment_reports import report_payment
+from wedding.services.payment_reports import AMOUNT_TOO_LARGE, report_payment
+from wedding.templatetags.money import kroner
 
 SIGMUND = "test-sigmund0000000000"
 SYNNE = "test-synne000000000000"
@@ -183,3 +186,57 @@ def test_service_refuses_invalid_stored_payment_facts(
     with pytest.raises(InvalidPaymentReport):
         report_payment(resolve_code(SIGMUND), amount=amount, method=method, payer_name=payer_name)
     assert PaymentReport.objects.count() == before
+
+
+@pytest.mark.parametrize("typed", ["10000000", "10 000 000", "10000000 kr"])
+def test_highest_reported_amount_is_saved(client, seeded_with_answers, typed):
+    response = client.post(f"/{SIGMUND}/svar/betal/", {"amount": typed, "method": "bank"})
+
+    assert response.status_code == 302
+    report = PaymentReport.objects.get(household=resolve_code(SIGMUND).household)
+    assert report.amount == MAX_REPORTED_AMOUNT == 10_000_000
+
+
+def test_form_bound_is_an_amount_field_error():
+    accepted = PaymentReportForm({"amount": "10 000 000", "method": "vipps"})
+    rejected = PaymentReportForm({"amount": "10 000 001", "method": "vipps"})
+
+    assert accepted.is_valid()
+    assert not rejected.is_valid()
+    assert rejected.errors == {"amount": [AMOUNT_TOO_LARGE]}
+    assert f"Beløpet kan være høyst {kroner(10_000_000)}." == AMOUNT_TOO_LARGE
+
+
+@pytest.mark.parametrize("typed", ["10 000 001", "9" * 30])
+def test_too_large_report_is_a_field_error_and_keeps_the_old_report(
+    client, seeded_with_answers, typed
+):
+    actor = resolve_code(SIGMUND)
+    report_payment(actor, amount=900, method="vipps", payer_name="Marie")
+
+    response = client.post(
+        f"/{SIGMUND}/svar/betal/", {"amount": typed, "method": "bank", "payer_name": "Endret"}
+    )
+
+    assert response.status_code == 200
+    page = response.content.decode()
+    assert f'value="{typed}"' in page
+    assert response.context["form"].errors == {"amount": [AMOUNT_TOO_LARGE]}
+    assert 'aria-invalid="true"' in page
+    report = PaymentReport.objects.get(household=actor.household)
+    assert (report.amount, report.method, report.payer_name) == (900, "vipps", "Marie")
+
+
+@pytest.mark.parametrize("earlier", [None, 900])
+@pytest.mark.parametrize("amount", [MAX_REPORTED_AMOUNT + 1, 10**30])
+def test_service_refuses_amount_above_the_bound(seeded_with_answers, earlier, amount):
+    actor = resolve_code(SIGMUND)
+    if earlier:
+        report_payment(actor, amount=earlier, method="vipps")
+    before = list(PaymentReport.objects.values_list("household_id", "amount"))
+
+    with pytest.raises(InvalidPaymentReport) as refused:
+        report_payment(actor, amount=amount, method="bank")
+
+    assert str(refused.value) == AMOUNT_TOO_LARGE
+    assert list(PaymentReport.objects.values_list("household_id", "amount")) == before
