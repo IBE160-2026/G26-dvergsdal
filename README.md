@@ -41,7 +41,7 @@ uv run manage.py runserver
 
 Åpne <http://127.0.0.1:8000/> i nettleseren. Den viser siden for ugyldige lenker, «Dette er en privat invitasjon», fordi invitasjonen bare åpnes med en personlig lenke; fyll inn testdata (se [Testdata](#testdata)) og åpne en testlenke for å se den. Stilprøven ligger på <http://127.0.0.1:8000/stil/>. Stopp serveren med `Ctrl+C`.
 
-`uv sync --locked` installerer Python 3.14 og nøyaktig de låste versjonene i `uv.lock`, med samme kommando som GitHub Actions. Stemmer ikke `uv.lock` med `pyproject.toml`, stopper den med en melding i stedet for å endre låsefilen. `migrate` lager den lokale databasen `db.sqlite3` og cachetabellen for innloggingsgrensen. Git ignorerer databasen.
+`uv sync --locked` installerer Python 3.14 og nøyaktig de låste versjonene i `uv.lock`, med samme kommando som GitHub Actions. Stemmer ikke `uv.lock` med `pyproject.toml`, stopper den med en melding i stedet for å endre låsefilen. Skjer det likevel, for eksempel med en mye nyere uv, virker `uv sync` uten `--locked`, men den kan da endre `uv.lock`. Er port 8000 opptatt, start serveren med `uv run manage.py runserver 8001` og bytt 8000 med 8001 i adressene under. `migrate` lager den lokale databasen `db.sqlite3` og cachetabellen for innloggingsgrensen. Git ignorerer databasen.
 
 ## Testdata
 
@@ -110,16 +110,16 @@ uv run manage.py create_admin <brukernavn> --role helper
 
 ## Svarskjemaet
 
-Fyll inn testdata og start serveren (se [Testdata](#testdata)), åpne en testlenke, for eksempel <http://127.0.0.1:8000/test-sigmund0000000000/>, og trykk «Svar på invitasjonen» nederst i svarfeltet. Skjemaet åpnes på `/<kode>/svar/`. «Bytt» (i husstander med flere enn én person) endrer hvem som svarer. Skjemaet har seks steg og en oppsummering:
+Fyll inn testdata og start serveren (se [Testdata](#testdata)), åpne en testlenke, for eksempel <http://127.0.0.1:8000/test-sigmund0000000000/>, og trykk «Svar på invitasjonen» nederst i svarfeltet. Skjemaet åpnes på `/<kode>/svar/`. «Bytt» (i husstander med flere enn én person) endrer hvem som svarer. Skjemaet har opptil seks steg og en oppsummering; et steg som ikke gjelder noen i husstanden, hoppes over, og «Steg n av m» teller bare stegene som gjelder:
 
 1. «Hvem kommer?» (story 2.1): «Kommer» eller «Kommer ikke» for hver person. Kommer ingen, går «Fortsett» rett til «Se over svaret».
 2. «Er alle som kommer, med hele helgen?» (story 2.2): med «Nei» velger hver person dagene sine, og dagene må komme etter hverandre.
-3. «Hvem skal overnatte på Hardingasete?» (story 2.3): hytte hele helgen for dem som er med mer enn én dag.
-4. «Hvilke måltider skal vi bestille?» (story 2.3): bare måltidene hver person kan få ut fra dagene sine. Steg 3 og 4 viser «Totalt for husstanden», alltid regnet ut på serveren; med JavaScript oppdateres summen mens gjesten velger, via `POST /<kode>/svar/sum/?steg=<steg>`, som ikke lagrer noe.
+3. «Hvem skal overnatte på Hardingasete?» (story 2.3): hytte hele helgen for dem som er med mer enn én dag. Hoppes over når ingen kan overnatte.
+4. «Hvilke måltider skal vi bestille?» (story 2.3): bare måltidene hver person kan få ut fra dagene sine, og hoppes over når ingen kan få et måltid. Steg 3 og 4 viser «Totalt for husstanden», alltid regnet ut på serveren; med JavaScript oppdateres summen mens gjesten velger, via `POST /<kode>/svar/sum/?steg=<steg>`, som ikke lagrer noe.
 5. «Allergier og matbehov» (valgfritt, story 2.4 og 2.6b): opplysningene lagres bare når gjesten svarer «Ja» til samtykket, og den som svarer for andre, må bekrefte at de er enige.
 6. «Hvem blir med på fjellturen fredag?» (story 2.5): hoppes over når ingen er med fredag.
 
-«Se over svaret» (story 2.5) viser hele svaret før det sendes, med «Endre» for hvert steg. «Send svaret» (story 2.6a) lagrer det én gang, også om knappen trykkes to ganger (story 2.6c), og fører til kvitteringen «Svaret er sendt» (story 2.7). Skal husstanden betale noe, viser «Slik betaler du» beløpet, Vipps-nummeret og kontonummeret; «Kopier»-knappene vises bare i en sikker sammenheng (https eller localhost). Etter svaret viser invitasjonen statusen i stedet for svarfeltet (story 2.8).
+«Se over svaret» (story 2.5) viser hele svaret før det sendes, med «Endre» for hvert steg. «Send svaret» (story 2.6a) lagrer det én gang, også om knappen trykkes to ganger (story 2.6c), og fører til kvitteringen «Svaret er sendt» (story 2.7). Skal husstanden betale noe, viser «Slik betaler du» beløpet, Vipps-nummeret og kontonummeret; «Kopier»-knappene vises bare med JavaScript i en sikker sammenheng (https eller localhost). Etter svaret viser invitasjonen statusen i stedet for svarfeltet (story 2.8).
 
 Ingenting lagres i databasen før svaret sendes: til da ligger utkastet i informasjonskapselen `rsvp_draft` i nettleseren. Øktkapselen `rsvp_visit` (verdien «1», ingen svar) forsvinner når nettleseren lukkes, og kommer gjesten tilbake med et utkast uten den, spør skjemaet «Vil du fortsette der du slapp?» (story 2.9). Fram til svarfristen kan husstanden endre svaret med «Se eller endre svar» på invitasjonen (story 4.1). Har noen andre i husstanden sendt et svar i mellomtiden, lagres ingenting, og «Se over svaret» viser hva som er forskjellig (story 4.2). Etter fristen ser besvarte husstander svaret sitt uten å kunne endre det, og ubesvarte ser «Svarfristen har gått ut» (story 4.3, se [Manuell test av låst svarfrist](#manuell-test-av-låst-svarfrist)).
 
@@ -133,7 +133,7 @@ Alle testene kjøres med én kommando:
 uv run pytest
 ```
 
-Det tar 1,5–3,5 minutter. Alle testene skal gå grønt. Med SQLite står 4 tester som `skipped`, og det er ventet: alle fire ligger i [tests/test_admin_login_limits.py](tests/test_admin_login_limits.py) og prøver at samtidige innloggingsforsøk venter på tur i PostgreSQL, så de kjører bare i GitHub-jobben mot PostgreSQL. Hopper pytest over andre tester enn disse, er noe galt med oppsettet; `uv run pytest -rs` viser hvilke og hvorfor. Testene sjekker også at modellene og migreringene stemmer (`makemigrations --check` i [tests/test_project_setup.py](tests/test_project_setup.py)), så det er ikke en egen kommando.
+Det tar rundt halvannet minutt på GitHub og tre til fire minutter på en vanlig bærbar PC. Alle testene skal gå grønt. Med SQLite (`DATABASE_URL` ikke satt) står 4 tester som `skipped`, og det er ventet: alle fire ligger i [tests/test_admin_login_limits.py](tests/test_admin_login_limits.py) og prøver at samtidige innloggingsforsøk venter på tur i PostgreSQL, så de kjører bare i GitHub-jobben mot PostgreSQL. Hopper pytest over andre tester enn disse, er noe galt med oppsettet; `uv run pytest -rs` viser hvilke og hvorfor. Testene sjekker også at modellene og migreringene stemmer (`makemigrations --check` i [tests/test_project_setup.py](tests/test_project_setup.py)), så det er ikke en egen kommando.
 
 På GitHub kjører de samme testene to ganger for hver pull request: mot SQLite (som lokalt) og mot PostgreSQL 17, siden den ekte siden bruker Postgres. Vil du kjøre dem mot Postgres selv, setter du `DATABASE_URL` til en tom testdatabase du kan miste før du kjører `uv run pytest`; pytest lager og fjerner en egen `test_`-database ved siden av.
 
