@@ -6,18 +6,23 @@ household's names.
 """
 
 import pytest
+from django.db.backends.base.operations import BaseDatabaseOperations
 
+from wedding.models import Settings
+from wedding.rules.answer import Answer
 from wedding.rules.days import MEAL_KEYS
 from wedding.rules.households import MAX_HOUSEHOLD_SIZE, payment_message
 from wedding.rules.money import (
     MAX_REPORTED_AMOUNT,
     digits_only,
     guest_balance,
+    household_total,
     parse_guest_amount,
     payment_status,
 )
 from wedding.rules.payments import MAX_REGISTERED_AMOUNT
-from wedding.services.settings import MAX_PRICE
+from wedding.selectors import form_prices
+from wedding.services.settings import MAX_PRICE, PRICE_FIELDS
 
 
 @pytest.mark.parametrize(
@@ -95,7 +100,25 @@ def test_payment_status(answered, total, received, refunded, status):
 
 
 def test_reported_amount_bound_covers_every_total_and_fits_the_payment_bound():
-    """Story 5.1 review P2: a reachable total is always reportable and matchable."""
-    most_per_person = MAX_PRICE * (1 + len(MEAL_KEYS))
-    assert MAX_HOUSEHOLD_SIZE * most_per_person <= MAX_REPORTED_AMOUNT
-    assert MAX_REPORTED_AMOUNT <= MAX_REGISTERED_AMOUNT <= 2_147_483_647
+    """Story 5.1 review P2: a reachable total is always reportable and matchable.
+
+    The largest household with everything chosen, every price at `MAX_PRICE`,
+    through the real `household_total` and `form_prices`.
+    """
+    members = range(1, MAX_HOUSEHOLD_SIZE + 1)
+    answer = Answer(
+        attendance=dict.fromkeys(members, True),
+        whole=True,
+        night=dict.fromkeys(members, True),
+        meals=dict.fromkeys(members, MEAL_KEYS),
+    )
+    prices = form_prices(Settings(**dict.fromkeys(PRICE_FIELDS, MAX_PRICE)))
+    largest = household_total(answer, prices)
+
+    assert largest == MAX_HOUSEHOLD_SIZE * MAX_PRICE * (1 + len(MEAL_KEYS))
+    assert largest <= MAX_REPORTED_AMOUNT <= MAX_REGISTERED_AMOUNT
+    # The column type of `PaymentReport.amount` and `Payment.amount` on PostgreSQL.
+    assert (
+        BaseDatabaseOperations.integer_field_ranges["PositiveIntegerField"][1]
+        >= MAX_REGISTERED_AMOUNT
+    )

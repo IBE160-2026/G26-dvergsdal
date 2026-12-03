@@ -4,7 +4,7 @@ from django import forms
 
 from wedding.models import PaymentReport
 from wedding.rules.money import MAX_REPORTED_AMOUNT, parse_guest_amount
-from wedding.services.payment_reports import TOO_LARGE
+from wedding.services.payment_reports import AMOUNT_TOO_LARGE
 
 
 class PaymentReportForm(forms.Form):
@@ -28,5 +28,5 @@ class PaymentReportForm(forms.Form):
                 "Skriv et helt kronebeløp over 0, for eksempel 900 eller 1 450 kr."
             )
         if amount > MAX_REPORTED_AMOUNT:
-            raise forms.ValidationError(TOO_LARGE)
+            raise forms.ValidationError(AMOUNT_TOO_LARGE)
         return amount
