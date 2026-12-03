@@ -2,7 +2,7 @@
 title: 'Story 6.6 follow-up: the login limit is serialised on PostgreSQL'
 type: 'bugfix'
 created: '2026-12-03'
-status: 'in-progress'
+status: 'done'
 route: 'oneshot'
 context:
   - '{project-root}/.docs/implementation-artifacts/spec-6-6-login-limits-hold-and-failures-are-logged.md'
@@ -49,3 +49,7 @@ Blind Hunter (one layer), 14 findings:
 ## Verification
 
 - Locally (SQLite): `uv run pytest -q tests/test_admin_login_limits.py tests/test_guest_link_limits.py`: 18 passed, 4 PostgreSQL tests skipped. `uv run ruff check .` and `uv run ruff format --check .`: clean.
+- **First CI run (PR #82) failed, and two test problems were fixed.** (1) On PostgreSQL the lock adds four queries (lock timeout and lock, in reserve and finish), so the five tests that pin an unknown code's query count expected 21 and got 25. They now add `LIMITER_LOCK_QUERIES` from `tests/helpers.py` (4 on PostgreSQL, 0 on SQLite). (2) The new transactional tests flushed the database at teardown, and the flush recreated the content types. `test_settings_model`'s `serialized_rollback` test then collided with them, on SQLite too, although the lock tests themselves were skipped there. The lock tests now use `serialized_rollback=True` as well, so their flush leaves content types alone.
+- CI after the fix: `checks` (SQLite) and `postgres` green. The PostgreSQL job ran 2031 tests, none skipped, so all four lock tests ran.
+- Mutation check in CI on a temporary branch (deleted afterwards), with `_serialise` removed from `_reserve` and `_finish`: the three lock tests that depend on it failed on PostgreSQL (plus the ten pinned query counts). The fourth, that link codes do not wait for an admin scope, passes either way, as it should.
+
