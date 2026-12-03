@@ -531,7 +531,8 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 
 - source_spec: `.docs/implementation-artifacts/spec-6-6-login-limits-hold-and-failures-are-logged.md`
   summary: Hosting story: on PostgreSQL the limiter's count-then-insert in `wedding/services/rate_limits.py` is not serialised (READ COMMITTED), so parallel workers can push a scope past its share and let Django cull live locks. Take a lock (for example `pg_advisory_xact_lock` or `SELECT … FOR UPDATE` on a row) in `_reserve`, or keep SQLite.
-  evidence: Blind Hunter in the follow-up review; correct today on SQLite's IMMEDIATE transactions, not yet tested on PostgreSQL.
+  evidence: Blind Hunter in the follow-up review; correct on SQLite's IMMEDIATE transactions.
+  status (2026-12-03): done in [spec-6-6-login-limits-lock-on-postgresql.md](spec-6-6-login-limits-lock-on-postgresql.md).
 
 - source_spec: `.docs/implementation-artifacts/spec-6-6-login-limits-hold-and-failures-are-logged.md`
   summary: Hosting story: every refused admin login writes a WARNING (and a full store an ERROR), so an attacker can make the log large. Set log volume limits and retention together with the hosting story's log item, or log only the first refusal per key per window.

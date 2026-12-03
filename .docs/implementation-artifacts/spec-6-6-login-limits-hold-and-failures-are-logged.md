@@ -35,7 +35,7 @@ context:
 Blind Hunter (one layer; Edge Case and Acceptance layers skipped for a oneshot), 9 findings:
 
 - **high, patched.** One IPv6 host could fill the whole store with unknown link codes and, with fail-closed, lock the couple out of admin. Fixed with a share per scope and /64 grouping; `test_spraying_link_codes_never_fills_the_admin_logins_share` and `test_an_ipv6_network_counts_as_one_address`.
-- **medium, deferred to the hosting story.** On PostgreSQL (READ COMMITTED) parallel workers can all pass the count and push a scope past its share. The limiter is correct on SQLite's IMMEDIATE transactions, which is what runs now. Recorded in deferred-work.md and in AD-15.
+- **medium, patched in a follow-up.** On PostgreSQL (READ COMMITTED) parallel workers can all pass the count and push a scope past its share. The limiter was correct on SQLite's IMMEDIATE transactions. Recorded in deferred-work.md and the architecture's «Throttling details» row, and fixed the same day in [the PostgreSQL lock spec](spec-6-6-login-limits-lock-on-postgresql.md).
 - **medium, patched.** Every guest page ran an extra `COUNT(*)`. Replaced by the «full» marker read in the existing `get_many`.
 - **low, patched.** A full store shows the same notice as a real lockout. The README now explains the state and the log line that tells them apart; a separate text was not added, because it would tell an attacker that the store is full.
 - **medium, patched.** Missing tests: added a view test of a full admin share (429, `Retry-After: 60`, both log lines), a test that expired rows free a scope and Django's real cull keeps a live lock, and the IPv6 test. Mutation check: disabling the room check, the per-scope share, the /64 grouping or the read-back each fails at least one test.
