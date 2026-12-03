@@ -28,6 +28,12 @@ Rikke's answers to the open hosting questions, given while preparing the first t
 - **Vercel Hobby.** Rikke accepts the Hobby plan for the couple's private wedding.
 - **Still open before real guest data.** The EU/EEA region for functions and database, restore rehearsal and the data processing agreement. The real site is expected to use Vercel with a hosted PostgreSQL in an EU region, which changes the production rule in AD-5; that change is made in the architecture when the story is built, not before.
 
+## Log retention · 2026-12-03
+
+**Fact.** Vercel keeps runtime logs for 1 hour on the Hobby plan (1 day on Pro, 30 days with Observability Plus), per the Limits table in [Runtime logs](https://vercel.com/docs/logs/runtime). In the dashboard: the project, **Logs** in the sidebar, and the **Timeline** selector shows how far back the logs go. Times are in UTC.
+
+**Decision (Rikke, 2026-12-03: «1 time»).** One hour is enough for the couple's private wedding site. It keeps personal data out of long-lived logs; the cost is that traces of an attack at night are gone by morning, while the login and link limits keep working regardless. No paid log plan or log drain. This settles the retention half of the log task above; the volume half is capped in the app ([spec](spec-6-6-log-volume-is-bounded.md)).
+
 ## Hosting decision · 2026-11-30
 
 **Why.** The project's Vercel deployment has no database (`db.sqlite3` is not in git and Vercel has no durable disk), so every guest link there ended on "Dette er en privat invitasjon". Rikke wants the site ready for the real wedding and does not want to pay. A first idea, a throw-away demo database in `/tmp` seeded at start-up, was dropped: it would have been built and then replaced.
