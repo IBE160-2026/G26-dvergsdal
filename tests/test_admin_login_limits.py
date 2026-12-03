@@ -2,11 +2,13 @@
 follow-up: a full store or a lost write refuses, and failed logins are logged)."""
 
 import logging
+import threading
+import time
 from unittest.mock import patch
 
 import pytest
 from django.core.cache import caches
-from django.db import connection
+from django.db import connection, transaction
 from django.test import Client
 from django.urls import reverse
 
@@ -19,6 +21,7 @@ from wedding.services.rate_limits import (
     Limit,
     finish_attempt,
     is_blocked,
+    lock_key,
     reserve_attempt,
 )
 
@@ -315,3 +318,118 @@ def test_a_successful_login_is_not_logged(client, seeded_with_answers, clock, ca
     with caplog.at_level(logging.WARNING, logger="dashboard.login"):
         assert _post(client, "testpar", PASSWORD).status_code == 302
     assert not [record for record in caplog.records if record.name == "dashboard.login"]
+
+
+# Story 6.6 follow-up: on PostgreSQL the limiter's transactions take turns per
+# scope. SQLite serialises them with IMMEDIATE transactions, so these tests run in
+# CI's PostgreSQL job and skip locally.
+
+# `serialized_rollback` keeps the teardown flush from recreating content types,
+# which would collide with test_settings_model's serialized_rollback test.
+postgresql_only = pytest.mark.django_db(transaction=True, serialized_rollback=True)
+
+
+@pytest.fixture
+def lock_holder():
+    """Hold a scope's advisory lock in another thread; the returned call lets go."""
+    if connection.vendor != "postgresql":
+        pytest.skip("SQLite serialises the limiter with IMMEDIATE transactions")
+    held, release, threads = threading.Event(), threading.Event(), []
+
+    def hold(scope):
+        try:
+            with transaction.atomic(), connection.cursor() as cursor:
+                cursor.execute("SELECT pg_advisory_xact_lock(%s, %s)", lock_key(scope))
+                held.set()
+                release.wait(10)
+        finally:
+            connection.close()
+
+    def start(scope):
+        thread = threading.Thread(target=hold, args=(scope,))
+        threads.append(thread)
+        thread.start()
+        assert held.wait(10), "the test could not take the lock"
+        return release.set
+
+    yield start
+    release.set()
+    for thread in threads:
+        thread.join(10)
+    caches["rate_limits"].clear()
+
+
+def _in_thread(function, *args, **kwargs):
+    """Run `function` in a thread with its own connection; return (thread, outcome)."""
+    outcome = {}
+
+    def run():
+        try:
+            outcome["value"] = function(*args, **kwargs)
+        except Exception as error:  # kept for the test's assertion
+            outcome["error"] = error
+        finally:
+            connection.close()
+
+    thread = threading.Thread(target=run)
+    thread.start()
+    return thread, outcome
+
+
+def _a_session_waits_for_an_advisory_lock(seconds=5.0):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted"
+            )
+            if cursor.fetchone()[0]:
+                return True
+        time.sleep(0.05)
+    return False
+
+
+@postgresql_only
+def test_on_postgresql_a_reservation_waits_for_its_scopes_lock(lock_holder):
+    release = lock_holder("lock-test")
+    thread, outcome = _in_thread(reserve_attempt, (Limit("lock-test", "someone", 5),))
+    assert _a_session_waits_for_an_advisory_lock()
+    assert not outcome, "the reservation did not wait for the lock"
+    release()
+    thread.join(10)
+    attempt, retry = outcome["value"]
+    assert attempt is not None
+    assert retry == 0
+
+
+@postgresql_only
+def test_on_postgresql_finishing_an_attempt_waits_for_the_lock(lock_holder):
+    attempt, _ = reserve_attempt((Limit("lock-test", "someone", 1),))
+    release = lock_holder("lock-test")
+    thread, outcome = _in_thread(finish_attempt, attempt, failed=True)
+    assert _a_session_waits_for_an_advisory_lock()
+    assert not outcome, "finishing did not wait for the lock"
+    release()
+    thread.join(10)
+    assert "error" not in outcome
+    assert reserve_attempt((Limit("lock-test", "someone", 1),)) == (None, 900)
+
+
+@postgresql_only
+def test_on_postgresql_link_codes_never_wait_for_the_admin_login(lock_holder):
+    lock_holder("admin-login-address")
+    thread, outcome = _in_thread(reserve_attempt, (Limit("guest-link", "192.0.2.5", 20),))
+    thread.join(10)
+    attempt, retry = outcome["value"]
+    assert attempt is not None
+    assert retry == 0
+
+
+@postgresql_only
+def test_on_postgresql_a_lock_not_granted_in_time_refuses(lock_holder, monkeypatch, caplog):
+    monkeypatch.setattr("wedding.services.rate_limits._LOCK_TIMEOUT", "200ms")
+    lock_holder("lock-test")
+    with caplog.at_level(logging.ERROR, logger="wedding.rate_limits"):
+        refused = reserve_attempt((Limit("lock-test", "someone", 5),))
+    assert refused == (None, UNAVAILABLE_RETRY_SECONDS)
+    assert "lock was not granted in time" in caplog.text

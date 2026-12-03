@@ -28,7 +28,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from guests import views
-from tests.helpers import checked_radios, page_text, row_counts
+from tests.helpers import LIMITER_LOCK_QUERIES, checked_radios, page_text, row_counts
 from wedding.actors import SYSTEM
 from wedding.models import Guest, Household, Settings
 from wedding.rsvp.draft import COOKIE_NAME, SALT
@@ -180,7 +180,7 @@ def test_one_person_has_no_bytt(client, seeded):
 def test_unknown_code_is_g1(client, seeded, django_assert_num_queries, path, method):
     """FR-5: an unknown code gives G1 with 404. The count is mostly the shared
     rate limiter recording the failed code (Story 8.6 and the 6.6 follow-up)."""
-    with django_assert_num_queries(21):
+    with django_assert_num_queries(21 + LIMITER_LOCK_QUERIES):
         response = getattr(client, method)(path)
     assert response.status_code == 404
     assert response.content == client.get("/").content

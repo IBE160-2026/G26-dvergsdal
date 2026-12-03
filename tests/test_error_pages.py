@@ -27,7 +27,13 @@ from django.urls import get_resolver
 import config.urls
 from config import error_handlers
 from guests import views
-from tests.helpers import IMPERSONAL_FORBIDDEN, page_text, row_counts, tel_rows
+from tests.helpers import (
+    IMPERSONAL_FORBIDDEN,
+    LIMITER_LOCK_QUERIES,
+    page_text,
+    row_counts,
+    tel_rows,
+)
 from tests.test_guest_privacy import _assert_private_headers, _head_tags, _preview
 from wedding.models import Household, Settings
 
@@ -120,7 +126,9 @@ def _assert_reachable(html: str) -> None:
 # 404 (FR-5, FR-6)
 
 
-@pytest.mark.parametrize(("path", "queries"), [("/hei/x/", 0), (f"/{UNKNOWN}/svar/", 21)])
+@pytest.mark.parametrize(
+    ("path", "queries"), [("/hei/x/", 0), (f"/{UNKNOWN}/svar/", 21 + LIMITER_LOCK_QUERIES)]
+)
 @pytest.mark.parametrize("seed", [True, False], ids=["seeded", "empty"])
 def test_404_without_a_valid_code_is_g1(request, django_assert_num_queries, path, queries, seed):
     """FR-5: an address that is not a page and does not start with a valid code
