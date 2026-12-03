@@ -14,6 +14,7 @@ from wedding.models import AttentionMark, Guest, Settings, User
 from wedding.rules.attention import PAYMENT_MISMATCH
 from wedding.rules.households import NOT_ANSWERED
 from wedding.services.households import NewGuest, profile_version, update_household
+from wedding.services.moves import move_guest
 from wedding.services.settings import SettingsValues, update_settings
 
 pytestmark = pytest.mark.django_db
@@ -144,3 +145,39 @@ def test_only_a_real_price_change_reopens_a_handled_refund(seeded_with_answers, 
     saved = update_settings(actor, cheaper_cabin, submission=uuid4())
     assert saved.prices_changed_at == changed_at
     assert eva_refund().amount == 360
+
+
+def test_a_move_into_a_handled_unanswered_household_reopens_it(seeded_with_answers, monkeypatch):
+    client = log_in_as("testpar")
+    home = reverse("dashboard:home") + "?oppfolging=alle"
+    destination = Guest.objects.get(name="Mona").household
+    key = f"{NOT_ANSWERED}-{destination.pk}"
+    row = next(row for row in _items(client.get(home)) if row.key == key)
+    client.post(
+        reverse("dashboard:attention-change"), {"item": row.token, "show_all": "1"}, follow=True
+    )
+    assert key not in {row.key for row in _items(client.get(home))}
+
+    hilde = Guest.objects.get(name="Hilde")
+    source = hilde.household
+    source_members = list(source.guests.all())
+    destination_members = list(destination.guests.all())
+    moved_at = AttentionMark.objects.get().handled_at + timedelta(seconds=1)
+    monkeypatch.setattr("wedding.services.moves.timezone.now", lambda: moved_at)
+    move_guest(
+        AdminActor(User.objects.get(username="testpar")),
+        source_household_id=source.pk,
+        target_household_id=destination.pk,
+        guest_id=hilde.pk,
+        source_version=profile_version(source, source_members),
+        target_version=profile_version(destination, destination_members),
+        source_revision=source.revision,
+        target_revision=destination.revision,
+        submission=uuid4(),
+    )
+
+    row = next(row for row in _items(client.get(home)) if row.key == key)
+    assert row.label == "Ikke svart"
+    assert key not in {
+        row.key for row in _items(client.get(reverse("dashboard:attention-handled")))
+    }

@@ -1,5 +1,6 @@
 """Story 8.1: moving a guest retains person data and clears their old answer."""
 
+import re
 from uuid import uuid4
 
 import pytest
@@ -216,3 +217,98 @@ def test_move_confirmation_post_is_csrf_protected(seeded_with_answers):
         {"confirmation": confirmation, "csrfmiddlewaretoken": token},
     )
     assert saved.status_code == 302
+
+
+def _confirm_move(client, guest, target):
+    """Choose the target and return the move path and its signed confirmation."""
+    path = reverse("dashboard:guest-move", args=[guest.household_id, guest.pk])
+    reviewed = client.post(path, {"target_id": str(target.pk)})
+    assert reviewed.status_code == 200
+    return path, reviewed
+
+
+def test_repeated_confirmation_shows_the_completed_move_without_moving_again(
+    seeded_with_answers,
+):
+    couple = log_in_as("testpar")
+    guest = Guest.objects.get(name="Mona")
+    source_id = guest.household_id
+    target = Household.objects.exclude(pk=source_id).first()
+    path, reviewed = _confirm_move(couple, guest, target)
+    confirmation = reviewed.context["confirmation"]
+    assert couple.post(path, {"confirmation": confirmation}).status_code == 302
+    revisions = dict(Household.objects.values_list("pk", "revision"))
+
+    replay = couple.post(path, {"confirmation": confirmation}, follow=True)
+
+    assert replay.redirect_chain[0][0] == reverse("dashboard:household", args=[target.pk])
+    text = page_text(replay.content.decode())
+    assert "Mona var allerede flyttet til denne husstanden, så ingenting ble endret." in text
+    assert 'class="notice notice--info"' in replay.content.decode()
+    assert dict(Household.objects.values_list("pk", "revision")) == revisions
+    assert Submission.objects.filter(kind=Submission.GUEST_MOVED).count() == 1
+    guest.refresh_from_db()
+    assert guest.household_id == target.pk
+
+
+def test_replay_is_refused_once_the_guest_has_moved_on(seeded_with_answers):
+    couple = log_in_as("testpar")
+    guest = Guest.objects.get(name="Mona")
+    source_id = guest.household_id
+    target, other = Household.objects.exclude(pk=source_id)[:2]
+    path, reviewed = _confirm_move(couple, guest, target)
+    confirmation = reviewed.context["confirmation"]
+    assert couple.post(path, {"confirmation": confirmation}).status_code == 302
+    guest.refresh_from_db()
+    _, onward = _confirm_move(couple, guest, other)
+    assert (
+        couple.post(
+            reverse("dashboard:guest-move", args=[target.pk, guest.pk]),
+            {"confirmation": onward.context["confirmation"]},
+        ).status_code
+        == 302
+    )
+    revisions = dict(Household.objects.values_list("pk", "revision"))
+
+    assert couple.post(path, {"confirmation": confirmation}).status_code == 403
+    assert dict(Household.objects.values_list("pk", "revision")) == revisions
+    guest.refresh_from_db()
+    assert guest.household_id == other.pk
+
+
+def test_service_replay_must_match_the_recorded_households():
+    couple = make_admin(User.Role.COUPLE)
+    source = create_household(couple, [NewGuest("Ada"), NewGuest("Bo")])
+    target = create_household(couple, [NewGuest("Cora")])
+    guest = source.guests.get(name="Ada")
+    args = _move_args(source, target, guest)
+    assert move_guest(couple, **args) is True
+    assert move_guest(couple, **args) is False
+    with pytest.raises(NotAllowed):
+        move_guest(couple, **(args | {"source_household_id": 999999}))
+
+
+def test_move_confirmation_focuses_the_safe_action_and_cancels_back_to_the_link(
+    seeded_with_answers,
+):
+    couple = log_in_as("testpar")
+    guest = Guest.objects.get(name="Mona")
+    source_id = guest.household_id
+    target = Household.objects.exclude(pk=source_id).first()
+    _, reviewed = _confirm_move(couple, guest, target)
+    html = reviewed.content.decode()
+    cancel = reverse("dashboard:household", args=[source_id]) + f"#flytt-{guest.pk}"
+    assert re.search(rf'<a[^>]*href="{re.escape(cancel)}"[^>]*autofocus[^>]*>\s*Avbryt', html)
+    household = couple.get(reverse("dashboard:household", args=[source_id])).content.decode()
+    assert f'id="flytt-{guest.pk}"' in household
+
+    # A stale confirmation comes back with the error focused instead.
+    Guest.objects.filter(household_id=target.pk).update(name="Endret navn")
+    path = reverse("dashboard:guest-move", args=[source_id, guest.pk])
+    stale = couple.post(path, {"confirmation": reviewed.context["confirmation"]})
+    stale_html = stale.content.decode()
+    assert stale.status_code == 200
+    assert re.search(
+        r'<p role="alert" tabindex="-1" autofocus>\s*Mål-husstanden har endret seg', stale_html
+    )
+    assert not re.search(r"autofocus[^>]*>\s*Avbryt", stale_html)

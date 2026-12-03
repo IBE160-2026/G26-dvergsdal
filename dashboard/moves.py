@@ -13,7 +13,7 @@ from django.views.decorators.http import require_http_methods
 from dashboard.access import admin_required
 from dashboard.navigation import frame
 from wedding.actors import AdminActor
-from wedding.models import Household, User
+from wedding.models import Guest, Household, User
 from wedding.rules.households import household_names
 from wedding.services.exceptions import NotAllowed, ServiceError
 from wedding.services.households import profile_version
@@ -40,13 +40,18 @@ def move_guest_view(request: HttpRequest, household_id: int, guest_id: int) -> H
         raise PermissionDenied
     source = get_object_or_404(Household, pk=household_id)
     source_members = list(source.guests.all())
+    confirmation = request.POST.get("confirmation", "") if request.method == "POST" else ""
     guest = next((member for member in source_members if member.pk == guest_id), None)
     if guest is None:
-        raise Http404
+        # After a move the guest has left the source; a repeated confirmation
+        # still reaches the service, which answers it as a replay or refuses it.
+        if not confirmation:
+            raise Http404
+        guest = get_object_or_404(Guest, pk=guest_id)
 
     targets = list(Household.objects.exclude(pk=source.pk).prefetch_related("guests"))
-    confirmation = request.POST.get("confirmation", "") if request.method == "POST" else ""
     target_name = ""
+    confirm_error = ""
     form = MoveChoiceForm(
         request.POST if request.method == "POST" and not confirmation else None,
         households=targets,
@@ -61,7 +66,7 @@ def move_guest_view(request: HttpRequest, household_id: int, guest_id: int) -> H
         except signing.BadSignature, KeyError, TypeError, ValueError:
             raise PermissionDenied from None
         try:
-            move_guest(
+            moved = move_guest(
                 AdminActor(request.user),
                 source_household_id=household_id,
                 target_household_id=payload["target_id"],
@@ -75,11 +80,18 @@ def move_guest_view(request: HttpRequest, household_id: int, guest_id: int) -> H
         except NotAllowed:
             raise PermissionDenied from None
         except ServiceError as error:
-            form.add_error(None, error.message)
+            # The choice form is unbound in this step, so the refusal has its own slot.
+            confirm_error = error.message
         else:
             request.session["move_notice"] = {
                 "household_id": payload["target_id"],
-                "text": f"{guest.name} er flyttet til husstanden.",
+                "text": (
+                    f"{guest.name} er flyttet til husstanden."
+                    if moved
+                    else f"{guest.name} var allerede flyttet til denne husstanden, "
+                    "så ingenting ble endret."
+                ),
+                "variant": "success" if moved else "info",
             }
             return redirect("dashboard:household", household_id=payload["target_id"])
 
@@ -116,8 +128,9 @@ def move_guest_view(request: HttpRequest, household_id: int, guest_id: int) -> H
             "targets": targets,
             "form": form,
             "confirmation": confirmation,
+            "confirm_error": confirm_error,
             "source_name": household_names([member.name for member in source_members]),
             "target_name": target_name,
-            "cancel_url": reverse("dashboard:household", args=[source.pk]),
+            "cancel_url": reverse("dashboard:household", args=[source.pk]) + f"#flytt-{guest.pk}",
         },
     )

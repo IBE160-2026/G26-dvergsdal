@@ -89,6 +89,7 @@ def household_detail(request: HttpRequest, household_id: int) -> HttpResponse:
             "household_id": household_id,
             "saved": saved,
             "move_notice": move_notice["text"] if move_notice else None,
+            "move_notice_variant": move_notice.get("variant", "success") if move_notice else None,
             "link_rotated_notice": (
                 f"Ny lenke til {link_rotated_notice['name']} er laget. "
                 "Den gamle lenken virker ikke lenger."

@@ -16,7 +16,7 @@
         {% include "wedding/components/notice.html" with variant="success" text="Husstanden er lagret." live=True only %}
     {% endif %}
     {% if move_notice %}
-        {% include "wedding/components/notice.html" with variant="success" text=move_notice live=True focus=True only %}
+        {% include "wedding/components/notice.html" with variant=move_notice_variant text=move_notice live=True focus=True only %}
     {% endif %}
     {% if link_rotated_notice %}
         {% include "wedding/components/notice.html" with variant="success" text=link_rotated_notice live=True focus=True only %}
@@ -50,7 +50,8 @@
                 {% for member in contacts %}
                     <li id="samtykke-{{ member.id }}">
                         <span class="guest-list__names">{{ member.name }}</span>
-                        {% if not read_only %}<a class="count-back"
+                        {% if not read_only %}<a id="flytt-{{ member.id }}"
+                                                 class="count-back"
                                                  href="{% url 'dashboard:guest-move' household_id member.id %}">Flytt {{ member.name }} til en annen husstand</a>{% endif %}
                         {% if sent and not member.answered %}<span class="status-tag">Ikke svart</span>{% endif %}
                         {% if member.tel %}
