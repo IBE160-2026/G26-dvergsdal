@@ -103,7 +103,7 @@ context:
 
 **P2 · Guest report amounts can exceed storage.** The form's 30-character limit and the service's positive-integer check both permit numbers beyond the `PositiveIntegerField` storage range. A report that passes validation can fail in the database. Apply a shared bound at the form and service, with a field error and unchanged prior report on failure. Cover the highest accepted amount and the first rejected amount.
 
-MT-106 records the mobile no-JavaScript browser pass. The amount-bound case remains a follow-up.
+MT-106 records the mobile no-JavaScript browser pass. The amount-bound case was done 2026-12-03 in [its follow-up](spec-5-1-guest-report-amount-bound.md): a shared bound of 10 000 000 kr in the form and the service.
 
 **Results:**
 - Focused payment-report, receipt, status and settings tests: 101 passed.
