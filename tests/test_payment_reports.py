@@ -11,6 +11,7 @@ from wedding.actors import GuestActor
 from wedding.links import resolve_code
 from wedding.models import PaymentReport, Settings
 from wedding.rules.answer import Answer
+from wedding.rules.money import MAX_REPORTED_AMOUNT
 from wedding.services.answers import send_answer
 from wedding.services.exceptions import InvalidPaymentReport, NotAllowed
 from wedding.services.payment_reports import report_payment
@@ -183,3 +184,43 @@ def test_service_refuses_invalid_stored_payment_facts(
     with pytest.raises(InvalidPaymentReport):
         report_payment(resolve_code(SIGMUND), amount=amount, method=method, payer_name=payer_name)
     assert PaymentReport.objects.count() == before
+
+
+def test_highest_reported_amount_is_saved(client, seeded_with_answers):
+    response = client.post(f"/{SIGMUND}/svar/betal/", {"amount": "10 000 000 kr", "method": "bank"})
+
+    assert response.status_code == 302
+    report = PaymentReport.objects.get(household=resolve_code(SIGMUND).household)
+    assert report.amount == MAX_REPORTED_AMOUNT == 10_000_000
+
+
+@pytest.mark.parametrize("typed", ["10 000 001", "9" * 30])
+def test_too_large_report_is_a_field_error_and_keeps_the_old_report(
+    client, seeded_with_answers, typed
+):
+    actor = resolve_code(SIGMUND)
+    report_payment(actor, amount=900, method="vipps", payer_name="Marie")
+
+    response = client.post(
+        f"/{SIGMUND}/svar/betal/", {"amount": typed, "method": "bank", "payer_name": "Endret"}
+    )
+
+    assert response.status_code == 200
+    page = response.content.decode()
+    assert f'value="{typed}"' in page
+    assert "Beløpet kan være høyst 10 000 000 kr." in page_text(page)
+    report = PaymentReport.objects.get(household=actor.household)
+    assert (report.amount, report.method, report.payer_name) == (900, "vipps", "Marie")
+
+
+def test_service_refuses_amount_above_the_bound(seeded_with_answers):
+    actor = resolve_code(SIGMUND)
+    report_payment(actor, amount=900, method="vipps")
+
+    with pytest.raises(InvalidPaymentReport, match=r"høyst 10\s000\s000\skr\.$"):
+        report_payment(actor, amount=MAX_REPORTED_AMOUNT + 1, method="bank")
+
+    assert PaymentReport.objects.get(household=actor.household).amount == 900
+    assert report_payment(actor, amount=MAX_REPORTED_AMOUNT, method="bank").amount == (
+        MAX_REPORTED_AMOUNT
+    )

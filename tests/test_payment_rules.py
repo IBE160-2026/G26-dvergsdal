@@ -7,8 +7,17 @@ household's names.
 
 import pytest
 
-from wedding.rules.households import payment_message
-from wedding.rules.money import digits_only, guest_balance, parse_guest_amount, payment_status
+from wedding.rules.days import MEAL_KEYS
+from wedding.rules.households import MAX_HOUSEHOLD_SIZE, payment_message
+from wedding.rules.money import (
+    MAX_REPORTED_AMOUNT,
+    digits_only,
+    guest_balance,
+    parse_guest_amount,
+    payment_status,
+)
+from wedding.rules.payments import MAX_REGISTERED_AMOUNT
+from wedding.services.settings import MAX_PRICE
 
 
 @pytest.mark.parametrize(
@@ -83,3 +92,10 @@ def test_payment_status(answered, total, received, refunded, status):
     """FR-60, AD-2: all five statuses and «not answered»; net equal to total is paid,
     total 0 with money received is a refund, and no answer ignores the amounts."""
     assert payment_status(answered, total, received, refunded) == status
+
+
+def test_reported_amount_bound_covers_every_total_and_fits_the_payment_bound():
+    """Story 5.1 review P2: a reachable total is always reportable and matchable."""
+    most_per_person = MAX_PRICE * (1 + len(MEAL_KEYS))
+    assert MAX_HOUSEHOLD_SIZE * most_per_person <= MAX_REPORTED_AMOUNT
+    assert MAX_REPORTED_AMOUNT <= MAX_REGISTERED_AMOUNT <= 2_147_483_647
