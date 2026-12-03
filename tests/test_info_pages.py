@@ -77,7 +77,7 @@ def test_info_page_frame(
 
 
 @pytest.mark.parametrize("path", PAGES)
-@pytest.mark.parametrize(("code", "queries"), [("AAAAAAAAAAAAAAAAAAAAAA", 18), ("hei", 0)])
+@pytest.mark.parametrize(("code", "queries"), [("AAAAAAAAAAAAAAAAAAAAAA", 21), ("hei", 0)])
 def test_unknown_code_on_an_info_page_shows_g1_with_404(
     client, django_assert_num_queries, path, code, queries
 ):

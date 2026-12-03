@@ -1,31 +1,60 @@
-"""Shared rolling rate limits backed by the Django DatabaseCache (NFR-4)."""
+"""Shared rolling rate limits backed by the Django DatabaseCache (NFR-4).
 
+The limiter refuses rather than forgets (Story 6.6 follow-up): Django's
+DatabaseCache culls live rows once it holds more than `MAX_ENTRIES`, and drops a
+write that fails, so a reservation that would pass the capacity, or that did not
+persist, is refused instead of silently losing a lock. Each scope (admin
+usernames, admin addresses, guest-link addresses) has its own share of the
+store, so spraying unknown link codes can never fill the admin login's share.
+"""
+
+import logging
 from collections.abc import Sequence
 from contextvars import ContextVar
 from dataclasses import dataclass, replace
-from ipaddress import ip_address
+from ipaddress import IPv6Address, ip_address, ip_network
 from math import ceil
 from time import time
 from uuid import uuid4
 
 from django.core.cache import caches
-from django.db import transaction
+from django.db import connections, router, transaction
+from django.utils import timezone
 from django.utils.crypto import salted_hmac
 
 CACHE_ALIAS = "rate_limits"
 WINDOW_SECONDS = 15 * 60
 _PENDING_SECONDS = 60
 _CACHE_SECONDS = WINDOW_SECONDS + _PENDING_SECONDS
+# Retry-After when the store is full or a write was lost; rows expire within minutes.
+UNAVAILABLE_RETRY_SECONDS = 60
+# Each scope may hold at most MAX_ENTRIES // _SCOPE_SHARE live rows. Three scopes
+# are in use, so their rows and «full» markers stay below MAX_ENTRIES together.
+_SCOPE_SHARE = 4
+
+_log = logging.getLogger("wedding.rate_limits")
+
+
+class _NotStored(Exception):
+    """A reservation write did not persist; the transaction is rolled back."""
 
 
 def rate_limit_address(remote_addr: str) -> str:
-    """Canonicalise the server-provided remote address, including equivalent IPv6 forms."""
+    """Canonicalise the server-provided remote address for a limit.
+
+    An IPv4-mapped IPv6 address counts as its IPv4 address. Any other IPv6
+    address counts as its /64 network, since one connection usually has a whole
+    /64 and could otherwise try from millions of addresses.
+    """
     try:
         address = ip_address(remote_addr)
     except ValueError:
         return ""
-    mapped = getattr(address, "ipv4_mapped", None)
-    return str(mapped or address)
+    if isinstance(address, IPv6Address):
+        if address.ipv4_mapped:
+            return str(address.ipv4_mapped)
+        return str(ip_network(f"{address}/64", strict=False))
+    return str(address)
 
 
 @dataclass(frozen=True)
@@ -39,7 +68,17 @@ class Limit:
         digest = salted_hmac(
             "wedding.rate_limits", f"{self.scope}:{self.identity}", algorithm="sha256"
         ).hexdigest()
-        return f"attempt:v1:{digest}"
+        return f"{_scope_prefix(self.scope)}{digest}"
+
+
+def _scope_prefix(scope: str) -> str:
+    # The scope is a fixed name, not personal data; it lets each scope be counted.
+    return f"attempt:v2:{scope}:"
+
+
+def _full_key(scope: str) -> str:
+    """A short-lived marker that the scope's share was full at the last reservation."""
+    return f"{_scope_prefix(scope)}full"
 
 
 @dataclass(frozen=True)
@@ -111,32 +150,78 @@ def _store(cache, key: str, state: _State) -> None:
         cache.delete(key)
 
 
+def _has_room(cache, scope: str, new_rows: int) -> bool:
+    """Whether `new_rows` more rows keep the scope within its share of `MAX_ENTRIES`.
+
+    Django 6.1's `DatabaseCache._cull` deletes expired rows first and live rows
+    only while more than `MAX_ENTRIES` live rows remain, so staying inside the
+    limit means a lock or reservation is never culled. The count uses the
+    database clock, as the cache's own expiry does.
+    """
+    capacity = cache._max_entries // _SCOPE_SHARE
+    connection = connections[router.db_for_read(cache.cache_model_class)]
+    quote = connection.ops.quote_name
+    now = connection.ops.adapt_datetimefield_value(timezone.now().replace(microsecond=0))
+    with connection.cursor() as cursor:
+        cursor.execute(
+            f"SELECT COUNT(*) FROM {quote(cache._table)} "
+            f"WHERE {quote('cache_key')} LIKE %s AND {quote('expires')} >= %s",
+            [cache.make_key(_scope_prefix(scope)) + "%", now],
+        )
+        live = cursor.fetchone()[0]
+    return live + new_rows <= capacity
+
+
 def is_blocked(limit: Limit) -> bool:
-    """Return whether a rolling limit is currently locked, without reserving a slot."""
+    """Return whether a limit is locked, or is untracked while its scope is full."""
     cache = caches[CACHE_ALIAS]
-    state = _state(cache.get(limit._key()), time())
-    return bool(state.blocked_until)
+    key, full = limit._key(), _full_key(limit.scope)
+    values = cache.get_many((key, full))
+    if key not in values:
+        return full in values
+    return bool(_state(values[key], time()).blocked_until)
 
 
-@transaction.atomic
 def reserve_attempt(limits: Sequence[Limit]) -> tuple[Attempt | None, int]:
     """Reserve all thresholds together and return HTTP Retry-After seconds when refused.
 
     SQLite's configured IMMEDIATE transactions serialise these short updates across
     workers. The caller authenticates or resolves a link after the reservation commits.
+    A full store or a lost write refuses the attempt (fail closed).
     """
+    try:
+        return _reserve(limits)
+    except _NotStored:
+        _log.error("Rate limit reservation was not stored; attempt refused")
+        return None, UNAVAILABLE_RETRY_SECONDS
+
+
+@transaction.atomic
+def _reserve(limits: Sequence[Limit]) -> tuple[Attempt | None, int]:
     entries = tuple((limit._key(), limit.threshold) for limit in limits)
+    keys = tuple(key for key, _ in entries)
     cache = caches[CACHE_ALIAS]
     now = time()
-    values = cache.get_many(tuple(key for key, _ in entries))
+    values = cache.get_many(keys)
     states = [(_state(values.get(key), now), key, threshold) for key, threshold in entries]
     retry = max((state.retry_after(now, threshold) for state, _, threshold in states), default=0)
     if retry:
         return None, retry
+    for limit in limits:
+        key = limit._key()
+        if key not in values and not _has_room(cache, limit.scope, 1):
+            cache.set(_full_key(limit.scope), True, UNAVAILABLE_RETRY_SECONDS)
+            _log.error("Rate limit store is full for %s; attempt refused", limit.scope)
+            return None, UNAVAILABLE_RETRY_SECONDS
 
     token = uuid4().hex
+    expected = {}
     for state, key, _ in states:
-        _store(cache, key, replace(state, pending=(*state.pending, (token, now))))
+        reserved = replace(state, pending=(*state.pending, (token, now)))
+        _store(cache, key, reserved)
+        expected[key] = (reserved.failures, reserved.pending, reserved.blocked_until)
+    if cache.get_many(keys) != expected:
+        raise _NotStored
     return Attempt(token, entries), 0
 
 
@@ -145,7 +230,9 @@ def finish_attempt(attempt: Attempt, *, failed: bool) -> None:
     """Release a reservation, starting a fixed lock when the last allowed attempt fails."""
     cache = caches[CACHE_ALIAS]
     now = time()
-    values = cache.get_many(tuple(key for key, _ in attempt.limits))
+    keys = tuple(key for key, _ in attempt.limits)
+    values = cache.get_many(keys)
+    expected = {}
     for key, threshold in attempt.limits:
         state = _state(values.get(key), now)
         pending = tuple((token, held) for token, held in state.pending if token != attempt.token)
@@ -153,4 +240,11 @@ def finish_attempt(attempt: Attempt, *, failed: bool) -> None:
             continue
         failures = (*state.failures, now) if failed else state.failures
         blocked_until = now + WINDOW_SECONDS if len(failures) >= threshold else state.blocked_until
-        _store(cache, key, _State(failures, pending, blocked_until))
+        finished = _State(failures, pending, blocked_until)
+        _store(cache, key, finished)
+        if finished.failures or finished.pending or finished.blocked_until:
+            expected[key] = (finished.failures, finished.pending, finished.blocked_until)
+    stored = cache.get_many(tuple(expected))
+    if stored != expected:
+        # Authentication already happened; the failure count or lock may be lost.
+        _log.error("Rate limit result was not stored")
