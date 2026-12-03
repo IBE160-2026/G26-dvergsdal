@@ -6,7 +6,7 @@ Gruppeprosjekt i **IBE160 Programmering med KI** ved Høgskolen i Molde, høsten
 
 Repoet inneholder applikasjonen og dokumentasjonen av utvikling, testing og kvalitetssikring med KI.
 
-> **Status (30. november 2026):** Alle de åtte epicene i [planen](.docs/planning-artifacts/epics.md) er bygd.
+> **Status (4. desember 2026):** Alle de åtte epicene i [planen](.docs/planning-artifacts/epics.md) er bygd, og siden kjører på Vercel med en PostgreSQL-database hos Neon (se [Publisere på Vercel og Neon](#publisere-på-vercel-og-neon)). Adressen står ikke her, fordi invitasjonen er privat og bare åpnes med gjestenes personlige lenker; sensor kjører appen lokalt med testdata.
 >
 > - **Gjestene** kan svare, endre svaret fram til fristen, melde fra om betaling, lese personvernsiden og trekke tilbake samtykke.
 > - **Brudeparet** kan følge med på svar, allergier, betalinger og oppfølging. Paret kan også redigere husstander og innstillinger. Hjelperne kan se alt, men ikke endre noe.
@@ -15,15 +15,15 @@ Repoet inneholder applikasjonen og dokumentasjonen av utvikling, testing og kval
 >
 > - Fakta om programmet, adressen og transporten mangler. Til de er bekreftet, står plassholdere i hakeparentes («[…]»).
 > - Siden skal testes på telefon og med skjermleser før brukertesten.
-> - Hosting er ikke valgt.
+> - Sikkerhetskopiering av databasen hos Neon er ikke løst (se [Publisere på Vercel og Neon](#publisere-på-vercel-og-neon)).
 >
-> Se [sprintstatus](.docs/implementation-artifacts/sprint-status.yaml) og [utsatt arbeid](.docs/implementation-artifacts/deferred-work.md).
+> Hva som er gjort og hva som gjenstår, står i [sprintstatus](.docs/implementation-artifacts/sprint-status.yaml), [utsatt arbeid](.docs/implementation-artifacts/deferred-work.md) og [åpne punkter](.logs/rikke/issues.md).
 
 ## Forutsetninger
 
 | Verktøy | Versjon | Merknad |
 |---|---|---|
-| [uv](https://docs.astral.sh/uv/getting-started/installation/) | 0.13 (0.12 virker også) | Installerer riktig Python og alle avhengigheter |
+| [uv](https://docs.astral.sh/uv/getting-started/installation/) | 0.12 eller nyere (alle kommandoene er kjørt med 0.13.8, installasjonen også med 0.12.24; GitHub Actions bruker nyeste) | Installerer riktig Python og alle avhengigheter |
 | Python | 3.14 | Trenger ikke installeres selv: uv henter versjonen i `.python-version` |
 | Git | hvilken som helst nyere | For å klone repoet |
 
@@ -34,14 +34,14 @@ Appen bruker SQLite, som følger med Python. Den trenger ingen database-server, 
 ```bash
 git clone https://github.com/IBE160-2026/G26-dvergsdal.git
 cd G26-dvergsdal
-uv sync
+uv sync --locked
 uv run manage.py migrate
 uv run manage.py runserver
 ```
 
 Åpne <http://127.0.0.1:8000/> i nettleseren. Den viser siden for ugyldige lenker, «Dette er en privat invitasjon», fordi invitasjonen bare åpnes med en personlig lenke; fyll inn testdata (se [Testdata](#testdata)) og åpne en testlenke for å se den. Stilprøven ligger på <http://127.0.0.1:8000/stil/>. Stopp serveren med `Ctrl+C`.
 
-`uv sync` installerer Python 3.14 og de låste versjonene i `uv.lock`. `migrate` lager den lokale databasen `db.sqlite3` og cachetabellen for innloggingsgrensen. Git ignorerer databasen.
+`uv sync --locked` installerer Python 3.14 og nøyaktig de låste versjonene i `uv.lock`, med samme kommando som GitHub Actions. Stemmer ikke `uv.lock` med `pyproject.toml`, stopper den med en melding i stedet for å endre låsefilen. Skjer det likevel, for eksempel med en mye nyere uv, virker `uv sync` uten `--locked`, men den kan da endre `uv.lock`. Er port 8000 opptatt, start serveren med `uv run manage.py runserver 8001` og bytt 8000 med 8001 i adressene under. `migrate` lager den lokale databasen `db.sqlite3` og cachetabellen for innloggingsgrensen. Git ignorerer databasen.
 
 ## Testdata
 
@@ -110,9 +110,20 @@ uv run manage.py create_admin <brukernavn> --role helper
 
 ## Svarskjemaet
 
-Fyll inn testdata og start serveren (se [Testdata](#testdata)), åpne en testlenke, for eksempel <http://127.0.0.1:8000/test-sigmund0000000000/>, og trykk «Svar på invitasjonen» nederst i svarfeltet. Skjemaet åpnes på `/<kode>/svar/` med steg 1, «Hvem kommer?», der hver person i husstanden får «Kommer» eller «Kommer ikke». «Bytt» (i husstander med flere enn én person) endrer hvem som svarer.
+Fyll inn testdata og start serveren (se [Testdata](#testdata)), åpne en testlenke, for eksempel <http://127.0.0.1:8000/test-sigmund0000000000/>, og trykk «Svar på invitasjonen» nederst i svarfeltet. Skjemaet åpnes på `/<kode>/svar/`. «Bytt» (i husstander med flere enn én person) endrer hvem som svarer. Skjemaet har opptil seks steg og en oppsummering; et steg som ikke gjelder noen i husstanden, hoppes over, og «Steg n av m» teller bare stegene som gjelder:
 
-Steg 1 til 6 og «Se over svaret» er bygd. Steg 2, «Er alle som kommer, med hele helgen?», viser de tre dagene med dato og hva som skjer. «Ja» går videre; «Nei» viser på samme side en gruppe med dagene for hver person som kommer. Dagene må komme etter hverandre, så fredag og søndag uten lørdag gir en feilmelding. Steg 3, «Hvem skal overnatte på Hardingasete?», viser prisen for hytte hele helgen per person og gir «Ja» eller «Nei» for hver som kommer; den som bare er med én dag, kan ikke velge «Ja» og får forklaringen. Steg 4, «Hvilke måltider skal vi bestille?», viser bare måltidene hver person kan få ut fra dagene sine, med pris. Begge stegene viser «Totalt for husstanden» under valgene. Summen regnes alltid ut på serveren; med JavaScript oppdateres den også mens gjesten velger, ved at skjemaet sendes til `POST /<kode>/svar/sum/?steg=<steg>`, som bare svarer med summen og ikke lagrer noe. Endres dagene eller hvem som kommer, fjernes valg som ikke lenger gjelder, og stegene etter steg 2 må gås gjennom igjen. Steg 5, «Allergier og matbehov», er valgfritt: for hver person som kommer, «Ingen allergier eller matbehov» eller faste kategorier og en kort merknad (høyst 200 tegn), og «Ja»/«Nei» til at opplysningene lagres, uten at noe er valgt på forhånd. Den som svarer for andre, må bekrefte at de vet om det og er enige. Uten «Ja» kan gjesten gå videre, men skjemaet sier at opplysningene ikke blir lagret. Allergiene lagres når svaret sendes, og bare med «Ja» (story 2.6b): «Nei» sletter lagrede opplysninger, et nytt svar uten samtykkesvar lar dem stå, og den som ikke lenger kommer, får dem slettet. Hvert «Ja» og «Nei» lagres som en samtykkehendelse med hvem som svarte, når og versjonen av samtykketeksten. Med JavaScript fjerner «Ingen …» krysset i kategoriene og omvendt; uten JavaScript gir begge kryss en feilmelding. Steg 6, «Hvem blir med på fjellturen fredag?», gir «Ja», «Nei» eller «Kanskje» for hver som er med fredag; er ingen med fredag, hoppes steget over. «Se over svaret» (`/<kode>/svar/se-over/`) sier først at svaret ikke er sendt ennå, og viser så én del per steg med svaret for hver person, «Ikke oppgitt» for det som er hoppet over, en advarsel når allergier ikke blir lagret uten samtykke, og «Totalt for husstanden». «Endre» åpner steget med `?fra=se-over`, og «Fortsett» eller «Tilbake» fører da tilbake til «Se over svaret»; har endringen lagt til en person eller en dag, kommer stegene med nye spørsmål først. «Send svaret» lagrer svaret (story 2.6a): knappen viser «Sender …» mens svaret sendes, informasjonskapselen med utkastet slettes, og gjesten kommer til «Svaret er sendt» (`/<kode>/svar/sendt/`) med «Sendt av <navn> <dag og dato> kl. <tid>.» og deretter kvitteringen (story 2.7): brudeparets takk («Tusen takk …» når noen kommer, «Så leit …» når ingen kommer), «Dette har dere svart» med de samme linjene som på «Se over svaret» uten «Endre», «Totalt for husstanden» og lenken «Til invitasjonen». Skal husstanden betale noe, kommer «Betal nå» og «Betal senere» over «Du kan nå trygt lukke invitasjonen.». «Betal nå» åpner «Slik betaler du» (`/<kode>/svar/betal/`) med beløpet, Vipps-nummeret og kontonummeret fra innstillingene og betalingsmeldingen «Bryllup <navnene>» som tekst som kan markeres; med JavaScript i en sikker sammenheng (https eller localhost) får hver rad en «Kopier»-knapp. «Betal senere» viser at den samme lenken alltid viser hva som er igjen å betale. Sendingen er trygg ved feil og gjentak (story 2.6c): skjemaet på «Se over svaret» har en engangs innsendings-ID og summen siden viste som skjulte felt. Trykkes «Send svaret» to ganger, eller sendes samme side på nytt, lagres svaret én gang og gjesten kommer til «Svaret er sendt». Har noen andre i husstanden sendt et svar etter at gjesten begynte (story 4.2), lagres ingenting, og «Se over svaret» viser et varsel som sier hvem som sendte og når, med én linje for hver forskjell mellom det gjesten har fylt ut og det som er sendt (for eksempel «Filippa: du svarte hytte hele helgen, Arild sendte overnatter ikke»); samtykket til allergier må da gis på nytt. Et skjema som ble åpnet før den andre sendte, bærer revisjonen det ble åpnet ved i et skjult felt (`revisjon`), så sendingen avvises også når gjesten ikke har noe utkast i nettleseren ennå. Har summen endret seg (ny pris eller en endring i en annen fane), eller teksten om samtykke, lagres ingenting, og siden sier hva som skjedde. Feiler lagringen eller forbindelsen, står alt igjen, knappen blir «Send svaret» igjen, og meldingen sier «Prøv igjen» og gir brudeparets telefonnumre. Har svarfristen gått ut når svaret sendes, lagres ingenting, og gjesten ser «Svarfristen har gått ut». Et senere steg sender gjesten tilbake til det første steget som ikke er besvart. Kommer ingen, går «Fortsett» rett til «Se over svaret». Ingenting lagres i databasen før svaret sendes: til da ligger svaret i informasjonskapselen `rsvp_draft` i nettleseren. En øktkapsel, `rsvp_visit` (verdien «1», ingen svar), settes ved hvert innsendte steg og forsvinner når nettleseren lukkes; uten den, og med et utkast, viser hver adresse under `/<kode>/svar/` først «Vil du fortsette der du slapp?» (story 2.9). Etter fristen sletter forsiden og «Svarfristen har gått ut» utkastet. Svarfristen er 30 dager etter at `seed_testdata` ble kjørt; etter fristen ser ubesvarte husstander «Svarfristen har gått ut», mens besvarte husstander sendes til det skrivebeskyttede svaret. Har husstanden svart (story 2.8), viser forsiden statusfeltet «Svaret er sendt» der svarfeltet sto, med «Sendt av …», «Totalt for husstanden» og, når noe skal betales, «Slik betaler du»; «Svar» i menyen og «Se svaret» i toppfeltet fører dit. Før fristen (story 4.1) står der også «Dere kan endre svaret fram til … kl. 23:59.» og knappen «Se eller endre svar», som åpner skjemaet med det sendte svaret utfylt og «Sist endret av <navn>, <dato> kl. <tid>» øverst; et urørt skjema oppretter ikke utkast, og «Send svaret» krever et utkast i nettleseren, så en gammel fane kan ikke sende det lagrede svaret på nytt. Sendes et endret svar, settes brudeparets «Endret»-markør (`Household.changed_at`); første svar og et uendret svar setter den ikke. Etter fristen går besvarte husstander til det skrivebeskyttede svaret (`/<kode>/svar/sendt/`), mens ubesvarte ser «Svarfristen har gått ut»; utkast slettes.
+1. «Hvem kommer?» (story 2.1): «Kommer» eller «Kommer ikke» for hver person. Kommer ingen, går «Fortsett» rett til «Se over svaret».
+2. «Er alle som kommer, med hele helgen?» (story 2.2): med «Nei» velger hver person dagene sine, og dagene må komme etter hverandre.
+3. «Hvem skal overnatte på Hardingasete?» (story 2.3): hytte hele helgen for dem som er med mer enn én dag. Hoppes over når ingen kan overnatte.
+4. «Hvilke måltider skal vi bestille?» (story 2.3): bare måltidene hver person kan få ut fra dagene sine, og hoppes over når ingen kan få et måltid. Steg 3 og 4 viser «Totalt for husstanden», alltid regnet ut på serveren; med JavaScript oppdateres summen mens gjesten velger, via `POST /<kode>/svar/sum/?steg=<steg>`, som ikke lagrer noe.
+5. «Allergier og matbehov» (valgfritt, story 2.4 og 2.6b): opplysningene lagres bare når gjesten svarer «Ja» til samtykket, og den som svarer for andre, må bekrefte at de er enige.
+6. «Hvem blir med på fjellturen fredag?» (story 2.5): hoppes over når ingen er med fredag.
+
+«Se over svaret» (story 2.5) viser hele svaret før det sendes, med «Endre» for hvert steg. «Send svaret» (story 2.6a) lagrer det én gang, også om knappen trykkes to ganger (story 2.6c), og fører til kvitteringen «Svaret er sendt» (story 2.7). Skal husstanden betale noe, viser «Slik betaler du» beløpet, Vipps-nummeret og kontonummeret; «Kopier»-knappene vises bare med JavaScript i en sikker sammenheng (https eller localhost). Etter svaret viser invitasjonen statusen i stedet for svarfeltet (story 2.8).
+
+Ingenting lagres i databasen før svaret sendes: til da ligger utkastet i informasjonskapselen `rsvp_draft` i nettleseren. Øktkapselen `rsvp_visit` (verdien «1», ingen svar) forsvinner når nettleseren lukkes, og kommer gjesten tilbake med et utkast uten den, spør skjemaet «Vil du fortsette der du slapp?» (story 2.9). Fram til svarfristen kan husstanden endre svaret med «Se eller endre svar» på invitasjonen (story 4.1). Har noen andre i husstanden sendt et svar i mellomtiden, lagres ingenting, og «Se over svaret» viser hva som er forskjellig (story 4.2). Etter fristen ser besvarte husstander svaret sitt uten å kunne endre det, og ubesvarte ser «Svarfristen har gått ut» (story 4.3, se [Manuell test av låst svarfrist](#manuell-test-av-låst-svarfrist)).
+
+Hvordan hvert steg oppfører seg, med feilmeldinger, JavaScript og hva som skjer når noe går galt, står i [EXPERIENCE.md](.docs/planning-artifacts/ux-designs/ux-aill-handle-it-2026-11-10/EXPERIENCE.md), i storyene for epic 2 og 4 i [epics.md](.docs/planning-artifacts/epics.md) og i [den manuelle testplanen](docs/manual-test-plan.md).
 
 ## Tester og sjekker
 
@@ -121,6 +132,8 @@ Alle testene kjøres med én kommando:
 ```bash
 uv run pytest
 ```
+
+Det tar rundt halvannet minutt på GitHub og tre til fire minutter på en vanlig bærbar PC. Alle testene skal gå grønt. Med SQLite (`DATABASE_URL` ikke satt) står 4 tester som `skipped`, og det er ventet: alle fire ligger i [tests/test_admin_login_limits.py](tests/test_admin_login_limits.py) og prøver at samtidige innloggingsforsøk venter på tur i PostgreSQL, så de kjører bare i GitHub-jobben mot PostgreSQL. Hopper pytest over andre tester enn disse, er noe galt med oppsettet; `uv run pytest -rs` viser hvilke og hvorfor. Testene sjekker også at modellene og migreringene stemmer (`makemigrations --check` i [tests/test_project_setup.py](tests/test_project_setup.py)), så det er ikke en egen kommando.
 
 På GitHub kjører de samme testene to ganger for hver pull request: mot SQLite (som lokalt) og mot PostgreSQL 17, siden den ekte siden bruker Postgres. Vil du kjøre dem mot Postgres selv, setter du `DATABASE_URL` til en tom testdatabase du kan miste før du kjører `uv run pytest`; pytest lager og fjerner en egen `test_`-database ved siden av.
 

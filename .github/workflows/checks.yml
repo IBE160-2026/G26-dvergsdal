@@ -1,7 +1,8 @@
 # Tests, Ruff and djLint on every push and pull request (Story 1.1, NFR-9), and
 # the tests once more on PostgreSQL.
-# The same commands as in the README, so a green run here means the examiner's
-# run passes too.
+# The same install, test and check commands as in the README, so a green run
+# here means the examiner's tests and checks pass too. README's migrate,
+# runserver and seed_testdata are checked by hand (MT-1 in docs/manual-test-plan.md).
 name: Checks
 
 on:

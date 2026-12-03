@@ -13,7 +13,7 @@ Use the linked story for implementation and verification. The original entries b
 | Before and during the local usability test | [Pretest polish story](spec-pretest-polish.md) for design and device checks. Observe Back/CSRF, leftover URL fragments and Draft offer recovery in the test. Reopen their implementation if participants hit the recorded symptoms. |
 | When confirmed content arrives | [7.4](spec-7-4-programme-and-practical-information.md) for the programme, transport, address and map destination. Known-fact consistency and placeholder tests can run before hand-in. [7.1](spec-7-1-the-privacy-page.md) owns the minimum-data handoff decision before sharing real allergy information with the venue. |
 | When hosting is chosen, before launch | [Hosting story](spec-hosting-and-launch-verification.md) for proxy, TLS, production logging, deployment checks, and real Messenger/SMS previews on a test hostname. |
-| Before hand-in or when next editing the area | [1.1](spec-1-1-runnable-project-with-one-command-for-tests-and-checks.md) for README and CI commands, [7.2](spec-7-2-withdraw-consent.md) for the README’s outdated seeded-consent note, and [3.5](spec-3-5-tests-prove-the-numbers-match-the-expected-results-list.md) for shared test fixtures. |
+| Before hand-in or when next editing the area | [1.1](spec-1-1-runnable-project-with-one-command-for-tests-and-checks.md) for README and CI commands (done 2026-12-04 in [a follow-up](spec-1-1-readme-matches-ci.md), DW-80), [7.2](spec-7-2-withdraw-consent.md) for the README’s outdated seeded-consent note, and [3.5](spec-3-5-tests-prove-the-numbers-match-the-expected-results-list.md) for shared test fixtures. |
 
 - <a id="dw-01"></a>source_spec: `.docs/implementation-artifacts/spec-1-4a-the-invitation-s-colours-type-buttons-and-notices.md`
   summary: A notice inserted after page load with `live=True` arrives with its text already inside the new `role="status"`/`role="alert"` element, which some screen readers do not announce; the story that first inserts notices with JavaScript should keep an empty live region in the page at load and put only the text into it.
@@ -467,7 +467,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 - <a id="dw-80"></a>source_spec: `.docs/implementation-artifacts/spec-3-3-every-count-opens-the-people-behind-it.md`
   summary: The README status paragraph keeps growing with every story.
   evidence: Blind Hunter in the 3.3 review (also 3.2).
-  status: open (next README pass).
+  status: done 2026-12-04 in [a follow-up](spec-1-1-readme-matches-ci.md). The status block no longer grows per story (it links sprint status, deferred work and issues instead), and the «Svarskjemaet» paragraph (about 1 000 words) is a short list of the six steps with story numbers and links to EXPERIENCE.md, epics.md and the manual test plan. The README install command is now `uv sync --locked` like CI, and the four SQLite skips are explained. Checked from a fresh GitHub clone (MT-1, 1.1 row of 2026-12-04).
   triage (2026-11-29, DW-80): Routed for before course hand-in · P2. [Story 1.1](spec-1-1-runnable-project-with-one-command-for-tests-and-checks.md).
 
 - <a id="dw-81"></a>source_spec: `.docs/implementation-artifacts/spec-3-4-the-overview-of-every-household-and-the-allergy-list.md`
