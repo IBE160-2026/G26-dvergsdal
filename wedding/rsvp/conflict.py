@@ -12,7 +12,8 @@ registers, an added guest, a move and a removal also raise the household's
 revision. The notice names the sender and time only while the stored answer's
 `revision` is still the household's revision, that is, when the last change
 was that send. Otherwise, and for an answer sent before the field existed, it
-says the household changed after the guest began.
+says the household changed after the guest began, and the difference lines
+name no sender: they compare with «svaret som er lagret».
 """
 
 from collections.abc import Sequence
@@ -80,11 +81,22 @@ _WORDS = {
 }
 
 
-def _line(difference: diff.Difference, name: str, sender: str) -> str:
-    """FR-38: «<name>: du svarte <mine>, <sender> sendte <sent>»; allergies name the topic only."""
+def _line(difference: diff.Difference, name: str, sender: str | None) -> str:
+    """FR-38: «<name>: du svarte <mine>, <sender> sendte <sent>»; allergies name the topic only.
+
+    DW-56: with no `sender` (the last change was not a send) the line compares with
+    «svaret som er lagret» instead, so nobody is blamed for a change they did not make.
+    """
     if difference.topic == diff.ALLERGIES:
+        if sender is None:
+            return f"{name}: allergier og matbehov er ikke de samme som i svaret som er lagret"
         return f"{name}: du og {sender} har ulike opplysninger om allergier og matbehov"
     words = _WORDS[difference.topic]
+    if sender is None:
+        return (
+            f"{name}: du svarte {words(difference.mine)}, "
+            f"svaret som er lagret, sier {words(difference.sent)}"
+        )
     return f"{name}: du svarte {words(difference.mine)}, {sender} sendte {words(difference.sent)}"
 
 
@@ -108,8 +120,10 @@ def conflict_notice(
     if stored is None:
         generic = NOT_SENT + "svaret for husstanden er endret etter at du begynte."
         return Notice(generic, after=CLOSING, variant="warning")
-    current = Household.objects.values_list("revision", flat=True).get(pk=target.pk)
+    current = Household.objects.filter(pk=target.pk).values_list("revision", flat=True).first()
+    sender = None
     if stored.revision is not None and stored.revision == current:
+        sender = stored.sent_by_name
         local = timezone.localtime(stored.sent_at)
         text = (
             f"{NOT_SENT}{stored.sent_by_name} sendte et svar for husstanden "
@@ -122,5 +136,5 @@ def conflict_notice(
     if not found:
         return Notice(f"{text} {SAME}", after=CLOSING, variant="warning")
     names = dict(members)
-    items = [_line(d, names.get(d.guest_id, "en gjest"), stored.sent_by_name) for d in found]
+    items = [_line(d, names.get(d.guest_id, "en gjest"), sender) for d in found]
     return Notice(text, items, CLOSING, "warning")

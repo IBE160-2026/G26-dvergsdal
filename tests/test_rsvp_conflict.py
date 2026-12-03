@@ -9,10 +9,12 @@ household's revision are run for real, and the notice must then not name a send.
 """
 
 from dataclasses import replace
+from unittest import mock
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 import pytest
+from django.utils import timezone
 
 from tests.helpers import make_admin
 from wedding.actors import SYSTEM, AdminActor, GuestActor
@@ -21,8 +23,10 @@ from wedding.rsvp.change import opened_at, posted_revision
 from wedding.rsvp.conflict import CLOSING, NOT_SENT, SAME, conflict_notice
 from wedding.rsvp.draft import Draft
 from wedding.rules.allergies import AllergyEntry
-from wedding.selectors import household_members, sent_answer
-from wedding.services.consent import withdraw_consent
+from wedding.rules.money import household_total
+from wedding.selectors import form_prices, household_members, sent_answer
+from wedding.services.answers import send_answer
+from wedding.services.consent import CONSENT_TEXT_VERSION, withdraw_consent
 from wedding.services.consent_registration import register_consent
 from wedding.services.households import (
     NewGuest,
@@ -284,7 +288,9 @@ def test_a_change_that_is_not_a_send_is_never_blamed_on_the_sender(seeded_with_a
     notice = conflict_notice(actor, mine, members)
     assert notice.text == GENERIC
     assert "sendte et svar" not in notice.text
-    assert notice.items == ["Filippa: du svarte overnatter ikke, Arild sendte hytte hele helgen"]
+    assert notice.items == [
+        "Filippa: du svarte overnatter ikke, svaret som er lagret, sier hytte hele helgen"
+    ]
     assert notice.after == CLOSING
 
 
@@ -305,3 +311,63 @@ def test_a_stale_household_object_is_re_read(seeded_with_answers):
     couple = AdminActor(user=User(username="rikke", role=User.Role.COUPLE))
     notice = conflict_notice(couple, sent_answer(stale), members, stale)
     assert notice.text.startswith(GENERIC)
+
+
+def test_without_a_named_sender_no_line_names_one(seeded_with_answers):
+    """FR-38, DW-56: after a non-send change the allergy line and a value line compare with
+    the stored answer and name nobody."""
+    actor, members = _arild()
+    ids = _ids()
+    _withdrawal(Household.objects.get(pk=actor.household.pk))
+    mine = sent_answer(actor.household)
+    mine = replace(
+        mine,
+        hike=mine.hike | {ids["Arild"]: "maybe"},
+        allergies=mine.allergies | {ids["Marie"]: AllergyEntry(("gluten",), False, "")},
+    )
+    items = conflict_notice(actor, mine, members).items
+    assert "Arild: du svarte kanskje, svaret som er lagret, sier ja" in items
+    assert "Marie: allergier og matbehov er ikke de samme som i svaret som er lagret" in items
+    assert not any("sendte" in item or "du og" in item for item in items)
+
+
+def test_a_removed_household_gives_the_generic_sentence(seeded_with_answers):
+    """AD-9, DW-56: the household is gone when its revision is read again (here a copy whose
+    row does not exist); the notice falls back to the generic sentence, no error."""
+    actor, members = _arild()
+    answer = sent_answer(actor.household)
+    stored = HouseholdAnswer.objects.get(household=actor.household)
+    gone = Household(pk=Household.objects.order_by("-pk").first().pk + 1)
+    couple = AdminActor(user=User(username="rikke", role=User.Role.COUPLE))
+    with (
+        mock.patch("wedding.rsvp.conflict.household_answer", return_value=stored),
+        mock.patch("wedding.rsvp.conflict.sent_answer", return_value=answer),
+    ):
+        notice = conflict_notice(couple, answer, members, gone)
+    assert notice.text == f"{GENERIC} {SAME}"
+
+
+def test_a_send_after_a_non_send_change_names_the_sender_again(seeded_with_answers):
+    """AD-9, DW-56: Arild's answer, a withdrawal, then Marie sends through `send_answer`:
+    the stored revision is the household's again, so the notice names Marie."""
+    actor, members = _arild()
+    household = Household.objects.get(pk=actor.household.pk)
+    _withdrawal(household)
+    household.refresh_from_db()
+    answer = sent_answer(household)
+    send_answer(
+        SYSTEM,
+        household=household,
+        respondent=_ids()["Marie"],
+        answer=answer,
+        now=timezone.now(),
+        submission=uuid4(),
+        revision=household.revision,
+        shown_total=household_total(answer, form_prices()),
+        consent_version=CONSENT_TEXT_VERSION,
+    )
+    household.refresh_from_db()
+    stored = HouseholdAnswer.objects.get(household=household)
+    assert stored.revision == household.revision
+    notice = conflict_notice(actor, answer, members)
+    assert notice.text.startswith(f"{NOT_SENT}Marie sendte et svar for husstanden ")

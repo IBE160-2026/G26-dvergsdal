@@ -151,8 +151,10 @@ def test_a_withdrawal_after_arilds_send_is_not_blamed_on_him(client, seeded_with
     assert row_counts() == before
     text = _warning(client.get(response["Location"]).content.decode())
     assert text.startswith(GENERIC)
-    assert "Arild sendte et svar" not in text
-    assert GOLDEN in text
+    assert "Arild sendte" not in text
+    assert (
+        "Filippa: du svarte hytte hele helgen, svaret som er lagret, sier overnatter ikke" in text
+    )
 
 
 def test_a_form_opened_before_the_send_is_refused_at_the_send(client, seeded_with_answers):
