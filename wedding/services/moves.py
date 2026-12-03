@@ -14,6 +14,22 @@ from wedding.services.households import profile_version
 from wedding.services.permissions import require_couple
 
 
+def _check_replay(
+    prior: Submission, *, guest_id: int, source_household_id: int, target_household_id: int
+) -> None:
+    """A used one-time id counts as done only for the move it recorded."""
+    guest = Guest.objects.filter(pk=guest_id).first()
+    if (
+        prior.kind != Submission.GUEST_MOVED
+        or prior.object_id != guest_id
+        or prior.source_household_id != source_household_id
+        or prior.target_household_id != target_household_id
+        or guest is None
+        or guest.household_id != target_household_id
+    ):
+        raise NotAllowed()
+
+
 @transaction.atomic
 def move_guest(
     actor: Actor,
@@ -26,21 +42,22 @@ def move_guest(
     source_revision: int,
     target_revision: int,
     submission: UUID,
-) -> None:
-    """Move a reviewed guest once, clearing only their per-person answer."""
+) -> bool:
+    """Move a reviewed guest once, clearing only their per-person answer.
+
+    Returns True when this call moved the guest and False when the same
+    confirmation had already moved them (a replay changes nothing).
+    """
     require_couple(actor)
+    replay = {
+        "guest_id": guest_id,
+        "source_household_id": source_household_id,
+        "target_household_id": target_household_id,
+    }
     prior = Submission.objects.filter(key=submission).first()
     if prior is not None:
-        guest = Guest.objects.filter(pk=guest_id).first()
-        if (
-            prior.kind != Submission.GUEST_MOVED
-            or prior.object_id != guest_id
-            or guest is None
-            or guest.household_id != target_household_id
-            or source_household_id == target_household_id
-        ):
-            raise NotAllowed()
-        return
+        _check_replay(prior, **replay)
+        return False
 
     if source_household_id == target_household_id:
         raise InvalidHousehold("Velg en annen husstand.")
@@ -56,6 +73,12 @@ def move_guest(
     target = locked.get(target_household_id)
     if source is None or target is None:
         raise InvalidHousehold("Husstanden finnes ikke lenger.")
+    # A double-click's second post waits on the locks above; by now the first
+    # post may have recorded the move, which makes this one a replay.
+    prior = Submission.objects.filter(key=submission).first()
+    if prior is not None:
+        _check_replay(prior, **replay)
+        return False
 
     source_members = list(source.guests.all())
     target_members = list(target.guests.all())
@@ -118,3 +141,4 @@ def move_guest(
         target_household_id=target_household_id,
         created_at=timezone.now(),
     )
+    return True

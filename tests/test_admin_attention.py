@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import pytest
 from django.urls import reverse
+from django.utils import timezone
 
 from tests.helpers import log_in_as, log_in_as_new_couple, page_text
 from wedding.actors import AdminActor
@@ -14,6 +15,7 @@ from wedding.models import AttentionMark, Guest, Settings, User
 from wedding.rules.attention import PAYMENT_MISMATCH
 from wedding.rules.households import NOT_ANSWERED
 from wedding.services.households import NewGuest, profile_version, update_household
+from wedding.services.moves import move_guest
 from wedding.services.settings import SettingsValues, update_settings
 
 pytestmark = pytest.mark.django_db
@@ -144,3 +146,65 @@ def test_only_a_real_price_change_reopens_a_handled_refund(seeded_with_answers, 
     saved = update_settings(actor, cheaper_cabin, submission=uuid4())
     assert saved.prices_changed_at == changed_at
     assert eva_refund().amount == 360
+
+
+def _move(guest_name, destination, moved_at, monkeypatch):
+    guest = Guest.objects.get(name=guest_name)
+    source = guest.household
+    destination.refresh_from_db()
+    monkeypatch.setattr("wedding.services.moves.timezone.now", lambda: moved_at)
+    move_guest(
+        AdminActor(User.objects.get(username="testpar")),
+        source_household_id=source.pk,
+        target_household_id=destination.pk,
+        guest_id=guest.pk,
+        source_version=profile_version(source, list(source.guests.all())),
+        target_version=profile_version(destination, list(destination.guests.all())),
+        source_revision=source.revision,
+        target_revision=destination.revision,
+        submission=uuid4(),
+    )
+
+
+def _mark(client, home, key):
+    row = next(row for row in _items(client.get(home)) if row.key == key)
+    client.post(
+        reverse("dashboard:attention-change"), {"item": row.token, "show_all": "1"}, follow=True
+    )
+    assert key not in {row.key for row in _items(client.get(home))}
+    return AttentionMark.objects.get(household_id=int(key.rsplit("-", 1)[1])).handled_at
+
+
+def test_a_move_into_a_handled_unanswered_household_reopens_it(seeded_with_answers, monkeypatch):
+    client = log_in_as("testpar")
+    home = reverse("dashboard:home") + "?oppfolging=alle"
+    destination = Guest.objects.get(name="Mona").household
+    key = f"{NOT_ANSWERED}-{destination.pk}"
+    handled_at = _mark(client, home, key)
+
+    _move("Hilde", destination, handled_at + timedelta(seconds=1), monkeypatch)
+
+    row = next(row for row in _items(client.get(home)) if row.key == key)
+    assert row.label == "Ikke svart"
+    assert key not in {
+        row.key for row in _items(client.get(reverse("dashboard:attention-handled")))
+    }
+
+
+def test_a_move_before_the_mark_or_out_of_a_household_keeps_it_handled(
+    seeded_with_answers, monkeypatch
+):
+    client = log_in_as("testpar")
+    home = reverse("dashboard:home") + "?oppfolging=alle"
+    mona_household = Guest.objects.get(name="Mona").household
+    tor_household = Guest.objects.get(name="Tor").household
+    key = f"{NOT_ANSWERED}-{mona_household.pk}"
+    _move("Hilde", mona_household, timezone.now() - timedelta(hours=1), monkeypatch)
+    monkeypatch.undo()
+    handled_at = _mark(client, home, key)
+
+    # Moving Mona out (into Tor's answered household) gives her old household no new event.
+    _move("Mona", tor_household, handled_at + timedelta(seconds=1), monkeypatch)
+
+    assert key not in {row.key for row in _items(client.get(home))}
+    assert f"{NOT_ANSWERED}-{tor_household.pk}" in {row.key for row in _items(client.get(home))}

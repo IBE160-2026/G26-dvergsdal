@@ -74,11 +74,15 @@ class AttentionRow:
 
 def _events() -> dict[int, AttentionEvents]:
     reports = dict(PaymentReport.objects.values_list("household_id", "reported_at"))
-    expansions = dict(
-        Submission.objects.filter(kind=Submission.HOUSEHOLD_EXPANDED)
+    # A household gains an unanswered person when one is added on its edit page or
+    # moved in (Story 8.1, the move clears that person's answer).
+    expansions: dict[int, datetime] = {}
+    for kind, object_id, target_id, created_at in (
+        Submission.objects.filter(kind__in=(Submission.HOUSEHOLD_EXPANDED, Submission.GUEST_MOVED))
         .order_by("created_at", "pk")
-        .values_list("object_id", "created_at")
-    )
+        .values_list("kind", "object_id", "target_household_id", "created_at")
+    ):
+        expansions[target_id if kind == Submission.GUEST_MOVED else object_id] = created_at
     ledger_at: dict[int, datetime] = {}
     refunded: dict[int, int] = {}
     for household_id, kind, amount, registered_at, voided_at in Payment.objects.exclude(

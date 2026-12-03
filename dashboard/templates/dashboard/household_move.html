@@ -4,19 +4,27 @@
     <section class="admin-panel settings-confirm" aria-labelledby="move-title">
         <h1 id="move-title" tabindex="-1">{% if confirmation %}Bekreft flytting av{% else %}Flytt{% endif %} {{ guest.name }}{% if not confirmation %}?{% endif %}</h1>
         {% if confirmation %}
-            {% if form.non_field_errors %}<div role="alert">{{ form.non_field_errors }}</div>{% endif %}
-            <p>
-                Flytt {{ guest.name }} fra {{ source_name }} til {{ target_name }}?
-                Personens svar på oppmøte nullstilles og må sendes på nytt. Lenkekoden,
-                samtykke og allergiopplysninger følger personen. Husstandenes øvrige svar og
-                betalingsopplysninger blir stående.
-            </p>
+            {% if confirm_error %}
+                {% include "wedding/components/notice.html" with variant="error" text=confirm_error focus=True only %}
+            {% endif %}
+            {% if can_confirm %}
+                <p>
+                    Flytt {{ guest.name }} fra {{ source_name }} til {{ target_name }}?
+                    Personens svar på oppmøte nullstilles og må sendes på nytt. Lenkekoden,
+                    samtykke og allergiopplysninger følger personen. Husstandenes øvrige svar og
+                    betalingsopplysninger blir stående.
+                </p>
+            {% endif %}
             <form method="post">
                 {% csrf_token %}
                 <input type="hidden" name="confirmation" value="{{ confirmation }}">
                 <div class="settings-confirm__actions">
-                    <a class="button button--secondary" href="{{ cancel_url }}">Avbryt</a>
-                    <button class="button button--destructive" type="submit">Bekreft flytting</button>
+                    <a class="button button--secondary"
+                       href="{{ cancel_url }}"
+                       {% if not confirm_error %}autofocus{% endif %}>Avbryt</a>
+                    {% if can_confirm %}
+                        <button class="button button--destructive" type="submit">Bekreft flytting</button>
+                    {% endif %}
                 </div>
             </form>
         {% else %}
