@@ -16,9 +16,10 @@ from ipaddress import IPv6Address, ip_address, ip_network
 from math import ceil
 from time import time
 from uuid import uuid4
+from zlib import crc32
 
 from django.core.cache import caches
-from django.db import connections, router, transaction
+from django.db import OperationalError, connections, router, transaction
 from django.utils import timezone
 from django.utils.crypto import salted_hmac
 
@@ -31,6 +32,16 @@ UNAVAILABLE_RETRY_SECONDS = 60
 # Each scope may hold at most MAX_ENTRIES // _SCOPE_SHARE live rows. Three scopes
 # are in use, so their rows and «full» markers stay below MAX_ENTRIES together.
 _SCOPE_SHARE = 4
+
+# PostgreSQL advisory locks that make the limiter's transactions take turns, one
+# lock per scope: `pg_advisory_xact_lock(_LOCK_CLASS, crc32(scope))`. Advisory
+# lock ids are shared by everything on the database (also anything else on the
+# Neon branch), so the first key is a fixed number this project uses for nothing
+# else; it spells «RATE» in ASCII.
+_LOCK_CLASS = 0x52415445
+# How long a request waits for another request's limiter transaction before it
+# is refused like a full store (fail closed), instead of queueing forever.
+_LOCK_TIMEOUT = "5s"
 
 _log = logging.getLogger("wedding.rate_limits")
 
@@ -85,6 +96,7 @@ def _full_key(scope: str) -> str:
 class Attempt:
     token: str
     limits: tuple[tuple[str, int], ...]
+    scopes: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -159,7 +171,8 @@ def _has_room(cache, scope: str, new_rows: int) -> bool:
     database clock, as the cache's own expiry does.
     """
     capacity = cache._max_entries // _SCOPE_SHARE
-    connection = connections[router.db_for_read(cache.cache_model_class)]
+    # The write alias, so the count runs in the same locked transaction.
+    connection = connections[router.db_for_write(cache.cache_model_class)]
     quote = connection.ops.quote_name
     now = connection.ops.adapt_datetimefield_value(timezone.now().replace(microsecond=0))
     with connection.cursor() as cursor:
@@ -170,6 +183,33 @@ def _has_room(cache, scope: str, new_rows: int) -> bool:
         )
         live = cursor.fetchone()[0]
     return live + new_rows <= capacity
+
+
+def lock_key(scope: str) -> tuple[int, int]:
+    """The two int4 keys of a scope's PostgreSQL advisory lock."""
+    return _LOCK_CLASS, crc32(scope.encode()) - 2**31
+
+
+def _serialise(cache, scopes: Sequence[str]) -> None:
+    """Make this transaction the only limiter transaction for these scopes until it ends.
+
+    SQLite's IMMEDIATE transactions already do this. PostgreSQL runs READ
+    COMMITTED, where two requests could both pass a scope's count or overwrite
+    each other's failures, so it takes a transaction-scoped advisory lock per
+    scope, in sorted order so two requests cannot deadlock. A scope's count and
+    keys never cross scopes, so link-code traffic never waits on the admin login.
+    The locks are released at commit or rollback, also behind a transaction
+    pooler; a wait longer than `_LOCK_TIMEOUT` raises `OperationalError`.
+    """
+    connection = connections[router.db_for_write(cache.cache_model_class)]
+    if connection.vendor != "postgresql":
+        return
+    if not connection.in_atomic_block:
+        raise RuntimeError("The limiter lock only holds inside transaction.atomic.")
+    with connection.cursor() as cursor:
+        cursor.execute(f"SET LOCAL lock_timeout = '{_LOCK_TIMEOUT}'")
+        for scope in sorted(set(scopes)):
+            cursor.execute("SELECT pg_advisory_xact_lock(%s, %s)", lock_key(scope))
 
 
 def is_blocked(limit: Limit) -> bool:
@@ -185,15 +225,18 @@ def is_blocked(limit: Limit) -> bool:
 def reserve_attempt(limits: Sequence[Limit]) -> tuple[Attempt | None, int]:
     """Reserve all thresholds together and return HTTP Retry-After seconds when refused.
 
-    SQLite's configured IMMEDIATE transactions serialise these short updates across
-    workers. The caller authenticates or resolves a link after the reservation commits.
-    A full store or a lost write refuses the attempt (fail closed).
+    SQLite's configured IMMEDIATE transactions, and advisory locks on PostgreSQL,
+    serialise these short updates across workers. The caller authenticates or
+    resolves a link after the reservation commits. A full store, a lost write or
+    a lock that is not granted in time refuses the attempt (fail closed).
     """
     try:
         return _reserve(limits)
     except _NotStored:
         _log.error("Rate limit reservation was not stored; attempt refused")
-        return None, UNAVAILABLE_RETRY_SECONDS
+    except OperationalError:
+        _log.error("Rate limit lock was not granted in time; attempt refused")
+    return None, UNAVAILABLE_RETRY_SECONDS
 
 
 @transaction.atomic
@@ -201,6 +244,8 @@ def _reserve(limits: Sequence[Limit]) -> tuple[Attempt | None, int]:
     entries = tuple((limit._key(), limit.threshold) for limit in limits)
     keys = tuple(key for key, _ in entries)
     cache = caches[CACHE_ALIAS]
+    scopes = tuple(limit.scope for limit in limits)
+    _serialise(cache, scopes)
     now = time()
     values = cache.get_many(keys)
     states = [(_state(values.get(key), now), key, threshold) for key, threshold in entries]
@@ -222,13 +267,25 @@ def _reserve(limits: Sequence[Limit]) -> tuple[Attempt | None, int]:
         expected[key] = (reserved.failures, reserved.pending, reserved.blocked_until)
     if cache.get_many(keys) != expected:
         raise _NotStored
-    return Attempt(token, entries), 0
+    return Attempt(token, entries, scopes), 0
+
+
+def finish_attempt(attempt: Attempt, *, failed: bool) -> None:
+    """Release a reservation, starting a fixed lock when the last allowed attempt fails.
+
+    Authentication already happened, so a lock that is not granted in time is
+    only logged; the reservation expires after a minute.
+    """
+    try:
+        _finish(attempt, failed=failed)
+    except OperationalError:
+        _log.error("Rate limit lock was not granted in time; result not stored")
 
 
 @transaction.atomic
-def finish_attempt(attempt: Attempt, *, failed: bool) -> None:
-    """Release a reservation, starting a fixed lock when the last allowed attempt fails."""
+def _finish(attempt: Attempt, *, failed: bool) -> None:
     cache = caches[CACHE_ALIAS]
+    _serialise(cache, attempt.scopes)
     now = time()
     keys = tuple(key for key, _ in attempt.limits)
     values = cache.get_many(keys)
