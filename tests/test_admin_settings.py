@@ -2,6 +2,8 @@
 
 import datetime
 import re
+import time
+from unittest import mock
 
 import pytest
 from django.utils import timezone
@@ -253,7 +255,7 @@ def test_stale_current_prices_require_a_fresh_price_preview(seeded_with_answers)
     html = response.content.decode()
 
     assert response.status_code == 200
-    assert "Prisen for hytte hele helgen (kr)" in page_text(html).split("Feltene viser")[0]
+    assert "endringene: prisen for hytte hele helgen. Feltene viser" in page_text(html)
     assert field_value(html, "price_cabin_weekend") == "1800"
     assert Settings.objects.get().price_cabin_weekend == 1800
     assert Submission.objects.filter(kind=Submission.SETTINGS).count() == 0
@@ -278,7 +280,7 @@ def test_contact_preview_never_restores_prices_saved_in_another_tab(seeded_with_
 
     assert response.status_code == 200
     assert "Innstillingene ble endret et annet sted etter at dere så over endringene" in text
-    assert "Prisen for middag fredag (kr)" in text.split("Feltene viser")[0]
+    assert "endringene: prisen for middag fredag. Feltene viser" in text
     assert "kontaktperson 1" not in text.split("Feltene viser")[0]
     assert field_value(html, "price_friday_dinner") == "555"
     assert field_value(html, "contact_1_phone") == "400 00 001"
@@ -286,6 +288,71 @@ def test_contact_preview_never_restores_prices_saved_in_another_tab(seeded_with_
     assert stored.price_friday_dinner == 555
     assert stored.contact_1_phone != "400 00 001"
     assert Submission.objects.filter(kind=Submission.SETTINGS).count() == 1
+    again = tab_a.post(URL, settings_post_data(contact_1_phone="400 00 001"))
+    tab_a.post(
+        URL, {"action": "confirm", "confirmation": confirmation_token(again.content.decode())}
+    )
+    stored = Settings.objects.get()
+    assert (stored.price_friday_dinner, stored.contact_1_phone) == (555, "400 00 001")
+
+
+@pytest.mark.django_db
+def test_an_own_edit_to_a_field_saved_elsewhere_shows_the_stored_value_and_names_it(
+    seeded_with_answers,
+):
+    tab_a = log_in_as("testpar")
+    tab_b = log_in_as("testpar")
+    deadline = (timezone.localdate() + datetime.timedelta(days=40)).isoformat()
+    own = tab_a.post(URL, settings_post_data(price_friday_dinner="600"))
+    other = tab_b.post(URL, settings_post_data(price_friday_dinner="555", rsvp_deadline=deadline))
+    tab_b.post(
+        URL, {"action": "confirm", "confirmation": confirmation_token(other.content.decode())}
+    )
+
+    response = tab_a.post(
+        URL, {"action": "confirm", "confirmation": confirmation_token(own.content.decode())}
+    )
+    html = response.content.decode()
+
+    assert "endringene: prisen for middag fredag, svarfrist. Feltene viser" in page_text(html)
+    assert field_value(html, "price_friday_dinner") == "555"
+    assert field_value(html, "rsvp_deadline") == deadline
+    assert Settings.objects.get().price_friday_dinner == 555
+
+
+@pytest.mark.django_db
+def test_a_replay_after_another_tab_saved_changes_nothing(seeded_with_answers):
+    tab_a = log_in_as("testpar")
+    tab_b = log_in_as("testpar")
+    own = tab_a.post(URL, settings_post_data(contact_1_name="Fra A"))
+    token = confirmation_token(own.content.decode())
+    tab_a.post(URL, {"action": "confirm", "confirmation": token})
+    other = tab_b.post(URL, settings_post_data(contact_1_name="Fra B"))
+    tab_b.post(
+        URL, {"action": "confirm", "confirmation": confirmation_token(other.content.decode())}
+    )
+
+    replay = tab_a.post(URL, {"action": "confirm", "confirmation": token})
+
+    assert replay.status_code == 302
+    assert Settings.objects.get().contact_1_name == "Fra B"
+    assert Submission.objects.filter(kind=Submission.SETTINGS).count() == 2
+
+
+@pytest.mark.django_db
+def test_an_answer_change_that_moves_no_total_keeps_a_price_preview_valid(seeded_with_answers):
+    from wedding.models import PersonAnswer
+
+    client = log_in_as("testpar")
+    preview = client.post(URL, settings_post_data(price_cabin_weekend="2468"))
+    token = confirmation_token(preview.content.decode())
+    row = PersonAnswer.objects.filter(coming=True).order_by("pk").first()
+    PersonAnswer.objects.filter(pk=row.pk).update(hike="" if row.hike else "no")
+
+    response = client.post(URL, {"action": "confirm", "confirmation": token})
+
+    assert response.status_code == 302
+    assert Settings.objects.get().price_cabin_weekend == 2468
 
 
 @pytest.mark.django_db
@@ -297,13 +364,17 @@ def test_a_confirmation_without_a_baseline_is_stale_not_saved(seeded_with_answer
     data = settings_post_data(contact_1_name="Gammel fane")
     data.pop("action")
     data["submission"] = "00000000-0000-4000-8000-000000000001"
+    # The price keys a preview signed before baselines existed (Story 8.4).
+    data |= {"price_change_count": 0, "price_snapshot": {}, "answer_revisions": []}
     token = signing.dumps(data, salt=SETTINGS_SIGNING_SALT)
 
     response = log_in_as("testpar").post(URL, {"action": "confirm", "confirmation": token})
 
     assert response.status_code == 200
     assert "Forhåndsvisningen er for gammel." in page_text(response.content.decode())
-    assert Settings.objects.get().contact_1_name != "Gammel fane"
+    stored = Settings.objects.get().contact_1_name
+    assert stored != "Gammel fane"
+    assert field_value(response.content.decode(), "contact_1_name") == stored
     assert Submission.objects.filter(kind=Submission.SETTINGS).count() == 0
 
 
@@ -348,3 +419,37 @@ def test_settings_saved_page_only_allows_safe_requests(seeded_with_answers):
     client = log_in_as("testpar")
 
     assert client.post(f"{URL}lagret/").status_code == 405
+
+
+@pytest.mark.django_db
+def test_an_expired_confirmation_returns_the_stored_form_not_a_403(seeded_with_answers):
+    client = log_in_as("testpar")
+    preview = client.post(URL, settings_post_data(contact_1_name="Sent bekreftet"))
+    token = confirmation_token(preview.content.decode())
+
+    an_hour_later = time.time() + 60 * 60 + 1
+    with mock.patch("django.core.signing.time.time", return_value=an_hour_later):
+        response = client.post(URL, {"action": "confirm", "confirmation": token})
+
+    assert response.status_code == 200
+    assert "Forhåndsvisningen er for gammel." in page_text(response.content.decode())
+    assert Settings.objects.get().contact_1_name != "Sent bekreftet"
+    assert Submission.objects.filter(kind=Submission.SETTINGS).count() == 0
+
+
+@pytest.mark.django_db
+def test_the_same_value_saved_in_another_tab_is_no_conflict(seeded_with_answers):
+    tab_a = log_in_as("testpar")
+    tab_b = log_in_as("testpar")
+    first = tab_a.post(URL, settings_post_data(contact_2_phone="400 00 002"))
+    second = tab_b.post(URL, settings_post_data(contact_2_phone="400 00 002"))
+    tab_b.post(
+        URL, {"action": "confirm", "confirmation": confirmation_token(second.content.decode())}
+    )
+
+    response = tab_a.post(
+        URL, {"action": "confirm", "confirmation": confirmation_token(first.content.decode())}
+    )
+
+    assert response.status_code == 302
+    assert Settings.objects.get().contact_2_phone == "400 00 002"

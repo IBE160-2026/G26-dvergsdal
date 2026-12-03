@@ -133,15 +133,28 @@ def _answered_households_price_impact(
     return changed_total_count(answers, current_prices, proposed_prices), snapshot
 
 
-def _stale_settings_fields(baseline: object, stored: dict[str, object]) -> list[str] | None:
+def _stale_settings_fields(
+    baseline: object, stored: dict[str, object], reviewed: dict[str, object]
+) -> list[str] | None:
     """Story 4.5 follow-up: the fields saved elsewhere since the preview, or None if unknown.
 
     `baseline` is the settings row as the preview saw it; a confirmation signed
     before baselines existed has none, and then nothing is known about the fields.
+    A field saved elsewhere with the very value the couple reviewed is no conflict.
     """
     if not isinstance(baseline, dict):
         return None
-    return [name for name, value in stored.items() if baseline.get(name) != value]
+    return [
+        name
+        for name, value in stored.items()
+        if baseline.get(name) != value and reviewed[name] != value
+    ]
+
+
+def _label_in_sentence(name: str) -> str:
+    """A settings field label as it reads after a colon: «prisen for middag fredag»."""
+    label = str(SettingsForm.base_fields[name].label).removesuffix(" (kr)")
+    return label[:1].lower() + label[1:]
 
 
 def _settings_page_response(
@@ -397,6 +410,14 @@ def settings_page(request: HttpRequest) -> HttpResponse:
                     max_age=60 * 60,
                 )
                 submission = UUID(payload.pop("submission"))
+            except signing.SignatureExpired:
+                # A page left open for over an hour: start again from what is stored.
+                return _settings_page_response(
+                    request,
+                    settings_row,
+                    SettingsForm(initial=_settings_form_data(_settings_values(settings_row))),
+                    stale_notice=STALE_UNKNOWN_TEXT,
+                )
             except signing.BadSignature, KeyError, TypeError, ValueError:
                 raise PermissionDenied from None
             baseline = payload.pop("baseline", None)
@@ -413,13 +434,15 @@ def settings_page(request: HttpRequest) -> HttpResponse:
                 stale_notice = ""
                 reviewed = _settings_form_data(values)
                 stored = _settings_form_data(_settings_values(settings_row))
-                changed_elsewhere = _stale_settings_fields(baseline, stored)
+                changed_elsewhere = _stale_settings_fields(baseline, stored, reviewed)
                 if changed_elsewhere is None:
+                    # Nothing says which fields are the couple's own, so none is restored.
+                    reviewed = stored
                     stale_notice = STALE_UNKNOWN_TEXT
                 elif changed_elsewhere:
                     # The stored change wins and is named; the couple's other edits stay.
                     reviewed |= {name: stored[name] for name in changed_elsewhere}
-                    labels = [SettingsForm.base_fields[name].label for name in changed_elsewhere]
+                    labels = [_label_in_sentence(name) for name in changed_elsewhere]
                     stale_notice = STALE_SETTINGS_TEXT.format(fields=", ".join(labels))
                 elif price_change_count is not None:
                     current_count, current_totals = _answered_households_price_impact(
