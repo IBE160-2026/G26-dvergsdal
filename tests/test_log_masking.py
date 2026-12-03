@@ -291,3 +291,81 @@ def test_a_login_redirect_and_the_admin_404_never_write_a_code(settings, log_out
     assert "Not Found: /admin/[code]/" in text
     assert "Not Found: /admin/hei/" in text
     assert '"GET /admin/logg-inn/?next=%2F[code]%2F HTTP/1.1" 200 0' in text
+
+
+@pytest.mark.parametrize(
+    ("message", "masked"),
+    [
+        (
+            '"GET /admin/gjester/?q=Synne HTTP/1.1" 200 0',
+            '"GET /admin/gjester/?q=[search] HTTP/1.1" 200 0',
+        ),
+        ("/admin/gjester/?q=Synne+Nordb%C3%B8", "/admin/gjester/?q=[search]"),
+        ("/admin/gjester/?svar=lagret&q=Ola%26Kari#x", "/admin/gjester/?svar=lagret&q=[search]#x"),
+        ("/admin/gjester/?q=Synne&svar=lagret", "/admin/gjester/?q=[search]&svar=lagret"),
+        (
+            "/admin/logg-inn/?next=%2Fadmin%2Fgjester%2F%3Fq%3DSynne",
+            "/admin/logg-inn/?next=%2Fadmin%2Fgjester%2F%3Fq%3D[search]",
+        ),
+        (
+            "?next=%2Fadmin%2Fgjester%2F%3fsvar%3Dlagret%26q%3dSynne%26x%3D1",
+            "?next=%2Fadmin%2Fgjester%2F%3fsvar%3Dlagret%26q%3d[search]%26x%3D1",
+        ),
+        (f"/admin/gjester/?q={CODE}", "/admin/gjester/?q=[search]"),
+        ("/admin/gjester/?q=Ola&q=Kari", "/admin/gjester/?q=[search]&q=[search]"),
+        (
+            "/admin/logg-inn/?next=/admin/gjester/%3Fq%3DSynne",
+            "/admin/logg-inn/?next=/admin/gjester/%3Fq%3D[search]",
+        ),
+    ],
+)
+def test_a_guest_search_is_masked(message, masked):
+    """NFR-4, AD-15 (Story 6.3 follow-up): the name the couple searched for on Gjester
+    becomes `[search]`, written plain or percent-encoded inside `?next=`, and
+    stops at the next parameter, so the rest of the line stays readable."""
+    assert mask_link_codes(message) == masked
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "/admin/gjester/?q=",
+        '"GET /admin/gjester/?q= HTTP/1.1" 200 0',
+        "/admin/gjester/?faq=Synne",
+        "/admin/oppfolging/?oppfolging=alle",
+        "/admin/gjester/?svar=lagret",
+    ],
+)
+def test_an_empty_search_and_other_parameters_stay_readable(message):
+    """NFR-4 (Story 6.3 follow-up): an empty search has nothing to hide, and the
+    fixed parameters (`svar`, `oppfolging`) or a longer name ending in `q` are not
+    searches."""
+    assert mask_link_codes(message) == message
+
+
+@pytest.mark.django_db
+def test_a_guest_search_never_reaches_the_configured_handlers(settings, log_output):
+    """FR-48, NFR-4, AD-15 (Story 6.3 follow-up): Django's own request loggers never
+    write the search (they log `request.path`, with no query, as the 404 shows),
+    and the development server's lines for a search and for the login redirect
+    that carries it in `?next=` reach the configured handlers with `[search]`.
+    The test client does not write server lines, so they are logged by hand, as
+    in the other end-to-end tests here."""
+    settings.DEBUG = True
+    User.objects.create_user(username="rikke", password="bryllup-test-2028", role="couple")
+    client = Client()
+    assert client.get("/admin/gjester/", {"q": "Synne"}).status_code == 302
+    client.login(username="rikke", password="bryllup-test-2028")
+    assert client.get("/admin/gjester/", {"q": "Synne"}).status_code == 200
+    assert client.get("/admin/gjester/finnes-ikke/", {"q": "Synne"}).status_code == 404
+    server = logging.getLogger("django.server")
+    server.info(SERVER_LINE, "GET /admin/gjester/?q=Synne HTTP/1.1", 302, 0)
+    server.info(
+        SERVER_LINE, "GET /admin/logg-inn/?next=%2Fadmin%2Fgjester%2F%3Fq%3DSynne HTTP/1.1", 200, 0
+    )
+
+    text = log_output.getvalue()
+    assert "Synne" not in text
+    assert '"GET /admin/gjester/?q=[search] HTTP/1.1" 302 0' in text
+    assert "?next=%2Fadmin%2Fgjester%2F%3Fq%3D[search] HTTP/1.1" in text
+    assert "Not Found: /admin/gjester/finnes-ikke/" in text
