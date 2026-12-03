@@ -50,7 +50,7 @@ context:
 ## Verification
 
 **Commands:**
-- `uv run pytest` -- 2094 passed, 4 skipped (before the review fixes; re-run after them, see the session log).
+- `uv run pytest` -- 2100 passed, 4 skipped after the review fixes (2094 before them).
 - `uv run ruff check .`, `uv run ruff format --check .`, `uv run djlint --check .`, `uv run manage.py makemigrations --check --dry-run` -- clean.
 
 ## Review Triage Log
