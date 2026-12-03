@@ -378,7 +378,7 @@ def _allergies_step(
             mount=mount,
             members=members,
             respondent=draft.resp,
-            page_context=page_context | {"opened_revision": draft.rev},
+            page_context=page_context,
             fields=fields,
             errors=errors,
         )
@@ -582,7 +582,8 @@ def handle_step(
 
     Story 4.1 (FR-37, AD-8): an `answered` household without a cookie draft
     works on `seeded_draft` (in memory, never offered or written by a GET); a
-    send needs a real cookie draft.
+    send needs a real cookie draft. Story 4.2 follow-up (DW-87): every step
+    with a draft, seeded or from the cookie, renders `revisjon` = `draft.rev`.
     """
     draft, broken, changed = read_draft(request, _member_ids(members), _owner(actor, members))
     page_context = page_context | {"has_pending_draft": bool(draft and draft.att)}
@@ -617,6 +618,9 @@ def handle_step(
             # Consent is read-only: a stale opening still shows its current stored state.
             draft = replace(draft, cons=dict(seed.cons), conf=[])
         draft = _settled(draft, members, couple_form=page_context.get("couple_form", False))
+    if draft is not None:
+        # FR-38, DW-87: every step with a draft carries the revision it was opened at,
+        # so a POST that has lost the cookie starts there and not at the newest revision.
         page_context = page_context | {"opened_revision": draft.rev}
     before = _present(draft, members)
     arguments = {"mount": mount, "members": members, "draft": draft, "page_context": page_context}
@@ -701,7 +705,10 @@ def render_after_csrf_failure(
     draft, broken, _ = read_draft(request, _member_ids(members), _owner(actor, members))
     posted = posted_respondent(request.POST, _member_ids(members))
     steps = _steps(draft, members)
-    if draft is None and (opened := posted_revision(request.POST)) is not None:
+    if draft is not None:
+        # FR-38, DW-87: a cookie draft's revision, as on every step rendered from it.
+        page_context = page_context | {"opened_revision": draft.rev}
+    elif (opened := posted_revision(request.POST)) is not None:
         # FR-38: a seeded form keeps the revision it was opened at when it is shown again.
         page_context = page_context | {"opened_revision": opened}
     fields = None
@@ -765,7 +772,6 @@ def render_after_csrf_failure(
                 return None
             draft = clear_withdrawn_allergies(draft, household)
             merged = _posted_allergies(request, draft, members, household, keep_long=True)
-            page_context = page_context | {"opened_revision": draft.rev}
             fields, _ = allergy_fields(
                 _coming(merged, members),
                 respondent=draft.resp if posted is None else posted,

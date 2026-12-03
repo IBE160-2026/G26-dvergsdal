@@ -3,20 +3,36 @@
 `conflict_notice` is read against the seeded Arild household, whose stored
 answer Arild sent; `mine` is the stored answer with the draft's changes.
 `opened_at` and `posted_revision` are pure and need no database.
+
+Story 4.2 follow-up (DW-56): the five services other than a send that raise the
+household's revision are run for real, and the notice must then not name a send.
 """
 
 from dataclasses import replace
+from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 import pytest
 
-from wedding.actors import AdminActor, GuestActor
-from wedding.models import Guest, HouseholdAnswer, User
+from tests.helpers import make_admin
+from wedding.actors import SYSTEM, AdminActor, GuestActor
+from wedding.models import Consent, Guest, Household, HouseholdAnswer, User
 from wedding.rsvp.change import opened_at, posted_revision
 from wedding.rsvp.conflict import CLOSING, NOT_SENT, SAME, conflict_notice
 from wedding.rsvp.draft import Draft
 from wedding.rules.allergies import AllergyEntry
 from wedding.selectors import household_members, sent_answer
+from wedding.services.consent import withdraw_consent
+from wedding.services.consent_registration import register_consent
+from wedding.services.households import (
+    NewGuest,
+    create_household,
+    profile_version,
+    update_household,
+)
+from wedding.services.moves import move_guest
+from wedding.services.payments import void_payment
+from wedding.services.removals import remove_invitation
 
 ARILD = "test-arild000000000000"
 OSLO = ZoneInfo("Europe/Oslo")
@@ -165,3 +181,127 @@ def test_a_guest_who_is_not_a_member_is_called_en_gjest(seeded_with_answers):
     others = [member for member in members if member[1] != "Filippa"]
     notice = conflict_notice(actor, mine, others)
     assert notice.items == ["en gjest: du svarte overnatter ikke, Arild sendte hytte hele helgen"]
+
+
+GENERIC = f"{NOT_SENT}husstanden er endret etter at du begynte."
+
+
+def _version(household: Household) -> str:
+    return profile_version(household, list(household.guests.all()))
+
+
+def _withdrawal(household: Household) -> None:
+    """FR-30: Arild withdraws his stored consent."""
+    withdraw_consent(SYSTEM, household=household, guest_id=_ids()["Arild"], submission=uuid4())
+
+
+def _registration(household: Household) -> None:
+    """FR-30, Story 7.2: the couple registers Marie's consent given by phone."""
+    register_consent(
+        make_admin(User.Role.COUPLE),
+        household_id=household.pk,
+        guest_id=_ids()["Marie"],
+        channel=Consent.PHONE,
+        expected_latest_id=None,
+        version=_version(household),
+        revision=household.revision,
+        submission=uuid4(),
+    )
+
+
+def _added_guest(household: Household) -> None:
+    """FR-49: the couple adds a guest to the household."""
+    members = list(household.guests.all())
+    update_household(
+        make_admin(User.Role.COUPLE),
+        household_id=household.pk,
+        guests=[
+            *(NewGuest(member.name, member.phone, member.email) for member in members),
+            NewGuest("Ny gjest"),
+        ],
+        version=profile_version(household, members),
+        submission=uuid4(),
+    )
+
+
+def _move(household: Household, *, into: bool) -> None:
+    """FR-50: a guest moves out of the household, or into it from another one."""
+    couple = make_admin(User.Role.COUPLE)
+    other = create_household(couple, [NewGuest("Xenia"), NewGuest("Yngve")])
+    source, target = (other, household) if into else (household, other)
+    guest = other.guests.get(name="Yngve") if into else household.guests.get(name="Leone")
+    move_guest(
+        couple,
+        source_household_id=source.pk,
+        target_household_id=target.pk,
+        guest_id=guest.pk,
+        source_version=_version(source),
+        target_version=_version(target),
+        source_revision=source.revision,
+        target_revision=target.revision,
+        submission=uuid4(),
+    )
+
+
+def _removal(household: Household) -> None:
+    """FR-49: the couple removes Leone (the household's payment is voided first)."""
+    couple = make_admin(User.Role.COUPLE)
+    for payment in household.payments.filter(voided_at__isnull=True):
+        void_payment(couple, payment_id=payment.pk, submission=uuid4())
+    remove_invitation(
+        couple,
+        household_id=household.pk,
+        guest_id=household.guests.get(name="Leone").pk,
+        version=_version(household),
+        revision=household.revision,
+        submission=uuid4(),
+    )
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        _withdrawal,
+        _registration,
+        _added_guest,
+        lambda household: _move(household, into=False),
+        lambda household: _move(household, into=True),
+        _removal,
+    ],
+    ids=["withdrawal", "registration", "added-guest", "move-out", "move-in", "removal"],
+)
+def test_a_change_that_is_not_a_send_is_never_blamed_on_the_sender(seeded_with_answers, change):
+    """FR-38, AD-9, DW-56 (matrix «Non-send after open», «Send, then non-send»): Arild's send
+    was the last change, then a real non-send service raises the revision; the notice says the
+    household changed, names no sender, and still lists the differences."""
+    actor, members = _arild()
+    stored = HouseholdAnswer.objects.get(household=actor.household)
+    assert stored.revision == actor.household.revision
+    change(Household.objects.get(pk=actor.household.pk))
+    assert Household.objects.get(pk=actor.household.pk).revision > stored.revision
+    mine = sent_answer(actor.household)
+    mine = replace(mine, night=mine.night | {_ids()["Filippa"]: False})
+    notice = conflict_notice(actor, mine, members)
+    assert notice.text == GENERIC
+    assert "sendte et svar" not in notice.text
+    assert notice.items == ["Filippa: du svarte overnatter ikke, Arild sendte hytte hele helgen"]
+    assert notice.after == CLOSING
+
+
+def test_an_answer_without_a_stored_revision_gets_the_generic_sentence(seeded_with_answers):
+    """AD-9, DW-56 (matrix «Old answer»): an answer sent before the field existed is not
+    guessed at, even when nothing else changed since."""
+    actor, members = _arild()
+    HouseholdAnswer.objects.filter(household=actor.household).update(revision=None)
+    notice = conflict_notice(actor, sent_answer(actor.household), members)
+    assert notice.text == f"{GENERIC} {SAME}"
+
+
+def test_a_stale_household_object_is_re_read(seeded_with_answers):
+    """AD-9, DW-56: the couple's `household` may be an old copy; the revision is read again."""
+    actor, members = _arild()
+    stale = Household.objects.get(pk=actor.household.pk)
+    _withdrawal(Household.objects.get(pk=actor.household.pk))
+    couple = AdminActor(user=User(username="rikke", role=User.Role.COUPLE))
+    notice = conflict_notice(couple, sent_answer(stale), members, stale)
+    assert notice.text.startswith(GENERIC)

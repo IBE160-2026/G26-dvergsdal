@@ -31,10 +31,12 @@ and swaps in the fragment; without JavaScript the next page shows the total.
 - Story 4.1 (FR-38, UX-DR28): for an answered household the info notice
   «Sist endret av …» (`last_changed`) stands above the `h1`.
 - Story 4.2 (FR-38, AD-9; deviation from AD-8's «no hidden fields», dated
-  in ARCHITECTURE-SPINE.md): a form seeded from the stored answer (`opened_revision`)
-  carries the revision it was opened at in a hidden `revisjon`, so a first
-  POST with no cookie draft starts at that revision and a send after another
-  member's send is refused. It is the only hidden field; it holds no answer.
+  in ARCHITECTURE-SPINE.md): every form with a draft, seeded from the stored
+  answer or read from the cookie (`opened_revision`), carries the draft's
+  revision in a hidden `revisjon`, so a POST with no cookie draft (first POST,
+  or a cookie lost mid-form, DW-87) starts at that revision and a send after
+  another member's send is refused. A cookie draft still wins over the field.
+  It is the only hidden field; it holds no answer.
 - Guest navigation can save the current step as a draft before going back or
   leaving. The leave dialog and non-allergy autosave enhance the POST flow.
 {% endcomment %}

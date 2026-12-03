@@ -173,6 +173,11 @@ class HouseholdAnswer(models.Model):
     keeps the public author label as text, so it stays if an account or guest
     is removed. `sent_by_user` records a couple-authored override; guest sends
     use `sent_by`. Nothing derived is stored: no total and no status.
+
+    Story 4.2 follow-up (DW-56, AD-9): `revision` is the household revision this
+    send produced. While it is still the household's revision, the last change
+    was this send, so a conflict notice may name its sender. Null for an answer
+    sent before the field existed (no backfill: a guess could blame the wrong send).
     """
 
     household = models.OneToOneField(
@@ -195,6 +200,7 @@ class HouseholdAnswer(models.Model):
     )
     sent_by_name = models.CharField("sendt av (navn)", max_length=100)
     sent_at = models.DateTimeField("sendt")
+    revision = models.PositiveIntegerField("revisjon", null=True, blank=True)
 
     class Meta:
         verbose_name = "svar fra husstand"

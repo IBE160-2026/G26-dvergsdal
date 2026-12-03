@@ -6,12 +6,15 @@ changing it to «Nei» (4 980 kr) is the change that makes the other member's
 send stale. The service refusal is tested in test_answers_service.py and the
 2.6c refusal in test_rsvp_send_views.py; the browser runs are MT-97 to MT-102
 in docs/manual-test-plan.md.
+
+Story 4.2 follow-up (DW-56, DW-87): a non-send change after Arild's send is not blamed on
+him, and every step rendered from a cookie draft carries `revisjon`, so losing the cookie
+mid-form still ends in the refusal.
 """
 
 import re
-import uuid
-from datetime import timedelta
 from html import unescape
+from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -20,6 +23,7 @@ from django.template.loader import render_to_string
 from django.test import Client
 
 from tests.helpers import make_admin, page_text, row_counts
+from tests.test_rsvp_conflict import _move
 from tests.test_rsvp_hike_check import _ids, _url
 from tests.test_rsvp_send_views import (
     ARILD,
@@ -29,15 +33,19 @@ from tests.test_rsvp_send_views import (
     _prefilled,
     _walk_to_check,
 )
-from wedding.models import HouseholdAnswer, Submission, User
+from wedding.actors import SYSTEM
+from wedding.models import Guest, HouseholdAnswer, PersonAnswer, Submission, User
 from wedding.rsvp.conflict import conflict_notice
 from wedding.rsvp.draft import COOKIE_NAME, SALT
 from wedding.selectors import sent_answer
+from wedding.services.consent import withdraw_consent
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("local_env")]
 
 OSLO = ZoneInfo("Europe/Oslo")
 GOLDEN = "Filippa: du svarte hytte hele helgen, Arild sendte overnatter ikke"
+GENERIC = "Obs: Svaret ble ikke sendt, fordi husstanden er endret etter at du begynte."
+STEP_SLUGS = ("", "dager", "overnatting", "maltider", "allergier", "fjelltur")
 
 
 def _confirmations() -> dict[str, dict]:
@@ -56,6 +64,13 @@ def _arild_sends_no_cabin_for_filippa() -> None:
 
 def _cookie(response) -> dict:
     return signing.loads(response.cookies[COOKIE_NAME].value, salt=SALT)
+
+
+def _revisjon(html: str) -> str:
+    """The hidden `revisjon` a step form carries (FR-38, DW-87)."""
+    found = re.search(r'<input type="hidden" name="revisjon" value="(\d+)">', html)
+    assert found, "no hidden revisjon"
+    return found.group(1)
 
 
 def _warning(html: str) -> str:
@@ -100,31 +115,44 @@ def test_marie_is_refused_after_arild_sends_and_sends_again(client, seeded_with_
     assert Submission.objects.count() == before["Submission"] + 1
 
 
-@pytest.mark.parametrize("move_side", ["source", "target"])
+@pytest.mark.parametrize("into", [False, True], ids=["move-out", "move-in"])
 def test_conflict_notice_does_not_blame_a_send_when_a_move_changed_the_revision(
-    seeded_with_answers, move_side
+    seeded_with_answers, into
 ):
+    """FR-38, AD-9, DW-56 (matrix «Non-send after open»): a real move out of or into the
+    household after Arild's send; the couple's notice says the household changed."""
+    _move(_household(ARILD), into=into)
     household = _household(ARILD)
-    stored = HouseholdAnswer.objects.get(household=household)
-    moved_at = stored.sent_at + timedelta(seconds=1)
-    Submission.objects.create(
-        key=uuid.uuid4(),
-        kind=Submission.GUEST_MOVED,
-        object_id=household.guests.first().pk,
-        source_household_id=household.pk if move_side == "source" else None,
-        target_household_id=household.pk if move_side == "target" else None,
-        created_at=moved_at,
-    )
     members = list(household.guests.values_list("pk", "name"))
 
-    notice = conflict_notice(
-        make_admin(User.Role.COUPLE), sent_answer(household), members, household
-    )
+    couple = make_admin(User.Role.COUPLE, username="couple-notice")
+    notice = conflict_notice(couple, sent_answer(household), members, household)
 
     assert notice.text.startswith(
         "Svaret ble ikke sendt, fordi husstanden er endret etter at du begynte."
     )
     assert "sendte et svar for husstanden" not in notice.text
+
+
+def test_a_withdrawal_after_arilds_send_is_not_blamed_on_him(client, seeded_with_answers):
+    """FR-38, AD-9, DW-56 (matrix «Send, then non-send»): Marie's draft at n, Arild sends
+    (n+1), then his consent is withdrawn (n+2); Marie's send is refused with the generic
+    sentence, the differences still listed and nothing written."""
+    n = _household(ARILD).revision
+    html = _walk_to_check(client, MARIE, _confirmations())
+    data = _hidden_in(html) | {"action": "send"}
+    _arild_sends_no_cabin_for_filippa()
+    arild = Guest.objects.get(code=ARILD)
+    withdraw_consent(SYSTEM, household=arild.household, guest_id=arild.pk, submission=uuid4())
+    assert _household(ARILD).revision == n + 2
+    before = row_counts()
+    response = client.post(_url(MARIE, "se-over"), data)
+    assert response["Location"] == _url(MARIE, "se-over") + "?sending=endret"
+    assert row_counts() == before
+    text = _warning(client.get(response["Location"]).content.decode())
+    assert text.startswith(GENERIC)
+    assert "Arild sendte et svar" not in text
+    assert GOLDEN in text
 
 
 def test_a_form_opened_before_the_send_is_refused_at_the_send(client, seeded_with_answers):
@@ -187,9 +215,9 @@ def test_the_cookie_draft_wins_over_the_posted_revision(client, seeded_with_answ
     assert _cookie(second)["rev"] == n
 
 
-def test_only_a_seeded_form_carries_the_field(client, seeded):
-    """FR-38, AD-8: a household with no answer has no seed and no hidden `revisjon`, and a
-    cookie draft's own revision is never in the form."""
+def test_only_a_form_with_a_draft_carries_the_field(client, seeded):
+    """FR-38, AD-8: a household with no answer and no cookie draft has no draft at all, so
+    no hidden `revisjon`."""
     assert "revisjon" not in client.get(_url(ARILD)).content.decode()
 
 
@@ -238,3 +266,56 @@ def test_an_invalid_first_step_keeps_the_opened_revision(client, seeded_with_ans
     html = _walk_to_check(client, MARIE, _confirmations())
     response = client.post(_url(MARIE, "se-over"), _hidden_in(html) | {"action": "send"})
     assert response["Location"] == _url(MARIE, "se-over") + "?sending=endret"
+
+
+def test_every_step_from_a_cookie_draft_carries_its_revision(client, seeded_with_answers):
+    """FR-38, DW-87: steps 1 to 6 rendered from Marie's cookie draft carry `revisjon` = the
+    draft's revision, also after Arild has sent a newer one."""
+    n = _household(ARILD).revision
+    _walk_to_check(client, MARIE, _confirmations())
+    _arild_sends_no_cabin_for_filippa()
+    for slug in STEP_SLUGS:
+        assert _revisjon(client.get(_url(MARIE, slug)).content.decode()) == str(n), slug
+
+
+def test_a_cookie_lost_mid_form_still_ends_in_the_refusal(client, seeded_with_answers):
+    """FR-38, AD-9, DW-87 (matrix «Cookie lost mid-form»): Marie is on step 3 from a cookie
+    draft at n; Arild sends (n+1); Marie's cookie is gone; she posts step 3 and sends. The
+    draft restarts at n from the form's `revisjon`, the send is refused and Arild's answer
+    is unchanged."""
+    n = _household(ARILD).revision
+    url = _url(MARIE)
+    for _ in range(2):
+        page = client.get(url).content.decode()
+        url = client.post(url, _prefilled(page) | {"action": "continue"})["Location"]
+    assert url == _url(MARIE, "overnatting")
+    step3 = client.get(url).content.decode()
+    assert _revisjon(step3) == str(n)
+    _arild_sends_no_cabin_for_filippa()
+    del client.cookies[COOKIE_NAME]
+    lost = client.post(
+        url, _prefilled(step3) | {"revisjon": _revisjon(step3), "action": "continue"}
+    )
+    assert (_cookie(lost)["rev"], _cookie(lost)["cons"]) == (n, {})
+    html = _walk_to_check(client, MARIE, _confirmations())
+    before = row_counts()
+    response = client.post(_url(MARIE, "se-over"), _hidden_in(html) | {"action": "send"})
+    assert response["Location"] == _url(MARIE, "se-over") + "?sending=endret"
+    assert row_counts() == before
+    assert _household(ARILD).revision == n + 1
+    stored = HouseholdAnswer.objects.get(household=_household(ARILD))
+    assert (stored.sent_by_name, stored.revision) == ("Arild", n + 1)
+    filippa = _ids(ARILD)[2]
+    assert PersonAnswer.objects.get(guest_id=filippa).cabin is False
+
+
+def test_a_cookie_draft_step_keeps_its_revision_after_a_csrf_failure(client, seeded_with_answers):
+    """FR-38, UX-DR52, DW-87: step 3 from a cookie draft, posted without a valid CSRF token,
+    is shown again with the draft's revision."""
+    n = _household(ARILD).revision
+    _walk_to_check(client, MARIE, _confirmations())
+    strict = Client(enforce_csrf_checks=True)
+    strict.cookies = client.cookies
+    response = strict.post(_url(MARIE, "overnatting"), {"action": "continue"})
+    assert response.status_code == 403
+    assert f'name="revisjon" value="{n}"' in unescape(response.content.decode())
