@@ -534,7 +534,7 @@ So that I know what we will pay before I decide.
 
 **Given** the overnight step
 **When** it renders
-**Then** each coming person gets yes or no to staying overnight, with the cabin price shown first and the line that a cabin is booked for the whole weekend and both nights are paid (FR-16, FR-32)
+**Then** each coming person gets yes or no to staying overnight, with the cabin price shown first and the line that a cabin is booked for the whole weekend and both nights are paid; at cabin price 0 the line stops after the dates and the note says the couple covers it (FR-16, FR-32, DW-43, 2026-12-03)
 
 **Given** a person present on only one day
 **When** the respondent chooses to stay overnight
@@ -1114,7 +1114,7 @@ So that real values can be set without changing code.
 **Then** a confirmation step (a first POST that writes nothing) shows the change; the second POST saves it (AD-20)
 **And** with JavaScript the confirmation is a dialog with `role="alertdialog"`, focus on the safe button, Esc to cancel and focus back to the trigger; without it, a confirm page (UX-DR29)
 
-**Given** a price that is negative or not a whole number, or an empty deadline
+**Given** a price that is negative, not a whole number or above 100 000 kr, a phone number that cannot be dialled, or an empty deadline (bound and phone added 2026-12-03, DW-22)
 **When** Rikke saves
 **Then** the field errors from FR-22 show before any confirmation, and nothing is saved
 

@@ -370,7 +370,7 @@ Some Vipps payments and bank transfers have come in.
 
 ### 5.5 Prices, total and payment for guests
 
-- **FR-32** The price of each paid option is shown before the guest chooses. The paid options are the cabin for the whole weekend, Friday dinner, Saturday breakfast and Sunday breakfast. A short, friendly note explains why guests pay: these are Hardingasete's prices, and the couple pays for Saturday lunch and dinner. [C3]
+- **FR-32** The price of each paid option is shown before the guest chooses. The paid options are the cabin for the whole weekend, Friday dinner, Saturday breakfast and Sunday breakfast. A short, friendly note explains why guests pay: these are Hardingasete's prices, and the couple pays for Saturday lunch and dinner. A price of 0 means the couple covers the item: it is offered without a price, the programme says «… dekker vi», and a step where every price is 0 says the couple covers it instead (Rikke 2026-11-21, DW-14/DW-43, 2026-12-03). [C3]
 - **FR-33** The household total is visible along the way and is the same on the check page and the receipt. It is always calculated from the answers and the current prices, never typed in. [C3, D6]
 - **FR-34** After sending, a household with something to pay chooses "Pay now" or "Pay later". [UJ-1, D8]
   - **Pay now** shows the amount, the Vipps number, the bank account number and the household's payment message (FR-71).
@@ -456,7 +456,7 @@ Some Vipps payments and bank transfers have come in.
 ### 5.12 Overrides and settings
 
 - **FR-63** The couple can fill in or change any household's answer, also after the deadline, using the same form as the guests. Such changes record the admin as the author. [UJ-3, D5, review]
-- **FR-64** In the admin area, the couple can change the prices, the RSVP deadline, their contact details and the payment details (Vipps number and account number). Helpers cannot. When the deadline is changed, the site repeats the new deadline in words and asks for confirmation. A deadline in the past or within two weeks also shows how many households would be locked out. [UJ-6, review]
+- **FR-64** In the admin area, the couple can change the prices, the RSVP deadline, their contact details and the payment details (Vipps number and account number). Helpers cannot. When the deadline is changed, the site repeats the new deadline in words and asks for confirmation. A deadline in the past or within two weeks also shows how many households would be locked out. A price above 100 000 kr and a phone number that cannot be dialled are refused with a field error (Story 4.5 follow-up, 2026-12-03). [UJ-6, review]
 - **FR-65** Changing prices after households have answered shows a warning with the number of households whose total will change. [UJ-6]
 
 The text on the information pages lives in the code in v1, so changing it means changing the code (D12).

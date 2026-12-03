@@ -130,6 +130,8 @@ context:
 
 ## Follow-up from deferred work · 2026-11-29
 
-- [ ] **Before local user testing · P1.** Apply Rikke’s approved zero-price behavior to every programme meal row (free wording instead of self-payment). Verify mixed prices, zero and positive amounts. Coordinate the RSVP wording with Story 2.3 and content with Story 7.4. [DW-14](deferred-work.md#dw-14)
-- [ ] **Before local user testing · P1.** Reject a supplied contact phone without any digit through both settings form and service. Check form feedback and that the previous value remains intact. [DW-22](deferred-work.md#dw-22)
-- [ ] **Before local user testing · P1.** Handle the maximum supported deadline at the settings boundary or in the Oslo deadline rule. Prove that settings and guest/status routes remain usable at the upper boundary without changing the normal lock rule. [DW-35](deferred-work.md#dw-35)
+- [x] **Before local user testing · P1.** Apply Rikke’s approved zero-price behavior to every programme meal row (free wording instead of self-payment). Verify mixed prices, zero and positive amounts. Coordinate the RSVP wording with Story 2.3 and content with Story 7.4. [DW-14](deferred-work.md#dw-14)
+- [x] **Before local user testing · P1.** Reject a supplied contact phone without any digit through both settings form and service. Check form feedback and that the previous value remains intact. [DW-22](deferred-work.md#dw-22)
+- [x] **Before local user testing · P1.** Handle the maximum supported deadline at the settings boundary or in the Oslo deadline rule. Prove that settings and guest/status routes remain usable at the upper boundary without changing the normal lock rule. [DW-35](deferred-work.md#dw-35)
+
+All three, the price bound (P2 «Contact and price validation») and DW-43 done 2026-12-03 in the [price-zero, phone and deadline follow-up](spec-4-5-price-zero-phone-and-latest-deadline.md). The focus-return check (P2) stays open with MT-105.
