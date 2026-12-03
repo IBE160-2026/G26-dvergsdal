@@ -46,7 +46,7 @@ from dashboard.selectors import (
 from wedding.actors import AdminActor
 from wedding.models import Household, HouseholdAnswer, Payment, Settings, Submission, User
 from wedding.rules.households import payment_message
-from wedding.rules.price_changes import changed_total_count
+from wedding.rules.price_changes import changed_total_count, total_changes
 from wedding.rules.settings_gaps import settings_gaps
 from wedding.rules.summary import answered_households
 from wedding.selectors import form_prices, sent_answer
@@ -59,6 +59,16 @@ SEEN_COOKIE_AGE = 30 * 24 * 60 * 60
 EXPIRED_TEXT = "Du ble logget ut fordi du var borte en stund."
 SETTINGS_SIGNING_SALT = "dashboard.settings.confirmation.v1"
 PAYMENT_SIGNING_SALT = "dashboard.payment.confirmation.v1"
+# Story 4.5/8.4 follow-up: why a confirmation was refused and the form came back.
+STALE_SETTINGS_TEXT = (
+    "Innstillingene ble endret et annet sted etter at dere så over endringene: {fields}. "
+    "Feltene viser nå det som er lagret. Se over endringene på nytt før dere lagrer."
+)
+STALE_ANSWERS_TEXT = (
+    "Svarene har endret seg siden dere så over endringene, så summene kan være andre nå. "
+    "Se over endringene på nytt før dere lagrer."
+)
+STALE_UNKNOWN_TEXT = "Forhåndsvisningen er for gammel. Se over endringene på nytt før dere lagrer."
 
 
 def _undo_token(
@@ -96,8 +106,16 @@ def _unanswered_household_count() -> int:
 
 def _answered_households_price_impact(
     current: Settings, proposed: SettingsValues, *, lock: bool = False
-):
-    """Return changed-total count and revision snapshot, or None if prices are unchanged."""
+) -> tuple[int | None, list[list[int]] | None]:
+    """FR-65, Story 8.4: the changed-total count and what it was counted from.
+
+    The snapshot is `[household id, total now, total with the proposed prices]`
+    for each answered household, so a later confirmation is stale only when
+    something the preview counted has moved; a consent withdrawal or an edit to a
+    household without an answer leaves it valid. With `lock`, every household row
+    is locked, so no answer can be sent until the settings are saved. Both are
+    None when the prices are unchanged.
+    """
     if not any(getattr(current, name) != getattr(proposed, name) for name in PRICE_FIELDS):
         return None, None
     households_query = Household.objects.order_by("pk")
@@ -105,14 +123,60 @@ def _answered_households_price_impact(
         households_query = households_query.select_for_update()
     households = list(households_query)
     answered_ids = set(HouseholdAnswer.objects.values_list("household_id", flat=True))
-    answers = [sent_answer(household) for household in households if household.pk in answered_ids]
-    count = changed_total_count(answers, form_prices(current), form_prices(proposed))
-    revisions = [[household.pk, household.revision] for household in households]
-    return count, revisions
+    answered = [household for household in households if household.pk in answered_ids]
+    answers = [sent_answer(household) for household in answered]
+    current_prices, proposed_prices = form_prices(current), form_prices(proposed)
+    changes = total_changes(answers, current_prices, proposed_prices)
+    snapshot = [
+        [household.pk, old, new] for household, (old, new) in zip(answered, changes, strict=True)
+    ]
+    return changed_total_count(answers, current_prices, proposed_prices), snapshot
 
 
-def _price_snapshot(settings_row: Settings) -> dict[str, int]:
-    return {name: getattr(settings_row, name) for name in PRICE_FIELDS}
+def _stale_settings_fields(
+    baseline: object, stored: dict[str, object], reviewed: dict[str, object]
+) -> list[str] | None:
+    """Story 4.5 follow-up: the fields saved elsewhere since the preview, or None if unknown.
+
+    `baseline` is the settings row as the preview saw it; a confirmation signed
+    before baselines existed has none, and then nothing is known about the fields.
+    A field saved elsewhere with the very value the couple reviewed is no conflict.
+    """
+    if not isinstance(baseline, dict):
+        return None
+    return [
+        name
+        for name, value in stored.items()
+        if baseline.get(name) != value and reviewed[name] != value
+    ]
+
+
+def _label_in_sentence(name: str) -> str:
+    """A settings field label as it reads after a colon: «prisen for middag fredag»."""
+    label = str(SettingsForm.base_fields[name].label).removesuffix(" (kr)")
+    return label[:1].lower() + label[1:]
+
+
+def _settings_page_response(
+    request: HttpRequest,
+    settings_row: Settings,
+    form: SettingsForm,
+    *,
+    saved: bool = False,
+    stale_notice: str = "",
+) -> HttpResponse:
+    return render(
+        request,
+        "dashboard/settings.html",
+        {
+            **frame(request, "settings"),
+            "settings": settings_row,
+            "form": form,
+            "can_edit": request.user.role == User.Role.COUPLE,
+            "saved": saved,
+            "stale_notice": stale_notice,
+        },
+    )
 
 
 class AdminLoginView(ThrottledLoginView):
@@ -346,11 +410,19 @@ def settings_page(request: HttpRequest) -> HttpResponse:
                     max_age=60 * 60,
                 )
                 submission = UUID(payload.pop("submission"))
+            except signing.SignatureExpired:
+                # A page left open for over an hour: start again from what is stored.
+                return _settings_page_response(
+                    request,
+                    settings_row,
+                    SettingsForm(initial=_settings_form_data(_settings_values(settings_row))),
+                    stale_notice=STALE_UNKNOWN_TEXT,
+                )
             except signing.BadSignature, KeyError, TypeError, ValueError:
                 raise PermissionDenied from None
+            baseline = payload.pop("baseline", None)
             price_change_count = payload.pop("price_change_count", None)
-            reviewed_prices = payload.pop("price_snapshot", None)
-            reviewed_revisions = payload.pop("answer_revisions", None)
+            reviewed_totals = payload.pop("answer_totals", None)
             form = SettingsForm(data=payload)
             if not form.is_valid():
                 raise PermissionDenied
@@ -358,41 +430,49 @@ def settings_page(request: HttpRequest) -> HttpResponse:
             already_saved = Submission.objects.filter(
                 key=submission, kind=Submission.SETTINGS, object_id=1
             ).exists()
-            if price_change_count is not None and not already_saved:
-                current_count, current_revisions = _answered_households_price_impact(
-                    settings_row, values, lock=True
-                )
-                if (
-                    reviewed_prices != _price_snapshot(settings_row)
-                    or reviewed_revisions != current_revisions
-                    or price_change_count != current_count
-                ):
-                    return render(
+            if not already_saved:
+                stale_notice = ""
+                reviewed = _settings_form_data(values)
+                stored = _settings_form_data(_settings_values(settings_row))
+                changed_elsewhere = _stale_settings_fields(baseline, stored, reviewed)
+                if changed_elsewhere is None:
+                    # Nothing says which fields are the couple's own, so none is restored.
+                    reviewed = stored
+                    stale_notice = STALE_UNKNOWN_TEXT
+                elif changed_elsewhere:
+                    # The stored change wins and is named; the couple's other edits stay.
+                    reviewed |= {name: stored[name] for name in changed_elsewhere}
+                    labels = [_label_in_sentence(name) for name in changed_elsewhere]
+                    stale_notice = STALE_SETTINGS_TEXT.format(fields=", ".join(labels))
+                elif price_change_count is not None:
+                    current_count, current_totals = _answered_households_price_impact(
+                        settings_row, values, lock=True
+                    )
+                    if reviewed_totals != current_totals or price_change_count != current_count:
+                        stale_notice = STALE_ANSWERS_TEXT
+                if stale_notice:
+                    return _settings_page_response(
                         request,
-                        "dashboard/settings.html",
-                        {
-                            **frame(request, "settings"),
-                            "settings": settings_row,
-                            "form": SettingsForm(initial=_settings_form_data(values)),
-                            "can_edit": True,
-                            "saved": False,
-                            "stale_price_preview": True,
-                        },
+                        settings_row,
+                        SettingsForm(initial=reviewed),
+                        stale_notice=stale_notice,
                     )
             update_settings(AdminActor(user=request.user), values, submission=submission)
             return redirect("dashboard:settings-saved")
         form = SettingsForm(request.POST)
         if action == "preview" and form.is_valid():
             values = SettingsValues(**form.cleaned_data)
-            price_change_count, answer_revisions = _answered_households_price_impact(
+            price_change_count, answer_totals = _answered_households_price_impact(
                 settings_row, values
             )
-            signed_preview = _settings_form_data(values) | {"submission": str(uuid4())}
+            signed_preview = _settings_form_data(values) | {
+                "submission": str(uuid4()),
+                "baseline": _settings_form_data(_settings_values(settings_row)),
+            }
             if price_change_count is not None:
                 signed_preview |= {
                     "price_change_count": price_change_count,
-                    "price_snapshot": _price_snapshot(settings_row),
-                    "answer_revisions": answer_revisions,
+                    "answer_totals": answer_totals,
                 }
             confirmation = signing.dumps(
                 signed_preview,
@@ -416,34 +496,19 @@ def settings_page(request: HttpRequest) -> HttpResponse:
             )
     else:
         form = SettingsForm(initial=_settings_form_data(_settings_values(settings_row)))
-    return render(
-        request,
-        "dashboard/settings.html",
-        {
-            **frame(request, "settings"),
-            "settings": settings_row,
-            "form": form,
-            "can_edit": is_couple,
-            "saved": request.GET.get("lagret") == "ja",
-            "stale_price_preview": False,
-        },
-    )
+    return _settings_page_response(request, settings_row, form)
 
 
 @admin_required
 @require_safe
 def settings_saved(request: HttpRequest) -> HttpResponse:
-    """The one-time settings confirmation returns to the current values with a notice."""
-    return render(
-        request,
-        "dashboard/settings.html",
-        {
-            **frame(request, "settings"),
-            "settings": Settings.objects.get(),
-            "can_edit": request.user.role == User.Role.COUPLE,
-            "saved": True,
-        },
-    )
+    """The one-time settings confirmation returns to the current values with a notice.
+
+    The form holds the saved values, so the couple can make the next change at once.
+    """
+    settings_row = Settings.objects.get()
+    form = SettingsForm(initial=_settings_form_data(_settings_values(settings_row)))
+    return _settings_page_response(request, settings_row, form, saved=True)
 
 
 @admin_required
