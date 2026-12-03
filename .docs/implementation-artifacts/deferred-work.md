@@ -328,6 +328,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   evidence: Edge Case Hunter; today only sends bump the revision.
   status: still open (2026-11-27): after Story 4.1 only sends bump the revision; decide at the first non-send bump (Story 4.4 or Epic 7).
   triage (2026-11-29, DW-56): Routed for before local user testing · P1. [Story 4.2](spec-4-2-no-answer-is-overwritten-without-anyone-seeing-it.md).
+  status (2026-12-03): done in the [Story 4.2 follow-up](spec-4-2-conflict-cause-and-lost-cookie.md): `HouseholdAnswer.revision` records the revision a send produced; `conflict_notice` names the sender only while that is still the household's revision, otherwise «husstanden er endret etter at du begynte». Tests cover all five non-send services.
 
 - <a id="dw-57"></a>source_spec: `.docs/implementation-artifacts/spec-2-6c-a-send-that-fails-or-repeats-is-safe.md`
   summary: Story 4.4: the couple's mount gets the generic conflict notice (`_changed_text` for non-guest actors); give it a fitting text and a test.
@@ -505,7 +506,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 - <a id="dw-87"></a>source_spec: `.docs/implementation-artifacts/spec-4-2-no-answer-is-overwritten-without-anyone-seeing-it.md`
   summary: A step form rendered from a cookie draft carries no `revisjon`; if the cookie is lost before the next POST the form is seeded at the newest revision and another member's newer answer can be overwritten without a notice.
   evidence: low, Edge Case Hunter, 4.2 review; narrower than the 4.1 hole. Render `revisjon` = `draft.rev` on every step if it shows up in the usability test.
-  status: open.
+  status: done 2026-12-03 in the [Story 4.2 follow-up](spec-4-2-conflict-cause-and-lost-cookie.md): every step with a draft renders `revisjon` = `draft.rev`, also after a CSRF failure; a two-client test loses the cookie mid-form and the send is refused.
   triage (2026-11-29, DW-87): Routed for before local user testing · P1. [Story 4.2](spec-4-2-no-answer-is-overwritten-without-anyone-seeing-it.md).
 
 ## Plan note (2026-11-27)
@@ -543,3 +544,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 - source_spec: `.docs/implementation-artifacts/spec-6-5-submissions-after-a-removal.md`
   summary: A re-send of a household's answer that commits while the couple removes that household could leave an `ANSWER` id pointing at nothing, since `send_answer` does not lock the household row.
   evidence: maybe-false, would be medium. Edge Case Hunter, DW-58 review. Settled by a PostgreSQL test that runs `send_answer` and `remove_invitation` in two connections at once; the next reseed's sweep removes any such id meanwhile.
+
+- source_spec: `.docs/implementation-artifacts/spec-4-2-conflict-cause-and-lost-cookie.md`
+  summary: `send_answer` reads the household revision, compares it, and then raises it with an unconditional `F("revision") + 1`; a non-send change that commits between the check and the update is not caught, so the send overwrites without a notice (AD-9).
+  evidence: maybe-false, would be medium. Blind Hunter, 4.2 follow-up review. The race predates this change and the blame rule stays right (the stored revision is still the last change). Settled by a PostgreSQL test with two connections; the likely fix is `filter(pk=…, revision=revision).update(…)` and `RevisionConflict` when no row changes.
