@@ -203,18 +203,41 @@ def test_price_preview_reports_zero_when_no_households_have_answered(seeded):
     )
 
 
+def field_value(html, name):
+    return re.search(rf'name="{name}" value="([^"]*)"', html).group(1)
+
+
 @pytest.mark.django_db
-def test_stale_answer_revision_requires_a_fresh_price_preview(seeded_with_answers):
+def test_unrelated_household_change_keeps_a_price_preview_valid(seeded_with_answers):
+    """8.4 P2: a revision bump that moves no total (consent, rename) no longer refuses."""
+    client = log_in_as("testpar")
+    preview = client.post(URL, settings_post_data(price_cabin_weekend="2468"))
+    token = confirmation_token(preview.content.decode())
+    Household.objects.update(revision=9)
+
+    response = client.post(URL, {"action": "confirm", "confirmation": token})
+
+    assert response.status_code == 302
+    assert Settings.objects.get().price_cabin_weekend == 2468
+
+
+@pytest.mark.django_db
+def test_an_answer_that_moves_a_total_requires_a_fresh_price_preview(seeded_with_answers):
+    from wedding.models import PersonAnswer
+
     client = log_in_as("testpar")
     before = Settings.objects.get()
     preview = client.post(URL, settings_post_data(price_cabin_weekend="2468"))
     token = confirmation_token(preview.content.decode())
-    Household.objects.filter(answer__isnull=False).update(revision=9)
+    row = PersonAnswer.objects.filter(coming=True).order_by("pk").first()
+    PersonAnswer.objects.filter(pk=row.pk).update(cabin=not row.cabin)
 
     response = client.post(URL, {"action": "confirm", "confirmation": token})
+    html = response.content.decode()
 
     assert response.status_code == 200
-    assert "endret seg siden forhåndsvisningen" in response.content.decode()
+    assert "Svarene har endret seg siden dere så over endringene" in page_text(html)
+    assert field_value(html, "price_cabin_weekend") == "2468"
     assert Settings.objects.get().price_cabin_weekend == before.price_cabin_weekend
     assert Submission.objects.filter(kind=Submission.SETTINGS).count() == 0
 
@@ -227,11 +250,82 @@ def test_stale_current_prices_require_a_fresh_price_preview(seeded_with_answers)
     Settings.objects.update(price_cabin_weekend=1800)
 
     response = client.post(URL, {"action": "confirm", "confirmation": token})
+    html = response.content.decode()
 
     assert response.status_code == 200
-    assert "endret seg siden forhåndsvisningen" in response.content.decode()
+    assert "Prisen for hytte hele helgen (kr)" in page_text(html).split("Feltene viser")[0]
+    assert field_value(html, "price_cabin_weekend") == "1800"
     assert Settings.objects.get().price_cabin_weekend == 1800
     assert Submission.objects.filter(kind=Submission.SETTINGS).count() == 0
+
+
+@pytest.mark.django_db
+def test_contact_preview_never_restores_prices_saved_in_another_tab(seeded_with_answers):
+    """4.5 acceptance review P1 / 8.4 P1: the two-tab case loses neither change."""
+    tab_a = log_in_as("testpar")
+    tab_b = log_in_as("testpar")
+    contact = tab_a.post(URL, settings_post_data(contact_1_phone="400 00 001"))
+    prices = tab_b.post(URL, settings_post_data(price_friday_dinner="555"))
+    tab_b.post(
+        URL, {"action": "confirm", "confirmation": confirmation_token(prices.content.decode())}
+    )
+
+    response = tab_a.post(
+        URL, {"action": "confirm", "confirmation": confirmation_token(contact.content.decode())}
+    )
+    html = response.content.decode()
+    text = page_text(html)
+
+    assert response.status_code == 200
+    assert "Innstillingene ble endret et annet sted etter at dere så over endringene" in text
+    assert "Prisen for middag fredag (kr)" in text.split("Feltene viser")[0]
+    assert "kontaktperson 1" not in text.split("Feltene viser")[0]
+    assert field_value(html, "price_friday_dinner") == "555"
+    assert field_value(html, "contact_1_phone") == "400 00 001"
+    stored = Settings.objects.get()
+    assert stored.price_friday_dinner == 555
+    assert stored.contact_1_phone != "400 00 001"
+    assert Submission.objects.filter(kind=Submission.SETTINGS).count() == 1
+
+
+@pytest.mark.django_db
+def test_a_confirmation_without_a_baseline_is_stale_not_saved(seeded_with_answers):
+    from django.core import signing
+
+    from dashboard.views import SETTINGS_SIGNING_SALT
+
+    data = settings_post_data(contact_1_name="Gammel fane")
+    data.pop("action")
+    data["submission"] = "00000000-0000-4000-8000-000000000001"
+    token = signing.dumps(data, salt=SETTINGS_SIGNING_SALT)
+
+    response = log_in_as("testpar").post(URL, {"action": "confirm", "confirmation": token})
+
+    assert response.status_code == 200
+    assert "Forhåndsvisningen er for gammel." in page_text(response.content.decode())
+    assert Settings.objects.get().contact_1_name != "Gammel fane"
+    assert Submission.objects.filter(kind=Submission.SETTINGS).count() == 0
+
+
+@pytest.mark.django_db
+def test_saved_page_has_the_fields_for_the_next_change(seeded_with_answers):
+    """4.5 acceptance review P2: the success page is editable, and a second edit works."""
+    client = log_in_as("testpar")
+    preview = client.post(URL, settings_post_data(contact_2_name="Første"))
+    saved = client.post(
+        URL,
+        {"action": "confirm", "confirmation": confirmation_token(preview.content.decode())},
+        follow=True,
+    )
+    html = saved.content.decode()
+
+    assert "Innstillingene er lagret." in page_text(html)
+    assert field_value(html, "contact_2_name") == "Første"
+    second = client.post(URL, settings_post_data(contact_2_name="Andre"))
+    client.post(
+        URL, {"action": "confirm", "confirmation": confirmation_token(second.content.decode())}
+    )
+    assert Settings.objects.get().contact_2_name == "Andre"
 
 
 @pytest.mark.django_db
