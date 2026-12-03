@@ -118,7 +118,11 @@ context:
 
 **P1 · A stale contact or deadline preview can overwrite prices.** The payload contains all settings, and the current-price check only applies if a price impact was shown originally. If prices change after a contact-only preview, that older confirmation can restore them without showing the affected households. Protect the baseline for every confirmation and cover concurrent edits across settings fields. Cross-reference Story 8.4 for the impact preview.
 
+  Done 2026-12-03 in the [stale-preview follow-up](spec-4-5-stale-settings-preview.md): every preview signs the stored row as its baseline, and a confirmation whose baseline no longer matches is refused with the changed fields named and kept. `test_contact_preview_never_restores_prices_saved_in_another_tab` covers the two-tab case.
+
 **P2 · The saved page omits the edit fields.** The successful redirect uses `settings_saved`, which sets `can_edit` without passing the initialized form. [The template](../../dashboard/templates/dashboard/settings.html) then renders a submit button and no editable fields. Verify a followed redirect and a second edit in the HTTP test.
+
+  Done 2026-12-03 in the [stale-preview follow-up](spec-4-5-stale-settings-preview.md): `settings_saved` passes the form with the saved values; `test_saved_page_has_the_fields_for_the_next_change` follows the redirect and saves a second edit.
 
 **P2 · Contact and price validation.** Require digits in a non-empty phone so the footer can form a dialable number. Apply the supported whole-kroner storage bound to settings prices at the form and service, with normal field errors and no preview for out-of-range prices. Keep the approved zero-price case.
 
