@@ -1,15 +1,26 @@
-"""The shared limiter and admin POST flow on the migrated database (Story 6.6)."""
+"""The shared limiter and admin POST flow on the migrated database (Story 6.6 and its
+follow-up: a full store or a lost write refuses, and failed logins are logged)."""
 
+import logging
 from unittest.mock import patch
 
 import pytest
+from django.core.cache import caches
+from django.db import connection
 from django.test import Client
 from django.urls import reverse
 
 from dashboard.forms import LOGIN_FAILED
 from dashboard.login_limits import THROTTLED_TEXT
 from tests.helpers import PASSWORD, page_text
-from wedding.services.rate_limits import Limit, finish_attempt, reserve_attempt
+from wedding.models import Guest
+from wedding.services.rate_limits import (
+    UNAVAILABLE_RETRY_SECONDS,
+    Limit,
+    finish_attempt,
+    is_blocked,
+    reserve_attempt,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -135,3 +146,172 @@ def test_one_attempt_cannot_be_counted_twice_or_leak_a_plain_text_identifier(clo
     finish_attempt(attempt, failed=True)
     available, _ = reserve_attempt((limit,))
     assert available is not None
+
+
+# Story 6.6 follow-up: the limiter refuses rather than forgets, and failed logins
+# are logged without a name, an address or a password.
+
+
+@pytest.fixture
+def small_store(settings):
+    """A store of twelve rows, so each scope's share is three (MAX_ENTRIES // 4)."""
+    rate_limits = settings.CACHES["rate_limits"]
+    options = {**rate_limits["OPTIONS"], "MAX_ENTRIES": 12}
+    settings.CACHES = {**settings.CACHES, "rate_limits": {**rate_limits, "OPTIONS": options}}
+    caches["rate_limits"].clear()
+    yield
+    caches["rate_limits"].clear()
+
+
+def _rows():
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT COUNT(*) FROM wedding_rate_limits")
+        return cursor.fetchone()[0]
+
+
+def _expire_rows(pattern="%"):
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "UPDATE wedding_rate_limits SET expires = %s WHERE cache_key LIKE %s",
+            ["2000-01-01 00:00:00", pattern],
+        )
+
+
+def _fill(scope, names, threshold=5):
+    for name in names:
+        attempt, _ = reserve_attempt((Limit(scope, name, threshold),))
+        finish_attempt(attempt, failed=True)
+
+
+def test_a_full_scope_refuses_new_rows_and_keeps_every_lock(small_store, clock, caplog):
+    locked = Limit("capacity-test", "locked", 1)
+    _fill("capacity-test", ["locked"], threshold=1)
+    _fill("capacity-test", ["second", "third"])
+    assert _rows() == 3
+
+    with caplog.at_level(logging.ERROR, logger="wedding.rate_limits"):
+        assert reserve_attempt((Limit("capacity-test", "fourth", 5),)) == (
+            None,
+            UNAVAILABLE_RETRY_SECONDS,
+        )
+    assert "Rate limit store is full for capacity-test" in caplog.text
+    assert reserve_attempt((locked,)) == (None, 900)
+    assert is_blocked(Limit("capacity-test", "fourth", 5))
+    assert not is_blocked(Limit("other-scope", "fourth", 5))
+
+    tracked, retry = reserve_attempt((Limit("capacity-test", "second", 5),))
+    assert tracked is not None
+    assert retry == 0
+    other, _ = reserve_attempt((Limit("other-scope", "fourth", 5),))
+    assert other is not None
+
+
+def test_expired_rows_free_the_scope_and_the_cull_never_removes_a_live_lock(small_store, clock):
+    _fill("capacity-test", ["one", "two", "three"])
+    _expire_rows()
+    _fill("capacity-test", ["locked"], threshold=1)
+    for i in range(12):
+        caches["rate_limits"].set(f"expired-{i}", 1, 60)
+    _expire_rows("%expired-%")
+    assert _rows() > 12
+
+    # Writing past MAX_ENTRIES makes Django cull: only the expired rows go.
+    _fill("other-scope", ["a", "b"])
+    assert _rows() <= 12
+    assert reserve_attempt((Limit("capacity-test", "locked", 1),)) == (None, 900)
+
+
+def test_spraying_link_codes_never_fills_the_admin_logins_share(
+    small_store, client, seeded_with_answers, clock
+):
+    for i in range(10):
+        Client().get(f"/{i:022d}/", REMOTE_ADDR=f"2001:db8:{i}::1")
+    response = _post(client, "testpar", PASSWORD, address="2001:db8:ffff::1")
+    assert response.status_code == 302
+
+
+def test_a_full_admin_share_refuses_the_login_and_logs_it(
+    small_store, client, seeded_with_answers, clock, caplog
+):
+    for i in range(3):
+        _post(Client(), f"missing{i}", address=f"192.0.2.{i}")
+    with caplog.at_level(logging.WARNING):
+        response = _post(client, "testpar", PASSWORD, address="192.0.2.99")
+    assert response.status_code == 429
+    assert response["Retry-After"] == str(UNAVAILABLE_RETRY_SECONDS)
+    assert THROTTLED_TEXT in _text(response)
+    assert "Rate limit store is full for admin-login-name" in caplog.text
+    assert f" retry_after={UNAVAILABLE_RETRY_SECONDS}" in caplog.text
+
+
+def test_an_ipv6_network_counts_as_one_address(client, seeded_with_answers, clock):
+    for i in range(1, 21):
+        _post(client, f"missing{i}", address=f"2001:db8:1:2::{i:x}")
+    response = _post(client, "testpar", PASSWORD, address="2001:db8:1:2:ffff::9")
+    assert response.status_code == 429
+    assert _post(client, "testpar", PASSWORD, address="2001:db8:1:3::9").status_code == 302
+
+
+def test_a_reservation_that_is_not_stored_is_refused(clock, caplog):
+    limit = Limit("lost-write", "someone", 5)
+    with (
+        patch.object(type(caches["rate_limits"]), "set", lambda *args, **kwargs: None),
+        caplog.at_level(logging.ERROR, logger="wedding.rate_limits"),
+    ):
+        assert reserve_attempt((limit,)) == (None, UNAVAILABLE_RETRY_SECONDS)
+    assert "reservation was not stored" in caplog.text
+    assert caches["rate_limits"].get(limit._key()) is None
+
+
+def test_a_lost_failure_is_logged(clock, caplog):
+    attempt, _ = reserve_attempt((Limit("lost-write", "someone", 5),))
+    with (
+        patch.object(type(caches["rate_limits"]), "set", lambda *args, **kwargs: None),
+        caplog.at_level(logging.ERROR, logger="wedding.rate_limits"),
+    ):
+        finish_attempt(attempt, failed=True)
+    assert "result was not stored" in caplog.text
+
+
+def test_a_full_link_share_delays_link_codes_but_still_opens_the_invitation(
+    small_store, seeded, clock
+):
+    for i in range(4):
+        Client().get(f"/{i:022d}/", REMOTE_ADDR=f"198.51.100.{i}")
+
+    code = Guest.objects.order_by("pk").first().code
+    with patch("config.middleware.sleep") as delay:
+        response = Client().get(
+            reverse("guests:front_page", args=[code]), REMOTE_ADDR="203.0.113.9"
+        )
+    delay.assert_called_once_with(1)
+    assert response.status_code == 200
+
+
+def test_failed_and_refused_logins_are_logged_without_name_address_or_password(
+    client, seeded_with_answers, clock, caplog
+):
+    with caplog.at_level(logging.WARNING, logger="dashboard.login"):
+        for _ in range(5):
+            _post(client, " TestPar ", "wrong-secret", address="192.0.2.77")
+        refused = _post(client, "testpar", PASSWORD, address="192.0.2.77")
+        _post(client, "", "wrong-secret", address="not an address")
+    assert refused.status_code == 429
+
+    records = [record for record in caplog.records if record.name == "dashboard.login"]
+    messages = [record.getMessage() for record in records]
+    assert len(messages) == 7
+    assert all(record.levelno == logging.WARNING for record in records)
+    assert messages[0] == messages[4]
+    assert messages[0].startswith("Admin login failed: user=")
+    assert messages[5].startswith(messages[0].replace("failed", "refused"))
+    assert messages[5].endswith(" retry_after=900")
+    assert messages[6] == "Admin login failed: user=- address=-"
+    for secret in ("testpar", "TestPar", "192.0.2.77", "wrong-secret", PASSWORD):
+        assert secret not in caplog.text
+
+
+def test_a_successful_login_is_not_logged(client, seeded_with_answers, clock, caplog):
+    with caplog.at_level(logging.WARNING, logger="dashboard.login"):
+        assert _post(client, "testpar", PASSWORD).status_code == 302
+    assert not [record for record in caplog.records if record.name == "dashboard.login"]
