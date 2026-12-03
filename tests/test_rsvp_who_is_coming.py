@@ -14,7 +14,6 @@ docs/manual-test-plan.md.
 
 import datetime
 import re
-import tomllib
 from dataclasses import fields
 from pathlib import Path
 
@@ -28,15 +27,14 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from guests import views
-from tests.helpers import LIMITER_LOCK_QUERIES, checked_radios, page_text, row_counts
+from tests.helpers import LIMITER_LOCK_QUERIES, checked_radios, load_seed, page_text, row_counts
 from wedding.actors import SYSTEM
 from wedding.models import Guest, Household, Settings
 from wedding.rsvp.draft import COOKIE_NAME, SALT
 from wedding.rsvp.steps import DAYS as DAYS_REGISTRY
 from wedding.services.settings import SettingsValues, update_settings
 
-SEED_FILE = Path(__file__).resolve().parent.parent / "wedding" / "fixtures" / "seed.toml"
-SEED = tomllib.loads(SEED_FILE.read_text(encoding="utf-8"))
+SEED = load_seed()
 NAMES = {
     household["key"]: [guest["name"] for guest in household["guests"]]
     for household in SEED["households"]

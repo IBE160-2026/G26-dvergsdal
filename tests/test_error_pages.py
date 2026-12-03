@@ -13,8 +13,6 @@ docs/manual-test-plan.md.
 """
 
 import re
-import tomllib
-from pathlib import Path
 
 import pytest
 from django.conf import settings
@@ -30,6 +28,7 @@ from guests import views
 from tests.helpers import (
     IMPERSONAL_FORBIDDEN,
     LIMITER_LOCK_QUERIES,
+    load_seed,
     page_text,
     row_counts,
     tel_rows,
@@ -37,8 +36,7 @@ from tests.helpers import (
 from tests.test_guest_privacy import _assert_private_headers, _head_tags, _preview
 from wedding.models import Household, Settings
 
-SEED_FILE = Path(__file__).resolve().parent.parent / "wedding" / "fixtures" / "seed.toml"
-SEED = tomllib.loads(SEED_FILE.read_text(encoding="utf-8"))
+SEED = load_seed()
 GUEST_NAMES = [guest["name"] for household in SEED["households"] for guest in household["guests"]]
 CONTACT_NAMES = [SEED["settings"]["contact_1_name"], SEED["settings"]["contact_2_name"]]
 

@@ -17,7 +17,6 @@ The seed applies Synne's withdrawal through the production service (Story 7.2).
 import datetime
 import inspect
 import re
-import tomllib
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -26,8 +25,9 @@ from dashboard import counts
 from dashboard.counts import ALLERGY_NAMES, COUNTS, HIKE_NAMES, MEALS, PAYMENTS, count_for
 from dashboard.selectors import guest_facts, household_totals, payment_positions
 from tests.helpers import (
-    FIXTURES,
+    guest_id,
     load_expected,
+    load_seed,
     log_in_as,
     main_html,
     page_text,
@@ -48,7 +48,7 @@ from wedding.rules.summary import (
 from wedding.selectors import form_prices
 
 EXPECTED = load_expected()
-SEED = tomllib.loads((FIXTURES / "seed.toml").read_text(encoding="utf-8"))
+SEED = load_seed()
 ALLERGY_STATES = (HAS_ALLERGIES, NO_ALLERGIES, NOTHING_STORED)
 
 # Where each registry slug sits in expected.toml: (section, key). Written here, not in app code,
@@ -114,11 +114,6 @@ def unlisted_expected():
     three it names."""
     days = EXPECTED["counts"]["days"]
     return days["not_whole_weekend"] - days["sat_sun"] - days["sat"] - days["fri_sat"]
-
-
-def guest_id(key):
-    """The id of the seed guest `key` (the name, lower case in expected.toml)."""
-    return next(g.id for g in Guest.objects.all() if g.name.lower() == key)
 
 
 def household_id(key):

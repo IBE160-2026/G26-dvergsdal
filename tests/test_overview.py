@@ -21,7 +21,7 @@ from dashboard.selectors import (
     households_behind,
     people_behind,
 )
-from tests.helpers import load_expected
+from tests.helpers import guest_id, load_expected
 from wedding.models import Consent, Guest, Household, HouseholdAnswer, PersonAnswer
 from wedding.rules.allergies import HAS_ALLERGIES, NOTHING_STORED, allergy_state
 from wedding.rules.households import COMING, NOT_ANSWERED, household_names
@@ -42,11 +42,6 @@ def facts(seeded_with_answers):
 
 def rows_of(panel):
     return {row.label: row.text for row in panel.rows}
-
-
-def guest_id(key):
-    """The id of the seed guest `key` (the name, lower case in expected.toml)."""
-    return next(g.id for g in Guest.objects.all() if g.name.lower() == key)
 
 
 def test_overview_panels_equal_expected_toml(facts):

@@ -1,4 +1,4 @@
-"""Helpers and constants shared by several test modules (Story 1.5, 1.6, 1.7, 1.8, 2.1, 2.2, 3.1).
+"""Helpers and constants shared by several test modules (Story 1.5-1.8, 2.1, 2.2, 3.1, 3.5).
 
 Fixtures live in conftest.py; plain values and functions that tests import live
 here.
@@ -53,6 +53,7 @@ IMPERSONAL_FORBIDDEN = (
 
 
 FIXTURES = Path(__file__).resolve().parent.parent / "wedding" / "fixtures"
+SEED_FILE = FIXTURES / "seed.toml"
 
 PASSWORD = "bryllup-test-2028"
 # UX-DR49: the line a helper sees under the admin nav.
@@ -63,6 +64,18 @@ def load_expected() -> dict:
     """FR-69, AD-16: the hand-worked expected-results list, `wedding/fixtures/expected.toml`,
     read in one place for every test that compares the app with it."""
     return tomllib.loads((FIXTURES / "expected.toml").read_text(encoding="utf-8"))
+
+
+def load_seed() -> dict:
+    """FR-68, AD-16: the fictional test data, `wedding/fixtures/seed.toml`, read in one
+    place for every test that compares the app with it (DW-84)."""
+    return tomllib.loads(SEED_FILE.read_text(encoding="utf-8"))
+
+
+def guest_id(key: str) -> int:
+    """The database id of the seeded guest `key` (the name in lower case, as expected.toml
+    writes it). Needs the seed loaded (DW-84)."""
+    return next(guest.id for guest in Guest.objects.all() if guest.name.lower() == key)
 
 
 def tel_rows(html: str) -> list[tuple[str, str]]:
