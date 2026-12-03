@@ -1,11 +1,14 @@
-"""Logging filters that keep link codes out of the logs (Story 1.4c, FR-4, NFR-4, AD-15).
+"""Logging filters that keep link codes and guest searches out of the logs
+(Story 1.4c, Story 6.3 follow-up, FR-4, NFR-4, AD-15).
 
 A guest's link code is their only login, so a log line such as
 «Not Found: /<code>/» or the development server's «"GET /<code>/ HTTP/1.1" 404»
 would put a working login in the terminal and in any log file. `MaskLinkCodes`
 sits first on every handler in `LOGGING` (config/settings.py) and rewrites the
 first segment of every path in the message, the exception text and the stack
-to `[code]`, and any bare 22-character code (Story 3.1 widened both).
+to `[code]`, and any bare 22-character code (Story 3.1 widened both). It also
+hides what the couple typed into the guest search (`?q=<name>` becomes
+`?q=[search]`, a Story 6.3 follow-up), since that is a guest's name.
 `BelowWarning` keeps the debug-only console handler to INFO, since
 the `errors` handler already writes WARNING and above.
 """
@@ -19,6 +22,12 @@ import re
 # tests/test_admin_routing.py checks that every reserved first segment of the
 # root URLconf is listed.
 NOT_LINK_CODES = frozenset({"static", "stil", "robots.txt", "admin", "personvern"})
+
+# Query parameters whose value is free text typed by the couple, here the guest
+# search on Gjester (Story 6.3, `dashboard/templates/dashboard/guest_search.html`).
+# Every other parameter in the app is a fixed token (`steg`, `fra`, `feil`,
+# `sending`, `svar`, `lagret`, `oppfolging`, `betal`, `next`) and stays readable.
+FREE_TEXT_PARAMS = frozenset({"q"})
 
 # `wedding.links.CODE_LENGTH`; a test keeps the two equal, as for `Guest.code`.
 CODE_LENGTH = 22
@@ -44,6 +53,17 @@ _BARE_CODE = re.compile(
 )
 
 
+# A free-text parameter and its value, written plain (`?q=Synne+N`, `&q=…`) or
+# percent-encoded inside another parameter (`?next=%2Fadmin%2Fgjester%2F%3Fq%3DSynne`).
+# The value runs to the next `&` (or `%26` when encoded), space, quote or `#`.
+# An empty value has nothing to hide and is left alone.
+_NAMES = "|".join(re.escape(name) for name in sorted(FREE_TEXT_PARAMS))
+_FREE_TEXT = re.compile(
+    rf"""(?P<plain>[?&](?:{_NAMES})=)[^&\s"'#]+"""
+    rf"""|(?P<encoded>(?:%3[Ff]|%26)(?:{_NAMES})%3[Dd])(?:(?!%26)[^&\s"'#])+"""
+)
+
+
 def _mask(match: re.Match[str]) -> str:
     if match["segment"] in NOT_LINK_CODES:
         return match[0]
@@ -54,10 +74,13 @@ def _mask(match: re.Match[str]) -> str:
 
 
 def mask_link_codes(message: str) -> str:
-    """NFR-4, AD-15: `message` with every link code as `[code]`.
+    """NFR-4, AD-15: `message` with every link code as `[code]` and every guest
+    search as `[search]`.
 
-    Two passes. First the first segment of every path, whatever its length,
-    because a mistyped code is nearly a real one, and whether the slashes are
+    First the value of every `FREE_TEXT_PARAMS` parameter, so a name is never
+    read as a path or a code. Then two passes for link codes. First the first
+    segment of every path, whatever its length, because a mistyped code is
+    nearly a real one, and whether the slashes are
     written `/` or `%2F` and follow a space, a bracket, a colon or similar. That
     includes the first folder of a file path (the autoreloader's «/home/user/…»
     becomes «/[code]/user/…»), which is harmless. Then any bare 22-character
@@ -65,11 +88,13 @@ def mask_link_codes(message: str) -> str:
     paths under `NOT_LINK_CODES` (`/admin/logg-inn/?next=/admin/`) are left as
     they are.
     """
+    message = _FREE_TEXT.sub(lambda m: f"{m['plain'] or m['encoded']}[search]", message)
     return _BARE_CODE.sub("[code]", _PATH.sub(_mask, message))
 
 
 class MaskLinkCodes(logging.Filter):
-    """NFR-4, AD-15: masks link codes in every record a handler writes.
+    """NFR-4, AD-15: masks link codes and guest searches in every record a handler
+    writes.
 
     The message is formatted first (`getMessage()`), because Django passes the
     path as an argument, then masked and stored back with no arguments left.
