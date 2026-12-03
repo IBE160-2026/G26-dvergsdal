@@ -35,4 +35,4 @@ Gruppe A i P1 var ferdig, så neste var gruppe B (svar og betaling), som starter
 - Neste i gruppe B er 4.5 og 8.4 (gamle priser og innstillinger i forhåndsvisningen).
 
 ### Åpne punkter
-- Ingen nye for Rikke. Det utsatte kappløpet står i `deferred-work.md`.
+- **Rikke:** kjør `uv run manage.py migrate` mot Neon, slik README viser under publisering. Vercel kjører ikke migreringer selv, og uten migrering `0025` får nettsiden feil ved alt som leser svarene. Det utsatte kappløpet står i `deferred-work.md`.
