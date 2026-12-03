@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 from django.core.management import call_command
 
-from tests.helpers import IMPERSONAL_FORBIDDEN, page_text
+from tests.helpers import IMPERSONAL_FORBIDDEN, LIMITER_LOCK_QUERIES, page_text
 from wedding.models import Guest, Household
 
 SEED_FILE = Path(__file__).resolve().parent.parent / "wedding" / "fixtures" / "seed.toml"
@@ -29,7 +29,7 @@ HEADING = "Dette er en privat invitasjon"
 HELP_LINE = "Virker ikke lenken din? Ta kontakt med brudeparet direkte."
 # An unknown code also writes its failure to the shared database cache; a malformed
 # one never reaches the database (AD-6, NFR-4).
-UNKNOWN_CODES = [("AAAAAAAAAAAAAAAAAAAAAA", 21), ("hei", 0)]
+UNKNOWN_CODES = [("AAAAAAAAAAAAAAAAAAAAAA", 21 + LIMITER_LOCK_QUERIES), ("hei", 0)]
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("local_env")]
 

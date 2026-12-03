@@ -324,7 +324,9 @@ def test_a_successful_login_is_not_logged(client, seeded_with_answers, clock, ca
 # scope. SQLite serialises them with IMMEDIATE transactions, so these tests run in
 # CI's PostgreSQL job and skip locally.
 
-postgresql_only = pytest.mark.django_db(transaction=True)
+# `serialized_rollback` keeps the teardown flush from recreating content types,
+# which would collide with test_settings_model's serialized_rollback test.
+postgresql_only = pytest.mark.django_db(transaction=True, serialized_rollback=True)
 
 
 @pytest.fixture

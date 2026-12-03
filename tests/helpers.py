@@ -8,11 +8,17 @@ import re
 import tomllib
 from pathlib import Path
 
+from django.conf import settings
 from django.contrib.sessions.models import Session
 from django.test import Client
 
 from wedding.actors import AdminActor
 from wedding.models import Guest, Household, Settings, Submission, User
+
+# On PostgreSQL the shared rate limiter's reserve and finish each set a lock
+# timeout and take their scope's advisory lock (Story 6.6 follow-up), so a request
+# that records an unknown link code makes four more queries than on SQLite.
+LIMITER_LOCK_QUERIES = 4 if settings.DATABASES["default"]["ENGINE"].endswith("postgresql") else 0
 
 # NFR-7, UX-DR4: the nine images the front page shows (Story 1.4b plans them,
 # test_images.py keeps them within their budget, test_front_page.py checks that

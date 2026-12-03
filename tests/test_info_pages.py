@@ -15,7 +15,7 @@ import re
 
 import pytest
 
-from tests.helpers import page_text
+from tests.helpers import LIMITER_LOCK_QUERIES, page_text
 
 CODE = "test-sigmund0000000000"
 # Path -> (title, h1, the nav word marked current)
@@ -77,7 +77,9 @@ def test_info_page_frame(
 
 
 @pytest.mark.parametrize("path", PAGES)
-@pytest.mark.parametrize(("code", "queries"), [("AAAAAAAAAAAAAAAAAAAAAA", 21), ("hei", 0)])
+@pytest.mark.parametrize(
+    ("code", "queries"), [("AAAAAAAAAAAAAAAAAAAAAA", 21 + LIMITER_LOCK_QUERIES), ("hei", 0)]
+)
 def test_unknown_code_on_an_info_page_shows_g1_with_404(
     client, django_assert_num_queries, path, code, queries
 ):
