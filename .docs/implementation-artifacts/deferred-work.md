@@ -409,6 +409,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   evidence: Blind Hunter in the 3.1 review; the comment in `login.html` points to Story 6.6.
   status: open.
   triage (2026-11-29, DW-71): Routed for before local user testing · P1. [Story 6.6](spec-6-6-slow-down-repeated-login-attempts.md).
+  status (2026-12-03): done in [spec-6-6-login-limits-hold-and-failures-are-logged.md](spec-6-6-login-limits-hold-and-failures-are-logged.md); production collection and retention stay with the hosting story.
 
 - source_spec: `.docs/implementation-artifacts/spec-3-2-answer-progress-and-the-summary.md`
   summary: Story 3.3 makes every count above 0 a link to the people behind it (the id tuples from `wedding/rules/summary.py`); Story 3.4 sets the address of «Se hva alle har svart», which is plain text until then.
@@ -525,3 +526,14 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 - source_spec: `.docs/implementation-artifacts/spec-7-3-no-silent-loss-from-the-form.md`
   summary: The `pagehide` beacon in `rsvp-leave.js` does not abort an autosave `fetch` that is still in flight, so if the older request's response is processed after the beacon, the draft cookie could end up with the older snapshot.
   evidence: maybe-false, would be medium. Found by Blind Hunter and Edge Case Hunter in the 7.3 follow-up review (2026-11-30). It is unclear whether browsers apply `Set-Cookie` from a fetch that is cancelled by navigation. Settle it with a Playwright run that throttles the network, changes a field, waits 250 ms and then reloads at once. If the stale value comes back, abort the in-flight controller before sending the beacon.
+
+## From the Story 6.6 follow-up (2026-12-03)
+
+- source_spec: `.docs/implementation-artifacts/spec-6-6-login-limits-hold-and-failures-are-logged.md`
+  summary: Hosting story: on PostgreSQL the limiter's count-then-insert in `wedding/services/rate_limits.py` is not serialised (READ COMMITTED), so parallel workers can push a scope past its share and let Django cull live locks. Take a lock (for example `pg_advisory_xact_lock` or `SELECT … FOR UPDATE` on a row) in `_reserve`, or keep SQLite.
+  evidence: Blind Hunter in the follow-up review; correct today on SQLite's IMMEDIATE transactions, not yet tested on PostgreSQL.
+
+- source_spec: `.docs/implementation-artifacts/spec-6-6-login-limits-hold-and-failures-are-logged.md`
+  summary: Hosting story: every refused admin login writes a WARNING (and a full store an ERROR), so an attacker can make the log large. Set log volume limits and retention together with the hosting story's log item, or log only the first refusal per key per window.
+  evidence: Blind Hunter in the follow-up review; harmless on a local machine.
+

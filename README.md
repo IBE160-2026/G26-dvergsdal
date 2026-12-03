@@ -89,6 +89,8 @@ Logg inn med dem på <http://127.0.0.1:8000/admin/logg-inn/> (se [Admin](#admin)
 
 Brudeparet og hjelperne logger inn med brukernavn og passord på `/admin/logg-inn/`. Etter innlogging åpnes Oversikt, med lenker til Gjester, Betalinger og Innstillinger. Uten innlogging sender sidene under `/admin/` deg til innloggingssiden. Økten varer i 20 timer fra siste bruk. Kjør `seed_testdata` og logg inn med `testpar` eller `testhjelper`. [Testdata](#testdata)
 
+Etter fem feil passord for samme brukernavn, eller tjue fra samme adresse, i løpet av 15 minutter, stenges innloggingen for dem i 15 minutter. Hvert mislykket eller stengt forsøk skrives i terminalen som `Admin login failed: user=… address=…` (eller `refused`), der brukernavnet og adressen bare vises som en kort kode. Navn, adresse og passord havner aldri i loggen. Fylles lageret for innloggingsgrensen opp (over 12 500 ulike brukernavn eller adresser på et kvarter, altså et angrep), stenges nye innlogginger i ett minutt om gangen med samme melding, og terminalen viser `Rate limit store is full` (story 6.6).
+
 Under **Betalinger** ser du gjeldende totalsum, registrert netto, manglende betaling og refusjon per husstand. Brudeparet kan registrere betalinger, angre en registrering eller endre betalingsmeldingen. En gjests kvittering bruker gjestens egen betalingsrapport for å vise hvor mye som gjenstår eller skal betales tilbake.
 
 **Trenger oppfølging** viser de første to punktene på Oversikt. Brudeparet kan merke punkter som håndtert, angre på samme side og se håndterte punkter fra «Vis håndterte».
