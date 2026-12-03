@@ -3,14 +3,17 @@
 import uuid
 
 import pytest
+from django.core import signing
+from django.db.models import F
 
 from dashboard import views
 from tests.helpers import log_in_as, make_admin
 from wedding.actors import SYSTEM
-from wedding.models import Household, Payment, Submission, User
+from wedding.models import Household, Payment, Settings, Submission, User
 from wedding.rules.payments import REFUND_EXCEEDS_RECEIPTS
 from wedding.services.exceptions import InvalidPayment, NotAllowed
-from wedding.services.payments import register_payment, void_payment
+from wedding.services.payments import register_payment, register_payment_once, void_payment
+from wedding.services.settings import PRICE_FIELDS
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("local_env")]
 
@@ -168,6 +171,7 @@ def test_refund_is_revalidated_if_the_ledger_changes_after_preview(seeded_with_a
     # The changed ledger is caught before the save, as a field error on the form.
     assert response.context["form"].errors["amount"] == [REFUND_EXCEEDS_RECEIPTS]
     assert response.context["form"]["amount"].value() == "2100"
+    assert views.STALE_PAYMENT_INVALID_TEXT in response.content.decode()
     assert list(household.payments.values()) == before
 
 
@@ -236,6 +240,63 @@ def test_a_replayed_confirmation_saves_nothing_and_gives_no_immediate_undo(seede
     assert views.PAYMENT_REPLAYED_TEXT in page.content.decode()
     # The notice is shown once.
     assert views.PAYMENT_REPLAYED_TEXT not in client.get(path).content.decode()
+    # «Angre» on the replayed row asks first, like any older row.
+    undo = client.post(path, {"action": "undo-preview", "undo": row["undo"]})
+    assert undo.status_code == 200
+    assert "Bekreft angring" in undo.content.decode()
+    payment.refresh_from_db()
+    assert payment.voided_at is None
+
+
+def test_the_replay_notice_belongs_to_its_household(seeded_with_answers):
+    client = log_in_as("testpar")
+    household = Household.objects.get(guests__name="Sigmund")
+    other = Household.objects.get(guests__name="Eva")
+    path = f"/admin/husstand/{household.pk}/betaling/"
+    confirmation = _preview(client, path, "received", "300").context["confirmation"]
+    client.post(path, {"action": "confirm", "confirmation": confirmation})
+    client.get(path)
+    client.post(path, {"action": "confirm", "confirmation": confirmation})
+
+    other_page = client.get(f"/admin/husstand/{other.pk}/betaling/")
+
+    assert views.PAYMENT_REPLAYED_TEXT not in other_page.content.decode()
+    assert views.PAYMENT_REPLAYED_TEXT in client.get(path).content.decode()
+
+
+def test_a_replay_after_undo_says_the_payment_was_undone(seeded_with_answers):
+    client = log_in_as("testpar")
+    household = Household.objects.get(guests__name="Sigmund")
+    path = f"/admin/husstand/{household.pk}/betaling/"
+    confirmation = _preview(client, path, "received", "300").context["confirmation"]
+    client.post(path, {"action": "confirm", "confirmation": confirmation})
+    page = client.get(path)
+    immediate = next(r for r in page.context["history_rows"] if r["immediate"])
+    client.post(path, {"action": "undo", "undo": immediate["undo"]})
+    client.get(path)
+    count = household.payments.count()
+
+    replay = client.post(path, {"action": "confirm", "confirmation": confirmation})
+    content = client.get(replay["Location"]).content.decode()
+
+    assert household.payments.count() == count
+    assert not household.payments.filter(amount=300, voided_at__isnull=True).exists()
+    assert views.PAYMENT_VOIDED_REPLAY_TEXT in content
+    assert views.PAYMENT_REPLAYED_TEXT not in content
+
+
+def test_register_payment_once_tells_a_new_row_from_a_repeat():
+    from wedding.services.households import NewGuest, create_household
+
+    couple = make_admin(User.Role.COUPLE)
+    household = create_household(SYSTEM, [NewGuest("Kari")])
+    submission = uuid.uuid4()
+    values = {"household_id": household.pk, "kind": "received", "amount": 250}
+    first, created = register_payment_once(couple, submission=submission, **values)
+    again, created_again = register_payment_once(couple, submission=submission, **values)
+
+    assert created is True
+    assert (again, created_again) == (first, False)
 
 
 def test_a_preview_whose_numbers_changed_is_shown_again_with_a_warning(seeded_with_answers):
@@ -259,8 +320,16 @@ def test_a_preview_whose_numbers_changed_is_shown_again_with_a_warning(seeded_wi
     assert response.status_code == 200
     assert list(household.payments.values()) == before
     assert views.STALE_PAYMENT_TEXT in response.content.decode()
+    content = response.content.decode()
+    assert "Obs:" in content
+    assert "autofocus" in content
     fresh = response.context["confirmation"]
     assert fresh != confirmation
+    old, new = (signing.loads(t, salt=views.PAYMENT_SIGNING_SALT) for t in (confirmation, fresh))
+    # Same payment and the same one-time id, so a late first post makes this a replay.
+    assert {k: new[k] for k in ("kind", "amount", "submission")} == {
+        k: old[k] for k in ("kind", "amount", "submission")
+    }
     assert response.context["projected"].net == preview.context["projected"].net + 100
     saved = client.post(path, {"action": "confirm", "confirmation": fresh})
     assert saved.status_code == 302
@@ -286,8 +355,6 @@ def test_a_change_that_keeps_the_shown_numbers_does_not_ask_again(seeded_with_an
 
 def test_a_confirmation_from_before_this_check_is_shown_again(seeded_with_answers):
     """A signed preview without `shown` (made before the deploy) asks once more."""
-    from django.core import signing
-
     client = log_in_as("testpar")
     household = Household.objects.get(guests__name="Sigmund")
     path = f"/admin/husstand/{household.pk}/betaling/"
@@ -306,3 +373,44 @@ def test_a_confirmation_from_before_this_check_is_shown_again(seeded_with_answer
     assert response.status_code == 200
     assert views.STALE_PAYMENT_TEXT in response.content.decode()
     assert not household.payments.filter(amount=300).exists()
+
+
+def test_a_price_change_after_the_preview_shows_the_new_total(seeded_with_answers):
+    """The warning promises «Betalingene eller svarene»: a new total counts too."""
+    client = log_in_as("testpar")
+    household = Household.objects.get(guests__name="Sigmund")
+    path = f"/admin/husstand/{household.pk}/betaling/"
+    preview = _preview(client, path, "received", "300")
+    Settings.objects.update(**{name: F(name) + 100 for name in PRICE_FIELDS})
+
+    response = client.post(
+        path, {"action": "confirm", "confirmation": preview.context["confirmation"]}
+    )
+
+    assert response.status_code == 200
+    assert views.STALE_PAYMENT_TEXT in response.content.decode()
+    assert response.context["projected"].total > preview.context["projected"].total
+    assert not household.payments.filter(amount=300).exists()
+
+
+def test_a_stale_page_confirmed_twice_saves_one_payment(seeded_with_answers):
+    """The page shown again keeps the one-time id, so a second post is a replay."""
+    client = log_in_as("testpar")
+    household = Household.objects.get(guests__name="Sigmund")
+    path = f"/admin/husstand/{household.pk}/betaling/"
+    confirmation = _preview(client, path, "received", "300").context["confirmation"]
+    register_payment(
+        SYSTEM, household_id=household.pk, kind="received", amount=100, submission=uuid.uuid4()
+    )
+    fresh = client.post(path, {"action": "confirm", "confirmation": confirmation}).context[
+        "confirmation"
+    ]
+
+    client.post(path, {"action": "confirm", "confirmation": fresh})
+    client.get(path)
+    again = client.post(path, {"action": "confirm", "confirmation": fresh})
+    stale_again = client.post(path, {"action": "confirm", "confirmation": confirmation})
+
+    assert again.status_code == 302
+    assert stale_again.status_code == 302
+    assert household.payments.filter(amount=300).count() == 1

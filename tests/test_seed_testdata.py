@@ -232,6 +232,10 @@ def test_a_reseed_succeeds_after_a_fixture_receipt_was_replaced_under_its_refund
         SYSTEM, household_id=eva.pk, kind="received", amount=2300, submission=uuid.uuid4()
     )
     void_payment(SYSTEM, payment_id=original.pk, submission=uuid.uuid4())
+    # The state that stopped the old newest-first reset: an older active refund
+    # covered only by a newer active receipt.
+    refund, receipt = eva.payments.filter(voided_at__isnull=True).order_by("registered_at", "pk")
+    assert (refund.kind, receipt.kind) == ("refunded", "received")
 
     seed()
 
