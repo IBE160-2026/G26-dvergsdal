@@ -161,9 +161,12 @@ def test_zero_prices_and_blank_optional_texts_are_allowed():
         ({"rsvp_deadline": "2027-12-15"}, "Svarfristen må være en dato."),
         (
             {"contact_1_phone": "ring meg"},
-            "Telefonnummeret til kontaktperson 1 må ha minst ett siffer.",
+            "Telefonnummeret til kontaktperson 1 må være et nummer som kan ringes.",
         ),
-        ({"contact_2_phone": "(0)"}, "Telefonnummeret til kontaktperson 2 må ha minst ett siffer."),
+        (
+            {"contact_2_phone": "(0)"},
+            "Telefonnummeret til kontaktperson 2 må være et nummer som kan ringes.",
+        ),
         (
             {"price_cabin_weekend": 100_001},
             "Prisen for hytte kan være høyst 100\N{NO-BREAK SPACE}000\N{NO-BREAK SPACE}kr.",

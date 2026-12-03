@@ -95,7 +95,7 @@ class SettingsForm(forms.Form):
         phone = self.cleaned_data[name]
         if phone.strip() and not tel_number(phone):
             raise forms.ValidationError(
-                "Skriv et telefonnummer med sifre, eller la feltet stå tomt."
+                "Skriv et telefonnummer som kan ringes, eller la feltet stå tomt."
             )
         return phone
 

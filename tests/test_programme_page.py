@@ -286,7 +286,11 @@ def test_a_free_meal_is_covered_by_the_couple(client, programme, django_assert_n
     assert "Middagen dekker vi." in page_text(days["fredag"])
     assert "Frokosten dekker vi." in page_text(days["lordag"])
     assert "Frokosten betales selv: 265 kr." in page_text(days["sondag"])
-    assert "0 kr" not in page_text(days["fredag"]) + page_text(days["lordag"])
+    assert "betales selv" not in page_text(days["fredag"]) + page_text(days["lordag"])
+    _set_prices(dinner=415, saturday=255, sunday=0)
+    days = _days(_get(client, django_assert_num_queries))
+    assert "Frokosten dekker vi." in page_text(days["sondag"])
+    assert "Middagen betales selv: 415 kr." in page_text(days["fredag"])
 
 
 def test_one_invited_reads_the_same_programme(client, programme, django_assert_num_queries):

@@ -124,7 +124,7 @@ def _validated(values: SettingsValues) -> dict:
         if len(text) > max_length:
             raise InvalidSettings(f"{label} kan ha høyst {max_length} tegn.")
         if name in PHONE_FIELDS and text and not tel_number(text):
-            raise InvalidSettings(f"{label} må ha minst ett siffer.")
+            raise InvalidSettings(f"{label} må være et nummer som kan ringes.")
         cleaned[name] = text
     for name, label in PRICE_FIELDS.items():
         price = cleaned[name]

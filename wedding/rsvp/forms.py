@@ -244,7 +244,8 @@ class OvernightForm(forms.Form):
     def lead(price: int) -> str:
         """FR-16, FR-70: why the cabin is paid for both nights, with the dates from `DAYS`.
 
-        DW-43: at price 0 the couple covers the cabin, so nothing is said about paying.
+        DW-43: at price 0 the couple covers the cabin; the pay note says so, and the lead
+        says nothing about paying.
         """
         first, last = DAYS[DAY_KEYS[0]], DAYS[DAY_KEYS[-1]]
         rented = (
@@ -252,7 +253,7 @@ class OvernightForm(forms.Form):
             f"{last.name.lower()} {last.date}."
         )
         if not price:
-            return f"{rented} Overnattingen dekker vi."
+            return rented
         return f"{rented} Begge nettene betales, også for den som bare sover der én natt."
 
     @classmethod
