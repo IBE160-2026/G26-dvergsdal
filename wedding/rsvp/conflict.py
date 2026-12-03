@@ -6,16 +6,23 @@ notice also lists what differs between the guest's draft and the stored answer
 uses. The list compares with the current stored answer only: there is no
 history of earlier revisions (AD-4). Consent «Ja» is never carried across a
 revision (AD-18), so the closing sentence says it must be given again.
+
+Story 4.2 follow-up (DW-56, AD-9): a consent withdrawal, a consent the couple
+registers, an added guest, a move and a removal also raise the household's
+revision. The notice names the sender and time only while the stored answer's
+`revision` is still the household's revision, that is, when the last change
+was that send. Otherwise, and for an answer sent before the field existed, it
+says the household changed after the guest began, and the difference lines
+name no sender: they compare with «svaret som er lagret».
 """
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
-from django.db.models import Q
 from django.utils import dateformat, timezone
 
 from wedding.actors import Actor, GuestActor
-from wedding.models import Household, Submission
+from wedding.models import Household
 from wedding.rsvp.steps import HIKE, MEALS
 from wedding.rsvp.summary import day_names
 from wedding.rsvp.text import join_words
@@ -74,11 +81,22 @@ _WORDS = {
 }
 
 
-def _line(difference: diff.Difference, name: str, sender: str) -> str:
-    """FR-38: «<name>: du svarte <mine>, <sender> sendte <sent>»; allergies name the topic only."""
+def _line(difference: diff.Difference, name: str, sender: str | None) -> str:
+    """FR-38: «<name>: du svarte <mine>, <sender> sendte <sent>»; allergies name the topic only.
+
+    DW-56: with no `sender` (the last change was not a send) the line compares with
+    «svaret som er lagret» instead, so nobody is blamed for a change they did not make.
+    """
     if difference.topic == diff.ALLERGIES:
+        if sender is None:
+            return f"{name}: allergier og matbehov er ikke de samme som i svaret som er lagret"
         return f"{name}: du og {sender} har ulike opplysninger om allergier og matbehov"
     words = _WORDS[difference.topic]
+    if sender is None:
+        return (
+            f"{name}: du svarte {words(difference.mine)}, "
+            f"svaret som er lagret, sier {words(difference.sent)}"
+        )
     return f"{name}: du svarte {words(difference.mine)}, {sender} sendte {words(difference.sent)}"
 
 
@@ -93,33 +111,30 @@ def conflict_notice(
     `mine` is the open form's answer as an `Answer`. A stored answer names its
     author and time (Oslo time) and lists the differences, whether a guest or
     the couple had the form open. A first-answer race has no previous sender
-    and gets the generic sentence.
+    and gets the generic sentence. The sender is named only when the stored
+    answer's `revision` is the household's current revision (DW-56); the
+    revision is re-read, since `target` may be stale.
     """
     target = actor.household if isinstance(actor, GuestActor) else household
     stored = household_answer(target) if target is not None else None
     if stored is None:
         generic = NOT_SENT + "svaret for husstanden er endret etter at du begynte."
         return Notice(generic, after=CLOSING, variant="warning")
-    local = timezone.localtime(stored.sent_at)
-    moved_since_answer = (
-        Submission.objects.filter(
-            kind=Submission.GUEST_MOVED,
-            created_at__gt=stored.sent_at,
-        )
-        .filter(Q(source_household_id=target.pk) | Q(target_household_id=target.pk))
-        .exists()
-    )
-    if moved_since_answer:
-        text = f"{NOT_SENT}husstanden er endret etter at du begynte."
-    else:
+    current = Household.objects.filter(pk=target.pk).values_list("revision", flat=True).first()
+    sender = None
+    if stored.revision is not None and stored.revision == current:
+        sender = stored.sent_by_name
+        local = timezone.localtime(stored.sent_at)
         text = (
             f"{NOT_SENT}{stored.sent_by_name} sendte et svar for husstanden "
             f"{dateformat.format(local, 'l j. F Y')} kl. {dateformat.format(local, 'H:i')} "
             "etter at du begynte."
         )
+    else:
+        text = f"{NOT_SENT}husstanden er endret etter at du begynte."
     found = diff.answer_differences(mine, sent_answer(target))
     if not found:
         return Notice(f"{text} {SAME}", after=CLOSING, variant="warning")
     names = dict(members)
-    items = [_line(d, names.get(d.guest_id, "en gjest"), stored.sent_by_name) for d in found]
+    items = [_line(d, names.get(d.guest_id, "en gjest"), sender) for d in found]
     return Notice(text, items, CLOSING, "warning")

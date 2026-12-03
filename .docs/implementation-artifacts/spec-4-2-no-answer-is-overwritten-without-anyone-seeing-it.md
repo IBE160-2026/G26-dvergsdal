@@ -163,5 +163,7 @@ Status: done
 
 ## Follow-up from deferred work · 2026-11-29
 
-- [ ] **Before local user testing · P1.** Identify non-send revisions accurately. Cover guest moves, consent withdrawal/registration and roster changes. If the cause was not a send, the conflict message must avoid attributing it to the last unrelated sender. [DW-56](deferred-work.md#dw-56)
-- [ ] **Before local user testing · P1.** Keep the opened revision on each rendered step so recovery after cookie loss cannot silently replace a newer answer. Add a two-tab regression with a later saved revision and keep the existing CSRF/consent behavior. [DW-87](deferred-work.md#dw-87)
+- [x] **Before local user testing · P1.** Identify non-send revisions accurately. Cover guest moves, consent withdrawal/registration and roster changes. If the cause was not a send, the conflict message must avoid attributing it to the last unrelated sender. [DW-56](deferred-work.md#dw-56)
+- [x] **Before local user testing · P1.** Keep the opened revision on each rendered step so recovery after cookie loss cannot silently replace a newer answer. Add a two-tab regression with a later saved revision and keep the existing CSRF/consent behavior. [DW-87](deferred-work.md#dw-87)
+
+Both done 2026-12-03 in the follow-up [spec-4-2-conflict-cause-and-lost-cookie.md](spec-4-2-conflict-cause-and-lost-cookie.md): `HouseholdAnswer.revision` decides whether the notice may name the sender, and every step with a draft carries `revisjon`.

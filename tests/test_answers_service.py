@@ -147,6 +147,8 @@ def test_sigmund_sends(deadline):
     assert _row(sigmund) == NOTHING | everything | {"hike": "maybe"}
     assert _row(bestemor) == NOTHING | everything | {"sunday_breakfast": True, "hike": "no"}
     assert Guest.objects.get(code=SIGMUND).household.revision == 1
+    # Story 4.2 follow-up (DW-56): the answer records the revision its send produced.
+    assert HouseholdAnswer.objects.get().revision == 1
 
 
 def test_the_switched_respondent_is_the_sender(deadline):
@@ -193,10 +195,11 @@ def test_partial_days(deadline):
 def test_a_re_send_updates_the_rows(deadline):
     """AD-9 (matrix «Re-send»): the second send updates the same rows (one
     HouseholdAnswer, one PersonAnswer per guest) with the new sender and time,
-    and the revision rises by exactly one more."""
+    and the revision rises by exactly one more; the stored revision follows it (DW-56)."""
     sigmund, bestemor = _ids(SIGMUND)
     earlier = LAST_SECOND - datetime.timedelta(hours=1)
     first = _send(_actor(SIGMUND), SIGMUND, sigmund, _sigmund_answer(), now=earlier)
+    assert first.revision == 1
     rows = dict(PersonAnswer.objects.values_list("guest_id", "pk"))
     assert Guest.objects.get(code=SIGMUND).household.revision == 1
     _send(_actor(SIGMUND), SIGMUND, bestemor, Answer({sigmund: True, bestemor: False}, True))
@@ -207,6 +210,7 @@ def test_a_re_send_updates_the_rows(deadline):
     assert _row(bestemor) == NOTHING
     assert _row(sigmund)["cabin"] is False
     assert Guest.objects.get(code=SIGMUND).household.revision == 2
+    assert sent.revision == 2
 
 
 def test_after_the_deadline_nothing_is_written(deadline):
@@ -405,7 +409,8 @@ def test_household_state(answered, coming, state):
 
 
 def test_the_models_store_no_derived_values():
-    """AD-4, FR-74: the two models hold facts only, no total and no status."""
+    """AD-4, FR-74: the two models hold facts only, no total and no status. `revision` is the
+    household revision the send produced (Story 4.2 follow-up, DW-56), a fact of the send."""
     household_fields = {field.name for field in HouseholdAnswer._meta.get_fields()}
     person_fields = {field.name for field in PersonAnswer._meta.get_fields()}
     assert household_fields == {
@@ -415,6 +420,7 @@ def test_the_models_store_no_derived_values():
         "sent_by_user",
         "sent_by_name",
         "sent_at",
+        "revision",
     }
     assert person_fields == {"id", "guest", *NOTHING}
     choices = PersonAnswer._meta.get_field("hike").choices

@@ -176,6 +176,11 @@ def send_answer(
     today's prices is `TotalChanged`. A send that writes records `submission`
     as a `Submission` in the same transaction, so a same-id race fails on
     the unique key instead of writing twice.
+
+    Story 4.2 follow-up (DW-56, AD-9): the stored `HouseholdAnswer.revision` is
+    the household revision after this send's own increment, read back in the
+    same transaction, so the conflict notice can tell whether the last change
+    was this send.
     """
     with transaction.atomic():
         if not isinstance(actor, GuestActor | AdminActor | SystemActor):
@@ -276,11 +281,14 @@ def send_answer(
                 "sent_at": now,
             }
         )
+        Household.objects.filter(pk=household.pk).update(revision=F("revision") + 1)
+        defaults["revision"] = Household.objects.values_list("revision", flat=True).get(
+            pk=household.pk
+        )
         sent, _ = HouseholdAnswer.objects.update_or_create(
             household=household,
             defaults=defaults,
         )
-        Household.objects.filter(pk=household.pk).update(revision=F("revision") + 1)
         if changed:
             mark_changed(household, now)
         Submission.objects.create(
