@@ -54,6 +54,7 @@ IMPERSONAL_FORBIDDEN = (
 
 FIXTURES = Path(__file__).resolve().parent.parent / "wedding" / "fixtures"
 SEED_FILE = FIXTURES / "seed.toml"
+EXPECTED_FILE = FIXTURES / "expected.toml"
 
 PASSWORD = "bryllup-test-2028"
 # UX-DR49: the line a helper sees under the admin nav.
@@ -63,19 +64,22 @@ HELPER_LINE = "Du kan se alt, men ikke endre noe."
 def load_expected() -> dict:
     """FR-69, AD-16: the hand-worked expected-results list, `wedding/fixtures/expected.toml`,
     read in one place for every test that compares the app with it."""
-    return tomllib.loads((FIXTURES / "expected.toml").read_text(encoding="utf-8"))
+    return tomllib.loads(EXPECTED_FILE.read_text(encoding="utf-8"))
 
 
 def load_seed() -> dict:
-    """FR-68, AD-16: the fictional test data, `wedding/fixtures/seed.toml`, read in one
-    place for every test that compares the app with it (DW-84)."""
+    """FR-68, AD-16: the fictional test data, `wedding/fixtures/seed.toml`, parsed afresh
+    on each call, read in one place for every test that needs it (DW-84)."""
     return tomllib.loads(SEED_FILE.read_text(encoding="utf-8"))
 
 
 def guest_id(key: str) -> int:
     """The database id of the seeded guest `key` (the name in lower case, as expected.toml
-    writes it). Needs the seed loaded (DW-84)."""
-    return next(guest.id for guest in Guest.objects.all() if guest.name.lower() == key)
+    writes it). Needs the seed loaded; fails with the key unless exactly one guest
+    matches (DW-84)."""
+    matches = [guest.id for guest in Guest.objects.all() if guest.name.lower() == key]
+    assert len(matches) == 1, f"{len(matches)} seed guests named {key!r}"
+    return matches[0]
 
 
 def tel_rows(html: str) -> list[tuple[str, str]]:
