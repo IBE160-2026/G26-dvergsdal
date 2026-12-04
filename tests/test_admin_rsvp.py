@@ -107,6 +107,24 @@ def test_the_couples_new_draft_names_the_first_member_and_the_households_revisio
     assert (_draft_of(again)["resp"], _draft_of(again)["rev"]) == (first.pk, 3)
 
 
+def test_the_couples_draft_of_an_answered_household_names_the_first_member(
+    seeded_with_answers,
+):
+    """DW-32: a draft started from a stored answer also has the first member as respondent."""
+    sent = next(
+        answer
+        for answer in HouseholdAnswer.objects.select_related("household")
+        if answer.household.guests.count() > 1
+    )
+    first = sent.household.guests.order_by("id").first()
+    household = sent.household
+    data = {f"attendance_{guest.pk}": "yes" for guest in household.guests.all()}
+    response = log_in_as("testpar").post(_url(household), data | {"revisjon": household.revision})
+    assert response.status_code == 302
+    draft = signing.loads(response.cookies[COOKIE_NAME].value, salt=SALT)
+    assert (draft["resp"], draft["rev"]) == (first.pk, household.revision)
+
+
 def test_the_couple_can_send_the_shared_form_after_the_deadline(seeded_with_answers):
     sent = HouseholdAnswer.objects.select_related("household").first()
     household = sent.household

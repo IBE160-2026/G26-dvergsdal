@@ -46,6 +46,7 @@ GUEST_PATHS = (
     "svar/betal/",
 )
 
+# The approved placeholders, also listed in the PRD changelog (2026-12-04).
 APPROVED = {
     "historie/": {"[stilling]"},
     "program/": {"[tid]", "[turmål og møtested]"},
@@ -82,8 +83,12 @@ APPROVED_TEMPLATES = {
     "practical.html": APPROVED["praktisk/"],
 }
 
-# A bracketed run with at least one letter; `[]`, `[0]` and template braces are not placeholders.
-PLACEHOLDER = re.compile(r"\[[^\[\]<>{}\"]*[A-Za-zÆØÅæøå][^\[\]<>{}\"]*\]")
+# A bracketed run with at least one letter, or an editorial «[?]», «[…]» or «[...]»
+# (the PRD's 2026-11-29 changelog forbids `[? ...]`); `[]`, `[0]` and template
+# braces are not placeholders.
+PLACEHOLDER = re.compile(
+    r"\[[^\[\]<>{}\"]*[A-Za-zÆØÅæøå][^\[\]<>{}\"]*\]|\[\s*(?:\?+|…|\.\.\.)\s*\]"
+)
 
 
 def placeholders(html: str) -> set[str]:
@@ -131,6 +136,12 @@ def test_the_pattern_finds_placeholders_and_ignores_code_and_comments():
     ) == {"[stilling]", "[bilde]", "[forslag]"}
     assert placeholders("<SCRIPT>const a = [x];</SCRIPT><p>[]</p><p>[0]</p><!-- [y] -->") == set()
     assert placeholders("<p>[Åse]</p>") == {"[Åse]"}
+    assert placeholders("<p>[?]</p><p>[…]</p><p>[...]</p><p>[? tid]</p>") == {
+        "[?]",
+        "[…]",
+        "[...]",
+        "[? tid]",
+    }
     assert template_placeholders("{# [a] #}{% comment %}[b]{% endcomment %}<p>[c]</p>") == {"[c]"}
 
 
