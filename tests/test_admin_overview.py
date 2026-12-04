@@ -210,5 +210,5 @@ def test_every_rendered_link_opens_a_page_with_the_same_number(seeded_with_answe
         h1 = page_text(re.search(r"<h1[^>]*>(.*?)</h1>", html, re.DOTALL).group(1))
 
         assert response.status_code == 200, href
-        assert re.search(rf": {number}\b", h1), href
+        assert re.search(rf"(?:: | · ){number}\b", h1), href  # «·» when the title has a colon
         assert len(re.findall(r"<li>", main_html(html))) == int(number), href
