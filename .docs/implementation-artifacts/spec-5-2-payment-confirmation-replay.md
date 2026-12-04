@@ -78,3 +78,5 @@ Three reviewers ran as separate subagents on the first build (commit `2bfda32`):
 - The replay notice has no focus (Blind Hunter). Verdict: low. It matches «Betalingen er angret.», which is also an unfocused page-load notice; nothing is lost if it is read in order.
 - Imports inside test functions (Blind Hunter). Verdict: low. `signing` moved to the top; the seed test keeps the file's existing local-import style.
 - The registration `ServiceError` path is now mostly unreachable (Blind Hunter). Verdict: low. It still guards the race above; a comment says so.
+
+*Note (2026-12-04, [DW-112](spec-5-2-back-and-resend-is-a-replay.md)):* the one-time id is now made when the payment form is shown and signed into the confirmation at the preview, not made by the preview. A stale page still keeps its id, unless another preview from the same form load was registered under it; then it is shown again with a new id.
