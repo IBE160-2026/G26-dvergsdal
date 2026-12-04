@@ -12,7 +12,11 @@ from tests.helpers import make_admin
 from wedding.actors import SYSTEM, GuestActor
 from wedding.links import is_code_format
 from wedding.models import Guest, Household, User
-from wedding.rules.households import MAX_HOUSEHOLD_SIZE, household_size_problem
+from wedding.rules.households import (
+    MAX_HOUSEHOLD_SIZE,
+    household_size_problem,
+    same_name_as_earlier,
+)
 from wedding.services.exceptions import InvalidHousehold, NotAllowed, ServiceError
 from wedding.services.households import NewGuest, create_household
 from wedding.services.permissions import require_couple
@@ -295,3 +299,19 @@ def test_a_failure_halfway_leaves_no_household_behind(monkeypatch):
 
     assert Household.objects.count() == 1
     assert list(Guest.objects.values_list("name", flat=True)) == ["Sigmund"]
+
+
+@pytest.mark.parametrize(
+    ("names", "repeats"),
+    [
+        (["Ola", "Pia"], {}),
+        (["Ola", "ola"], {1: 0}),
+        (["Ola  Hansen", "Pia", " ola hansen", "OLA HANSEN"], {2: 0, 3: 0}),
+        (["Ola Hansen", "Ola d.y."], {}),
+        (["", ""], {}),
+        (["Åse", "åSE"], {1: 0}),
+    ],
+)
+def test_same_name_as_earlier_ignores_case_and_spaces(names, repeats):
+    """DW-33: an empty name is left to the required-field error."""
+    assert same_name_as_earlier(names) == repeats

@@ -14,6 +14,9 @@ derived from the same names. Story 5.5 allows the couple to override it.
 
 FR-74 (Story 2.6a): a person's and a household's answer state, from the
 stored facts. The states are derived, never stored (AD-4).
+
+DW-33 (Story 6.4 follow-up): the RSVP form names each person by their name, so
+two people in one household must not have the same name.
 """
 
 from collections.abc import Iterable, Sequence
@@ -31,6 +34,22 @@ def household_size_problem(count: int) -> str | None:
     if count > MAX_HOUSEHOLD_SIZE:
         return f"En husstand kan ha høyst {MAX_HOUSEHOLD_SIZE} personer."
     return None
+
+
+def same_name_as_earlier(names: Sequence[str]) -> dict[int, int]:
+    """DW-33: each name equal to an earlier one, as {index: index of the first},
+    compared without case and extra spaces («ola  Hansen» is «Ola Hansen»)."""
+    first: dict[str, int] = {}
+    repeats = {}
+    for index, name in enumerate(names):
+        key = " ".join(name.split()).casefold()
+        if not key:
+            continue
+        if key in first:
+            repeats[index] = first[key]
+        else:
+            first[key] = index
+    return repeats
 
 
 def household_names(names: Sequence[str]) -> str:
