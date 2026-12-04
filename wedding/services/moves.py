@@ -19,6 +19,14 @@ from wedding.services.households import profile_version
 from wedding.services.permissions import require_couple
 
 
+def move_target_problem(target: Household, guest: Guest) -> str | None:
+    """Why `guest` cannot join `target` as it is now (size, then a same-reading name)."""
+    target_names = [member.name for member in target.guests.all()]
+    if len(target_names) >= MAX_HOUSEHOLD_SIZE:
+        return f"Mål-husstanden kan ha høyst {MAX_HOUSEHOLD_SIZE} personer."
+    return move_name_problem(target_names, guest.name)
+
+
 def _check_replay(
     prior: Submission, *, guest_id: int, source_household_id: int, target_household_id: int
 ) -> None:
@@ -105,9 +113,7 @@ def move_guest(
         raise InvalidHousehold(
             "Husstanden kan ikke stå tom. Rediger eller fjern husstanden i stedet."
         )
-    if len(target_members) >= MAX_HOUSEHOLD_SIZE:
-        raise InvalidHousehold(f"Mål-husstanden kan ha høyst {MAX_HOUSEHOLD_SIZE} personer.")
-    if problem := move_name_problem([member.name for member in target_members], guest.name):
+    if problem := move_target_problem(target, guest):
         raise InvalidHousehold(problem)
 
     source_names = [member.name for member in source_members if member.pk != guest_id]

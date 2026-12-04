@@ -26,8 +26,9 @@ MIN_HOUSEHOLD_SIZE = 1
 MAX_HOUSEHOLD_SIZE = 8
 # Fits the default even when all eight people use the full 100-character name.
 PAYMENT_MESSAGE_MAX_LENGTH = 850
-# Zero-width space, non-joiner, joiner and the byte-order mark: invisible in a name.
-_INVISIBLE = dict.fromkeys(map(ord, "\u200b\u200c\u200d\ufeff"))
+# Invisible in a name: soft hyphen, zero-width space, non-joiner and joiner,
+# left-to-right and right-to-left marks, word joiner and the byte-order mark.
+_INVISIBLE = dict.fromkeys(map(ord, "\u00ad\u200b\u200c\u200d\u200e\u200f\u2060\ufeff"))
 
 
 def household_size_problem(count: int) -> str | None:

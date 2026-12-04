@@ -14,10 +14,10 @@ from dashboard.access import admin_required
 from dashboard.navigation import frame
 from wedding.actors import AdminActor
 from wedding.models import Guest, Household, User
-from wedding.rules.households import household_names, move_name_problem
+from wedding.rules.households import household_names
 from wedding.services.exceptions import NotAllowed, ServiceError
 from wedding.services.households import profile_version
-from wedding.services.moves import move_guest
+from wedding.services.moves import move_guest, move_target_problem
 
 _SIGNING_SALT = "dashboard.move-guest.v1"
 
@@ -31,6 +31,17 @@ class MoveChoiceForm(forms.Form):
             (household.pk, household_names([g.name for g in household.guests.all()]))
             for household in households
         ]
+
+    def refuse(self, message: str) -> None:
+        """A refused choice: the error is tied to the list, which gets focus on load."""
+        self.add_error("target_id", message)
+        self.fields["target_id"].widget.attrs.update(
+            {
+                "aria-invalid": "true",
+                "aria-describedby": "id_target_id-error",
+                "autofocus": True,
+            }
+        )
 
 
 def _confirmed(confirmation: str, household_id: int, guest_id: int) -> dict:
@@ -105,13 +116,13 @@ def move_guest_view(request: HttpRequest, household_id: int, guest_id: int) -> H
     elif request.method == "POST" and form.is_valid():
         target_id = form.cleaned_data["target_id"]
         target = next((item for item in targets if item.pk == target_id), None)
-        target_members = list(target.guests.all()) if target is not None else []
         if target is None:
-            form.add_error("target_id", "Velg en gyldig mål-husstand.")
-        elif problem := move_name_problem([member.name for member in target_members], guest.name):
-            # DW-111: say it before the confirmation, not after «Flytt».
-            form.add_error("target_id", problem)
+            form.refuse("Velg en gyldig mål-husstand.")
+        # DW-111: what the service would refuse about the target, said before «Flytt».
+        elif problem := move_target_problem(target, guest):
+            form.refuse(problem)
         else:
+            target_members = list(target.guests.all())
             confirmation = signing.dumps(
                 {
                     "source_id": source.pk,
