@@ -44,6 +44,13 @@ _LOCK_CLASS = 0x52415445
 _LOCK_TIMEOUT = "5s"
 # PostgreSQL's SQLSTATE for `lock_not_available`, raised when `_LOCK_TIMEOUT` passes.
 _LOCK_NOT_AVAILABLE = "55P03"
+# Errors that mean other limiter transactions were in the way, which is what many
+# simultaneous attempts look like: a lock timeout, a deadlock or a serialisation
+# failure on PostgreSQL, and a busy or locked database on SQLite. They refuse as
+# «too many attempts»; any other database error makes the login say it is down (DW-107).
+_CONTENTION_CODES = frozenset(
+    {_LOCK_NOT_AVAILABLE, "40P01", "40001", "SQLITE_BUSY", "SQLITE_LOCKED"}
+)
 # A failed connection's message lists every address libpq tried; this keeps the
 # reason after a long Neon host name while the log line stays bounded.
 _LOGGED_MESSAGE_LENGTH = 500
@@ -58,13 +65,23 @@ class _NotStored(Exception):
 class LimiterUnavailable(Exception):
     """The limiter's database failed, so the attempt was refused for that reason (DW-107).
 
-    Raised only by `reserve_attempt_or_raise`, after the error is logged. A lock
-    that was not granted in time is not this: it means other limiter
-    transactions held the lock, which is what many simultaneous attempts look like.
+    Raised only by `reserve_attempt_or_raise`, after the error is logged.
+    Contention (`_CONTENTION_CODES`) is not this.
     """
 
 
-def _log_database_error(error: DatabaseError, outcome: str) -> bool:
+def _error_code(error: DatabaseError) -> str | None:
+    """The driver's SQLSTATE, or SQLite's error name, of a Django database error."""
+    cause = error.__cause__ or error
+    return getattr(cause, "sqlstate", None) or getattr(cause, "sqlite_errorname", None)
+
+
+def _is_contention(error: DatabaseError) -> bool:
+    """Whether other limiter transactions were in the way, not a database that is down."""
+    return _error_code(error) in _CONTENTION_CODES
+
+
+def _log_database_error(error: DatabaseError, outcome: str) -> None:
     """Log why the limiter's transaction failed, without guessing.
 
     Only a PostgreSQL lock timeout is a lock that was not granted. Anything else
@@ -75,17 +92,15 @@ def _log_database_error(error: DatabaseError, outcome: str) -> bool:
     line is kept. Driver messages name the server and the database role, never a
     password, a guest or the attempted username. Each outcome has its own log
     budget, so refused link codes cannot hide a lost result.
-
-    Returns whether the error was a lock timeout.
     """
     cause = error.__cause__ or error
-    code = getattr(cause, "sqlstate", None) or getattr(cause, "sqlite_errorname", None)
+    code = _error_code(error)
     extra = {"budget_key": outcome}
     if code == _LOCK_NOT_AVAILABLE:
         _log.error(
             "Rate limit lock was not granted in time (sqlstate=%s); %s", code, outcome, extra=extra
         )
-        return True
+        return
     message = " | ".join(line.strip() for line in str(error).splitlines() if line.strip())
     _log.error(
         "Rate limit database error (%s, sqlstate=%s): %s; %s",
@@ -95,7 +110,6 @@ def _log_database_error(error: DatabaseError, outcome: str) -> bool:
         outcome,
         extra=extra,
     )
-    return False
 
 
 def rate_limit_address(remote_addr: str) -> str:
@@ -286,7 +300,7 @@ def reserve_attempt(limits: Sequence[Limit]) -> tuple[Attempt | None, int]:
 
 
 def reserve_attempt_or_raise(limits: Sequence[Limit]) -> tuple[Attempt | None, int]:
-    """`reserve_attempt`, but a database error other than a lock timeout raises
+    """`reserve_attempt`, but a database error other than contention raises
     `LimiterUnavailable`, so a caller can say the service is down instead of
     «too many attempts» (DW-107). A full store and a lost write are still plain
     refusals: the 6.6 review decided an attacker must not learn the store is full.
@@ -296,7 +310,8 @@ def reserve_attempt_or_raise(limits: Sequence[Limit]) -> tuple[Attempt | None, i
     except _NotStored:
         _log.error("Rate limit reservation was not stored; attempt refused")
     except DatabaseError as error:
-        if not _log_database_error(error, "attempt refused"):
+        _log_database_error(error, "attempt refused")
+        if not _is_contention(error):
             raise LimiterUnavailable from error
     return None, UNAVAILABLE_RETRY_SECONDS
 

@@ -22,9 +22,12 @@ from wedding.services.rate_limits import (
     UNAVAILABLE_RETRY_SECONDS,
     Limit,
     LimiterUnavailable,
+    begin_link_request,
+    end_link_request,
     finish_attempt,
     is_blocked,
     lock_key,
+    record_unknown_link_code,
     reserve_attempt,
     reserve_attempt_or_raise,
 )
@@ -314,9 +317,13 @@ def test_a_database_error_refuses_the_login_and_logs_the_real_cause(
     # DW-107: nobody tried too often, so the page says the login is down, with 503.
     assert response.status_code == 503
     assert response["Retry-After"] == str(UNAVAILABLE_RETRY_SECONDS)
+    assert "no-store" in response["Cache-Control"]
     assert UNAVAILABLE_TEXT in _text(response)
     assert THROTTLED_TEXT not in _text(response)
+    assert 'value="testpar"' in response.content.decode()
+    assert PASSWORD not in response.content.decode()
     assert f" retry_after={UNAVAILABLE_RETRY_SECONDS} reason=unavailable" in caplog.text
+    assert "192.0.2.1" not in caplog.text
     assert "lock was not granted" not in caplog.text
     assert (
         "Rate limit database error (OperationalError, sqlstate=-): connection failed: "
@@ -374,33 +381,85 @@ def test_only_a_lock_timeout_is_logged_as_a_lock_not_granted(clock, caplog):
     ]
 
 
-def test_only_a_database_error_raises_unavailable_for_the_login(clock, caplog):
-    """DW-107: a lock timeout is a plain refusal (others hold the lock); any other
-    database error raises `LimiterUnavailable`, while `reserve_attempt` refuses both."""
-    lock_timeout = _failing_database(
-        psycopg.errors.LockNotAvailable("canceling statement due to lock timeout")
-    )
-    down = _failing_database(psycopg.OperationalError("server closed the connection"))
+@pytest.mark.parametrize(
+    "driver_error",
+    [
+        psycopg.errors.LockNotAvailable("canceling statement due to lock timeout"),
+        psycopg.errors.DeadlockDetected("deadlock detected"),
+        psycopg.errors.SerializationFailure("could not serialize access"),
+    ],
+    ids=["lock-timeout", "deadlock", "serialisation"],
+)
+def test_contention_is_a_plain_refusal_not_unavailable(clock, driver_error):
+    """DW-107: other limiter transactions in the way look like many attempts."""
+    with patch("wedding.services.rate_limits._serialise", _failing_database(driver_error)):
+        assert reserve_attempt_or_raise((Limit("db-test", "someone", 5),)) == (
+            None,
+            UNAVAILABLE_RETRY_SECONDS,
+        )
+
+
+@pytest.mark.parametrize(
+    ("driver_error", "django_error"),
+    [
+        (psycopg.OperationalError("server closed the connection"), OperationalError),
+        (psycopg.errors.UndefinedTable('relation "x" does not exist'), ProgrammingError),
+    ],
+    ids=["connection", "missing-table"],
+)
+def test_a_database_that_is_down_raises_unavailable_for_the_login(
+    clock, driver_error, django_error
+):
+    """DW-107: any other database error raises `LimiterUnavailable`, caused by
+    it, while `reserve_attempt` (the guest-link counter) still just refuses."""
     limits = (Limit("db-test", "someone", 5),)
-    with patch("wedding.services.rate_limits._serialise", lock_timeout):
-        assert reserve_attempt_or_raise(limits) == (None, UNAVAILABLE_RETRY_SECONDS)
-    with patch("wedding.services.rate_limits._serialise", down):
-        with pytest.raises(LimiterUnavailable):
+    with patch(
+        "wedding.services.rate_limits._serialise", _failing_database(driver_error, django_error)
+    ):
+        with pytest.raises(LimiterUnavailable) as raised:
             reserve_attempt_or_raise(limits)
+        assert isinstance(raised.value.__cause__, django_error)
         assert reserve_attempt(limits) == (None, UNAVAILABLE_RETRY_SECONDS)
 
 
+def test_a_database_that_is_down_never_breaks_a_guest_link(clock):
+    """The guest-link counter keeps refusing quietly (DW-107 changes only the login)."""
+    failing = _failing_database(psycopg.OperationalError("server closed the connection"))
+    token = begin_link_request("192.0.2.5")
+    try:
+        with patch("wedding.services.rate_limits._serialise", failing):
+            record_unknown_link_code("unknown-code")
+    finally:
+        end_link_request(token)
+
+
 def test_a_lock_timeout_still_refuses_the_login_as_too_many_attempts(
-    client, seeded_with_answers, clock
+    client, seeded_with_answers, clock, caplog
 ):
     failing = _failing_database(
         psycopg.errors.LockNotAvailable("canceling statement due to lock timeout")
     )
-    with patch("wedding.services.rate_limits._serialise", failing):
+    with (
+        patch("wedding.services.rate_limits._serialise", failing),
+        caplog.at_level(logging.WARNING),
+    ):
+        response = _post(client, "testpar", PASSWORD)
+    assert response.status_code == 429
+    assert response["Retry-After"] == str(UNAVAILABLE_RETRY_SECONDS)
+    assert THROTTLED_TEXT in _text(response)
+    assert UNAVAILABLE_TEXT not in _text(response)
+    assert f" retry_after={UNAVAILABLE_RETRY_SECONDS}" in caplog.text
+    assert "reason=unavailable" not in caplog.text
+
+
+def test_a_lost_write_still_refuses_the_login_as_too_many_attempts(
+    client, seeded_with_answers, clock
+):
+    """The 6.6 review: a lost write must not tell an attacker about the store."""
+    with patch.object(type(caches["rate_limits"]), "set", lambda *args, **kwargs: None):
         response = _post(client, "testpar", PASSWORD)
     assert response.status_code == 429
     assert THROTTLED_TEXT in _text(response)
-    assert UNAVAILABLE_TEXT not in _text(response)
 
 
 def test_a_database_error_after_authentication_is_logged(clock, caplog):
