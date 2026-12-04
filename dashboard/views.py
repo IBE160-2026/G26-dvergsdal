@@ -158,18 +158,25 @@ def _replayed(request: HttpRequest, household: Household, payment: Payment) -> H
     return redirect("dashboard:household-payment", household_id=household.pk)
 
 
-def _earlier_payment(household: Household, submission: UUID, values: dict) -> Payment | None:
-    """The payment this form already registered, if the form is posted again.
+def _earlier_payment(
+    household: Household, submission: UUID, kind: str, amount: int
+) -> tuple[bool, Payment | None]:
+    """Whether the id is used, and the payment it registered if that is this one.
 
-    Only this household's payment with the same kind and amount counts; any other
-    use of the id means the form was changed, and the preview gets a new id.
+    DW-112: one form load gives every preview made from it the same id. Only this
+    household's payment with the same kind and amount is a replay; any other use
+    means another preview from the same form was registered, so this one needs a
+    new id.
     """
-    prior = Submission.objects.filter(key=submission, kind=Submission.PAYMENT).first()
+    prior = Submission.objects.filter(key=submission).first()
     if prior is None:
-        return None
-    return Payment.objects.filter(
-        pk=prior.object_id, household=household, kind=values["kind"], amount=values["amount"]
+        return False, None
+    if prior.kind != Submission.PAYMENT:
+        return True, None
+    payment = Payment.objects.filter(
+        pk=prior.object_id, household=household, kind=kind, amount=amount
     ).first()
+    return True, payment
 
 
 def _undo_token(
@@ -645,11 +652,16 @@ def household_payment(request: HttpRequest, household_id: int) -> HttpResponse:
             # double-click commits its payment and its one-time id together, so if
             # the position already counts that payment, the check below sees the id.
             position = household_payment_position(household)
-            replay = Submission.objects.filter(key=submission, kind=Submission.PAYMENT).exists()
+            used, earlier = _earlier_payment(household, submission, kind, amount)
+            replay = earlier is not None
+            if used and not replay:
+                # DW-112 review: another preview from the same form load was registered
+                # under this id; this one is shown again with a new id and the warning.
+                submission = uuid4()
             stale_form = None
-            # A form shown again from here has saved nothing under this id.
+            # Unless it redirects below, nothing is saved under this id yet.
             form_submission = submission
-            if not replay and _shown(position, kind, amount)[1] != payload.get("shown"):
+            if not replay and (used or _shown(position, kind, amount)[1] != payload.get("shown")):
                 stale_form = PaymentForm(
                     {"kind": kind, "amount": str(amount)}, refundable=position.net
                 )
@@ -754,12 +766,21 @@ def household_payment(request: HttpRequest, household_id: int) -> HttpResponse:
             position = household_payment_position(household)
             form = PaymentForm(request.POST, refundable=position.net)
             form_submission = _form_submission(request)
-            if form.is_valid():
-                # DW-112: Back and «send again» after a registration posts the same id.
-                if earlier := _earlier_payment(household, form_submission, form.cleaned_data):
+            # DW-112: Back and «send again» after a registration posts the same id. The
+            # check comes before the refund limit, which a registered refund has lowered.
+            posted = PaymentForm(request.POST)
+            if posted.is_valid():
+                used, earlier = _earlier_payment(
+                    household,
+                    form_submission,
+                    posted.cleaned_data["kind"],
+                    posted.cleaned_data["amount"],
+                )
+                if earlier is not None:
                     return _replayed(request, household, earlier)
-                if Submission.objects.filter(key=form_submission).exists():
+                if used:
                     form_submission = uuid4()
+            if form.is_valid():
                 return _payment_confirm_page(
                     request, household, form.cleaned_data, position, form_submission
                 )
