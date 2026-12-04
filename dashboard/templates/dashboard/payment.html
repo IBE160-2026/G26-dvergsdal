@@ -62,6 +62,7 @@
               action="{% url 'dashboard:household-payment' household.pk %}"
               novalidate>
             {% csrf_token %}
+            <input type="hidden" name="submission" value="{{ form_submission }}">
             {{ form.non_field_errors }}
             {% for field in form %}
                 <div>
