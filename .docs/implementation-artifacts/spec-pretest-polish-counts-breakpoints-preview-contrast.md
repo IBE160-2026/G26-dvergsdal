@@ -2,7 +2,7 @@
 title: 'Pretest polish, part 2: count headings, household targets, em breakpoints, spacing tokens, link preview and icons in contrast themes'
 type: 'bugfix'
 created: '2026-12-04'
-status: 'in-progress'
+status: 'done'
 route: 'oneshot'
 review_loop_iteration: 0
 context:
@@ -40,7 +40,57 @@ context:
 
 ## Implementation Notes
 
+Commits on `fix/polish-design-2`: spec `17c6785`, code and tests `4f419cb`, DESIGN.md `c21da0d`, then review fixes and documents.
+
+- **Files:**
+  - Count headings: `dashboard/counts.py` (`count_heading`) and `dashboard/views.py`.
+  - Gjester: `dashboard/templates/dashboard/guests.html` (script, `admin-link`/`admin-link-line`) and the new `static/js/admin-row-target.js`.
+  - Link preview: `wedding/templates/wedding/components/link-preview.html`.
+  - CSS: `static/css/site.css`.
+  - Tests: `test_counts.py`, `test_admin_count_page.py`, `test_admin_guests_page.py`, `test_design_system.py`, `test_form_components.py`, `test_guest_privacy.py`.
+  - Documents: DESIGN.md (Narrow widths, Programme icon, Admin screens), EXPERIENCE.md (A3), the 1.4c and 8.5 specs, and the manual test plan (MT-10, MT-11, MT-76, MT-129, MT-130).
+- **DW-29:** the narrow gutters (`259.98px`) and the one-sided timeline (`16.2487em`) are now the same query, so the three blocks of that width are merged into one, after the small-phone and stack blocks as before. The tests' `NARROW_QUERY` and `TIMELINE_QUERY` are now the same string.
+- **Edge (MT-129):**
+  - At 16px text every measurement is the same as before.
+  - At 20px text, 360 × 560 takes the 12px gutter and stacks the topic rows. The hero ends at 848px, against 882 before.
+  - No page scrolls sideways at 180 to 360px.
+- **DW-26 / MT-11:**
+  - 360 × 560 passes: the hero ends at 552px.
+  - 320 × 568 fails: the hero ends at 578px because «Hardingasete · Hardanger» needs 279px and has 276px, so it wraps.
+  - The cause is the hero spacing Rikke chose on 2026-11-21, not this change: the result is the same with `text-wrap: pretty` switched off.
+  - No code change. It is a question for Rikke.
+- **DW-34 deviation:** `.form-sheet { padding: 20px 18px }` stays raw. Half a token pair (`var(--space-5) 18px`) reads worse than two measured values from the mockup. Only the 4px values had a token to map to.
+- **DW-81 focus:** after a save (`?svar=lagret`) the row is marked and scrolled into view but does not take focus, so «Svaret er lagret.» is still read from the top, as before (Edge Case Hunter). The notice component forbids `live` on a notice that is there at load.
+- **Found on the way:** on Gjester, Oversikt, the household page and Innstillinger, notices placed straight on the green admin page had their state colour on page-green. «Svaret er lagret.» read `rgb(61, 90, 42)` on the green, about 1.6:1. `.admin-main > .notice` now has `panel-cream` behind it (DESIGN.md › Notice: «on cream»). The focus ring keeps the green-page colour because it is drawn outside the notice.
+- **Tests that fail on the old code:** the count heading tests, the em-breakpoint test, the preview test, and the icon, row-mark, notice and spacing-token CSS tests.
+
 ## Review Triage Log
+
+Three layers as subagents: Blind Hunter (B, 11), Edge Case Hunter (E, 12 incl. checked-clean areas), Verification Gap (V, 9 to-do points).
+
+| # | Finding | Verdict | Route |
+|---|---|---|---|
+| E1 | `--focus-color: focus-on-panel` on a notice straight on the green puts a dark ring on the green (1.8:1) | high | patch: override removed; the ring stays cream on green |
+| E2 | After a save the row took focus, so a screen reader skipped «Svaret er lagret.» | medium | patch: no row focus with `?svar`; `live` rejected (the component forbids it at load) |
+| E3 | The table wrapper clips a row's outline; forced-colours mark looks like focus | medium | patch: outlines drawn inside (`outline-offset` negative) |
+| E4 | Widening from phone to PC does not mark the row | low | patch: `matchMedia` change listener |
+| E5, B5 | Hash change left the old mark, or removing tabindex dropped focus to body | low | patch: the old mark is cleared first; tabindex is left on the old row |
+| B1 | DESIGN.md programme-icon row still said «not built yet» | low | patch |
+| B3, V | EXPERIENCE.md A3 and DESIGN.md Admin screens/Notice lacked the new rules | low | patch: dated notes |
+| B4 | Dead comment above the removed `PX_ALLOWED` | low | patch |
+| B6, E8 | The page test copies the separator rule | low | patch: `test_count_heading_never_has_two_colons` with literal headings in `test_counts.py` |
+| B8 | New literal `padding: 4px` | low | patch: `var(--space-1)` |
+| B9 | Forced-colours outline on every cell | low | patch: on the row |
+| B10 | The two links still sat in `count-back-line` | low | patch: `admin-link-line` |
+| B11, V, E9 | Narrow widths header still in px only | low | patch: em first |
+| B2 | MT-8/MT-10 and the 1.4c spec not updated | false | MT-10 and the 1.4c note were updated; MT-8's expected column has no preview text |
+| B7, V | The script's behaviour has no automated test | low | reject: no browser test runner in the project; MT-129 records the Edge run |
+| V | DW-34 not tested; 20px in `.form-sheet` | low | patch: `test_rsvp_form_spacing_uses_the_tokens`; the 20px deviation is recorded above |
+| V | MT-76 expected, MT-2/icons for Rikke, 1.4c checkbox, issues.md entries | low | patch: MT-76 updated, MT-130 added for Rikke, checkbox ticked, issues.md in the session log |
+| V | Old specs and retros still say 339.98px or `count-back` | false | historical records of what was true then; the current rules are in DESIGN.md |
+| E6 | The row background is only 1.13:1 against the panel | low | reject: the 4px green-dark bar (9:1) carries the mark; the surface is a soft extra |
+| E11 | The icon is drawn at 48px inside the circle, and its corners are clipped | low | reject: the line drawings have empty corners; the Edge screenshot shows whole icons |
+| E8 | «Senger totalt: 3 personer» counts beds as people | low | defer: older than this change, noted in deferred-work |
 
 ## Verification
 
