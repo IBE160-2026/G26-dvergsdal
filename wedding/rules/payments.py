@@ -8,6 +8,7 @@ from wedding.rules.money import payment_status
 
 MAX_REGISTERED_AMOUNT = 2_147_483_647
 REFUND_EXCEEDS_RECEIPTS = "Refusjonen kan ikke være større enn mottatt beløp."
+UNDO_FUNDS_REFUND = "Betalingen kan ikke angres fordi en refusjon fortsatt må dekkes."
 
 
 @dataclass(frozen=True)
@@ -49,4 +50,4 @@ class PaymentPosition:
             return replace(self, received=self.received - amount)
         if kind == "refunded":
             return replace(self, refunded=self.refunded - amount)
-        raise ValueError(kind)
+        raise ValueError(f"unknown payment kind: {kind!r}")

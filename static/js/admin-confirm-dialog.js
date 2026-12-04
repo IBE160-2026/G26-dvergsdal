@@ -5,8 +5,10 @@
 // panel stays a page of its own. «Avbryt», Escape and a click on the backdrop all
 // follow the «Avbryt» link, which points at the button that opened the confirmation.
 const panel = document.querySelector("[data-confirm-dialog]");
+const cancel = panel?.querySelector("[data-confirm-cancel]");
 
-if (panel && typeof window.HTMLDialogElement?.prototype.showModal === "function") {
+// Without a way out the page stays as it is (tier 1).
+if (cancel && typeof window.HTMLDialogElement?.prototype.showModal === "function") {
   const dialog = document.createElement("dialog");
   dialog.className = panel.className;
   dialog.setAttribute("role", "alertdialog");
@@ -17,8 +19,12 @@ if (panel && typeof window.HTMLDialogElement?.prototype.showModal === "function"
   dialog.append(...panel.childNodes);
   panel.replaceWith(dialog);
 
-  const cancel = dialog.querySelector("[data-confirm-cancel]");
   let leaving = false;
+  // Once the confirmation is sent it is saved on the server, so a late Escape, «Avbryt»
+  // or backdrop click must not take the couple to a page that looks cancelled.
+  dialog.addEventListener("submit", () => {
+    leaving = true;
+  });
   // `replace`, so Back does not return to the posted confirmation.
   const leave = () => {
     if (leaving) return;
@@ -45,6 +51,8 @@ if (panel && typeof window.HTMLDialogElement?.prototype.showModal === "function"
   });
 
   // The page marks its first focus with `autofocus`: «Avbryt», or a notice to read first.
+  // `showModal` usually focuses it already; the explicit call and the check after `load`
+  // keep it there if the browser has moved focus behind the modal meanwhile.
   const first = dialog.querySelector("[autofocus]") ?? cancel;
   dialog.showModal();
   first.focus();

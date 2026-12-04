@@ -52,7 +52,7 @@ from dashboard.selectors import (
 from wedding.actors import AdminActor
 from wedding.models import Household, HouseholdAnswer, Payment, Settings, Submission, User
 from wedding.rules.households import payment_message
-from wedding.rules.payments import PaymentPosition
+from wedding.rules.payments import UNDO_FUNDS_REFUND, PaymentPosition
 from wedding.rules.price_changes import changed_total_count, total_changes
 from wedding.rules.settings_gaps import settings_gaps
 from wedding.rules.summary import answered_households
@@ -708,6 +708,10 @@ def household_payment(request: HttpRequest, household_id: int) -> HttpResponse:
                     "payment": payment,
                     "projected": projected,
                     "projected_label": status_label(projected),
+                    # The service refuses this undo; say so now instead of after «Angre».
+                    "undo_error": UNDO_FUNDS_REFUND
+                    if projected.refunded > projected.received
+                    else "",
                     "confirmation": confirmation,
                 },
             )

@@ -7,7 +7,7 @@
 {% endblock head %}
 {% block admin_content %}
     {# Tier 2 (pretest polish, part 3): admin-confirm-dialog.js shows this panel as a modal dialog. #}
-    {# «Avbryt» needs `?avbrutt=1`: this page was posted to the same path, so a bare fragment would only scroll it. #}
+    {# «Avbryt» needs `?avbrutt=1`: this page was posted to the bare path (every form here and on payment.html names it), so a bare fragment would only scroll it. #}
     <section class="admin-panel settings-confirm"
              data-confirm-dialog
              aria-labelledby="payment-confirm-title"
@@ -21,7 +21,8 @@
             <p>Da er {{ projected.net|kroner }} av {{ projected.total|kroner }} mottatt.</p>
             <p>{% include "dashboard/_payment_status.html" with label=projected_label position=projected only %}</p>
         </div>
-        <form method="post">
+        <form method="post"
+              action="{% url 'dashboard:household-payment' household.pk %}">
             {% csrf_token %}
             <input type="hidden" name="action" value="confirm">
             <input type="hidden" name="confirmation" value="{{ confirmation }}">

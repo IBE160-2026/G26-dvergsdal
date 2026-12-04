@@ -11,7 +11,7 @@ import pytest
 from django.contrib.staticfiles import finders
 from django.urls import reverse
 
-from tests.helpers import log_in_as, page_text
+from tests.helpers import log_in_as, main_html, page_text
 from wedding.actors import SYSTEM
 from wedding.models import Guest, Household, Payment
 from wedding.services.payments import register_payment
@@ -159,5 +159,86 @@ def test_move_confirmation_is_a_dialog_panel_but_the_choice_step_is_not(couple):
     )
     assert '<p id="move-description">' in html
     href, attributes = _cancel(html)
-    assert href.endswith(f"#flytt-{guest.pk}")
+    # Another path than the posted move page, so a fragment is enough here.
+    assert href == reverse("dashboard:household", args=[guest.household_id]) + f"#flytt-{guest.pk}"
     assert "autofocus" in attributes
+    assert html.count("autofocus") == 1
+
+
+def test_the_cancel_address_shows_the_plain_payment_page(couple, sigmund):
+    """`?avbrutt=1` only makes «Avbryt» a real navigation; the page ignores it."""
+    path = _payment_path(sigmund)
+    plain = couple.get(path)
+    cancelled = couple.get(f"{path}?avbrutt=1")
+    assert cancelled.status_code == 200
+    html = cancelled.content.decode()
+    assert page_text(main_html(html)) == page_text(main_html(plain.content.decode()))
+    assert "autofocus" not in html
+    assert 'id="se-over"' in html
+
+
+def test_only_the_first_result_notice_gets_focus_when_several_are_waiting(couple, sigmund):
+    """Undo, then replay, then registered: leftovers in the session never focus twice."""
+    payment = Payment.objects.filter(household=sigmund, voided_at__isnull=True).first()
+    session = couple.session
+    session["undone_payment_household"] = sigmund.pk
+    session["payment_notice"] = [sigmund.pk, "Denne betalingen var allerede registrert."]
+    session["registered_payment"] = payment.pk
+    session.save()
+
+    html = couple.get(_payment_path(sigmund)).content.decode()
+
+    assert html.count("autofocus") == 1
+    assert re.search(
+        r'notice--success"\s+tabindex="-1" autofocus>.*?Betalingen er angret', html, re.S
+    )
+
+    session = couple.session
+    session["payment_notice"] = [sigmund.pk, "Denne betalingen var allerede registrert."]
+    session["registered_payment"] = payment.pk
+    session.save()
+    html = couple.get(_payment_path(sigmund)).content.decode()
+    assert html.count("autofocus") == 1
+    assert re.search(r'notice--info"\s+tabindex="-1" autofocus', html)
+
+
+def test_every_payment_form_posts_to_the_bare_path_so_cancel_still_leaves(couple, sigmund):
+    """Review (Edge Case Hunter): after one cancel the page address has `?avbrutt=1`; a form
+    posting there would put the confirmation on the cancel link's own address."""
+    path = _payment_path(sigmund)
+    page = couple.get(f"{path}?avbrutt=1").content.decode()
+    forms = re.findall(r"<form method=\"post\"[^>]*>", main_html(page))
+    assert forms
+    assert all(f'action="{path}"' in form for form in forms if "logout" not in form)
+
+    preview = couple.post(
+        f"{path}?avbrutt=1", {"action": "preview", "kind": "received", "amount": "300"}
+    )
+    html = preview.content.decode()
+    assert re.search(rf'<form method="post"\s+action="{re.escape(path)}">', html)
+    assert _cancel(html)[0] == f"{path}?avbrutt=1#se-over"
+
+
+def test_an_undo_that_would_leave_a_refund_uncovered_is_refused_in_the_confirmation(
+    couple,
+):
+    """Review (Edge Case Hunter): Eva has a refund, so undoing her receipt is refused; the
+    dialog says so at once instead of showing a negative amount and failing after «Angre»."""
+    eva = Household.objects.get(guests__name="Eva")
+    path = _payment_path(eva)
+    page = couple.get(path)
+    receipt = next(
+        row
+        for row in page.context["history_rows"]
+        if row["payment"].kind == Payment.Kind.RECEIVED and not row["immediate"]
+    )
+
+    preview = couple.post(path, {"action": "undo-preview", "undo": receipt["undo"]})
+    html = preview.content.decode()
+
+    assert re.search(r'class="notice notice--error"\s+tabindex="-1" autofocus', html)
+    assert "Betalingen kan ikke angres fordi en refusjon fortsatt må dekkes." in page_text(html)
+    assert "Angre registreringen</button>" not in html
+    assert "Da er" not in page_text(html)
+    assert html.count("autofocus") == 1
+    assert "autofocus" not in _cancel(html)[1]

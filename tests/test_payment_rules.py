@@ -130,14 +130,17 @@ def test_reported_amount_bound_covers_every_total_and_fits_the_payment_bound():
 
 
 @pytest.mark.parametrize(
-    ("kind", "expected"),
-    [("received", (4000, 200, "part_paid")), ("refunded", (5000, 0, "refund_owed"))],
+    ("kind", "amount", "expected"),
+    [("received", 1000, (4000, 200, "part_paid")), ("refunded", 200, (5000, 0, "refund_owed"))],
 )
-def test_after_undo_takes_one_row_out_of_its_own_side(kind, expected):
+def test_after_undo_takes_one_row_out_of_its_own_side(kind, amount, expected):
     """Pretest polish, part 3: the status the older-undo confirmation shows."""
     position = PaymentPosition(answered=True, total=4800, received=5000, refunded=200)
     assert position.status == "paid"
-    after = position.after_undo(kind, 1000 if kind == "received" else 200)
+    after = position.after_undo(kind, amount)
     assert (after.received, after.refunded, after.status) == expected
-    with pytest.raises(ValueError, match="other"):
-        position.after_undo("other", 1)
+
+
+def test_after_undo_refuses_an_unknown_kind():
+    with pytest.raises(ValueError, match="unknown payment kind"):
+        PaymentPosition(answered=True, total=0).after_undo("other", 1)
