@@ -2,7 +2,7 @@
 title: 'Hosting story follow-up: rate-limit identity on Vercel and an honest limiter error log'
 type: 'bugfix'
 created: '2026-12-04'
-status: 'in-progress'
+status: 'done'
 route: 'oneshot'
 review_loop_iteration: 0
 context:
@@ -40,6 +40,35 @@ context:
 </frozen-after-approval>
 
 ## Implementation Notes
+
+Implemented directly by Claude (the session held the investigation). Commits on `fix/fix-innloggingsgrense-vercel`: spec `277b3ad`, code and tests `32d6932`, documents `638e6bb`, review fixes `957a54f`, then this triage.
+
+- **Files:** `wedding/services/rate_limits.py` (`_log_database_error`, `_LOCK_NOT_AVAILABLE`, `_LOGGED_MESSAGE_LENGTH`; `reserve_attempt` and `finish_attempt` call it), `tests/test_admin_login_limits.py` (seven new tests, real `psycopg` error classes wrapped as Django does; the address test now also changes `X-Real-IP`), README («Admin»: the new log line and the reset command), AD Throttling details, the hosting story.
+- **Deviation from the frozen intent (review B2/E3):** the wrappers catch `django.db.DatabaseError`, not only `OperationalError`. On PostgreSQL a missing `wedding_rate_limits` table is a `ProgrammingError` and gave a 500 (on SQLite it is an `OperationalError` and gave 429); in `finish_attempt` such an error replaced a successful login with a 500. The frozen intent already says «any other database error ... fail closed».
+- **Deviation (review B1/E1):** the whole message is logged on one line (lines joined by ` | `, cut at 500 characters), not only the first line: libpq puts the reason of a failed connection on a later line.
+- **Mutation checks:** with the code before this change, the two first database-error tests fail; without the `budget_key` the budget test fails.
+- **Reset:** nothing was stored by the refused request, so nothing needs resetting. If a lock ever must be lifted early: `uv run manage.py shell -c "from django.core.cache import caches; caches['rate_limits'].clear()"` with `DATABASE_URL` set (README «Admin»), which empties only the limiter's table.
+- **Not verified here:** the real cause on Vercel. It appears in the next refused login's log line; Rikke's step is in issues.md.
+
+## Review Triage Log
+
+Three layers as subagents: Blind Hunter (B, 6), Edge Case Hunter (E, 9), Verification Gap (V, 4). `tests/test_admin_login_limits.py` mutated by V: SQLSTATE and the cap were unproven; the rest failed as expected.
+
+| # | Finding | Verdict | Route |
+|---|---|---|---|
+| B1, E1, E2 | Only the first line is logged; libpq's reason is on a later line, and 200 characters can cut it off | medium | patch: all lines joined with ` | `, cap 500; the test expects `FATAL: too many connections` |
+| B2, E3 | Only `OperationalError` is caught: a missing table (`ProgrammingError`) or `InterfaceError` gives 500, also after a successful login | medium | patch: `DatabaseError`; `test_a_missing_table_is_refused_too_not_a_server_error` |
+| B3, E4 | Both outcomes now log from one line and share one `LogBudget`, so link-code refusals can hide «result not stored» | medium | patch: `extra={"budget_key": outcome}`; `test_refused_attempts_cannot_use_up_the_lost_result_log_budget` fails without it |
+| B4, V3 | Tests use a stand-in, not psycopg's own errors | low | patch: `psycopg.OperationalError`, `errors.LockNotAvailable`, `TooManyConnections`, `UndefinedTable`, raised `from` as Django's wrapper does |
+| B5 | The lock line drops the SQLSTATE | low | patch: `(sqlstate=55P03)` added; the PostgreSQL test's substring still matches |
+| B6, V2 | Cap and empty message untested | low | patch: `test_a_long_or_empty_driver_message_stays_one_bounded_line` |
+| V1 | A real SQLSTATE is never shown in the log | low | patch: `test_a_database_error_with_a_sqlstate_names_it` (53300) |
+| V4 | Not reading `X-Real-IP` is unguarded | low | patch: the 20-failure test also changes `X-Real-IP` |
+| E5 | SQLite errors always show `sqlstate=-` | low | patch: falls back to `sqlite_errorname` |
+| E6 | A 22-character Neon endpoint id could be masked as `[code]` | low | reject: privacy-safe, the message keeps the rest of the host |
+| E7 | Empty `REMOTE_ADDR` (both headers missing) fails open silently | maybe-false (medium) | defer: [DW-108](deferred-work.md#dw-108); not reachable on Vercel today, condition written in the AD |
+| E8 | A proxy or CDN in front of Vercel would make visitors share one address, or give a list | low | patch (docs): the AD says nothing may sit in front of Vercel; not parsing the list on purpose, since its first element is client-supplied |
+| E9 | The decision rests on the WSGI handler; ASGI would take the address from uvicorn | low | patch (docs): the AD ties it to `WSGI_APPLICATION` |
 
 ## Verification
 

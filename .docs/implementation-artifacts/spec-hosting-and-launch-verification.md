@@ -44,7 +44,7 @@ Done by Claude in [a follow-up](spec-hosting-rate-limit-identity.md), after the 
 
 **Address.** Vercel's Python runtime sets `REMOTE_ADDR` from `X-Forwarded-For`, which Vercel's edge overwrites with the client's public IP (its docs: to prevent spoofing). So every visitor has their own address in the limiter, and the app keeps reading `REMOTE_ADDR` only. The `127.0.0.1` in the runtime's access lines is its internal socket. Decision and the accepted lockout risk in the architecture (Throttling details).
 
-**Change.** Only a PostgreSQL lock timeout is logged as a lock; any other database error is logged as `Rate limit database error (<class>, sqlstate=…): <first line>`, so the next refusal names its cause. Rikke's next step is in issues.md.
+**Change.** Only a PostgreSQL lock timeout is logged as a lock; any other database error is logged as `Rate limit database error (<class>, sqlstate=…): <message>`, so the next refusal names its cause. Rikke's next step is in issues.md.
 
 ## Log retention · 2026-12-03
 
