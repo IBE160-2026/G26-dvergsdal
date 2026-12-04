@@ -136,7 +136,7 @@ def production_problems(debug: bool, secret_key: str, allowed_hosts: list[str]) 
     problems = []
     if debug:
         problems.append("DEBUG er slått på. Sett DEBUG=false.")
-    if not is_strong_secret_key(secret_key):
+    if secret_key == LOCAL_SECRET_KEY or not is_strong_secret_key(secret_key):
         problems.append(
             "SECRET_KEY mangler, er den lokale standardnøkkelen eller er for svak. "
             f"Sett en tilfeldig nøkkel på minst {MIN_SECRET_KEY_LENGTH} tegn."
@@ -153,17 +153,13 @@ def production_problems(debug: bool, secret_key: str, allowed_hosts: list[str]) 
 def csrf_trusted_origins(allowed_hosts: list[str]) -> list[str]:
     """The HTTPS origins Django's CSRF check trusts, derived from ALLOWED_HOSTS (AD-14).
 
-    `example.com` gives `https://example.com`, and `.example.com` (the domain and
-    every subdomain, in Django's ALLOWED_HOSTS syntax) gives `https://*.example.com`
-    plus the bare domain. Deriving them means the host needs no extra variable.
+    Each host gives `https://host`; `.example.com` (Django's form for a domain and
+    its subdomains) gives only `https://example.com`. No wildcard origin: a form
+    posted to the host it came from already passes Django's same-origin check, and
+    `.vercel.app` must never make every other Vercel site trusted. Deriving them
+    means the host needs no extra variable.
     """
-    origins = []
-    for host in allowed_hosts:
-        if host.startswith("."):
-            origins += [f"https://{host[1:]}", f"https://*{host}"]
-        else:
-            origins.append(f"https://{host}")
-    return origins
+    return [f"https://{host.removeprefix('.')}" for host in allowed_hosts]
 
 
 def refusal_message(problems: list[str]) -> str:

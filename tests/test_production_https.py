@@ -9,7 +9,7 @@ cookies Django sets are `Secure`.
 import re
 
 import pytest
-from django.test import override_settings
+from django.test import Client, override_settings
 
 PRODUCTION_HTTPS = override_settings(
     SECURE_PROXY_SSL_HEADER=("HTTP_X_FORWARDED_PROTO", "https"),
@@ -75,3 +75,24 @@ def test_local_requests_stay_plain_http(client):
     assert response.status_code == 200
     assert not response.cookies["csrftoken"]["secure"]
     assert "Strict-Transport-Security" not in response
+
+
+@pytest.mark.django_db
+@PRODUCTION_HTTPS
+@override_settings(CSRF_TRUSTED_ORIGINS=["https://testserver"])
+@pytest.mark.parametrize(
+    ("origin", "status"), [("https://testserver", 200), ("https://other.vercel.app", 403)]
+)
+def test_forms_are_accepted_from_the_site_only(origin, status):
+    """DW-24: behind the proxy a form posted from the site itself passes the CSRF
+    check (the login form answers 200 with its error), one from another site does not."""
+    client = Client(enforce_csrf_checks=True)
+    client.get("/admin/logg-inn/", **BEHIND_PROXY)
+    token = client.cookies["csrftoken"].value
+    response = client.post(
+        "/admin/logg-inn/",
+        {"username": "nobody", "password": "wrong", "csrfmiddlewaretoken": token},
+        HTTP_ORIGIN=origin,
+        **BEHIND_PROXY,
+    )
+    assert response.status_code == status

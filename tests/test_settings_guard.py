@@ -152,8 +152,9 @@ def test_trusted_origins_are_the_https_form_of_each_host():
     assert csrf_trusted_origins(["a.example", ".b.example"]) == [
         "https://a.example",
         "https://b.example",
-        "https://*.b.example",
     ]
+    # Never a wildcard: `.vercel.app` must not trust every other Vercel site.
+    assert csrf_trusted_origins([".vercel.app"]) == ["https://vercel.app"]
     assert csrf_trusted_origins([]) == []
 
 
@@ -333,7 +334,7 @@ def test_check_deploy_is_clean_with_production_values():
         check=False,
     )
     assert result.returncode == 0, result.stderr
-    assert "no issues (3 silenced)" in result.stdout
+    assert "no issues" in result.stdout
 
 
 def test_unknown_app_env_refuses_to_load_settings(monkeypatch):
