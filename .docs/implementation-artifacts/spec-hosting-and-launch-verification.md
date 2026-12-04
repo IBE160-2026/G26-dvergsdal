@@ -7,7 +7,7 @@
 - [ ] Choose EU/EEA hosting and define who controls domain, TLS, backups and restore, logs and monitoring, maintenance, and deletion. Verify restore and expiration on fictional data with the selected host.
 - [ ] Keep all production request, proxy and platform logs free of personal invitation codes and guest search terms. Check privacy-safe authentication event logging from Story 6.6, and that the app's cap on repeated lines (20 lines per one-minute window per source, [spec](spec-6-6-log-volume-is-bounded.md)) fits the host's log quota. Document collection and retention at the site and verify the chosen host’s log behavior.
 - [ ] Validate scheme, canonical hosts, trusted origins, secure session/CSRF cookies and proxy behavior in the actual environment. Verify privacy headers on redirects and error pages, and correct HTTPS URLs in link metadata.
-- [ ] Confirm that rate-limit identity uses the intended client address and that retention and response timing fit the real worker capacity. See Stories 6.6 and 8.6 for the application behavior. On PostgreSQL the limiter's transactions take turns per scope through an advisory lock with a 5-second timeout ([spec](spec-6-6-login-limits-lock-on-postgresql.md)); check the wait under real load.
+- [ ] Confirm that rate-limit identity uses the intended client address and that retention and response timing fit the real worker capacity. See Stories 6.6 and 8.6 for the application behavior. On PostgreSQL the limiter's transactions take turns per scope through an advisory lock with a 5-second timeout ([spec](spec-6-6-login-limits-lock-on-postgresql.md)); check the wait under real load. *Identity confirmed 2026-12-04 ([follow-up](spec-hosting-rate-limit-identity.md)): on Vercel `REMOTE_ADDR` is the client address. Timing under real load is still open.*
 - [ ] Run the production Django deployment checks. Verify the guard against placeholder production settings and test data. Verify a complete fictional RSVP, then remove test records and accounts before admitting real guest data.
 - [ ] Run MT-10 using a test hostname and a fictitious link in Messenger and SMS. Check the actual preview contains only the approved generic text and image. The local metadata update is tracked in Story 1.4c.
 
@@ -34,7 +34,17 @@ Done by Claude in [a follow-up](spec-hosting-production-settings.md), the part t
 
 **Checked on the live site (2026-12-04, before the change):** `http://` gets Vercel's own `308` to `https://` (no `X-Robots-Tag`, no body; outside the app), and `og:image` on a 404 page is already `https://`, so Django already saw HTTPS. Vercel sends its own `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload` on `*.vercel.app`.
 
-**Still open here:** platform request logs (DW-05), the end-to-end synthetic RSVP on the host and the placeholder/test-data check before real guests (DW-24, by a person), MT-10 (DW-08), rate-limit identity behind Vercel's proxy.
+**Still open here:** platform request logs (DW-05), the end-to-end synthetic RSVP on the host and the placeholder/test-data check before real guests (DW-24, by a person), MT-10 (DW-08). Rate-limit identity is settled below.
+
+## Rate-limit identity · 2026-12-04
+
+Done by Claude in [a follow-up](spec-hosting-rate-limit-identity.md), after the first wrong-password login on the live site got 429 «For mange innloggingsforsøk» at once.
+
+**What the log showed (Vercel runtime log, read only).** The refusal came from the limiter's fail-closed branch (`retry_after=60`) after an `OperationalError`, which the code logged as «lock was not granted in time» although the request took 0.45 s against a 5-second lock timeout. The real database error was not logged. Nothing was stored, so no counter needs resetting.
+
+**Address.** Vercel's Python runtime sets `REMOTE_ADDR` from `X-Forwarded-For`, which Vercel's edge overwrites with the client's public IP (its docs: to prevent spoofing). So every visitor has their own address in the limiter, and the app keeps reading `REMOTE_ADDR` only. The `127.0.0.1` in the runtime's access lines is its internal socket. Decision and the accepted lockout risk in the architecture (Throttling details).
+
+**Change.** Only a PostgreSQL lock timeout is logged as a lock; any other database error is logged as `Rate limit database error (<class>, sqlstate=…): <message>`, so the next refusal names its cause. Rikke's next step is in issues.md.
 
 ## Log retention · 2026-12-03
 

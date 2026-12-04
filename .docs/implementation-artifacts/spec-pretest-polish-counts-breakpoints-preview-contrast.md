@@ -90,7 +90,7 @@ Three layers as subagents: Blind Hunter (B, 11), Edge Case Hunter (E, 12 incl. c
 | V | Old specs and retros still say 339.98px or `count-back` | false | historical records of what was true then; the current rules are in DESIGN.md |
 | E6 | The row background is only 1.13:1 against the panel | low | reject: the 4px green-dark bar (9:1) carries the mark; the surface is a soft extra |
 | E11 | The icon is drawn at 48px inside the circle, and its corners are clipped | low | reject: the line drawings have empty corners; the Edge screenshot shows whole icons |
-| E8 | «Senger totalt: 3 personer» counts beds as people | low | defer: older than this change, noted in deferred-work |
+| E8 | «Senger totalt: 3 personer» counts beds as people | low | defer: older than this change, DW-109 in deferred-work |
 
 ## Verification
 
