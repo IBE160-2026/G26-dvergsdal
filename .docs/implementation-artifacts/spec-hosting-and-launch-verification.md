@@ -28,6 +28,14 @@ Rikke's answers to the open hosting questions, given while preparing the first t
 - **Vercel Hobby.** Rikke accepts the Hobby plan for the couple's private wedding.
 - **Still open before real guest data.** The EU/EEA region for functions and database, restore rehearsal and the data processing agreement. The real site is expected to use Vercel with a hosted PostgreSQL in an EU region, which changes the production rule in AD-5; that change is made in the architecture when the story is built, not before.
 
+## Production settings · 2026-12-04
+
+Done by Claude in [a follow-up](spec-hosting-production-settings.md), the part that needs no account access. With `APP_ENV=production` the app now sets `SECURE_PROXY_SSL_HEADER`, `SECURE_SSL_REDIRECT`, secure session and CSRF cookies, `CSRF_TRUSTED_ORIGINS` (derived from `ALLOWED_HOSTS`, so no new Vercel variable) and HSTS for one hour without subdomains or preload. The guard also refuses a weak `SECRET_KEY` (Django's `security.W009` rule) and `*` in `ALLOWED_HOSTS`. `manage.py check --deploy` is clean with production values, and a test keeps it so; three checks are silenced with reasons in `config/settings.py`. The noindex middleware is first, so Django's own HTTPS redirect is noindex too.
+
+**Checked on the live site (2026-12-04, before the change):** `http://` gets Vercel's own `308` to `https://` (no `X-Robots-Tag`, no body; outside the app), and `og:image` on a 404 page is already `https://`, so Django already saw HTTPS. Vercel sends its own `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload` on `*.vercel.app`.
+
+**Still open here:** platform request logs (DW-05), the end-to-end synthetic RSVP on the host and the placeholder/test-data check before real guests (DW-24, by a person), MT-10 (DW-08), rate-limit identity behind Vercel's proxy.
+
 ## Log retention · 2026-12-03
 
 **Fact.** Vercel keeps runtime logs for 1 hour on the Hobby plan (1 day on Pro, 30 days with Observability Plus), per the Limits table in [Runtime logs](https://vercel.com/docs/logs/runtime). In the dashboard: the project, **Logs** in the sidebar, and the **Timeline** selector shows how far back the logs go. Times are in UTC.
