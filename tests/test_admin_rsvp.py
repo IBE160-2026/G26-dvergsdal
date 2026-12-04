@@ -4,11 +4,13 @@ import datetime
 import re
 
 import pytest
+from django.core import signing
 from django.test import Client
 from django.utils import timezone
 
 from tests.helpers import checked_radios, log_in_as, main_html, page_text, tag_attrs
 from wedding.models import Consent, Household, HouseholdAnswer, PersonAnswer, Settings
+from wedding.rsvp.draft import COOKIE_NAME, SALT
 from wedding.rules.days import MEAL_KEYS
 
 pytestmark = pytest.mark.django_db
@@ -73,6 +75,23 @@ def test_the_couple_can_record_a_first_answer_through_the_shared_form(seeded):
     assert person.coming is False
     household.refresh_from_db()
     assert household.changed_at is None
+
+
+def test_the_couples_new_draft_names_the_first_member_and_the_households_revision(seeded):
+    """DW-32: `_owner` and `_merged` for the couple. With no draft, the couple's
+    mount starts one whose respondent is the household's first member and whose
+    revision is the household's, while a guest's own link names that guest."""
+    household = next(h for h in Household.objects.all() if h.guests.count() > 1)
+    first, second = household.guests.order_by("id")[:2]
+    Household.objects.filter(pk=household.pk).update(revision=3)
+    attendance = {f"attendance_{guest.pk}": "no" for guest in household.guests.all()}
+
+    couple = log_in_as("testpar").post(_url(household), attendance)
+    draft = signing.loads(couple.cookies[COOKIE_NAME].value, salt=SALT)
+    assert (draft["resp"], draft["rev"]) == (first.pk, 3)
+
+    own = Client().post(f"/{second.code}/svar/", attendance)
+    assert signing.loads(own.cookies[COOKIE_NAME].value, salt=SALT)["resp"] == second.pk
 
 
 def test_the_couple_can_send_the_shared_form_after_the_deadline(seeded_with_answers):
