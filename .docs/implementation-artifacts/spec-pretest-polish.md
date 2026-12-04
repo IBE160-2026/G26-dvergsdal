@@ -24,8 +24,8 @@
 
 Found in [the critique and audit](spec-impeccable-critique-audit.md). All are inside DESIGN.md and EXPERIENCE.md; DW-101 and DW-102 wait for Rikke's answer in issues.md.
 
-- [ ] **P1.** Payment report form: the radio group as a `fieldset` with the question as `legend`. [DW-89](deferred-work.md#dw-89)
-- [ ] **P2.** Payment report form: DESIGN.md's choice control for the radios, no label colons, `inputmode="numeric"` on the amount, and a button that fits at 180 CSS px. [DW-90](deferred-work.md#dw-90), [DW-91](deferred-work.md#dw-91), [DW-92](deferred-work.md#dw-92), [DW-93](deferred-work.md#dw-93)
-- [ ] **P2.** A focus ring that stays inside the date field in Edge. [DW-94](deferred-work.md#dw-94)
-- [ ] **P3.** The closing line on the payment page, the withdrawal group on the receipt, the admin nav width on PC, the gap under «Kopier lenke», `text-wrap: pretty` and the missing components on `/stil/`. [DW-95](deferred-work.md#dw-95) to [DW-100](deferred-work.md#dw-100)
+- [x] **P1.** Payment report form: the radio group as a `fieldset` with the question as `legend`. [DW-89](deferred-work.md#dw-89) Done 2026-12-04 in [part 1](spec-pretest-polish-payment-form-and-focus.md).
+- [x] **P2.** Payment report form: DESIGN.md's choice control for the radios, no label colons, `inputmode="numeric"` on the amount, and a button that fits at 180 CSS px. [DW-90](deferred-work.md#dw-90), [DW-91](deferred-work.md#dw-91), [DW-92](deferred-work.md#dw-92), [DW-93](deferred-work.md#dw-93) Done 2026-12-04 in [part 1](spec-pretest-polish-payment-form-and-focus.md).
+- [x] **P2.** A focus ring that stays inside the date field in Edge. [DW-94](deferred-work.md#dw-94) Done 2026-12-04 in [part 1](spec-pretest-polish-payment-form-and-focus.md).
+- [x] **P3.** The closing line on the payment page, the withdrawal group on the receipt, the admin nav width on PC, the gap under «Kopier lenke», `text-wrap: pretty` and the missing components on `/stil/`. [DW-95](deferred-work.md#dw-95) to [DW-100](deferred-work.md#dw-100) Done 2026-12-04 in [part 1](spec-pretest-polish-payment-form-and-focus.md).
 - [ ] **Rikke.** Shorter allergy step and the PC search button. [DW-101](deferred-work.md#dw-101), [DW-102](deferred-work.md#dw-102)
