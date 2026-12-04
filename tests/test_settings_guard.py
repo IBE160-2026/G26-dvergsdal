@@ -17,6 +17,7 @@ from django.core.exceptions import ImproperlyConfigured
 from config.env import (
     LOCAL_ALLOWED_HOSTS,
     LOCAL_SECRET_KEY,
+    csrf_trusted_origins,
     production_problems,
     read_bool,
     read_database,
@@ -114,6 +115,47 @@ def test_production_without_hosts_names_allowed_hosts():
     problems = production_problems(False, REAL_KEY, [])
     assert len(problems) == 1
     assert "ALLOWED_HOSTS" in problems[0]
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "x" * 49 + "y",  # 50 characters, but only 2 distinct
+        "short-but-random-Q9v2",  # under 50 characters
+        "django-insecure-" + "abcdefghij" * 5,  # Django's own placeholder prefix
+    ],
+    ids=["few-distinct", "too-short", "insecure-prefix"],
+)
+def test_production_with_a_weak_key_names_secret_key(key):
+    """AD-14, NFR-4: the key must pass Django's `security.W009` rule (issues.md 2026-11-16)."""
+    problems = production_problems(False, key, ["example.com"])
+    assert len(problems) == 1
+    assert "SECRET_KEY" in problems[0]
+
+
+def test_a_key_of_exactly_fifty_random_characters_is_accepted():
+    """The boundary: 50 characters with 5 or more distinct ones is strong enough."""
+    assert production_problems(False, "abcde" * 10, ["example.com"]) == []
+
+
+@pytest.mark.parametrize("hosts", [["*"], ["example.com", "*"], ["*.example.com"]])
+def test_production_with_a_wildcard_host_names_allowed_hosts(hosts):
+    """AD-14, NFR-4: `*` would let any Host header through (issues.md 2026-11-16)."""
+    problems = production_problems(False, REAL_KEY, hosts)
+    assert len(problems) == 1
+    assert "ALLOWED_HOSTS" in problems[0]
+    assert "*" in problems[0]
+
+
+def test_trusted_origins_are_the_https_form_of_each_host():
+    """DW-24: CSRF_TRUSTED_ORIGINS is derived from ALLOWED_HOSTS, so no new variable."""
+    assert csrf_trusted_origins(["a.example", ".b.example"]) == [
+        "https://a.example",
+        "https://b.example",
+    ]
+    # Never a wildcard: `.vercel.app` must not trust every other Vercel site.
+    assert csrf_trusted_origins([".vercel.app"]) == ["https://vercel.app"]
+    assert csrf_trusted_origins([]) == []
 
 
 # The database address (AD-5): SQLite locally, PostgreSQL on the host
@@ -230,6 +272,69 @@ def test_production_refuses_unsafe_settings(monkeypatch, env, named):
         assert name in message
     for name in {"DEBUG", "SECRET_KEY", "ALLOWED_HOSTS"} - set(named):
         assert name not in message
+
+
+def test_production_turns_https_on(monkeypatch):
+    """Hosting story (DW-06, DW-24): proxy header, redirect, secure cookies, trusted
+    origins and a one-hour HSTS without subdomains or preload."""
+    settings = load_settings(
+        monkeypatch, APP_ENV="production", SECRET_KEY=REAL_KEY, ALLOWED_HOSTS="a.example"
+    )
+    assert settings["SECURE_PROXY_SSL_HEADER"] == ("HTTP_X_FORWARDED_PROTO", "https")
+    assert settings["SECURE_SSL_REDIRECT"] is True
+    assert settings["SESSION_COOKIE_SECURE"] is True
+    assert settings["CSRF_COOKIE_SECURE"] is True
+    assert settings["CSRF_TRUSTED_ORIGINS"] == ["https://a.example"]
+    assert settings["SECURE_HSTS_SECONDS"] == 3600
+    assert settings["SECURE_HSTS_INCLUDE_SUBDOMAINS"] is False
+    assert settings["SECURE_HSTS_PRELOAD"] is False
+
+
+def test_local_leaves_https_off(monkeypatch):
+    """NFR-8: `runserver` on http://127.0.0.1 keeps working with no variables."""
+    settings = load_settings(monkeypatch)
+    assert settings["SECURE_PROXY_SSL_HEADER"] is None
+    assert settings["SECURE_SSL_REDIRECT"] is False
+    assert settings["SESSION_COOKIE_SECURE"] is False
+    assert settings["CSRF_COOKIE_SECURE"] is False
+    assert settings["CSRF_TRUSTED_ORIGINS"] == []
+    assert settings["SECURE_HSTS_SECONDS"] == 0
+
+
+@pytest.mark.parametrize(
+    "env",
+    [
+        {"SECRET_KEY": "too-short-key", "ALLOWED_HOSTS": "example.com"},
+        {"SECRET_KEY": REAL_KEY, "ALLOWED_HOSTS": "*"},
+    ],
+    ids=["short-key", "wildcard-host"],
+)
+def test_production_refuses_a_weak_key_or_a_wildcard_host(monkeypatch, env):
+    """AD-14: the stricter rules stop `config/settings.py` itself, not only the helper."""
+    with pytest.raises(ImproperlyConfigured, match="APP_ENV=production"):
+        load_settings(monkeypatch, APP_ENV="production", **env)
+
+
+def test_check_deploy_is_clean_with_production_values():
+    """Hosting story: `manage.py check --deploy` reports nothing with production values.
+    The three silenced checks are explained in config/settings.py."""
+    env = {name: value for name, value in os.environ.items() if name not in ENV_VARS}
+    env.update(
+        APP_ENV="production",
+        SECRET_KEY=REAL_KEY,
+        ALLOWED_HOSTS="example.com",
+        PYTHONIOENCODING="utf-8",
+    )
+    result = subprocess.run(
+        [sys.executable, "manage.py", "check", "--deploy", "--fail-level", "WARNING"],
+        cwd=BASE_DIR,
+        env=env,
+        capture_output=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "no issues" in result.stdout
 
 
 def test_unknown_app_env_refuses_to_load_settings(monkeypatch):

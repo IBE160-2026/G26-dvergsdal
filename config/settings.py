@@ -14,6 +14,7 @@ from django.core.exceptions import ImproperlyConfigured
 from config.env import (
     LOCAL_ALLOWED_HOSTS,
     LOCAL_SECRET_KEY,
+    csrf_trusted_origins,
     production_problems,
     read_bool,
     read_database,
@@ -41,6 +42,34 @@ if IS_PRODUCTION and (problems := production_problems(DEBUG, SECRET_KEY, ALLOWED
     raise ImproperlyConfigured(refusal_message(problems))
 
 
+# HTTPS in production (hosting story, DW-06, DW-24). Only with APP_ENV=production,
+# so `runserver` on http://127.0.0.1 and the tests are unchanged. Nothing here needs
+# a variable of its own: the trusted origins come from ALLOWED_HOSTS.
+# - The host's proxy ends TLS and says so in X-Forwarded-Proto; Vercel's edge is
+#   the only way in and sets it. Without this, a host whose WSGI adapter reports
+#   `http` would give `http://` in og:image and fail the CSRF origin check.
+# - Django redirects plain HTTP itself only if the proxy did not (Vercel does, with
+#   its own 308); the noindex middleware is first, so that redirect is noindex too.
+# - HSTS for one hour, without subdomains or preload: the domain may move to the
+#   couple's own, and a long or preloaded HSTS cannot be withdrawn quickly.
+#   `security.W005` and `W021` are silenced below for that reason.
+
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https") if IS_PRODUCTION else None
+SECURE_SSL_REDIRECT = IS_PRODUCTION
+SESSION_COOKIE_SECURE = IS_PRODUCTION
+CSRF_COOKIE_SECURE = IS_PRODUCTION
+CSRF_TRUSTED_ORIGINS = csrf_trusted_origins(ALLOWED_HOSTS) if IS_PRODUCTION else []
+SECURE_HSTS_SECONDS = 60 * 60 if IS_PRODUCTION else 0
+SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+SECURE_HSTS_PRELOAD = False
+
+# `manage.py check --deploy` is clean in production apart from these, on purpose:
+# - security.W005, security.W021: HSTS without subdomains or preload (above).
+# - mail.E001: the site never sends email; the console backend below keeps
+#   anything Django tries to send off the network.
+SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021", "mail.E001"]
+
+
 # Applications. `/admin/` belongs to the `dashboard` app, so Django's own admin
 # is not installed (AD-10).
 
@@ -60,8 +89,10 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    # First, so every response carries X-Robots-Tag, also SecurityMiddleware's
+    # redirect to HTTPS (AD-15, DW-07).
+    "config.middleware.noindex_middleware",
     "django.middleware.security.SecurityMiddleware",
-    "config.middleware.noindex_middleware",  # X-Robots-Tag on every response (AD-15)
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "config.middleware.guest_link_throttle_middleware",  # NFR-4: slow repeated link guesses
     "django.contrib.sessions.middleware.SessionMiddleware",
