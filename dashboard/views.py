@@ -60,6 +60,7 @@ from wedding.selectors import form_prices, sent_answer
 from wedding.services.exceptions import ServiceError
 from wedding.services.payments import register_payment_once, void_payment
 from wedding.services.settings import PRICE_FIELDS, SettingsValues, update_settings
+from wedding.templatetags.money import kroner
 
 SEEN_COOKIE = "admin_seen"
 SEEN_COOKIE_AGE = 30 * 24 * 60 * 60
@@ -693,13 +694,20 @@ def household_payment(request: HttpRequest, household_id: int) -> HttpResponse:
             except signing.BadSignature, KeyError, TypeError, ValueError, Payment.DoesNotExist:
                 raise PermissionDenied from None
             confirmation = _undo_token(household, payment, immediate=False, confirmed=True)
+            # What the status becomes without this row (pretest polish, part 3).
+            projected = household_payment_position(household).after_undo(
+                payment.kind, payment.amount
+            )
             return render(
                 request,
                 "dashboard/payment_undo_confirm.html",
                 {
                     **frame(request, "payments"),
+                    "household": household,
                     "names": ", ".join(household.guests.values_list("name", flat=True)),
                     "payment": payment,
+                    "projected": projected,
+                    "projected_label": status_label(projected),
                     "confirmation": confirmation,
                 },
             )
@@ -765,6 +773,14 @@ def household_payment(request: HttpRequest, household_id: int) -> HttpResponse:
             "status_label": status_label(position),
             "undone": undone,
             "replayed_notice": replay_notice,
+            # Only one notice opens with focus (pretest polish, part 3).
+            "replayed_focus": not undone,
+            "registered_text": (
+                f"Registrert: {payment.get_kind_display()} {kroner(payment.amount)}."
+                if payment
+                else ""
+            ),
+            "registered_focus": not undone and not replay_notice,
         },
     )
 

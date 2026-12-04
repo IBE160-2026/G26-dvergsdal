@@ -1,14 +1,21 @@
 {% extends "dashboard/admin_base.html" %}
+{% load static %}
 {% block title %}Flytt gjest – Administrasjon{% endblock title %}
+{% block head %}
+    {% if confirmation %}
+        <script src="{% static 'js/admin-confirm-dialog.js' %}" defer></script>
+    {% endif %}
+{% endblock head %}
 {% block admin_content %}
-    <section class="admin-panel settings-confirm" aria-labelledby="move-title">
+    {# Tier 2 (pretest polish, part 3): admin-confirm-dialog.js shows the confirmation step as a modal dialog. #}
+    <section class="admin-panel settings-confirm" {% if confirmation %}data-confirm-dialog{% if can_confirm %} aria-describedby="move-description"{% endif %}{% endif %} aria-labelledby="move-title">
         <h1 id="move-title" tabindex="-1">{% if confirmation %}Bekreft flytting av{% else %}Flytt{% endif %} {{ guest.name }}{% if not confirmation %}?{% endif %}</h1>
         {% if confirmation %}
             {% if confirm_error %}
                 {% include "wedding/components/notice.html" with variant="error" text=confirm_error focus=True only %}
             {% endif %}
             {% if can_confirm %}
-                <p>
+                <p id="move-description">
                     Flytt {{ guest.name }} fra {{ source_name }} til {{ target_name }}?
                     Personens svar på oppmøte nullstilles og må sendes på nytt. Lenkekoden,
                     samtykke og allergiopplysninger følger personen. Husstandenes øvrige svar og
@@ -20,6 +27,7 @@
                 <input type="hidden" name="confirmation" value="{{ confirmation }}">
                 <div class="settings-confirm__actions">
                     <a class="button button--secondary"
+                       data-confirm-cancel
                        href="{{ cancel_url }}"
                        {% if not confirm_error %}autofocus{% endif %}>Avbryt</a>
                     {% if can_confirm %}

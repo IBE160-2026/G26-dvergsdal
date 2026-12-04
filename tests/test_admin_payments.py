@@ -15,8 +15,10 @@ from tests.helpers import (
     main_html,
     page_text,
 )
+from dashboard.payments import build_payments_list
 from wedding.actors import SYSTEM
 from wedding.models import Guest, Payment
+from wedding.rules.payments import PaymentPosition
 from wedding.services.payments import register_payment, void_payment
 
 EXPECTED = load_expected()
@@ -209,3 +211,20 @@ def test_no_payments_has_an_empty_state(local_env, db):
 
     assert "Ingen betalinger registrert ennå." in page_text(html)
     assert _list_rows(html) == []
+
+
+def test_not_paid_sorts_before_a_fully_refunded_nothing_to_pay_row():
+    """Story 5.3 P3: a row whose money was received and fully refunded keeps its listed rank,
+    after «Ikke betalt», although its name comes first in the alphabet."""
+    not_paid = PaymentPosition(answered=True, total=4200)
+    refunded = PaymentPosition(answered=True, total=0, received=500, refunded=500)
+    assert (not_paid.status, refunded.status) == ("not_paid", "nothing_to_pay")
+
+    listed = build_payments_list([], {1: "Øystein", 2: "Anne"}, {2: refunded, 1: not_paid})
+
+    assert [(row.names, row.label) for row in listed.rows] == [
+        ("Øystein", "Ikke betalt"),
+        ("Anne", "Ingenting å betale"),
+    ]
+    assert listed.has_registrations
+    assert dict(listed.totals)["Mangler"] == 4200

@@ -20,7 +20,7 @@ from wedding.rules.money import (
     parse_guest_amount,
     payment_status,
 )
-from wedding.rules.payments import MAX_REGISTERED_AMOUNT
+from wedding.rules.payments import MAX_REGISTERED_AMOUNT, PaymentPosition
 from wedding.selectors import form_prices
 from wedding.services.settings import MAX_PRICE, PRICE_FIELDS
 
@@ -127,3 +127,17 @@ def test_reported_amount_bound_covers_every_total_and_fits_the_payment_bound():
         BaseDatabaseOperations.integer_field_ranges["PositiveIntegerField"][1]
         >= MAX_REGISTERED_AMOUNT
     )
+
+
+@pytest.mark.parametrize(
+    ("kind", "expected"),
+    [("received", (4000, 200, "part_paid")), ("refunded", (5000, 0, "refund_owed"))],
+)
+def test_after_undo_takes_one_row_out_of_its_own_side(kind, expected):
+    """Pretest polish, part 3: the status the older-undo confirmation shows."""
+    position = PaymentPosition(answered=True, total=4800, received=5000, refunded=200)
+    assert position.status == "paid"
+    after = position.after_undo(kind, 1000 if kind == "received" else 200)
+    assert (after.received, after.refunded, after.status) == expected
+    with pytest.raises(ValueError):
+        position.after_undo("other", 1)

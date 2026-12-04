@@ -9,17 +9,18 @@
     <p class="count-back-line">
         <a class="count-back" href="{% url 'dashboard:payments' %}">Alle betalinger</a>
     </p>
+    {# Pretest polish, part 3: the result of a tier-2 confirmation opens with focus; the view lets one notice at most have it. #}
     {% if payment_error %}
         {% include "wedding/components/notice.html" with variant="error" text=payment_error focus=True only %}
     {% endif %}
     {% if undone %}
-        {% include "wedding/components/notice.html" with variant="success" text="Betalingen er angret." only %}
+        {% include "wedding/components/notice.html" with variant="success" text="Betalingen er angret." focus=True only %}
     {% endif %}
     {% if replayed_notice %}
-        {% include "wedding/components/notice.html" with variant="info" text=replayed_notice only %}
+        {% include "wedding/components/notice.html" with variant="info" text=replayed_notice focus=replayed_focus only %}
     {% endif %}
     {% if payment %}
-        <p>Registrert: {{ payment.get_kind_display }} {{ payment.amount|kroner }}.</p>
+        {% include "wedding/components/notice.html" with variant="success" text=registered_text focus=registered_focus only %}
     {% endif %}
     <section class="admin-panel" aria-labelledby="payment-status">
         <h2 class="admin-heading" id="payment-status">Status</h2>
@@ -47,7 +48,7 @@
                                 <input type="hidden"
                                        name="action"
                                        value="{% if row.immediate %}undo{% else %}undo-preview{% endif %}">
-                                <button type="submit">Angre registreringen</button>
+                                <button id="angre-{{ row.payment.pk }}" type="submit">Angre registreringen</button>
                             </form>
                         {% endif %}
                     </li>
@@ -72,7 +73,7 @@
                     {% for error in field.errors %}<p id="{{ field.id_for_label }}-error">{{ error }}</p>{% endfor %}
                 </div>
             {% endfor %}
-            <button type="submit" name="action" value="preview">Se over</button>
+            <button id="se-over" type="submit" name="action" value="preview">Se over</button>
         </form>
     {% endif %}
     <section class="admin-panel" aria-labelledby="payment-message">

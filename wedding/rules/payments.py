@@ -42,3 +42,11 @@ class PaymentPosition:
 
     def after_registration(self, *, received: int = 0, refunded: int = 0) -> PaymentPosition:
         return replace(self, received=self.received + received, refunded=self.refunded + refunded)
+
+    def after_undo(self, kind: str, amount: int) -> PaymentPosition:
+        """The position once one registered row of `kind` ("received" or "refunded") is voided."""
+        if kind == "received":
+            return replace(self, received=self.received - amount)
+        if kind == "refunded":
+            return replace(self, refunded=self.refunded - amount)
+        raise ValueError(kind)
