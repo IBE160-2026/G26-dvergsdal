@@ -401,7 +401,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 - <a id="dw-68"></a>source_spec: `.docs/implementation-artifacts/epic-2-retro-2026-11-26.md`
   summary: A polish story after Epic 2 and before the usability test: Impeccable `critique` and `audit` on the guest pages and the RSVP form (open since Epic 1 action 8), the three px breakpoints at `static/css/site.css:1704, 1727, 1733` converted to em, `min-height: 400px` at line 625 checked, raw px mapped to tokens where DESIGN.md allows. Anything Impeccable suggests that departs from DESIGN.md goes to Rikke first.
   evidence: S3, V1 and P4 in the retrospective.
-  status: open.
+  status: done 2026-12-04 in [the Impeccable critique and audit](spec-impeccable-critique-audit.md): 28 pages at 1280 and 360 px in Edge, axe-core, focus, overflow and the Impeccable detector. The findings are DW-89 to DW-106 below (routed to the pretest polish story, two questions for Rikke, four rejected). The narrow-width check found only DW-93; `min-height: 400px` is kept (a height condition from EXPERIENCE.md, checked at 390 and 500 px tall). The px breakpoints stay with DW-29 and the spacing tokens with DW-34.
   triage (2026-11-29, DW-68): Routed for before local user testing · P2. [pretest polish story](spec-pretest-polish.md).
 
 - source_spec: `.docs/implementation-artifacts/epic-2-retro-2026-11-26.md`
@@ -580,3 +580,95 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 - source_spec: `.docs/implementation-artifacts/spec-8-1-6-2-move-replay-and-follow-up.md`
   summary: Pretest polish story: moving a guest uses a full-page tier-2 confirmation (focus on «Avbryt» at open, «Avbryt» back to `#flytt-<id>`, focused result notice); add the planned JavaScript dialog with Escape and focus trapped (EXPERIENCE «Protection tiers», epic-8 context) together with the payment confirmations above.
   evidence: 8.1 code review P2 «confirmation accessibility». The focus parts are done and checked in Edge (MT-127); only the dialog form is left, which is design work shared with the 5.2 entry above. [Pretest polish story](spec-pretest-polish.md).
+
+## From the Impeccable critique and audit (2026-12-04)
+
+- <a id="dw-89"></a>source_spec: `.docs/implementation-artifacts/spec-impeccable-critique-audit.md`
+  summary: Guest payment page `/svar/betal/`: the radio group «Hvordan betalte du?» has a bare `<label>` without `for` instead of a `fieldset` with the question as `legend`, so a screen reader does not hear the question with «Vipps» and «Bank» (WCAG 1.3.1; EXPERIENCE.md › Choice control).
+  evidence: I-01. `wedding/rsvp/templates/rsvp/pay.html` renders `{{ field.label_tag }}` for every field; the served HTML has `<label>Hvordan betalte du?</label>`.
+  triage (2026-12-04, DW-89): Routed for before local user testing · P1. [Pretest polish story](spec-pretest-polish.md).
+
+- <a id="dw-90"></a>source_spec: `.docs/implementation-artifacts/spec-impeccable-critique-audit.md`
+  summary: Guest payment page: the two radios are native 13 × 13 px browser controls, not DESIGN.md's choice control (26px box, ink border, green-dark mark, ≥ 44px row) used everywhere else in the form.
+  evidence: I-02. `static/css/site.css` styles only `input[type="text"]` inside `.payment-report-form`; measured in Edge.
+  triage (2026-12-04, DW-90): Routed for before local user testing · P2. [Pretest polish story](spec-pretest-polish.md).
+
+- <a id="dw-91"></a>source_spec: `.docs/implementation-artifacts/spec-impeccable-critique-audit.md`
+  summary: Guest payment page: labels carry Django's colon suffix («Beløp du har betalt:», «Hvem betalte? (valgfritt):», doubled punctuation); no other form has it. Set `label_suffix=""`.
+  evidence: I-03. Served HTML; `wedding/rsvp/payment_forms.py` sets no `label_suffix`.
+  triage (2026-12-04, DW-91): Routed for before local user testing · P2. [Pretest polish story](spec-pretest-polish.md).
+
+- <a id="dw-92"></a>source_spec: `.docs/implementation-artifacts/spec-impeccable-critique-audit.md`
+  summary: Guest payment page: the amount field has no `inputmode="numeric"`, so a phone opens the letter keyboard; the couple's amount field has it.
+  evidence: I-04. `dashboard/forms.py:129` versus `wedding/rsvp/payment_forms.py`.
+  triage (2026-12-04, DW-92): Routed for before local user testing · P2. [Pretest polish story](spec-pretest-polish.md).
+
+- <a id="dw-93"></a>source_spec: `.docs/implementation-artifacts/spec-impeccable-critique-audit.md`
+  summary: Guest payment page at 180 CSS px (200 % zoom on a phone, NFR-5): «Oppdater betalingsopplysningene» runs outside its button and the page scrolls 4px sideways. Let the button text break (for example `overflow-wrap`/`hyphens` with `lang="nb"`) without changing the wording.
+  evidence: I-05. Playwright in Edge at 180 × 600: `scrollWidth − clientWidth` = 4, screenshot; 0 on five other guest pages.
+  triage (2026-12-04, DW-93): Routed for before local user testing · P2. [Pretest polish story](spec-pretest-polish.md).
+
+- <a id="dw-94"></a>source_spec: `.docs/implementation-artifacts/spec-impeccable-critique-audit.md`
+  summary: Admin Innstillinger: inside «Svarfrist» (`type="date"`) Tab moves between day, month and year in Edge, and after the first move `:focus-visible` no longer matches, so the focus ring disappears (WCAG 2.4.7). Draw the ring on `:focus` for text-entry fields, or with `:focus-within`.
+  evidence: I-06. `static/css/site.css:344` draws the ring only on `:focus-visible`; Playwright read `focus-visible true, solid` and then `false, none` on the same field.
+  triage (2026-12-04, DW-94): Routed for before local user testing · P2. [Pretest polish story](spec-pretest-polish.md).
+
+- <a id="dw-95"></a>source_spec: `.docs/implementation-artifacts/spec-impeccable-critique-audit.md`
+  summary: Guest payment page: «Du kan nå trygt lukke invitasjonen.» stands under the payment report form even before the guest has reported anything. Show it only where it is true, or move it; read any new wording with Rikke.
+  evidence: I-07. `pay.html` prints it unconditionally.
+  triage (2026-12-04, DW-95): Routed for before local user testing · P3. [Pretest polish story](spec-pretest-polish.md).
+
+- <a id="dw-96"></a>source_spec: `.docs/implementation-artifacts/spec-impeccable-critique-audit.md`
+  summary: Receipt `/svar/sendt/`: the «Trekk samtykket for …» buttons sit straight under the payment lines with no heading or gap. Give them their own group; a heading is guest copy and is read with Rikke.
+  evidence: I-08. Screenshot at 360 px.
+  triage (2026-12-04, DW-96): Routed for before local user testing · P3. [Pretest polish story](spec-pretest-polish.md).
+
+- <a id="dw-97"></a>source_spec: `.docs/implementation-artifacts/spec-impeccable-critique-audit.md`
+  summary: Admin Gjester and Betalinger at ≥ 60em: the page widens to 72rem (Story 8.5) but the nav bar stays in the 480px column, so the nav and the title start at different places. Let the nav follow the page width.
+  evidence: I-09. Screenshots at 1280 px.
+  triage (2026-12-04, DW-97): Routed for before local user testing · P3. [Pretest polish story](spec-pretest-polish.md).
+
+- <a id="dw-98"></a>source_spec: `.docs/implementation-artifacts/spec-impeccable-critique-audit.md`
+  summary: Admin household page: «Lag ny lenke til …» sits flush under «Kopier lenke» with no gap.
+  evidence: I-10. Screenshot at 360 px.
+  triage (2026-12-04, DW-98): Routed for before local user testing · P3. [Pretest polish story](spec-pretest-polish.md).
+
+- <a id="dw-99"></a>source_spec: `.docs/implementation-artifacts/spec-impeccable-critique-audit.md`
+  summary: One-word last lines (19) on `/`, Program, Praktisk, Personvern, the allergy step, the check page and the receipt. Add `text-wrap: pretty` to body text; it changes no type, colour or spacing.
+  evidence: I-11. Impeccable detector `straggler`; only `site.css:996` uses `text-wrap` today.
+  triage (2026-12-04, DW-99): Routed for before local user testing · P3. [Pretest polish story](spec-pretest-polish.md).
+
+- <a id="dw-100"></a>source_spec: `.docs/implementation-artifacts/spec-impeccable-critique-audit.md`
+  summary: `/stil/` shows colours, type, buttons, paper and notices but not the text field, choice control, status tag, admin panel or dialog, so those components cannot be checked on the style sample.
+  evidence: I-12. Screenshot of `/stil/`.
+  triage (2026-12-04, DW-100): Routed for before local user testing · P3. [Pretest polish story](spec-pretest-polish.md).
+
+- <a id="dw-101"></a>source_spec: `.docs/implementation-artifacts/spec-impeccable-critique-audit.md`
+  summary: Allergy step: a household of four gets four sets of 8 checkboxes, a note, consent and a confirmation. Proposal: hide the categories for a person while «Ingen allergier eller matbehov» is ticked.
+  evidence: I-13. 4,100px tall at 360 px for three people. It changes the step's behaviour in EXPERIENCE.md, so it is Rikke's choice.
+  triage (2026-12-04, DW-101): Question for Rikke in `.logs/rikke/issues.md`; not built until she answers.
+
+- <a id="dw-102"></a>source_spec: `.docs/implementation-artifacts/spec-impeccable-critique-audit.md`
+  summary: Admin Gjester on a PC: the primary «Søk» button fills the 72rem panel (about 1100px). Proposal: put it beside the field at its natural width at ≥ 60em.
+  evidence: I-14. Screenshot at 1280 px. A change to the button component on PC, so it is Rikke's choice.
+  triage (2026-12-04, DW-102): Question for Rikke in `.logs/rikke/issues.md`; not built until she answers.
+
+- <a id="dw-103"></a>source_spec: `.docs/implementation-artifacts/spec-impeccable-critique-audit.md`
+  summary: Detector `wide-tracking`: `letter-spacing: 0.08em` on `.hero__place`.
+  evidence: I-15.
+  triage (2026-12-04, DW-103): Rejected: DESIGN.md › Typography pins small capitals with this spacing for the hero date and place; the brief wins.
+
+- <a id="dw-104"></a>source_spec: `.docs/implementation-artifacts/spec-impeccable-critique-audit.md`
+  summary: Praktisk: «Området rundt» showed an empty lace frame in a full-page screenshot.
+  evidence: I-16.
+  triage (2026-12-04, DW-104): Rejected: a screenshot artefact of `loading="lazy"`; scrolled to `#omradet`, `sted-omradet.jpg` loads with `naturalWidth` 440.
+
+- <a id="dw-105"></a>source_spec: `.docs/implementation-artifacts/spec-impeccable-critique-audit.md`
+  summary: Admin Oversikt: the link «8» (Senger totalt) is 9 × 44 px, under 24px wide.
+  evidence: I-17.
+  triage (2026-12-04, DW-105): Rejected: WCAG 2.5.8's spacing exception applies (no other target within 24px) and the height is 44px.
+
+- <a id="dw-106"></a>source_spec: `.docs/implementation-artifacts/spec-impeccable-critique-audit.md`
+  summary: Admin Gjester: «Registrer betaling» shows for households that have not answered or are not coming.
+  evidence: I-18.
+  triage (2026-12-04, DW-106): Rejected: money can arrive before an answer, and a refund needs the same page (Story 5.2).
