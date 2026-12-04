@@ -6,12 +6,14 @@ import threading
 import time
 from unittest.mock import patch
 
+import psycopg
 import pytest
 from django.core.cache import caches
-from django.db import connection, transaction
+from django.db import OperationalError, ProgrammingError, connection, transaction
 from django.test import Client
 from django.urls import reverse
 
+from config.logging_filters import LogBudget
 from dashboard.forms import LOGIN_FAILED
 from dashboard.login_limits import THROTTLED_TEXT
 from tests.helpers import PASSWORD, page_text
@@ -81,11 +83,16 @@ def test_fifth_failure_locks_username_across_addresses_and_expires(
     assert response["Location"] == reverse("dashboard:home")
 
 
-def test_address_blocks_twenty_failures_even_when_forwarded_header_changes(
+def test_address_blocks_twenty_failures_even_when_forwarded_headers_change(
     client, seeded_with_answers, clock
 ):
     for i in range(1, 21):
-        denied = _post(client, f"missing{i}", HTTP_X_FORWARDED_FOR=f"198.51.100.{i}")
+        denied = _post(
+            client,
+            f"missing{i}",
+            HTTP_X_FORWARDED_FOR=f"198.51.100.{i}",
+            HTTP_X_REAL_IP=f"203.0.113.{i}",
+        )
         assert denied.status_code == 200
         assert LOGIN_FAILED in _text(denied)
 
@@ -274,6 +281,142 @@ def test_a_lost_failure_is_logged(clock, caplog):
     ):
         finish_attempt(attempt, failed=True)
     assert "result was not stored" in caplog.text
+
+
+def _failing_database(driver_error, django_error=OperationalError):
+    """Raise as Django does: its own error, caused by psycopg's (`raise ... from`)."""
+
+    def fail(*args, **kwargs):
+        raise django_error(str(driver_error)) from driver_error
+
+    return fail
+
+
+def test_a_database_error_refuses_the_login_and_logs_the_real_cause(
+    client, seeded_with_answers, clock, caplog
+):
+    # Hosting follow-up 2026-12-04: on Vercel a failed database call was logged
+    # as a lock timeout, which hid the real cause of a 429 on the first attempt.
+    # libpq puts the reason on the second line.
+    failing = _failing_database(
+        psycopg.OperationalError(
+            'connection failed: connection to server at "db.example", port 5432 failed\n'
+            "FATAL: too many connections"
+        )
+    )
+    with (
+        patch("wedding.services.rate_limits._serialise", failing),
+        caplog.at_level(logging.WARNING),
+    ):
+        response = _post(client, "testpar", PASSWORD)
+    assert response.status_code == 429
+    assert response["Retry-After"] == str(UNAVAILABLE_RETRY_SECONDS)
+    assert "lock was not granted" not in caplog.text
+    assert (
+        "Rate limit database error (OperationalError, sqlstate=-): connection failed: "
+        'connection to server at "db.example", port 5432 failed | '
+        "FATAL: too many connections; attempt refused"
+    ) in caplog.text
+    assert "testpar" not in caplog.text
+
+
+def test_a_database_error_with_a_sqlstate_names_it(clock, caplog):
+    failing = _failing_database(psycopg.errors.TooManyConnections("too many connections"))
+    with (
+        patch("wedding.services.rate_limits._serialise", failing),
+        caplog.at_level(logging.ERROR, logger="wedding.rate_limits"),
+    ):
+        assert reserve_attempt((Limit("db-test", "someone", 5),)) == (
+            None,
+            UNAVAILABLE_RETRY_SECONDS,
+        )
+    assert caplog.messages == [
+        "Rate limit database error (TooManyConnections, sqlstate=53300): "
+        "too many connections; attempt refused"
+    ]
+
+
+def test_a_missing_table_is_refused_too_not_a_server_error(clock, caplog):
+    # psycopg raises a missing table as ProgrammingError, not OperationalError.
+    failing = _failing_database(
+        psycopg.errors.UndefinedTable('relation "wedding_rate_limits" does not exist'),
+        ProgrammingError,
+    )
+    with (
+        patch("wedding.services.rate_limits._serialise", failing),
+        caplog.at_level(logging.ERROR, logger="wedding.rate_limits"),
+    ):
+        assert reserve_attempt((Limit("db-test", "someone", 5),)) == (
+            None,
+            UNAVAILABLE_RETRY_SECONDS,
+        )
+    assert "(UndefinedTable, sqlstate=42P01)" in caplog.text
+
+
+def test_only_a_lock_timeout_is_logged_as_a_lock_not_granted(clock, caplog):
+    failing = _failing_database(
+        psycopg.errors.LockNotAvailable("canceling statement due to lock timeout")
+    )
+    with (
+        patch("wedding.services.rate_limits._serialise", failing),
+        caplog.at_level(logging.ERROR, logger="wedding.rate_limits"),
+    ):
+        refused = reserve_attempt((Limit("lock-test", "someone", 5),))
+    assert refused == (None, UNAVAILABLE_RETRY_SECONDS)
+    assert caplog.messages == [
+        "Rate limit lock was not granted in time (sqlstate=55P03); attempt refused"
+    ]
+
+
+def test_a_database_error_after_authentication_is_logged(clock, caplog):
+    attempt, _ = reserve_attempt((Limit("lost-write", "someone", 5),))
+    with (
+        patch(
+            "wedding.services.rate_limits._serialise",
+            _failing_database(psycopg.OperationalError("server closed the connection")),
+        ),
+        caplog.at_level(logging.ERROR, logger="wedding.rate_limits"),
+    ):
+        finish_attempt(attempt, failed=True)
+    assert caplog.messages == [
+        "Rate limit database error (OperationalError, sqlstate=-): "
+        "server closed the connection; result not stored"
+    ]
+
+
+def test_a_long_or_empty_driver_message_stays_one_bounded_line(clock, caplog):
+    for message in ("x" * 2000, ""):
+        failing = _failing_database(psycopg.OperationalError(message))
+        with (
+            patch("wedding.services.rate_limits._serialise", failing),
+            caplog.at_level(logging.ERROR, logger="wedding.rate_limits"),
+        ):
+            reserve_attempt((Limit("db-test", "someone", 5),))
+    long, empty = caplog.messages
+    assert long == f"Rate limit database error (OperationalError, sqlstate=-): {'x' * 500}; " + (
+        "attempt refused"
+    )
+    assert empty == "Rate limit database error (OperationalError, sqlstate=-): -; attempt refused"
+
+
+def test_refused_attempts_cannot_use_up_the_lost_result_log_budget(clock):
+    # The two outcomes are logged from one line; each keeps its own budget.
+    records = []
+    handler = logging.Handler()
+    handler.emit = records.append
+    handler.addFilter(LogBudget())
+    logger = logging.getLogger("wedding.rate_limits")
+    logger.addHandler(handler)
+    failing = _failing_database(psycopg.OperationalError("server closed the connection"))
+    try:
+        attempt, _ = reserve_attempt((Limit("budget-test", "someone", 5),))
+        with patch("wedding.services.rate_limits._serialise", failing):
+            for _ in range(25):
+                reserve_attempt((Limit("budget-test", "someone", 5),))
+            finish_attempt(attempt, failed=True)
+    finally:
+        logger.removeHandler(handler)
+    assert records[-1].getMessage().endswith("; result not stored")
 
 
 def test_a_full_link_share_delays_link_codes_but_still_opens_the_invitation(

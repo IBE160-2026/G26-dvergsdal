@@ -688,3 +688,13 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   summary: Admin Gjester: «Registrer betaling» shows for households that have not answered or are not coming.
   evidence: I-18.
   triage (2026-12-04, DW-106): Rejected: money can arrive before an answer, and a refund needs the same page (Story 5.2).
+
+- <a id="dw-107"></a>source_spec: `.docs/implementation-artifacts/spec-hosting-rate-limit-identity.md`
+  summary: When the limiter cannot reach the database, the login shows «For mange innloggingsforsøk» with 429, although nobody tried too often; a separate text («Innloggingen virker ikke akkurat nå. Prøv igjen om litt.») and 503 would tell the couple the truth.
+  evidence: low. Seen live on 2026-12-04 (first wrong password got 429; the log showed a database error). The login cannot work without the database anyway, so only the wording is wrong. A full store keeps the 429 text on purpose (spec-6-6-login-limits-hold-and-failures-are-logged.md, review finding on telling an attacker the store is full).
+  triage (2026-12-04, DW-107): Routed to the [pretest polish story](spec-pretest-polish.md) or the next edit of `dashboard/login_limits.py`; wording is Claude's under the delegation, but templates belong to the polish session.
+
+- <a id="dw-108"></a>source_spec: `.docs/implementation-artifacts/spec-hosting-rate-limit-identity.md`
+  summary: In production, an empty or list-valued `REMOTE_ADDR` silently turns the login's address limit and the guest-link limit off; a budgeted warning would make a platform change visible.
+  evidence: maybe-false, would be medium. Vercel's runtime today always sets `REMOTE_ADDR` from its own `X-Forwarded-For` (vc_init.py), and Vercel overwrites that header with one address, so the state is not reachable now. It would be proved by a log line `address=-` on a real request.
+  triage (2026-12-04, DW-108): Deferred to the hosting story; the condition is written in the architecture (Throttling details).
