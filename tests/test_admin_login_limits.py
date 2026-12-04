@@ -670,3 +670,12 @@ def test_on_postgresql_a_lock_not_granted_in_time_refuses(lock_holder, monkeypat
         refused = reserve_attempt((Limit("lock-test", "someone", 5),))
     assert refused == (None, UNAVAILABLE_RETRY_SECONDS)
     assert "lock was not granted in time" in caplog.text
+
+
+def test_without_an_address_the_username_limit_still_holds(client, seeded_with_answers, clock):
+    """DW-108: a missing address turns only the address limits off."""
+    for _ in range(5):
+        assert _post(client, "testpar", address="").status_code == 200
+    response = _post(client, "testpar", PASSWORD, address="")
+    assert response.status_code == 429
+    assert THROTTLED_TEXT in _text(response)

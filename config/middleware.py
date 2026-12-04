@@ -8,9 +8,11 @@ files, redirects (also the redirect to HTTPS in production, DW-07) and
 own static handler, which would answer before any middleware runs.
 """
 
+import logging
 from collections.abc import Callable
 from time import sleep
 
+from django.conf import settings
 from django.http import HttpRequest, HttpResponse
 
 from wedding.links import CODE_LENGTH, is_code_format
@@ -24,6 +26,21 @@ from wedding.services.rate_limits import (
 
 GUEST_LINK_THRESHOLD = 20
 
+_rate_log = logging.getLogger("wedding.rate_limits")
+
+
+def _warn_without_address(remote_addr: str) -> None:
+    """DW-108: in production a missing client address turns the address limits off.
+
+    The raw value is never logged, since it could hold addresses (AD-15).
+    """
+    # Its own log budget: a platform change gives about 20 lines a minute, not one per request.
+    _rate_log.warning(
+        "Rate limit has no client address (%s): address limits are off",
+        "empty" if not remote_addr else "not a plain IP address",
+        extra={"budget_key": "no-address"},
+    )
+
 
 def guest_link_throttle_middleware(
     get_response: Callable[[HttpRequest], HttpResponse],
@@ -32,7 +49,10 @@ def guest_link_throttle_middleware(
 
     def middleware(request: HttpRequest) -> HttpResponse:
         segment = request.path_info.lstrip("/").split("/", 1)[0]
-        address = rate_limit_address(request.META.get("REMOTE_ADDR", ""))
+        remote_addr = request.META.get("REMOTE_ADDR", "")
+        address = rate_limit_address(remote_addr)
+        if not address and settings.IS_PRODUCTION:
+            _warn_without_address(remote_addr)
         limit = Limit("guest-link", address, GUEST_LINK_THRESHOLD) if address else None
         code_path = len(segment) == CODE_LENGTH and is_code_format(segment)
         if code_path and limit and is_blocked(limit):

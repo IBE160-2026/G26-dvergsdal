@@ -74,3 +74,40 @@ def test_the_delay_expires_after_fifteen_minutes(seeded, clock):
         )
     assert response.status_code == 200
     delay.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("remote_addr", "shape"),
+    [
+        ("", "empty"),
+        ("198.51.100.7, 203.0.113.5", "not a plain IP address"),
+        ("198.51.100.7:443", "not a plain IP address"),
+    ],
+)
+def test_production_without_a_client_address_warns_without_the_value(
+    settings, caplog, remote_addr, shape
+):
+    """DW-108: the address limits are off, and the log says so (never the raw value)."""
+    settings.IS_PRODUCTION = True
+    caplog.set_level("WARNING", logger="wedding.rate_limits")
+    Client().get("/robots.txt", REMOTE_ADDR=remote_addr)
+    [record] = [r for r in caplog.records if "no client address" in r.getMessage()]
+    assert record.getMessage() == (
+        f"Rate limit has no client address ({shape}): address limits are off"
+    )
+    assert record.budget_key == "no-address"
+    for part in ("198.51.100.7", "203.0.113.5"):
+        assert part not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("production", "remote_addr"),
+    [(True, "192.0.2.4"), (True, "2001:db8::1"), (False, ""), (False, "ikke en adresse")],
+)
+def test_no_address_warning_with_an_address_or_outside_production(
+    settings, caplog, production, remote_addr
+):
+    settings.IS_PRODUCTION = production
+    caplog.set_level("WARNING", logger="wedding.rate_limits")
+    Client().get("/robots.txt", REMOTE_ADDR=remote_addr)
+    assert "no client address" not in caplog.text
