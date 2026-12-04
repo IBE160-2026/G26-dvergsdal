@@ -41,16 +41,19 @@ Use the linked story for implementation and verification. The original entries b
   summary: Hosting (no story yet): the web server's or platform's own access log (gunicorn, nginx, the host's request log) writes the full path, link code included; it must mask the first segment the same way as `config/logging_filters.py` or be turned off (AD-15: production access logs must mask the code too).
   evidence: medium. Only Django's own loggers are masked; no production server is chosen yet, so its log cannot be configured or tested.
   triage (2026-11-29, DW-05): Routed for after hosting is chosen · P1. [hosting story](spec-hosting-and-launch-verification.md).
+  status (2026-12-04, [follow-up](spec-hosting-production-settings.md)): still open. The app's own logs mask codes and searches; Vercel's request log (kept 1 hour on Hobby, Rikke's decision 2026-12-03) shows the path and cannot be masked on that plan. Needs a look in the Vercel dashboard by Rikke.
 
 - <a id="dw-06"></a>source_spec: `.docs/implementation-artifacts/spec-1-4c-guest-pages-stay-private-headers-link-previews-and-logs.md`
   summary: Hosting (no story yet): behind a TLS proxy, set `SECURE_PROXY_SSL_HEADER` (and trust only the proxy's header), or `request.scheme` stays `http` and `og:image` says `http://`, which chat apps may refuse or fetch insecurely.
   evidence: medium. `tests/test_guest_privacy.py` proves the tag follows the request scheme (`secure=True` gives `https://`); the proxy setting depends on the host.
   triage (2026-11-29, DW-06): Routed for after hosting is chosen · P1. [hosting story](spec-hosting-and-launch-verification.md).
+  status (2026-12-04, [follow-up](spec-hosting-production-settings.md)): done. `SECURE_PROXY_SSL_HEADER` is set with `APP_ENV=production`; `tests/test_production_https.py` proves `X-Forwarded-Proto: https` gives an `https://` og:image and no redirect. The live 404 page already had `https://` before the change.
 
 - <a id="dw-07"></a>source_spec: `.docs/implementation-artifacts/spec-1-4c-guest-pages-stay-private-headers-link-previews-and-logs.md`
   summary: Hosting (no story yet): if `SECURE_SSL_REDIRECT` is turned on, SecurityMiddleware answers the HTTP-to-HTTPS redirect itself, before `noindex_middleware` (which sits after it), so that redirect has no `X-Robots-Tag`. Either redirect at the proxy, or move the noindex middleware above SecurityMiddleware and test the redirect's headers.
   evidence: low. The redirect itself carries no page content, but AD-15 says every response; nothing redirects to HTTPS today.
   triage (2026-11-29, DW-07): Routed for after hosting is chosen · P1. [hosting story](spec-hosting-and-launch-verification.md).
+  status (2026-12-04, [follow-up](spec-hosting-production-settings.md)): done. The noindex middleware is first in `MIDDLEWARE`, and `test_plain_http_is_redirected_to_https_with_noindex` proves Django's redirect carries the header. On Vercel the edge answers `http://` with its own bodiless 308 before Django runs; that response is outside the app and accepted (AD-15 note).
 
 - <a id="dw-08"></a>source_spec: `.docs/implementation-artifacts/spec-1-4c-guest-pages-stay-private-headers-link-previews-and-logs.md`
   summary: Hosting (no story yet): MT-10 in `docs/manual-test-plan.md` (a test link pasted into Messenger and an SMS shows the watercolour, «Invitasjon» and the description, no names) can only run once the site has a public address.
@@ -143,6 +146,7 @@ Routed from [epic-1-retro-2026-11-21.md](epic-1-retro-2026-11-21.md); the findin
   summary: Hosting (no story yet): read `CSRF_TRUSTED_ORIGINS` and the proxy header from env (and list them in `.env.example`), run `manage.py check --deploy` in the production checks, and refuse to start in production while test data (`is_test_data`) exists or while the settings row still holds the migration placeholders (blank phones, price 0, deadline 2028-01-04). Without `CSRF_TRUSTED_ORIGINS` behind a TLS proxy, every RSVP POST lands on the friendly CSRF page.
   evidence: medium. Joins the hosting entries above and the 2026-11-16 issues.md item on a stricter production guard.
   triage (2026-11-29, DW-24): Routed for after hosting is chosen · P1. [hosting story](spec-hosting-and-launch-verification.md).
+  status (2026-12-04, [follow-up](spec-hosting-production-settings.md)): settings part done: trusted origins derived from `ALLOWED_HOSTS` (no new variable), proxy header, secure cookies, HSTS, and `check --deploy` clean in a test (`test_check_deploy_is_clean_with_production_values`). Refusing to start while test data or the settings placeholders exist is rejected: settings cannot read the database, a refusal would take guest pages down while the couple fills in settings, the seed refuses outside `local` (AD-14) and Oversikt lists unfilled settings. Still open, for a person: a synthetic RSVP end to end on the host and checking the live cookies, before real guests.
 
 - <a id="dw-25"></a>source_spec: `.docs/implementation-artifacts/epic-1-retro-2026-11-21.md` (D1, D2, S2, S3, A2, A3)
   summary: Code tidy-ups for the next story that touches each place: move the copied test helpers (`_row_counts`, `make_admin`, `_get`, `tel:` parsing) into `tests/helpers.py` or a fixture; split `tests/test_design_system.py` when Epic 2 adds form components; rename `_not_found` / `NOT_FOUND` in `guests/views.py`. In Story 3.1, add a test that every reserved first segment is in `NOT_LINK_CODES`, and a test that `guests` and `dashboard` never import each other.

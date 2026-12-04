@@ -2,7 +2,8 @@
 title: 'Hosting story follow-up: HTTPS, secure cookies and a stricter production guard'
 type: 'feature'
 created: '2026-12-04'
-status: 'ready-for-dev'
+status: 'done'
+baseline_commit: '546b196f6c3034eba44b595cd3c22ab7a0525c54'
 route: 'dispatch'
 review_loop_iteration: 0
 context:
@@ -61,11 +62,11 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `config/env.py` -- key and wildcard rules in `production_problems`; `csrf_trusted_origins` -- one place for each rule
-- [ ] `config/settings.py` -- production-only HTTPS block, noindex first, silenced checks with reasons
-- [ ] `config/middleware.py` -- docstring
-- [ ] `tests/test_settings_guard.py`, `tests/test_production_https.py` -- matrix, request-level redirect/proxy tests, `check --deploy` clean
-- [ ] `tests/test_guest_privacy.py`, `tests/test_project_setup.py` -- new order
+- [x] `config/env.py` -- key and wildcard rules in `production_problems`; `csrf_trusted_origins` -- one place for each rule
+- [x] `config/settings.py` -- production-only HTTPS block, noindex first, silenced checks with reasons
+- [x] `config/middleware.py` -- docstring
+- [x] `tests/test_settings_guard.py`, `tests/test_production_https.py` -- matrix, request-level redirect/proxy tests, `check --deploy` clean
+- [x] `tests/test_guest_privacy.py`, `tests/test_project_setup.py` -- new order
 - [ ] README, `.env.example`, AD-14/AD-15, hosting spec, deferred-work -- keep the plan living
 
 **Acceptance Criteria:**
@@ -74,9 +75,32 @@ context:
 
 ## Implementation Notes
 
+Implemented directly by Claude (not a separate implementation subagent: the session already held the whole investigation). Commits on `fix/fix-produksjonsinnstillinger`: spec `546b196`, code and tests `ce182c6`, README/AD-14/AD-15 `31cfa72`, then review fixes and documents.
+
+- **Files:** `config/env.py` (`is_strong_secret_key`, stricter `production_problems`, `csrf_trusted_origins`), `config/settings.py` (production HTTPS block, `SILENCED_SYSTEM_CHECKS`, noindex first), `config/middleware.py` (docstring), `tests/test_settings_guard.py`, new `tests/test_production_https.py`, the two middleware-order tests.
+- **Mutation check:** with the old `config/settings.py` the redirect-noindex test, both settings tests and the `check --deploy` test fail.
+- **Deviation from the frozen intent (review B3):** `.example.com` now gives only `https://example.com`, not `https://*.example.com`. A wildcard origin would make `ALLOWED_HOSTS=.vercel.app` trust every other Vercel site, and a form posted to the host it came from already passes Django's same-origin check, so the wildcard bought nothing.
+- **Not verified here:** the live cookies and a synthetic RSVP on Vercel after deploy (DW-24, a person); Vercel's own request log (DW-05).
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+Three layers as subagents: Blind Hunter (B, 11), Edge Case Hunter (E, 2), Verification Gap (V, no gaps; 158 tests in the touched files pass, every changed behaviour has a failing-if-broken test).
+
+| # | Finding | Verdict | Route |
+|---|---|---|---|
+| B1 | AD-14 links to a spec that is not in the diff | false | the spec was committed as the baseline (`546b196`) and exists in the branch |
+| B2 | DW-06/07/24 and the issues.md item from 2026-11-16 not closed | low | patch: statuses in deferred-work.md, issues.md closed in the session log |
+| B3 | `.example.com` → `https://*.example.com` would trust every tenant of a shared suffix like `.vercel.app` | medium | patch: no wildcard origin, test pins `.vercel.app` → `https://vercel.app` |
+| B4 | No POST through the CSRF check behind the proxy | low | patch: `test_forms_are_accepted_from_the_site_only` (own origin passes, another site 403) |
+| B5 | README/.env.example name only the 50-character rule | low | patch: all three parts of W009 named |
+| B6 | The explicit `LOCAL_SECRET_KEY` check was dropped; only the prefix catches it | low | patch: equality check restored |
+| B7 | README implies plain `check --deploy` is clean, which it is not locally | low | patch: «med produksjonsverdier», names the test |
+| B8 | HSTS reasoning ignores Vercel's own HSTS | false | recorded: the hosting spec notes Vercel's two-year header on `*.vercel.app` (checked live) |
+| B9, E1 | Trusting `X-Forwarded-Proto` assumes the proxy is the only way in; a direct client could spoof https | low | patch: the assumption is written in README and AD-14; on Vercel the edge sets the header and no direct route exists |
+| B10, E2 | A host with port, scheme or IPv6 gives a wrong origin, and the guard passes it | low | reject: such a host already gives 400 on every request before this change, so it is noticed at once; a guard would add branches for a setting set once |
+| B11 | `check --deploy` test asserts Django's exact wording with «3 silenced» | low | patch: asserts exit code and «no issues» only |
 
 ## Verification
 
