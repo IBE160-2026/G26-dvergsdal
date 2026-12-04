@@ -517,7 +517,8 @@ def test_forced_colours_give_the_sheet_a_border_and_drop_the_texture():
 def test_column_gutters_narrow_with_the_tokens():
     """UX-DR30, NFR-5, DESIGN.md > Grid and gutters: one centred column of at most
     content-max with the gutter; 16.25 to 21.25em (260 to 340px at the default text
-    size) uses the small-phone gutter, and below 16.25em the narrow gutter, for the column and the G1 sheet's padding."""
+    size) uses the small-phone gutter, and below 16.25em the narrow gutter, for the
+    column and the G1 sheet's padding."""
     css = _css()
     column = _declarations(css, ".column")
     assert "max-width: var(--space-content-max);" in column
@@ -1274,7 +1275,7 @@ def test_programme_icons_stand_on_a_white_circle_in_forced_colours():
     body = _declarations(forced, ".programme-day .programme-timeline__icon")
     for declaration in (
         "forced-color-adjust: none;",
-        "padding: 4px;",
+        "padding: var(--space-1);",
         "border-radius: 50%;",
         "background-color: #fff;",
     ):
@@ -1293,6 +1294,7 @@ def test_the_household_row_a_link_lands_on_is_marked():
     assert bar in _bodies(css, ".admin-desktop-table tr.is-target > :first-child")
     forced = _block(css, "@media (forced-colors: active)")
     assert "outline: 2px solid Highlight;" in _bodies(forced, ".guest-list li:target")
+    assert "outline: 2px solid Highlight;" in _bodies(forced, ".admin-desktop-table tr.is-target")
 
 
 def test_admin_notices_on_the_page_stand_on_cream():
@@ -1300,4 +1302,12 @@ def test_admin_notices_on_the_page_stand_on_cream():
     gets the panel cream behind it, so the state colour keeps its contrast."""
     body = _declarations(_css(), ".admin-main > .notice")
     assert "background-color: var(--color-panel-cream);" in body
-    assert "--focus-color: var(--color-focus-on-panel);" in body
+    assert "--focus-color" not in body  # the ring stands on the green
+
+
+def test_rsvp_form_spacing_uses_the_tokens():
+    """DW-34: the RSVP form's 4px spacing is `--space-1`, not a raw value."""
+    css = _css()
+    assert "margin-top: var(--space-1);" in _declarations(css, ".respondent")
+    assert "padding: var(--space-1) 0;" in _declarations(css, ".choice")
+    assert "margin-bottom: var(--space-1);" in _declarations(css, ".text-field__label")

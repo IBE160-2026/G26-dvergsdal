@@ -16,8 +16,6 @@ import re
 
 from tests.test_design_system import DESIGN, ROOT, _bodies, _css
 
-# Epic 1's px breakpoints, to be converted to em (deferred-work.md, Story 2.1).
-
 
 def _value(declarations: str, prop: str) -> str:
     values = re.findall(rf"(?<![-\w]){re.escape(prop)}\s*:\s*([^;]+);", declarations)

@@ -24,11 +24,11 @@ finds the table row on a PC, DW-81). No allergy text here: it lives only on the 
     <p class="guest-summary">{{ guest_list.summary }}</p>
     {% include "dashboard/guest_search.html" %}
     {% if can_edit_answers %}
-        <p class="count-back-line">
+        <p class="admin-link-line">
             <a class="admin-link" href="{% url 'dashboard:household-add' %}">Legg til husstand</a>
         </p>
     {% endif %}
-    <p class="count-back-line">
+    <p class="admin-link-line">
         <a class="admin-link" href="{% url 'dashboard:allergies' %}">Allergilisten</a>
     </p>
     {% if not search_query %}

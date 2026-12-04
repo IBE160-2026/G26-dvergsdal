@@ -1794,7 +1794,8 @@ button.guest-privacy-link:hover {
 /* ---------- Narrow widths (UX-DR30, NFR-5) ----------
  * Gutters from DESIGN.md › Grid and gutters. Every breakpoint is in em, so it
  * follows a larger default text size (DESIGN.md › Narrow widths, DW-29); the
- * px widths below are at the 16px default. From 260 to 339.98px the
+ * px widths below are at the 16px default. From 16.25 to 21.25em (260 to
+ * 340px) the
  * nav bar uses its tighter spacing, so it stays one 64px line at 320px, and
  * the hero its small-phone padding, so the names and the place stay on one
  * line and the hero fits the first screen. Below 300px a topic row stacks,
@@ -2001,11 +2002,11 @@ button.guest-privacy-link:hover {
 
 /* A notice straight on the admin page (after save, move, removal) stands on
  * cream, like every notice (DESIGN.md › Notice): the state colours on
- * page-green were about 1.6:1. Found in the pretest polish, part 2. */
+ * page-green were about 1.6:1. Found in the pretest polish, part 2. Its focus
+ * ring is drawn outside it, on the green, so it keeps the cream ring. */
 .admin-main > .notice {
   margin-bottom: var(--space-admin-gap);
   background-color: var(--color-panel-cream);
-  --focus-color: var(--color-focus-on-panel);
 }
 
 .admin-panel__action {
@@ -2106,7 +2107,8 @@ button.guest-privacy-link:hover {
 }
 
 /* UX A3: the list behind a count; names wrap at any width and the back link is a 44px target. */
-.count-back-line {
+.count-back-line,
+.admin-link-line {
   margin: 0 0 var(--space-3);
 }
 
@@ -2132,6 +2134,12 @@ button.guest-privacy-link:hover {
 
 .guest-list li:target {
   padding-inline-start: var(--space-3);
+}
+
+/* The table wrapper scrolls sideways and so clips anything outside the
+ * table; a focused or marked row draws its outline inside. */
+.admin-desktop-table tr:focus-visible {
+  outline-offset: calc(-1 * var(--space-focus-width));
 }
 
 .count-list {
@@ -2501,7 +2509,7 @@ dialog.settings-confirm::backdrop {
    * theme. */
   .programme-day .programme-timeline__icon {
     forced-color-adjust: none;
-    padding: 4px;
+    padding: var(--space-1);
     border-radius: 50%;
     background-color: #fff;
   }
@@ -2509,8 +2517,9 @@ dialog.settings-confirm::backdrop {
   /* The household row a link lands on (DW-81): box-shadow is dropped in
    * forced colours, so the mark is an outline there. */
   .guest-list li:target,
-  .admin-desktop-table tr.is-target > * {
+  .admin-desktop-table tr.is-target {
     outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }
 
