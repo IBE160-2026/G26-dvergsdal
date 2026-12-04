@@ -200,6 +200,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   evidence: low. Blind review; untested until a second mount exists.
   triage (2026-11-29, DW-32): Routed for when next extending admin RSVP tests · P3. [Story 4.4](spec-4-4-the-couple-fills-in-or-changes-any-household-s-answer.md).
   status (2026-12-04): still open, partly covered. The functions now live in `wedding/rsvp/views/common.py`. `tests/test_admin_rsvp.py` runs both non-guest branches (`test_the_couple_can_record_a_first_answer_through_the_shared_form` starts with no draft, and `test_couple_opens_the_prefilled_form_without_a_respondent_switch` checks the rendered `revisjon`), but no test asserts that the respondent is the first member.
+  status (2026-12-04): done in [a follow-up](spec-7-4-placeholder-guard-and-4-4-first-member.md): `test_the_couples_new_draft_names_the_first_member_and_the_households_revision` (no draft: first member, the household's revision, here 3; a guest's own link names that guest; an existing draft is kept) and `test_the_couples_draft_of_an_answered_household_names_the_first_member` (a draft started from the stored answer) in `tests/test_admin_rsvp.py`. Both fail when `_owner` returns another member. A roster changed under an existing draft is not tested; spec-4-4 keeps it for when the draft logic changes.
 
 - <a id="dw-33"></a>source_spec: `.docs/implementation-artifacts/spec-2-1-start-the-answer-who-is-coming.md`
   summary: Household editing: two members with the same name read the same in legends, error lines and the error summary. Warn or require distinct names when the couple adds a guest.
@@ -229,6 +230,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   summary: Story 7.4: the placeholder test (a guest page with a square-bracket placeholder fails) must allow «[stilling]» in Vår historie (`guests/templates/guests/our_story.html`). Rikke's job title is not decided before the course submission, so the placeholder stays on purpose through submission. Allow exactly that one string on that one page, and fill it in, and remove the exception, once the title is decided.
   evidence: high. Rikke, 2026-11-23: «[Stilling] skal stå slik den er siden det ikke er bestemt enda. Blir ikke bestemt før innlevering.»
   triage (2026-11-29, DW-37): Routed for before hand-in · P2. [Story 7.4](spec-7-4-programme-and-practical-information.md).
+  status (2026-12-04): done in [a follow-up](spec-7-4-placeholder-guard-and-4-4-first-member.md): `tests/test_guest_page_placeholders.py` opens every guest address for every guest (open and after the deadline, plus a 404 under a code), and reads every guest template's source outside comments, so states only a draft cookie or a POST shows are covered too. Only Vår historie («[stilling]», kept by Rikke's decision), Program and Praktisk may have placeholders, and exactly the approved ones (listed in the PRD changelog, 2026-12-04): a filled-in fact fails the test until its exception is removed. «[?]», «[…]» and «[...]» are caught too. The content itself (DW-39) still needs Rikke.
 
 ## From Story 2.2 (2026-11-23)
 
