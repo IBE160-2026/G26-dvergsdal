@@ -8,7 +8,7 @@ AD-9 (revision starts at 0) and AD-10 (helpers cannot write).
 import pytest
 from django.db import IntegrityError
 
-from tests.helpers import make_admin
+from tests.helpers import load_seed, make_admin
 from wedding.actors import SYSTEM, GuestActor
 from wedding.links import is_code_format
 from wedding.models import Guest, Household, User
@@ -310,8 +310,19 @@ def test_a_failure_halfway_leaves_no_household_behind(monkeypatch):
         (["Ola Hansen", "Ola d.y."], {}),
         (["", ""], {}),
         (["Åse", "åSE"], {1: 0}),
+        (["\u00c5se", "A\u030ase"], {1: 0}),
+        (["Ola", "O\u200bla"], {1: 0}),
+        (["Ola", "\uff2fla"], {1: 0}),
+        (["Ola\u00a0Hansen", "Ola Hansen"], {1: 0}),
+        (["Strauß", "Strauss"], {}),
     ],
 )
 def test_same_name_as_earlier_ignores_case_and_spaces(names, repeats):
     """DW-33: an empty name is left to the required-field error."""
     assert same_name_as_earlier(names) == repeats
+
+
+def test_no_seed_household_has_two_people_with_the_same_name():
+    """DW-33: the seed goes through `create_household`, not the form, so it is checked here."""
+    for household in load_seed()["households"]:
+        assert same_name_as_earlier([guest["name"] for guest in household["guests"]]) == {}
