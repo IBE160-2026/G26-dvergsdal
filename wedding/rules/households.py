@@ -26,8 +26,9 @@ MIN_HOUSEHOLD_SIZE = 1
 MAX_HOUSEHOLD_SIZE = 8
 # Fits the default even when all eight people use the full 100-character name.
 PAYMENT_MESSAGE_MAX_LENGTH = 850
-# Zero-width space, non-joiner, joiner and the byte-order mark: invisible in a name.
-_INVISIBLE = dict.fromkeys(map(ord, "\u200b\u200c\u200d\ufeff"))
+# Invisible in a name: soft hyphen, zero-width space, non-joiner and joiner,
+# left-to-right and right-to-left marks, word joiner and the byte-order mark.
+_INVISIBLE = dict.fromkeys(map(ord, "\u00ad\u200b\u200c\u200d\u200e\u200f\u2060\ufeff"))
 
 
 def household_size_problem(count: int) -> str | None:
@@ -59,6 +60,22 @@ def same_name_as_earlier(names: Sequence[str]) -> dict[int, int]:
         else:
             first[key] = index
     return repeats
+
+
+def move_name_problem(target_names: Sequence[str], name: str) -> str | None:
+    """DW-111: a Norwegian refusal when `name` reads the same as someone in the target.
+
+    Only the moved person counts: two equal names already in the target (from
+    before DW-33) are the household form's to show, not a reason to block a move.
+    """
+    earlier = same_name_as_earlier([*target_names, name]).get(len(target_names))
+    if earlier is None:
+        return None
+    return (
+        f"Mål-husstanden har allerede en person som heter «{target_names[earlier]}». "
+        "Gi en av dem et navn som skiller dem, for eksempel med etternavnet, "
+        "før du flytter personen."
+    )
 
 
 def household_names(names: Sequence[str]) -> str:

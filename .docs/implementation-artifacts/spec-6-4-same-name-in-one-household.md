@@ -31,7 +31,7 @@ Branch `fix/fix-restpunkter-3`: spec, code and tests, review fixes, documents.
 - **Files:** `wedding/rules/households.py` (`same_name_as_earlier`), `dashboard/household_edit.py` (`PersonFormSet.clean`, `SAME_NAME`), `tests/test_households.py`, `tests/test_admin_household_edit.py`, `dashboard/templates/dashboard/overview/_progress.html` (a stale comment only).
 - **Where the check sits:** in the formset's `clean`, after each person's own validation, so the error goes on the later person's name field and into the existing error summary («Person 3 · Navnet er likt navnet til person 1. …»). `aria-describedby` is set by hand because `PersonForm.full_clean`, which sets it for the other errors, has already run.
 - **Changed in review (within the intent):** the first key was `" ".join(name.split()).casefold()`. The Edge Case Hunter showed that a decomposed «Å», a zero-width space or a fullwidth letter made two names that read the same pass, and that `casefold` refused «Strauß» next to «Strauss», which look different. The key is now NFKC, without zero-width characters, spaces collapsed, `lower()`.
-- **Only the form checks.** The confirm step saves the signed preview, and a preview cannot be built with equal names. The services do not check: the seed is guarded by a test instead, and moving a guest (Story 8.1, reworked in a parallel session) is DW-111.
+- **Only the form checks.** The confirm step saves the signed preview, and a preview cannot be built with equal names. The services do not check: the seed is guarded by a test instead, and moving a guest (Story 8.1, reworked in a parallel session) is DW-111 (done 2026-12-04 in [a follow-up](spec-8-1-move-refuses-same-name.md): `move_guest` checks with the same rule).
 - **An existing household with equal names** (none in the seed; it could only come from before this rule or from a move) can no longer be saved until one name is changed. That is intended: the household's own RSVP form is already unclear, and the error says what to do.
 - **Fails against old code:** with `dashboard/household_edit.py` reverted, the two form tests fail (the old code saved and redirected, or built a preview).
 
@@ -47,7 +47,7 @@ Three layers as subagents: Blind Hunter (B, 9), Edge Case Hunter (E, 11), Verifi
 
 - B1 / E1 only the form checks, not the services — low, rejected for the form's own paths: the confirm step saves only a signed preview that passed the rule. The seed got a test (`test_no_seed_household_has_two_people_with_the_same_name`).
 - E2 a confirmation signed before this deploy can still save equal names — low, rejected: the token lives one hour and needs a preview made before the deploy with equal names.
-- E3 / V1 moving a guest can create equal names — medium, deferred (DW-111); the move is being reworked in a parallel session.
+- E3 / V1 moving a guest can create equal names — medium, deferred (DW-111); the move is being reworked in a parallel session. Done 2026-12-04 in [spec-8-1-move-refuses-same-name.md](spec-8-1-move-refuses-same-name.md).
 - B2 / E4 / V12b a household that already has equal names is locked out of saving — low, patched in the spec as intended (Implementation Notes).
 - B3 / E5 / V12a no Unicode normalisation (NFD, zero-width, fullwidth) — low, patched (NFKC, `_INVISIBLE`, five parametrised cases).
 - E6 `casefold` refuses «Strauß» and «Strauss» — low, patched (`lower()`).

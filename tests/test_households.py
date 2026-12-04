@@ -312,6 +312,8 @@ def test_a_failure_halfway_leaves_no_household_behind(monkeypatch):
         (["Åse", "åSE"], {1: 0}),
         (["\u00c5se", "A\u030ase"], {1: 0}),
         (["Ola", "O\u200bla"], {1: 0}),
+        (["Ola", "O\u00adla"], {1: 0}),
+        (["Ola", "O\u2060la", "Ola\u200e"], {1: 0, 2: 0}),
         (["Ola", "\uff2fla"], {1: 0}),
         (["Ola\u00a0Hansen", "Ola Hansen"], {1: 0}),
         (["Strauß", "Strauss"], {}),
