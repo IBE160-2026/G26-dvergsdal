@@ -702,6 +702,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   summary: When the limiter cannot reach the database, the login shows «For mange innloggingsforsøk» with 429, although nobody tried too often; a separate text («Innloggingen virker ikke akkurat nå. Prøv igjen om litt.») and 503 would tell the couple the truth.
   evidence: low. Seen live on 2026-12-04 (first wrong password got 429; the log showed a database error). The login cannot work without the database anyway, so only the wording is wrong. A full store keeps the 429 text on purpose (spec-6-6-login-limits-hold-and-failures-are-logged.md, review finding on telling an attacker the store is full).
   triage (2026-12-04, DW-107): Routed to the [pretest polish story](spec-pretest-polish.md) or the next edit of `dashboard/login_limits.py`; wording is Claude's under the delegation, but templates belong to the polish session.
+  status (2026-12-04): done in [a follow-up](spec-6-6-login-says-when-the-database-is-down.md): a database error other than contention gives «Innloggingen virker ikke akkurat nå. Prøv igjen om litt.» with 503 and `reason=unavailable` in the log; contention, a full store and a lost write keep the 429 text. `tests/test_admin_login_limits.py` pins both sides. No template change.
 
 - <a id="dw-108"></a>source_spec: `.docs/implementation-artifacts/spec-hosting-rate-limit-identity.md`
   summary: In production, an empty or list-valued `REMOTE_ADDR` silently turns the login's address limit and the guest-link limit off; a budgeted warning would make a platform change visible.
@@ -715,8 +716,15 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   evidence: Edge Case Hunter printed every count heading for 0 and 1; older than this change.
   triage (2026-12-04, DW-109): Routed to Rikke's copy read of the admin texts · P3.
 
+## From the DW-107 follow-up (2026-12-04)
+
+- <a id="dw-110"></a>source_spec: `.docs/implementation-artifacts/spec-6-6-login-says-when-the-database-is-down.md`
+  summary: A database that answers reads but refuses writes (Neon over its storage quota, a read-only transaction, disk full, a statement timeout on the UPDATE) makes Django's `DatabaseCache.set` swallow the error, so the limiter sees a lost write and the login says «For mange innloggingsforsøk» with 429 instead of the DW-107 text, and the log names no cause.
+  evidence: maybe-false, would be medium. Edge Case Hunter, from `django/core/cache/backends/db.py` (`_base_set` catches `DatabaseError` and returns False). Not seen live. It would be proved by a Neon branch over quota showing `Rate limit reservation was not stored` on the first login; fixing it needs the limiter's own write path instead of the cache API.
+
 ## From the pretest polish, part 3 (tier-2 dialogs, 2026-12-04)
 
-- source_spec: `.docs/implementation-artifacts/spec-pretest-polish-tier-2-dialogs.md`
+- <a id="dw-111"></a>source_spec: `.docs/implementation-artifacts/spec-pretest-polish-tier-2-dialogs.md`
   summary: After confirming a payment, Back and «send again» re-posts the preview, which gets a new one-time id, so confirming that page registers a second real payment instead of a replay.
   evidence: maybe-false, would be medium. Edge Case Hunter in the part 3 review; older than the dialogs (`_payment_confirm_page` gives every preview a fresh `uuid4`). The couple still sees and confirms a full confirmation, so it is not silent. Settled by a browser run of confirm, Back, resubmit, confirm; a fix would be POST/redirect/GET for the preview or a signed preview id reused per form load.
+  triage (2026-12-04, DW-111): Routed for when next editing payment rules · P3, [Story 5.2](spec-5-2-the-couple-registers-money-received-and-refunded.md). Not needed before the usability test: the couple sees and confirms a second full confirmation.

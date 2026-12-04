@@ -34,5 +34,5 @@ Orkestratoren (målet for økta: «Gjør det du kan gjøre, så gjør vi det som
 - Lukket i [issues.md](issues.md): betalingsdialogen, flyttedialogen og sorteringstesten (tre punkter fra 2026-12-03). Utsatt-oppføringene for 5.2 og 8.1/6.2 i `deferred-work.md` er satt til ferdige. P3 i 5.3-specen og sjekklisten i pretest-polish-specen er oppdatert.
 
 ### Åpne punkter
-- Ny oppføring i `deferred-work.md`: å gå tilbake etter en bekreftet betaling og sende skjemaet på nytt gir forhåndsvisningen en ny engangs-id. Neste bekreftelse lagrer da en betaling til. Dette er eldre enn dialogene og ikke bekreftet i nettleser. (Ikke et Rikke-punkt.)
+- Ny oppføring DW-111 i `deferred-work.md`: å gå tilbake etter en bekreftet betaling og sende skjemaet på nytt gir forhåndsvisningen en ny engangs-id. Neste bekreftelse lagrer da en betaling til. Dette er eldre enn dialogene og ikke bekreftet i nettleser. (Ikke et Rikke-punkt.)
 - Skjermleser (NVDA/VoiceOver) på de nye dialogene er ikke sjekket. Det hører til Rikkes enhetssjekker i pretest-polish-storyen og står som eget punkt i issues.md.
