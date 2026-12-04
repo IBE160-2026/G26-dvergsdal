@@ -320,7 +320,9 @@ def test_font_licences_are_committed_beside_the_fonts():
 
 
 def test_focus_ring_on_focus_and_press_in_the_surface_colour():
-    """UX-DR15: 3px at 3px offset on `:focus-visible` and `:active`, coloured by surface."""
+    """UX-DR15: 3px at 3px offset on `:focus-visible` and `:active`, coloured by surface.
+    Date and time fields also ring on `:focus-within`, so the ring stays inside a date field
+    when Tab moves between its parts (DW-94)."""
     rules = _rules(_css())
     focus_rules = [
         (_selector_parts(selector), body)
@@ -328,7 +330,13 @@ def test_focus_ring_on_focus_and_press_in_the_surface_colour():
         if ":focus-visible" in _selector_parts(selector)
     ]
     assert [parts for parts, _body in focus_rules] == [
-        [":focus-visible", ":where(a, button, input, select, textarea, summary):active"]
+        [
+            ":focus-visible",
+            ":where(input:is("
+            '[type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"]'
+            ")):focus-within",
+            ":where(a, button, input, select, textarea, summary):active",
+        ]
     ]
     focus = [body for _parts, body in focus_rules]
     assert "outline: var(--space-focus-width) solid var(--focus-color);" in focus[0]
@@ -1207,3 +1215,48 @@ def test_style_sample_does_not_exist_in_production(client, production_urls):
     assert "Dette er en privat invitasjon" in page
     assert "Stilprøve" not in page
     assert "guests/private_invitation.html" in [template.name for template in response.templates]
+
+
+# Pretest polish, part 1 (DW-93, DW-97, DW-99, DW-100)
+
+
+def test_a_long_word_breaks_inside_a_button():
+    """NFR-5, DW-93: at 180 CSS px «Oppdater betalingsopplysningene» stays inside its
+    button; `anywhere` (unlike the body's `break-word`) lowers the minimum width."""
+    assert "overflow-wrap: anywhere;" in _declarations(_css(), ".button")
+
+
+def test_body_text_avoids_one_word_last_lines():
+    """DW-99: `text-wrap: pretty` on running text; headings keep `balance`."""
+    for part in ("p", "li", "dt", "dd"):
+        assert "text-wrap: pretty;" in _bodies(_css(), part), part
+
+
+def test_the_admin_nav_follows_the_wide_list_pages():
+    """DW-97: at ≥ 60em the nav and the read-only line start where the 72rem
+    Gjester/Betalinger page starts."""
+    wide = _block(_css(), "@media (min-width: 60em)")
+    rule = ".admin-page:has(.admin-main--wide-list) :is(.admin-nav__inner, .admin-readonly)"
+    assert "max-width: 72rem;" in _declarations(wide, rule)
+    assert "max-width: 72rem;" in _declarations(wide, ".admin-main--wide-list")
+
+
+def test_style_sample_shows_the_form_admin_and_dialog_components(client):
+    """DW-100: `/stil/` also shows the text field (with and without an error), the
+    choice control, the admin panel with both status tags and the two dialogs."""
+    html = client.get("/stil/").content.decode()
+    for marker in (
+        'class="text-field__input"',
+        'class="text-field text-field--error"',
+        'class="field-error"',
+        'class="choice"',
+        'type="radio"',
+        'type="checkbox"',
+        'class="admin-panel',
+        'class="status-tag"',
+        "status-tag status-tag--error",
+        'class="admin-panel settings-confirm sample__dialog"',
+        'class="guest-dialog paper-sheet sample__dialog"',
+        "/static/css/guest-dialog.css",
+    ):
+        assert marker in html, marker

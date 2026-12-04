@@ -17,6 +17,7 @@ import pytest
 from django.utils import timezone
 
 from tests.helpers import page_text
+from tests.test_design_system import _css, _declarations
 from wedding.actors import SYSTEM
 from wedding.links import resolve_code
 from wedding.models import Consent, Guest, Settings
@@ -304,3 +305,13 @@ def test_a_blank_account_number_is_left_out(client, seeded_with_answers):
     html = _pay(client, EVA).content.decode()
     assert "Kontonummer" not in html
     assert html.count('role="status"') == 3
+
+
+def test_the_withdrawal_buttons_are_their_own_group_on_the_receipt(client, seeded_with_answers):
+    """DW-96: the consent part of the receipt sits in its own spaced group after the
+    payment lines, before the closing line."""
+    html = client.get(f"/{SIGMUND}/svar/sendt/").content.decode()
+    group = html.index('<div class="receipt-withdrawal">')
+    assert html.index("Endre betalingsopplysningene") < group
+    assert group < html.index("Du kan nå trygt lukke invitasjonen.")
+    assert "margin-top: var(--space-4);" in _declarations(_css(), ".receipt-withdrawal")
