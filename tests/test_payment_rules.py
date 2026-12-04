@@ -139,5 +139,5 @@ def test_after_undo_takes_one_row_out_of_its_own_side(kind, expected):
     assert position.status == "paid"
     after = position.after_undo(kind, 1000 if kind == "received" else 200)
     assert (after.received, after.refunded, after.status) == expected
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="other"):
         position.after_undo("other", 1)

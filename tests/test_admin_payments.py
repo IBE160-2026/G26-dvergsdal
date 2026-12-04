@@ -7,6 +7,7 @@ import pytest
 from django.test import Client
 from django.urls import reverse
 
+from dashboard.payments import build_payments_list
 from tests.helpers import (
     HELPER_LINE,
     load_expected,
@@ -15,7 +16,6 @@ from tests.helpers import (
     main_html,
     page_text,
 )
-from dashboard.payments import build_payments_list
 from wedding.actors import SYSTEM
 from wedding.models import Guest, Payment
 from wedding.rules.payments import PaymentPosition
