@@ -78,7 +78,11 @@ def test_the_delay_expires_after_fifteen_minutes(seeded, clock):
 
 @pytest.mark.parametrize(
     ("remote_addr", "shape"),
-    [("", "empty"), ("198.51.100.7, 203.0.113.5", "not one address")],
+    [
+        ("", "empty"),
+        ("198.51.100.7, 203.0.113.5", "not a plain IP address"),
+        ("198.51.100.7:443", "not a plain IP address"),
+    ],
 )
 def test_production_without_a_client_address_warns_without_the_value(
     settings, caplog, remote_addr, shape
@@ -92,10 +96,14 @@ def test_production_without_a_client_address_warns_without_the_value(
         f"Rate limit has no client address ({shape}): address limits are off"
     )
     assert record.budget_key == "no-address"
-    assert "198.51.100.7" not in caplog.text
+    for part in ("198.51.100.7", "203.0.113.5"):
+        assert part not in caplog.text
 
 
-@pytest.mark.parametrize(("production", "remote_addr"), [(True, "192.0.2.4"), (False, "")])
+@pytest.mark.parametrize(
+    ("production", "remote_addr"),
+    [(True, "192.0.2.4"), (True, "2001:db8::1"), (False, ""), (False, "ikke en adresse")],
+)
 def test_no_address_warning_with_an_address_or_outside_production(
     settings, caplog, production, remote_addr
 ):

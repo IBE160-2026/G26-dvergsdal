@@ -34,10 +34,10 @@ def _warn_without_address(remote_addr: str) -> None:
 
     The raw value is never logged, since it could hold addresses (AD-15).
     """
+    # Its own log budget: a platform change gives about 20 lines a minute, not one per request.
     _rate_log.warning(
         "Rate limit has no client address (%s): address limits are off",
-        "empty" if not remote_addr else "not one address",
-        # Its own log budget: a platform change gives a few lines a minute, not one per request.
+        "empty" if not remote_addr else "not a plain IP address",
         extra={"budget_key": "no-address"},
     )
 
