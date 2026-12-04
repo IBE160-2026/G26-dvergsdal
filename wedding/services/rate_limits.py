@@ -42,12 +42,38 @@ _LOCK_CLASS = 0x52415445
 # How long a request waits for another request's limiter transaction before it
 # is refused like a full store (fail closed), instead of queueing forever.
 _LOCK_TIMEOUT = "5s"
+# PostgreSQL's SQLSTATE for `lock_not_available`, raised when `_LOCK_TIMEOUT` passes.
+_LOCK_NOT_AVAILABLE = "55P03"
 
 _log = logging.getLogger("wedding.rate_limits")
 
 
 class _NotStored(Exception):
     """A reservation write did not persist; the transaction is rolled back."""
+
+
+def _log_database_error(error: OperationalError, outcome: str) -> None:
+    """Log why the limiter's transaction failed, without guessing.
+
+    Only a PostgreSQL lock timeout is a lock that was not granted. Anything else
+    (a connection that failed, SQLite's «database is locked») is logged with the
+    driver's exception class, SQLSTATE and the first line of its message, so the
+    host's log names the cause. Driver messages name the server and the database
+    role, never a password, a guest or the attempted username.
+    """
+    cause = error.__cause__ or error
+    sqlstate = getattr(cause, "sqlstate", None)
+    if sqlstate == _LOCK_NOT_AVAILABLE:
+        _log.error("Rate limit lock was not granted in time; %s", outcome)
+        return
+    first_line = next((line.strip() for line in str(error).splitlines() if line.strip()), "-")
+    _log.error(
+        "Rate limit database error (%s, sqlstate=%s): %s; %s",
+        type(cause).__name__,
+        sqlstate or "-",
+        first_line[:200],
+        outcome,
+    )
 
 
 def rate_limit_address(remote_addr: str) -> str:
@@ -227,15 +253,16 @@ def reserve_attempt(limits: Sequence[Limit]) -> tuple[Attempt | None, int]:
 
     SQLite's configured IMMEDIATE transactions, and advisory locks on PostgreSQL,
     serialise these short updates across workers. The caller authenticates or
-    resolves a link after the reservation commits. A full store, a lost write or
-    a lock that is not granted in time refuses the attempt (fail closed).
+    resolves a link after the reservation commits. A full store, a lost write, a
+    lock that is not granted in time or any other database error refuses the
+    attempt (fail closed).
     """
     try:
         return _reserve(limits)
     except _NotStored:
         _log.error("Rate limit reservation was not stored; attempt refused")
-    except OperationalError:
-        _log.error("Rate limit lock was not granted in time; attempt refused")
+    except OperationalError as error:
+        _log_database_error(error, "attempt refused")
     return None, UNAVAILABLE_RETRY_SECONDS
 
 
@@ -273,13 +300,13 @@ def _reserve(limits: Sequence[Limit]) -> tuple[Attempt | None, int]:
 def finish_attempt(attempt: Attempt, *, failed: bool) -> None:
     """Release a reservation, starting a fixed lock when the last allowed attempt fails.
 
-    Authentication already happened, so a lock that is not granted in time is
-    only logged; the reservation expires after a minute.
+    Authentication already happened, so a lock that is not granted in time, or
+    another database error, is only logged; the reservation expires after a minute.
     """
     try:
         _finish(attempt, failed=failed)
-    except OperationalError:
-        _log.error("Rate limit lock was not granted in time; result not stored")
+    except OperationalError as error:
+        _log_database_error(error, "result not stored")
 
 
 @transaction.atomic

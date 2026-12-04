@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import pytest
 from django.core.cache import caches
-from django.db import connection, transaction
+from django.db import OperationalError, connection, transaction
 from django.test import Client
 from django.urls import reverse
 
@@ -274,6 +274,73 @@ def test_a_lost_failure_is_logged(clock, caplog):
     ):
         finish_attempt(attempt, failed=True)
     assert "result was not stored" in caplog.text
+
+
+class _DriverError(Exception):
+    """Stands in for a psycopg error, which carries the server's SQLSTATE."""
+
+    def __init__(self, message, sqlstate=None):
+        super().__init__(message)
+        self.sqlstate = sqlstate
+
+
+def _failing_database(message, sqlstate=None):
+    """Raise like Django does: its OperationalError, caused by the driver's error."""
+
+    def fail(*args, **kwargs):
+        error = OperationalError(message)
+        error.__cause__ = _DriverError(message, sqlstate)
+        raise error
+
+    return fail
+
+
+def test_a_database_error_refuses_the_login_and_logs_the_real_cause(
+    client, seeded_with_answers, clock, caplog
+):
+    # Hosting follow-up 2026-12-04: on Vercel a failed database call was logged
+    # as a lock timeout, which hid the real cause of a 429 on the first attempt.
+    failing = _failing_database(
+        'connection failed: connection to server at "db.example", port 5432 failed\n'
+        "FATAL: too many connections"
+    )
+    with (
+        patch("wedding.services.rate_limits._serialise", failing),
+        caplog.at_level(logging.WARNING),
+    ):
+        response = _post(client, "testpar", PASSWORD)
+    assert response.status_code == 429
+    assert response["Retry-After"] == str(UNAVAILABLE_RETRY_SECONDS)
+    assert "lock was not granted" not in caplog.text
+    assert (
+        "Rate limit database error (_DriverError, sqlstate=-): connection failed: "
+        'connection to server at "db.example", port 5432 failed; attempt refused'
+    ) in caplog.text
+    assert "testpar" not in caplog.text
+
+
+def test_only_a_lock_timeout_is_logged_as_a_lock_not_granted(clock, caplog):
+    failing = _failing_database("canceling statement due to lock timeout", "55P03")
+    with (
+        patch("wedding.services.rate_limits._serialise", failing),
+        caplog.at_level(logging.ERROR, logger="wedding.rate_limits"),
+    ):
+        refused = reserve_attempt((Limit("lock-test", "someone", 5),))
+    assert refused == (None, UNAVAILABLE_RETRY_SECONDS)
+    assert caplog.messages == ["Rate limit lock was not granted in time; attempt refused"]
+
+
+def test_a_database_error_after_authentication_is_logged(clock, caplog):
+    attempt, _ = reserve_attempt((Limit("lost-write", "someone", 5),))
+    with (
+        patch("wedding.services.rate_limits._serialise", _failing_database("database is locked")),
+        caplog.at_level(logging.ERROR, logger="wedding.rate_limits"),
+    ):
+        finish_attempt(attempt, failed=True)
+    assert caplog.messages == [
+        "Rate limit database error (_DriverError, sqlstate=-): database is locked; "
+        "result not stored"
+    ]
 
 
 def test_a_full_link_share_delays_link_codes_but_still_opens_the_invitation(
