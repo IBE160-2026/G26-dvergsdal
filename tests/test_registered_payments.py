@@ -173,6 +173,9 @@ def test_refund_is_revalidated_if_the_ledger_changes_after_preview(seeded_with_a
     assert response.context["form"]["amount"].value() == "2100"
     assert views.STALE_PAYMENT_INVALID_TEXT in response.content.decode()
     assert list(household.payments.values()) == before
+    # DW-112: the form shown again keeps the preview's unused id.
+    signed = _signed_submission(preview.context["confirmation"])
+    assert str(response.context["form_submission"]) == signed
 
 
 def test_amount_that_does_not_fit_in_the_database_is_refused(seeded_with_answers):
@@ -414,3 +417,169 @@ def test_a_stale_page_confirmed_twice_saves_one_payment(seeded_with_answers):
     assert again.status_code == 302
     assert stale_again.status_code == 302
     assert household.payments.filter(amount=300).count() == 1
+
+
+def _signed_submission(confirmation):
+    return signing.loads(confirmation, salt=views.PAYMENT_SIGNING_SALT)["submission"]
+
+
+def _form_post(client, path, submission, kind="received", amount="300"):
+    data = {"action": "preview", "kind": kind, "amount": amount, "submission": submission}
+    return client.post(path, data)
+
+
+def test_back_and_send_again_after_a_payment_is_a_replay(seeded_with_answers):
+    """DW-112: Edge's «send again» re-posts the form with the id it was shown with."""
+    client = log_in_as("testpar")
+    household = Household.objects.get(guests__name="Sigmund")
+    path = f"/admin/husstand/{household.pk}/betaling/"
+    form_id = client.get(path).context["form_submission"]
+    preview = _form_post(client, path, str(form_id))
+    confirmation = preview.context["confirmation"]
+    assert _signed_submission(confirmation) == str(form_id)
+    before = household.payments.count()
+    client.post(path, {"action": "confirm", "confirmation": confirmation})
+    client.get(path)
+    count = household.payments.count()
+    assert count == before + 1
+
+    again = _form_post(client, path, str(form_id))
+
+    assert again.status_code == 302
+    page = client.get(again["Location"])
+    assert household.payments.count() == count
+    assert views.PAYMENT_REPLAYED_TEXT in page.content.decode()
+    assert page.context["form_submission"] != form_id
+
+
+def test_the_form_is_shown_with_a_new_id_each_time(seeded_with_answers):
+    client = log_in_as("testpar")
+    household = Household.objects.get(guests__name="Sigmund")
+    path = f"/admin/husstand/{household.pk}/betaling/"
+    first, second = client.get(path), client.get(path)
+    assert first.context["form_submission"] != second.context["form_submission"]
+    html = first.content.decode()
+    assert (
+        f'<input type="hidden" name="submission" value="{first.context["form_submission"]}">'
+        in html
+    )
+
+
+def test_a_changed_form_with_a_used_id_gets_a_new_payment(seeded_with_answers):
+    """A restored form with another amount, or another household's id, is a new payment."""
+    client = log_in_as("testpar")
+    household = Household.objects.get(guests__name="Sigmund")
+    other = Household.objects.get(guests__name="Eva")
+    path = f"/admin/husstand/{household.pk}/betaling/"
+    other_path = f"/admin/husstand/{other.pk}/betaling/"
+    form_id = str(client.get(path).context["form_submission"])
+    confirmation = _form_post(client, path, form_id).context["confirmation"]
+    client.post(path, {"action": "confirm", "confirmation": confirmation})
+    client.get(path)
+
+    for target, amount in ((path, "400"), (other_path, "300")):
+        preview = _form_post(client, target, form_id, amount=amount)
+        assert preview.status_code == 200
+        fresh = preview.context["confirmation"]
+        assert _signed_submission(fresh) != form_id
+        client.post(target, {"action": "confirm", "confirmation": fresh})
+        client.get(target)
+
+    assert household.payments.filter(amount=400, voided_at__isnull=True).count() == 1
+    assert other.payments.filter(amount=300, voided_at__isnull=True).count() == 1
+
+
+def test_an_undone_payment_sent_again_says_it_was_undone(seeded_with_answers):
+    client = log_in_as("testpar")
+    household = Household.objects.get(guests__name="Sigmund")
+    path = f"/admin/husstand/{household.pk}/betaling/"
+    form_id = str(client.get(path).context["form_submission"])
+    confirmation = _form_post(client, path, form_id).context["confirmation"]
+    client.post(path, {"action": "confirm", "confirmation": confirmation})
+    immediate = next(r for r in client.get(path).context["history_rows"] if r["immediate"])
+    client.post(path, {"action": "undo", "undo": immediate["undo"]})
+    client.get(path)
+
+    again = _form_post(client, path, form_id)
+
+    assert again.status_code == 302
+    assert views.PAYMENT_VOIDED_REPLAY_TEXT in client.get(again["Location"]).content.decode()
+    assert not household.payments.filter(amount=300, voided_at__isnull=True).exists()
+
+
+@pytest.mark.parametrize("posted", [None, "", "ikke-en-id"])
+def test_a_missing_or_broken_form_id_still_previews_and_an_invalid_form_keeps_its_id(
+    seeded_with_answers, posted
+):
+    client = log_in_as("testpar")
+    household = Household.objects.get(guests__name="Sigmund")
+    path = f"/admin/husstand/{household.pk}/betaling/"
+    if posted is None:
+        preview = _preview(client, path, "received", "300")
+    else:
+        preview = _form_post(client, path, posted)
+    assert preview.status_code == 200
+    assert uuid.UUID(_signed_submission(preview.context["confirmation"]))
+
+    form_id = str(uuid.uuid4())
+    invalid = _form_post(client, path, form_id, amount="abc")
+    assert invalid.status_code == 200
+    assert str(invalid.context["form_submission"]) == form_id
+
+
+def test_resending_a_refund_of_the_whole_balance_is_a_replay(seeded_with_answers):
+    """DW-112 review: the replay check runs before the refund limit the refund lowered."""
+    client = log_in_as("testpar")
+    household = Household.objects.get(guests__name="Arild")
+    path = f"/admin/husstand/{household.pk}/betaling/"
+    page = client.get(path)
+    balance = page.context["position"].net
+    assert balance > 0
+    form_id = str(page.context["form_submission"])
+    preview = _form_post(client, path, form_id, kind="refunded", amount=str(balance))
+    client.post(path, {"action": "confirm", "confirmation": preview.context["confirmation"]})
+    client.get(path)
+    count = household.payments.count()
+
+    again = _form_post(client, path, form_id, kind="refunded", amount=str(balance))
+
+    assert again.status_code == 302
+    assert views.PAYMENT_REPLAYED_TEXT in client.get(again["Location"]).content.decode()
+    assert household.payments.count() == count
+
+
+def test_two_previews_from_one_form_both_count(seeded_with_answers):
+    """DW-112 review: the other preview of a shared id is shown again, not called a replay."""
+    client = log_in_as("testpar")
+    household = Household.objects.get(guests__name="Sigmund")
+    path = f"/admin/husstand/{household.pk}/betaling/"
+    form_id = str(client.get(path).context["form_submission"])
+    first = _form_post(client, path, form_id, amount="500").context["confirmation"]
+    second = _form_post(client, path, form_id, amount="700").context["confirmation"]
+    client.post(path, {"action": "confirm", "confirmation": second})
+    client.get(path)
+
+    again = client.post(path, {"action": "confirm", "confirmation": first})
+
+    assert again.status_code == 200
+    assert views.STALE_PAYMENT_TEXT in again.content.decode()
+    fresh = again.context["confirmation"]
+    assert _signed_submission(fresh) not in (form_id, _signed_submission(first))
+    client.post(path, {"action": "confirm", "confirmation": fresh})
+    for amount in (500, 700):
+        assert household.payments.filter(amount=amount, voided_at__isnull=True).count() == 1
+
+
+def test_a_used_id_sent_as_another_kind_gets_a_new_preview(seeded_with_answers):
+    client = log_in_as("testpar")
+    household = Household.objects.get(guests__name="Arild")
+    path = f"/admin/husstand/{household.pk}/betaling/"
+    form_id = str(client.get(path).context["form_submission"])
+    confirmation = _form_post(client, path, form_id).context["confirmation"]
+    client.post(path, {"action": "confirm", "confirmation": confirmation})
+    client.get(path)
+
+    refund = _form_post(client, path, form_id, kind="refunded")
+
+    assert refund.status_code == 200
+    assert _signed_submission(refund.context["confirmation"]) != form_id
