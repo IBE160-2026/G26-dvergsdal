@@ -19,7 +19,7 @@ from wedding.models import (
     Submission,
     User,
 )
-from wedding.rules.households import household_names
+from wedding.rules.households import MAX_HOUSEHOLD_SIZE, household_names, move_name_problem
 from wedding.services.exceptions import InvalidHousehold, InvalidPaymentMessage, NotAllowed
 from wedding.services.households import NewGuest, create_household, profile_version
 from wedding.services.moves import move_guest
@@ -390,3 +390,96 @@ def test_move_confirmation_focuses_the_safe_action_and_cancels_back_to_the_link(
     assert "Feil: Mål-husstanden har endret seg" in page_text(stale_html)
     assert stale_html.count("autofocus") == 1
     assert html.count("autofocus") == 1
+
+
+@pytest.mark.parametrize(
+    ("target_names", "name", "named"),
+    [
+        ([], "Ola", None),
+        (["Kari"], "Ola", None),
+        (["Ola", "Kari"], "ola", "Ola"),
+        (["Kari", "O­la"], " OLA ", "O­la"),
+        (["Cora", "cora"], "CORA", "Cora"),
+        (["Kari"], "", None),
+    ],
+)
+def test_move_name_problem_names_the_person_already_in_the_target(target_names, name, named):
+    """DW-111: the DW-33 rule for the moved person; the message quotes the target's spelling."""
+    problem = move_name_problem(target_names, name)
+    if named is None:
+        assert problem is None
+    else:
+        assert problem.startswith(f"Mål-husstanden har allerede en person som heter «{named}».")
+
+
+@pytest.mark.parametrize("moved_name", ["ola", " OLA ", "O​la"])
+def test_move_refuses_a_name_that_reads_the_same_in_the_target(moved_name):
+    """DW-111: refused before any write; renaming one of them lets the move through."""
+    couple = make_admin(User.Role.COUPLE)
+    source = create_household(couple, [NewGuest(moved_name), NewGuest("Bo")])
+    target = create_household(couple, [NewGuest("Ola"), NewGuest("Kari")])
+    guest = source.guests.get(name=moved_name.strip())
+    PersonAnswer.objects.create(guest=guest, coming=True)
+    args = _move_args(source, target, guest)
+    with pytest.raises(InvalidHousehold, match="har allerede en person som heter «Ola»"):
+        move_guest(couple, **args)
+    for household, revision in ((source, source.revision), (target, target.revision)):
+        household.refresh_from_db()
+        assert household.revision == revision
+    guest.refresh_from_db()
+    assert guest.household_id == source.pk
+    assert PersonAnswer.objects.filter(guest=guest).exists()
+    assert not Submission.objects.filter(key=args["submission"]).exists()
+
+    target.guests.filter(name="Ola").update(name="Ola Hansen")
+    target.refresh_from_db()
+    assert move_guest(couple, **_move_args(source, target, guest)) is True
+
+
+def test_move_ignores_equal_names_already_in_the_target():
+    """Only the moved person counts; an older repeat in the target is not a reason to refuse."""
+    couple = make_admin(User.Role.COUPLE)
+    source = create_household(couple, [NewGuest("Ada"), NewGuest("Bo")])
+    target = create_household(couple, [NewGuest("Cora"), NewGuest("Dag")])
+    target.guests.filter(name="Dag").update(name="cora")
+    guest = source.guests.get(name="Ada")
+    assert move_guest(couple, **_move_args(source, target, guest)) is True
+    guest.refresh_from_db()
+    assert guest.household_id == target.pk
+
+
+def _choose_target(client, guest, target):
+    path = reverse("dashboard:guest-move", args=[guest.household_id, guest.pk])
+    return client.post(path, {"target_id": str(target.pk)})
+
+
+def test_move_page_refuses_a_same_name_target_before_the_confirmation(seeded_with_answers):
+    """DW-111: the error sits on «Flytt til», tied to the list, which gets focus."""
+    couple = log_in_as("testpar")
+    guest = Guest.objects.get(name="Mona")
+    target = Household.objects.get(guests__name="Sigmund")
+    Guest.objects.create(household=target, name="mona", code="test-mona-kopi0000000")
+    page = _choose_target(couple, guest, target)
+    assert page.status_code == 200
+    assert not page.context["confirmation"]
+    [error] = page.context["form"].errors["target_id"]
+    assert error.startswith("Mål-husstanden har allerede en person som heter «mona».")
+    html = page.content.decode()
+    assert '<p id="id_target_id-error">' in html
+    select = re.search(r"<select[^>]*>", html).group()
+    for attribute in ('aria-invalid="true"', 'aria-describedby="id_target_id-error"', "autofocus"):
+        assert attribute in select
+
+
+def test_move_page_names_a_full_target_before_a_same_name(seeded_with_answers):
+    """The choice step refuses in the service's order: a full target first."""
+    couple = log_in_as("testpar")
+    guest = Guest.objects.get(name="Mona")
+    target = Household.objects.get(guests__name="Sigmund")
+    free = MAX_HOUSEHOLD_SIZE - target.guests.count()
+    for number, name in enumerate(["mona"] + [f"Fyll {n}" for n in range(1, free)]):
+        Guest.objects.create(household=target, name=name, code=f"test-full{number:013d}")
+    page = _choose_target(couple, guest, target)
+    assert page.context["form"].errors["target_id"] == [
+        f"Mål-husstanden kan ha høyst {MAX_HOUSEHOLD_SIZE} personer."
+    ]
