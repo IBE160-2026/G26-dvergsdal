@@ -49,4 +49,4 @@ The review reran the HTTP and service tests. The existing DOM tests verify the r
 
 ## Follow-up from deferred work · 2026-11-29
 
-- [ ] **When next editing admin framing · P3.** Keep helper read-only wording and error-page access behavior consistent if touching admin framing. The note contrast is in the pretest polish story. [DW-76](deferred-work.md#dw-76)
+- [x] **When next editing admin framing · P3.** *(Closed 2026-12-04 without code, see DW-76 and [the DW-33 follow-up](spec-6-4-same-name-in-one-household.md).)* Keep helper read-only wording and error-page access behavior consistent if touching admin framing. The note contrast is in the pretest polish story. [DW-76](deferred-work.md#dw-76)

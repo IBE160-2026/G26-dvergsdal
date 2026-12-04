@@ -14,14 +14,20 @@ derived from the same names. Story 5.5 allows the couple to override it.
 
 FR-74 (Story 2.6a): a person's and a household's answer state, from the
 stored facts. The states are derived, never stored (AD-4).
+
+DW-33 (Story 6.4 follow-up): the RSVP form names each person by their name, so
+two people in one household must not have the same name.
 """
 
 from collections.abc import Iterable, Sequence
+from unicodedata import normalize
 
 MIN_HOUSEHOLD_SIZE = 1
 MAX_HOUSEHOLD_SIZE = 8
 # Fits the default even when all eight people use the full 100-character name.
 PAYMENT_MESSAGE_MAX_LENGTH = 850
+# Zero-width space, non-joiner, joiner and the byte-order mark: invisible in a name.
+_INVISIBLE = dict.fromkeys(map(ord, "\u200b\u200c\u200d\ufeff"))
 
 
 def household_size_problem(count: int) -> str | None:
@@ -31,6 +37,28 @@ def household_size_problem(count: int) -> str | None:
     if count > MAX_HOUSEHOLD_SIZE:
         return f"En husstand kan ha høyst {MAX_HOUSEHOLD_SIZE} personer."
     return None
+
+
+def same_name_as_earlier(names: Sequence[str]) -> dict[int, int]:
+    """DW-33: each name equal to an earlier one, as {index: index of the first}.
+
+    Names that read the same count as equal: case, extra or unusual spaces,
+    invisible characters and composed or decomposed letters are ignored
+    («ola  Hansen» is «Ola Hansen»). `lower`, not `casefold`, so «Strauß» and
+    «Strauss», which look different, may both be invited.
+    """
+    first: dict[str, int] = {}
+    repeats: dict[int, int] = {}
+    for index, name in enumerate(names):
+        visible = normalize("NFKC", name).translate(_INVISIBLE)
+        key = " ".join(visible.split()).lower()
+        if not key:
+            continue
+        if key in first:
+            repeats[index] = first[key]
+        else:
+            first[key] = index
+    return repeats
 
 
 def household_names(names: Sequence[str]) -> str:
