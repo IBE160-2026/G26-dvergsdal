@@ -2,20 +2,23 @@
 {% load static %}
 {% comment %}
 Style sample /stil/, local only (Story 1.4a). Shows every colour token, both
-fonts, the four buttons, the paper sheet (Story 1.4b, UX-DR3) and the four
-notices, for MT-2 to MT-4 in
+fonts, the four buttons, the paper sheet (Story 1.4b, UX-DR3), the form
+components (text field, choice control), the admin panel with its status tags
+and the two dialogs (pretest polish, DW-100) and the four notices, for MT-2 to
+MT-4 in
 docs/manual-test-plan.md. No personal data; the texts are samples from
 EXPERIENCE.md.
 {% endcomment %}
 {% block title %}Stilprøve{% endblock title %}
 {% block head %}
     <link rel="stylesheet" href="{% static 'css/style-sample.css' %}">
+    <link rel="stylesheet" href="{% static 'css/guest-dialog.css' %}">
 {% endblock head %}
 {% block content %}
     <main class="sample">
         <h1>Stilprøve</h1>
         <p>
-            Farger, skrift, knapper og varsler for invitasjonen, slik de er beskrevet i DESIGN.md. Siden finnes bare når <code>APP_ENV</code> er <code>local</code>.
+            Farger, skrift, knapper, skjemafelt, administrasjonspanel, dialoger og varsler for invitasjonen, slik de er beskrevet i DESIGN.md. Siden finnes bare når <code>APP_ENV</code> er <code>local</code>.
         </p>
         <p>
             <a href="#varsler">Hopp til varslene</a>
@@ -81,6 +84,91 @@ EXPERIENCE.md.
                     <button type="button" class="button button--on-green">Åpne veibeskrivelse i kart</button>
                 </p>
             </div>
+        </section>
+        <section class="sample__section" aria-labelledby="skjema">
+            <h2 id="skjema">Skjema</h2>
+            <div class="paper-sheet form-sheet sample__panel">
+                <div class="text-field">
+                    <label class="text-field__label" for="sample-amount">Beløp du har betalt</label>
+                    <input class="text-field__input"
+                           type="text"
+                           id="sample-amount"
+                           inputmode="numeric"
+                           value="1 450">
+                </div>
+                <div class="text-field text-field--error">
+                    <label class="text-field__label" for="sample-note">Kort merknad om bestemor (valgfritt)</label>
+                    <p class="field-error" id="sample-note_error">
+                        {% include "wedding/components/state-icon.html" with variant="error" class="field-error__icon" only %}
+                        <span>Feil: Merknaden om bestemor kan være høyst 200 tegn.</span>
+                    </p>
+                    <textarea class="text-field__input"
+                              id="sample-note"
+                              rows="4"
+                              aria-invalid="true"
+                              aria-describedby="sample-note_hint sample-note_error">Tåler ikke gluten, heller ikke spor av det i sauser, dressinger eller brød. Det gjelder både til middag og til frokost, og hun vil gjerne at kjøkkenet sier fra om noe er usikkert, så spør hun selv om maten.</textarea>
+                    <p class="text-field__hint" id="sample-note_hint">
+                        Skriv bare det kjøkkenet trenger å vite, ingen diagnoser. Høyst 200 tegn.
+                    </p>
+                </div>
+                <fieldset class="form-group">
+                    <legend>Hvordan betalte du?</legend>
+                    <label class="choice">
+                        <input type="radio" name="sample-method" value="vipps" checked>
+                        Vipps
+                    </label>
+                    <label class="choice">
+                        <input type="radio" name="sample-method" value="bank">
+                        Bank
+                    </label>
+                </fieldset>
+                <fieldset class="form-group">
+                    <legend>Bestemor</legend>
+                    <label class="choice">
+                        <input type="checkbox" name="sample-days" value="fri" checked>
+                        Fredag
+                    </label>
+                    <label class="choice">
+                        <input type="checkbox" name="sample-days" value="sat">
+                        Lørdag
+                    </label>
+                </fieldset>
+            </div>
+        </section>
+        <section class="sample__section" aria-labelledby="administrasjon">
+            <h2 id="administrasjon">Administrasjon</h2>
+            <div class="admin-panel sample__stack">
+                <h3 class="admin-heading">Husstanden Hansen</h3>
+                <p>
+                    <span class="status-tag">Delbetalt · Mangler 720 kr</span>
+                </p>
+                <p>
+                    <span class="status-tag status-tag--error">
+                        {% include "wedding/components/state-icon.html" with variant="error" class="status-tag__icon" only %}
+                        Stemmer ikke
+                    </span>
+                </p>
+            </div>
+            <dialog open
+                    class="admin-panel settings-confirm sample__dialog"
+                    aria-labelledby="sample-admin-dialog">
+                <h3 id="sample-admin-dialog">Lage ny lenke til Arild?</h3>
+                <p>Arilds gamle lenke slutter å virke. De andre i husstanden beholder sine.</p>
+                <div class="settings-confirm__actions">
+                    <button type="button" class="button button--secondary">Avbryt</button>
+                    <button type="button" class="button">Lag ny lenke</button>
+                </div>
+            </dialog>
+            <dialog open
+                    class="guest-dialog paper-sheet sample__dialog"
+                    aria-labelledby="sample-guest-dialog">
+                <h3 id="sample-guest-dialog">Svaret er ikke sendt ennå.</h3>
+                <p>Det du har fylt ut, blir tatt vare på på denne telefonen.</p>
+                <div class="form-actions">
+                    <button type="button" class="button">Bli og fullfør svaret</button>
+                    <button type="button" class="button button--secondary">Gå uten å sende</button>
+                </div>
+            </dialog>
         </section>
         <section class="sample__section" aria-labelledby="varsler">
             <h2 id="varsler">Varsler</h2>

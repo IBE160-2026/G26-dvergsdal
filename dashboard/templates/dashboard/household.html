@@ -103,7 +103,9 @@
                                         data-copy="{{ link.url }}">Kopier lenke</button>
                                 <span class="copy-status" role="status"></span>
                             </span>
-                            <p><a href="{% url 'dashboard:guest-link-rotate' household_id link.id %}">Lag ny lenke til {{ link.name }}</a></p>
+                            <p class="pay-list__after">
+                                <a href="{% url 'dashboard:guest-link-rotate' household_id link.id %}">Lag ny lenke til {{ link.name }}</a>
+                            </p>
                         </dd>
                     </div>
                 {% endfor %}

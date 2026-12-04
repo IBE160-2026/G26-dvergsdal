@@ -12,7 +12,11 @@ with `data-copy` (digits only for the amount and the account number), and
 an empty `role="status"` span present at load that the script fills with
 «Kopiert» or «Trykk og hold for å kopiere». Without the script the values
 are still readable. A labelled form lets the guest report or correct their
-current payment report.
+current payment report: the amount and the payer as DESIGN.md text fields,
+the method as a fieldset with the question as legend and «Vipps»/«Bank» as
+choice rows, errors as «Feil: …» lines (pretest polish, DW-89 to DW-92). The
+closing line shows only once a report exists and the page shows no error
+(DW-95).
 {% endcomment %}
 {% block title %}
     {% if balance > 0 %}Slik betaler du{% else %}Betalingsopplysninger{% endif %} – Invitasjon
@@ -40,20 +44,33 @@ current payment report.
                 </dl>
             {% endif %}
             <h2>{% if payment_report %}Endre betalingsopplysningene{% else %}Har du betalt?{% endif %}</h2>
-            <form method="post" class="payment-report-form" novalidate>
+            <form method="post" novalidate>
                 {% csrf_token %}
-                {% for field in form %}
-                    <div class="form-field">
-                        {{ field.label_tag }}
-                        {% if field.errors %}<ul class="field-error-list">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
-                        {{ field }}
-                    </div>
-                {% endfor %}
+                {% include "rsvp/includes/payment-text-field.html" with field=form.amount only %}
+                {% with field=form.method %}
+                    <fieldset class="form-group"
+                              {% if field.errors %}aria-describedby="{{ field.auto_id }}_error"{% endif %}>
+                        <legend>{{ field.label }}</legend>
+                        {% if field.errors %}
+                            <p class="field-error" id="{{ field.auto_id }}_error">
+                                {% include "wedding/components/state-icon.html" with variant="error" class="field-error__icon" only %}
+                                <span>Feil: {{ field.errors|join:" " }}</span>
+                            </p>
+                        {% endif %}
+                        {% for radio in field %}
+                            <label class="choice">
+                                {{ radio.tag }}
+                                {{ radio.choice_label }}
+                            </label>
+                        {% endfor %}
+                    </fieldset>
+                {% endwith %}
+                {% include "rsvp/includes/payment-text-field.html" with field=form.payer_name only %}
                 <div class="form-actions">
                     <button class="button" type="submit">{% if payment_report %}Oppdater betalingsopplysningene{% else %}Jeg har betalt{% endif %}</button>
                 </div>
             </form>
-            <p class="receipt-close">Du kan nå trygt lukke invitasjonen.</p>
+            {% if payment_report and not form.errors %}<p class="receipt-close">Du kan nå trygt lukke invitasjonen.</p>{% endif %}
             <p class="receipt-back">
                 <a href="{% url 'guests:front_page' code %}">Til invitasjonen</a>
             </p>

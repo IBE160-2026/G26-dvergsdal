@@ -240,3 +240,66 @@ def test_service_refuses_amount_above_the_bound(seeded_with_answers, earlier, am
 
     assert str(refused.value) == AMOUNT_TOO_LARGE
     assert list(PaymentReport.objects.values_list("household_id", "amount")) == before
+
+
+# The form follows DESIGN.md's text field and choice control (pretest polish, DW-89 to DW-95)
+
+
+def test_payment_form_uses_a_fieldset_choice_rows_and_text_fields(client, seeded_with_answers):
+    """WCAG 1.3.1, DW-89 to DW-92: the method question is the legend of a fieldset with
+    «Vipps» and «Bank» as choice rows, the labels have no colon, and the amount field
+    asks for the number keyboard."""
+    page = client.get(f"/{SIGMUND}/svar/betal/").content.decode()
+    fieldset = page[page.index('<fieldset class="form-group"') : page.index("</fieldset>")]
+    assert "<legend>Hvordan betalte du?</legend>" in fieldset
+    assert fieldset.count('<label class="choice">') == 2
+    assert 'type="radio" name="method" value="vipps"' in fieldset
+    assert "Vipps" in fieldset
+    assert "Bank" in fieldset
+    assert "<label>Hvordan betalte du?</label>" not in page
+    assert '<label class="text-field__label" for="id_amount">Beløp du har betalt</label>' in page
+    assert 'for="id_payer_name">Hvem betalte? (valgfritt)</label>' in page
+    assert "):" not in page_text(page)
+    assert ":</label>" not in page
+    amount = page[page.index('name="amount"') - 200 : page.index('name="amount"') + 200]
+    assert 'inputmode="numeric"' in amount
+    assert 'class="text-field__input"' in amount
+
+
+def test_payment_form_errors_are_linked_error_lines(client, seeded_with_answers):
+    """DESIGN.md, Text field and Choice control: an error is «Feil: …» between the label
+    and the field, and the field points at it with `aria-describedby`."""
+    response = client.post(f"/{SIGMUND}/svar/betal/", {"amount": "-4", "payer_name": ""})
+    page = response.content.decode()
+    assert 'class="text-field text-field--error"' in page
+    assert '<p class="field-error" id="id_amount_error">' in page
+    assert "Feil: Skriv et helt kronebeløp over 0" in page_text(page)
+    assert 'aria-describedby="id_amount_error"' in page
+    assert 'aria-invalid="true"' in page
+    assert 'aria-describedby="id_method_error"' in page
+    assert "Feil: Velg Vipps eller bank." in page_text(page)
+    assert page.index("<legend>Hvordan betalte du?</legend>") < page.index('id="id_method_error"')
+
+
+def test_closing_line_shows_only_after_a_report(client, seeded_with_answers):
+    """DW-95: «Du kan nå trygt lukke invitasjonen.» is true once the guest has
+    reported a payment, not on the first visit to the payment page."""
+    closing = "Du kan nå trygt lukke invitasjonen."
+    PaymentReport.objects.filter(household=resolve_code(SIGMUND).household).delete()
+    before = client.get(f"/{SIGMUND}/svar/betal/")
+    assert before.status_code == 200
+    assert closing not in page_text(before.content.decode())
+    report_payment(resolve_code(SIGMUND), amount=900, method="vipps")
+    after = client.get(f"/{SIGMUND}/svar/betal/").content.decode()
+    assert closing in page_text(after)
+    failed = client.post(f"/{SIGMUND}/svar/betal/", {"amount": "abc", "method": "bank"})
+    assert "Feil:" in page_text(failed.content.decode())
+    assert closing not in page_text(failed.content.decode())
+
+
+def test_payment_form_labels_have_no_colon():
+    """DW-91: the form itself has no label suffix, so `label_tag` (used anywhere the
+    form is rendered with Django's helpers) writes no colon either."""
+    form = PaymentReportForm()
+    for name in ("amount", "method", "payer_name"):
+        assert ":</label>" not in str(form[name].label_tag()), name

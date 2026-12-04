@@ -1,0 +1,16 @@
+{% comment %}
+One text field of the guest payment form (pay.html; DESIGN.md › Text field):
+the label above, the error line «Feil: …» between label and field, then the
+input. Django adds `aria-invalid` and points `aria-describedby` at
+`<id>_error` when the field has errors.
+{% endcomment %}
+<div class="text-field{% if field.errors %} text-field--error{% endif %}">
+    <label class="text-field__label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {% if field.errors %}
+        <p class="field-error" id="{{ field.auto_id }}_error">
+            {% include "wedding/components/state-icon.html" with variant="error" class="field-error__icon" only %}
+            <span>Feil: {{ field.errors|join:" " }}</span>
+        </p>
+    {% endif %}
+    {{ field }}
+</div>

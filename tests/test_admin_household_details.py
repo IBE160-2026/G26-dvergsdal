@@ -7,6 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from tests.helpers import log_in_as, main_html, page_text
+from tests.test_design_system import _css, _declarations
 from wedding.actors import SYSTEM
 from wedding.models import Consent, Guest
 from wedding.services.households import NewGuest, create_household
@@ -71,6 +72,10 @@ def test_household_shows_answers_contacts_payment_position_and_selectable_link(
     assert 'aria-label="Kopier lenke til Sigmund"' in main
     assert f'/admin/husstand/{guest.household_id}/gjest/{guest.pk}/ny-lenke/"' in main
     assert "Lag ny lenke til Sigmund" in main
+    # DW-98: the rotate link is a spaced line of its own under «Kopier lenke».
+    copy = main.index('aria-label="Kopier lenke til Sigmund"')
+    assert main.index('<p class="pay-list__after">', copy) < main.index("Lag ny lenke til Sigmund")
+    assert "margin-top: var(--space-2);" in _declarations(_css(), ".admin-panel .pay-list__after")
     assert "Trykk og hold for å kopiere" in text
     assert all(name in text for name in ("Svar", "Betaling", "Lenker", "Husstanden"))
 
