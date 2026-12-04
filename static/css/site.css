@@ -2461,7 +2461,8 @@ dialog.settings-confirm::backdrop {
   .surface-cream,
   .paper-sheet,
   .admin-panel,
-  .answer-bar {
+  .answer-bar,
+  dialog.settings-confirm {
     border: 1px solid CanvasText;
   }
 

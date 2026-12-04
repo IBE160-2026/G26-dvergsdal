@@ -8,7 +8,11 @@ from django.utils import timezone
 
 from wedding.actors import AdminActor, SystemActor
 from wedding.models import Household, Payment, Submission
-from wedding.rules.payments import MAX_REGISTERED_AMOUNT, REFUND_EXCEEDS_RECEIPTS
+from wedding.rules.payments import (
+    MAX_REGISTERED_AMOUNT,
+    REFUND_EXCEEDS_RECEIPTS,
+    UNDO_FUNDS_REFUND,
+)
 from wedding.services.exceptions import InvalidPayment, NotAllowed
 from wedding.services.permissions import require_couple
 
@@ -131,7 +135,7 @@ def void_payment(actor: AdminActor | SystemActor, *, payment_id: int, submission
     remaining = [row for row in active if row.pk != payment.pk]
     received, refunded = _active_totals(remaining)
     if payment.voided_at is None and refunded > received:
-        raise InvalidPayment("Betalingen kan ikke angres fordi en refusjon fortsatt må dekkes.")
+        raise InvalidPayment(UNDO_FUNDS_REFUND)
     try:
         with transaction.atomic():
             if payment.voided_at is None:

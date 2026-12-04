@@ -1,13 +1,43 @@
 {% extends "dashboard/admin_base.html" %}
+{% load static %}
 {% load money %}
 {% block title %}Bekreft angring – Administrasjon{% endblock title %}
+{% block head %}
+    <script src="{% static 'js/admin-confirm-dialog.js' %}" defer></script>
+{% endblock head %}
 {% block admin_content %}
-    <h1 class="admin-title">Bekreft angring</h1>
-    <p>For {{ names }}: {{ payment.amount|kroner }} registrert som {{ payment.get_kind_display }} blir angret.</p>
-    <form method="post">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="undo">
-        <input type="hidden" name="undo" value="{{ confirmation }}">
-        <button type="submit">Angre registreringen</button>
-    </form>
+    {# Tier 2 (pretest polish, part 3): admin-confirm-dialog.js shows this panel as a modal dialog. #}
+    {# «Avbryt» needs `?avbrutt=1`: this page was posted to the bare path (every form here and on payment.html names it), so a bare fragment would only scroll it. #}
+    <section class="admin-panel settings-confirm"
+             data-confirm-dialog
+             aria-labelledby="undo-confirm-title"
+             aria-describedby="undo-confirm-description">
+        <h1 id="undo-confirm-title">Bekreft angring</h1>
+        <div id="undo-confirm-description">
+            {% if undo_error %}
+                {% include "wedding/components/notice.html" with variant="error" text=undo_error focus=True only %}
+            {% else %}
+                <p>For {{ names }}: {{ payment.amount|kroner }} registrert som {{ payment.get_kind_display }} blir angret.</p>
+                <p>Da er {{ projected.net|kroner }} av {{ projected.total|kroner }} mottatt.</p>
+                <p>
+                    {% include "dashboard/_payment_status.html" with label=projected_label position=projected only %}
+                </p>
+            {% endif %}
+        </div>
+        <form method="post"
+              action="{% url 'dashboard:household-payment' household.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="undo">
+            <input type="hidden" name="undo" value="{{ confirmation }}">
+            <div class="settings-confirm__actions">
+                <a class="button button--secondary"
+                   data-confirm-cancel
+                   href="{% url 'dashboard:household-payment' household.pk %}?avbrutt=1#angre-{{ payment.pk }}"
+                   {% if not undo_error %}autofocus{% endif %}>Avbryt</a>
+                {% if not undo_error %}
+                    <button class="button button--primary" type="submit">Angre registreringen</button>
+                {% endif %}
+            </div>
+        </form>
+    </section>
 {% endblock admin_content %}

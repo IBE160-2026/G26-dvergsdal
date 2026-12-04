@@ -8,6 +8,7 @@ from wedding.rules.money import payment_status
 
 MAX_REGISTERED_AMOUNT = 2_147_483_647
 REFUND_EXCEEDS_RECEIPTS = "Refusjonen kan ikke være større enn mottatt beløp."
+UNDO_FUNDS_REFUND = "Betalingen kan ikke angres fordi en refusjon fortsatt må dekkes."
 
 
 @dataclass(frozen=True)
@@ -42,3 +43,11 @@ class PaymentPosition:
 
     def after_registration(self, *, received: int = 0, refunded: int = 0) -> PaymentPosition:
         return replace(self, received=self.received + received, refunded=self.refunded + refunded)
+
+    def after_undo(self, kind: str, amount: int) -> PaymentPosition:
+        """The position once one registered row of `kind` ("received" or "refunded") is voided."""
+        if kind == "received":
+            return replace(self, received=self.received - amount)
+        if kind == "refunded":
+            return replace(self, refunded=self.refunded - amount)
+        raise ValueError(f"unknown payment kind: {kind!r}")
