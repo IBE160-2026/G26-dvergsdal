@@ -581,6 +581,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 - source_spec: `.docs/implementation-artifacts/spec-5-2-payment-confirmation-replay.md`
   summary: Pretest polish story: the payment registration and the undo of an older payment use server confirmation pages only; add the planned tier-2 dialog with safe focus, Escape and focus back to the trigger (EXPERIENCE «Protection tiers»), a visible «Avbryt» and the projected status on the older-undo page, and extend MT-107 to the JavaScript path.
   evidence: 5.2 acceptance review P2 «Complete the tier-2 interaction»; `dashboard/templates/dashboard/payment_confirm.html` and `payment_undo_confirm.html` have no dialog. Design and device work, not part of the replay fix. [Pretest polish story](spec-pretest-polish.md).
+  status (2026-12-04): done in [pretest polish, part 3](spec-pretest-polish-tier-2-dialogs.md). Both confirmations open as a modal alertdialog with JavaScript (`static/js/admin-confirm-dialog.js`) and stay pages of their own without it; «Avbryt», Escape and the backdrop return focus to «Se over» or to that row's «Angre registreringen»; the older-undo page has «Avbryt» and the status after the undo; the result notice has focus. `tests/test_admin_confirm_dialogs.py`; MT-131 extends MT-107 to the JavaScript path. A screen reader on Rikke's devices is not checked.
 
 - source_spec: `.docs/implementation-artifacts/spec-5-2-payment-confirmation-replay.md`
   summary: The payment confirmation compares the shown consequence before `register_payment_once` takes the household lock, so a payment, answer or price change that commits in that window is saved under the old projected numbers; the refund rule itself is still checked under the lock.
@@ -591,6 +592,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 - source_spec: `.docs/implementation-artifacts/spec-8-1-6-2-move-replay-and-follow-up.md`
   summary: Pretest polish story: moving a guest uses a full-page tier-2 confirmation (focus on «Avbryt» at open, «Avbryt» back to `#flytt-<id>`, focused result notice); add the planned JavaScript dialog with Escape and focus trapped (EXPERIENCE «Protection tiers», epic-8 context) together with the payment confirmations above.
   evidence: 8.1 code review P2 «confirmation accessibility». The focus parts are done and checked in Edge (MT-127); only the dialog form is left, which is design work shared with the 5.2 entry above. [Pretest polish story](spec-pretest-polish.md).
+  status (2026-12-04): done in [pretest polish, part 3](spec-pretest-polish-tier-2-dialogs.md), with the same script: the confirmation step is a modal alertdialog, Escape and «Avbryt» go back to `#flytt-<id>` with focus on the link (MT-131).
 
 ## From the Impeccable critique and audit (2026-12-04)
 
@@ -712,3 +714,9 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   summary: The count page for «Senger totalt» reads «Senger totalt: 3 personer»; the beds are counted per person, but the heading could say what is counted more plainly. Read with Rikke's copy review of the `[forslag]` admin texts.
   evidence: Edge Case Hunter printed every count heading for 0 and 1; older than this change.
   triage (2026-12-04, DW-109): Routed to Rikke's copy read of the admin texts · P3.
+
+## From the pretest polish, part 3 (tier-2 dialogs, 2026-12-04)
+
+- source_spec: `.docs/implementation-artifacts/spec-pretest-polish-tier-2-dialogs.md`
+  summary: After confirming a payment, Back and «send again» re-posts the preview, which gets a new one-time id, so confirming that page registers a second real payment instead of a replay.
+  evidence: maybe-false, would be medium. Edge Case Hunter in the part 3 review; older than the dialogs (`_payment_confirm_page` gives every preview a fresh `uuid4`). The couple still sees and confirms a full confirmation, so it is not silent. Settled by a browser run of confirm, Back, resubmit, confirm; a fix would be POST/redirect/GET for the preview or a signed preview id reused per form load.
