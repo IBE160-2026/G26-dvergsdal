@@ -1195,6 +1195,8 @@ So that the site knows who has paid.
 
 *Implementation follow-up (2026-12-03, [spec](../implementation-artifacts/spec-5-2-payment-confirmation-replay.md)):* only a new registration gets the immediate «Angre»; a confirmation posted again saves nothing and says «Denne betalingen var allerede registrert, så den ble ikke registrert en gang til.» A confirmation whose shown sum, total or status no longer holds is shown again with fresh numbers before anything is saved. The reset voids refunds before receipts, so a corrected test ledger can always be reset.
 
+*Implementation follow-up (2026-12-04, [spec](../implementation-artifacts/spec-5-2-back-and-resend-is-a-replay.md), DW-112):* Back and the browser's «send again» after a registration no longer registers the payment a second time; the page says it was already registered.
+
 ### Story 5.3: Payment status and the payments list
 
 *Implementation follow-up from Story 5.2 (2026-11-28):* use the derived household status in the registration preview as well as on the payments list, so the payment confirmation can name the resulting status from the same rule. The current preview identifies the operation and amount.

@@ -78,7 +78,7 @@ Three reviewers ran as separate subagents on `3ca3249..4e1a1e4`: Blind Hunter on
 - Documents: Implementation Notes, status, issues.md, the EXPERIENCE.md role note, MT-131 detail and uncommitted doc edits (Verification Gap 1–4, 12). Done.
 
 **Deferred**
-- Back after confirming re-posts the preview with a new one-time id, so a second confirmation registers a second payment (Edge Case Hunter). Older than this change; maybe-false, would be medium. New deferred-work entry.
+- Back after confirming re-posts the preview with a new one-time id, so a second confirmation registers a second payment (Edge Case Hunter). Older than this change; maybe-false, would be medium. New deferred-work entry (DW-112, confirmed in Edge and fixed 2026-12-04 in [spec-5-2-back-and-resend-is-a-replay.md](spec-5-2-back-and-resend-is-a-replay.md)).
 
 **Rejected**
 - No CSS for the dialog (Blind Hunter). False: `dialog.settings-confirm` and its `::backdrop` are in `static/css/site.css`.

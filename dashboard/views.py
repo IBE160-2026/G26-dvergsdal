@@ -107,11 +107,12 @@ def _payment_confirm_page(
     household: Household,
     values: dict,
     position: PaymentPosition,
-    stale_submission: UUID | None = None,
+    submission: UUID,
+    stale: bool = False,
 ) -> HttpResponse:
     """The tier-2 confirmation, signed with the consequence it shows.
 
-    A first preview gets a new one-time id; a stale one shown again keeps its id.
+    The one-time id comes from the form (DW-112); a stale page shown again keeps it.
     """
     projected, shown = _shown(position, values["kind"], values["amount"])
     confirmation = signing.dumps(
@@ -119,7 +120,7 @@ def _payment_confirm_page(
             "household_id": household.pk,
             "kind": values["kind"],
             "amount": values["amount"],
-            "submission": str(stale_submission or uuid4()),
+            "submission": str(submission),
             "shown": shown,
         },
         salt=PAYMENT_SIGNING_SALT,
@@ -135,9 +136,47 @@ def _payment_confirm_page(
             "projected": projected,
             "projected_label": status_label(projected),
             "confirmation": confirmation,
-            "stale_notice": STALE_PAYMENT_TEXT if stale_submission else "",
+            "stale_notice": STALE_PAYMENT_TEXT if stale else "",
         },
     )
+
+
+def _form_submission(request: HttpRequest) -> UUID:
+    """The one-time id the payment form was shown with (DW-112), or a new one."""
+    try:
+        return UUID(request.POST.get("submission", ""))
+    except ValueError:
+        return uuid4()
+
+
+def _replayed(request: HttpRequest, household: Household, payment: Payment) -> HttpResponse:
+    """Back to the payment page with the notice that nothing new was registered."""
+    request.session["payment_notice"] = [
+        household.pk,
+        PAYMENT_VOIDED_REPLAY_TEXT if payment.voided_at else PAYMENT_REPLAYED_TEXT,
+    ]
+    return redirect("dashboard:household-payment", household_id=household.pk)
+
+
+def _earlier_payment(
+    household: Household, submission: UUID, kind: str, amount: int
+) -> tuple[bool, Payment | None]:
+    """Whether the id is used, and the payment it registered if that is this one.
+
+    DW-112: one form load gives every preview made from it the same id. Only this
+    household's payment with the same kind and amount is a replay; any other use
+    means another preview from the same form was registered, so this one needs a
+    new id.
+    """
+    prior = Submission.objects.filter(key=submission).first()
+    if prior is None:
+        return False, None
+    if prior.kind != Submission.PAYMENT:
+        return True, None
+    payment = Payment.objects.filter(
+        pk=prior.object_id, household=household, kind=kind, amount=amount
+    ).first()
+    return True, payment
 
 
 def _undo_token(
@@ -589,6 +628,8 @@ def household_payment(request: HttpRequest, household_id: int) -> HttpResponse:
         raise Http404
     is_couple = request.user.role == User.Role.COUPLE
     payment_error = None
+    # DW-112: the one-time id the form is shown with; its preview signs the same id.
+    form_submission = uuid4()
     if request.method == "POST":
         if not is_couple:
             raise PermissionDenied
@@ -611,9 +652,16 @@ def household_payment(request: HttpRequest, household_id: int) -> HttpResponse:
             # double-click commits its payment and its one-time id together, so if
             # the position already counts that payment, the check below sees the id.
             position = household_payment_position(household)
-            replay = Submission.objects.filter(key=submission, kind=Submission.PAYMENT).exists()
+            used, earlier = _earlier_payment(household, submission, kind, amount)
+            replay = earlier is not None
+            if used and not replay:
+                # DW-112 review: another preview from the same form load was registered
+                # under this id; this one is shown again with a new id and the warning.
+                submission = uuid4()
             stale_form = None
-            if not replay and _shown(position, kind, amount)[1] != payload.get("shown"):
+            # Unless it redirects below, nothing is saved under this id yet.
+            form_submission = submission
+            if not replay and (used or _shown(position, kind, amount)[1] != payload.get("shown")):
                 stale_form = PaymentForm(
                     {"kind": kind, "amount": str(amount)}, refundable=position.net
                 )
@@ -621,7 +669,12 @@ def household_payment(request: HttpRequest, household_id: int) -> HttpResponse:
                     # The same one-time id: if the first post of a double-click wins
                     # after all, confirming this page is a replay, not a second payment.
                     return _payment_confirm_page(
-                        request, household, stale_form.cleaned_data, position, submission
+                        request,
+                        household,
+                        stale_form.cleaned_data,
+                        position,
+                        submission,
+                        stale=True,
                     )
             if stale_form is not None:
                 # The amount is no longer valid, for example a refund above what is
@@ -644,15 +697,9 @@ def household_payment(request: HttpRequest, household_id: int) -> HttpResponse:
                     payment_error = error.message
                 else:
                     # Only a new row gets the immediate undo (5.2 acceptance review P1).
-                    if created:
-                        request.session["registered_payment"] = payment.pk
-                    else:
-                        request.session["payment_notice"] = [
-                            household.pk,
-                            PAYMENT_VOIDED_REPLAY_TEXT
-                            if payment.voided_at
-                            else PAYMENT_REPLAYED_TEXT,
-                        ]
+                    if not created:
+                        return _replayed(request, household, payment)
+                    request.session["registered_payment"] = payment.pk
                     return redirect("dashboard:household-payment", household_id=household.pk)
         elif action == "undo":
             try:
@@ -718,8 +765,25 @@ def household_payment(request: HttpRequest, household_id: int) -> HttpResponse:
         else:
             position = household_payment_position(household)
             form = PaymentForm(request.POST, refundable=position.net)
+            form_submission = _form_submission(request)
+            # DW-112: Back and «send again» after a registration posts the same id. The
+            # check comes before the refund limit, which a registered refund has lowered.
+            posted = PaymentForm(request.POST)
+            if posted.is_valid():
+                used, earlier = _earlier_payment(
+                    household,
+                    form_submission,
+                    posted.cleaned_data["kind"],
+                    posted.cleaned_data["amount"],
+                )
+                if earlier is not None:
+                    return _replayed(request, household, earlier)
+                if used:
+                    form_submission = uuid4()
             if form.is_valid():
-                return _payment_confirm_page(request, household, form.cleaned_data, position)
+                return _payment_confirm_page(
+                    request, household, form.cleaned_data, position, form_submission
+                )
     else:
         form = PaymentForm()
 
@@ -769,6 +833,7 @@ def household_payment(request: HttpRequest, household_id: int) -> HttpResponse:
             "names": ", ".join(names),
             "payment_message": payment_message(names, household.payment_message_override),
             "form": form,
+            "form_submission": form_submission,
             "payment_error": payment_error,
             "can_edit": is_couple,
             "payment": payment,

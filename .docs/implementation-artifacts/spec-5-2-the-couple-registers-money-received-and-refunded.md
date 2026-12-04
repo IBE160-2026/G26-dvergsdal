@@ -76,6 +76,8 @@ context:
 
 **P2 · Complete the tier-2 interaction.** *(Still open; routed to the [pretest polish story](spec-pretest-polish.md) as a deferred-work entry on 2026-12-03.)* Registration and older undo use server confirmation pages. The templates provide no alert dialog with JavaScript, and the older undo preview has no visible cancel action or projected status. Preserve the confirmation pages while adding the planned safe-focus dialog, Escape and trigger focus restoration. Give the registration result the status and focus behavior defined in EXPERIENCE and extend MT-107 to cover the JavaScript path.
 
+**DW-112 · Back and «send again» after a registration.** *(Done 2026-12-04 in [a follow-up](spec-5-2-back-and-resend-is-a-replay.md).)* The form now carries its one-time id from when it is shown, so a re-posted form is answered as a replay.
+
 **P2 · Reset seed ledgers after valid corrections.** *(Done 2026-12-03 in [the same follow-up](spec-5-2-payment-confirmation-replay.md).)* The reset voids active rows newest first. A test household can have an older active refund backed by a newer receipt after the original receipt was voided. The reset can then fail on the newer receipt and leave the fixture unchanged. Void active refunds before active receipts during fixture reset and cover an edited seed ledger. Keep the normal undo invariant in place.
 
 The sprint record lists this story as `review`. The pre-existing spec frontmatter has `done` from the build.
