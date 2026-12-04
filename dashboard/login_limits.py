@@ -13,9 +13,18 @@ from django.contrib.auth.views import LoginView
 from django.http import HttpRequest, HttpResponse
 from django.utils.crypto import salted_hmac
 
-from wedding.services.rate_limits import Limit, finish_attempt, rate_limit_address, reserve_attempt
+from wedding.services.rate_limits import (
+    UNAVAILABLE_RETRY_SECONDS,
+    Limit,
+    LimiterUnavailable,
+    finish_attempt,
+    rate_limit_address,
+    reserve_attempt_or_raise,
+)
 
 THROTTLED_TEXT = "For mange innloggingsforsøk. Prøv igjen om litt."
+# DW-107: the limiter's database failed; nobody tried too often.
+UNAVAILABLE_TEXT = "Innloggingen virker ikke akkurat nå. Prøv igjen om litt."
 
 _log = logging.getLogger("dashboard.login")
 
@@ -59,16 +68,21 @@ class ThrottledLoginView(LoginView):
     def post(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
         username = request.POST.get("username", "")
         remote_addr = request.META.get("REMOTE_ADDR", "")
-        attempt, retry_after = reserve_attempt(_login_limits(username, remote_addr))
+        try:
+            attempt, retry_after = reserve_attempt_or_raise(_login_limits(username, remote_addr))
+        except LimiterUnavailable:
+            _log_attempt(
+                "refused",
+                username,
+                remote_addr,
+                f" retry_after={UNAVAILABLE_RETRY_SECONDS} reason=unavailable",
+            )
+            return self._refused(
+                request, username, UNAVAILABLE_TEXT, 503, UNAVAILABLE_RETRY_SECONDS
+            )
         if attempt is None:
             _log_attempt("refused", username, remote_addr, f" retry_after={retry_after}")
-            # An unbound form keeps the username visible without calling authenticate.
-            form = self.get_form_class()(request=request, initial={"username": username})
-            context = self.get_context_data(form=form)
-            context["problems"] = [THROTTLED_TEXT]
-            return self.render_to_response(
-                context, status=429, headers={"Retry-After": str(retry_after)}
-            )
+            return self._refused(request, username, THROTTLED_TEXT, 429, retry_after)
 
         failed = False
         try:
@@ -79,3 +93,14 @@ class ThrottledLoginView(LoginView):
             return response
         finally:
             finish_attempt(attempt, failed=failed)
+
+    def _refused(
+        self, request: HttpRequest, username: str, text: str, status: int, retry_after: int
+    ) -> HttpResponse:
+        # An unbound form keeps the username visible without calling authenticate.
+        form = self.get_form_class()(request=request, initial={"username": username})
+        context = self.get_context_data(form=form)
+        context["problems"] = [text]
+        return self.render_to_response(
+            context, status=status, headers={"Retry-After": str(retry_after)}
+        )
