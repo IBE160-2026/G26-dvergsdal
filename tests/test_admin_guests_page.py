@@ -95,13 +95,24 @@ def test_every_row_has_an_anchor_with_the_household_id(page):
     }
 
 
+def test_every_table_row_pairs_with_a_list_row_and_the_script_is_loaded(page):
+    """DW-81, spec 8.5: on a PC `#husstand-<id>` names a hidden list row, so
+    admin-row-target.js marks `husstand-tabell-<id>`; every id has its pair."""
+    ids = Household.objects.values_list("id", flat=True)
+    for id_ in ids:
+        assert f'id="husstand-{id_}"' in page
+        assert f'id="husstand-tabell-{id_}"' in page
+    assert '<script src="/static/js/admin-row-target.js" defer></script>' in page
+
+
 def test_no_allergy_text_and_a_link_to_the_allergy_list(page):
     """FR-58, NFR-3: allergy details live only on the allergy list."""
     text = page_text(main_html(page)).lower()
 
     for word in ("gluten", "skalldyr", "nøtter", "laktose", "vegetar", "samtykke"):
         assert word not in text
-    assert re.search(r'<a class="count-back" href="/admin/allergier/">Allergilisten</a>', page)
+    # DW-81: its own class; `count-back` is only for back links.
+    assert re.search(r'<a class="admin-link" href="/admin/allergier/">Allergilisten</a>', page)
 
 
 def test_no_households_say_so(db):

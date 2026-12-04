@@ -38,9 +38,9 @@ FONT_FILES = ("imperial-script-400.woff2", "eb-garamond-roman.woff2", "eb-garamo
 PAPER_FILTERS = BASE_DIR / "wedding" / "templates" / "wedding" / "components" / "paper-filters.html"
 REDUCED_MOTION_QUERY = "@media (prefers-reduced-motion: no-preference)"
 FORCED_COLORS_QUERY = "@media (forced-colors: active)"
-SMALL_PHONE_QUERY = "@media (max-width: 339.98px)"
-NARROW_QUERY = "@media (max-width: 259.98px)"
-STACK_QUERY = "@media (max-width: 299.98px)"
+SMALL_PHONE_QUERY = "@media (max-width: 21.2487em)"
+NARROW_QUERY = "@media (max-width: 16.2487em)"
+STACK_QUERY = "@media (max-width: 18.7487em)"
 STICKY_QUERY = "@media (min-height: 400px) and (min-width: 20em)"
 JUMP_STACK_QUERY = "@media (max-width: 22.49em)"
 TIMELINE_QUERY = "@media (max-width: 16.2487em)"
@@ -516,8 +516,8 @@ def test_forced_colours_give_the_sheet_a_border_and_drop_the_texture():
 
 def test_column_gutters_narrow_with_the_tokens():
     """UX-DR30, NFR-5, DESIGN.md > Grid and gutters: one centred column of at most
-    content-max with the gutter; 260 to 339.98px uses the small-phone gutter, and
-    below 260px the narrow gutter, for the column and the G1 sheet's padding."""
+    content-max with the gutter; 16.25 to 21.25em (260 to 340px at the default text
+    size) uses the small-phone gutter, and below 16.25em the narrow gutter, for the column and the G1 sheet's padding."""
     css = _css()
     column = _declarations(css, ".column")
     assert "max-width: var(--space-content-max);" in column
@@ -940,10 +940,12 @@ def test_programme_timeline_turns_one_sided_below_260px():
     at the default text size; in em so it follows a larger text size, like the
     jump links) the line moves to the left edge; every event, odd and even,
     sits right of it at full width, left-aligned, without the overlap, its icon
-    on the left and its dot on the line. The px narrow block holds none of it."""
+    on the left and its dot on the line. Since DW-29 the narrow gutters use the
+    same em query, so the two share one block."""
     css = _css()
     narrow = _block(css, TIMELINE_QUERY)
-    assert "programme" not in _block(css, NARROW_QUERY)
+    assert NARROW_QUERY == TIMELINE_QUERY
+    assert css.count(TIMELINE_QUERY) == 1
     assert "left: 3px;" in _bodies(narrow, ".programme-day .programme-timeline::before")
     for item in (
         ".programme-day .programme-timeline li",
@@ -1260,3 +1262,42 @@ def test_style_sample_shows_the_form_admin_and_dialog_components(client):
         "/static/css/guest-dialog.css",
     ):
         assert marker in html, marker
+
+
+# Pretest polish, part 2 (DW-27, DW-81)
+
+
+def test_programme_icons_stand_on_a_white_circle_in_forced_colours():
+    """DW-27, DESIGN.md programme-icon (Rikke, 2026-11-21): on a dark contrast theme
+    the dark icons keep a white circle behind them."""
+    forced = _block(_css(), "@media (forced-colors: active)")
+    body = _declarations(forced, ".programme-day .programme-timeline__icon")
+    for declaration in (
+        "forced-color-adjust: none;",
+        "padding: 4px;",
+        "border-radius: 50%;",
+        "background-color: #fff;",
+    ):
+        assert declaration in body, declaration
+
+
+def test_the_household_row_a_link_lands_on_is_marked():
+    """DW-81: `:target` on the phone list and `.is-target` on the PC table get the
+    same bar and surface; forced colours get an outline instead of the shadow."""
+    css = _css()
+    assert "background-color: var(--color-field-surface);" in _bodies(css, ".guest-list li:target")
+    assert "background-color: var(--color-field-surface);" in _bodies(
+        css, ".admin-desktop-table tr.is-target > *"
+    )
+    bar = "box-shadow: inset 4px 0 0 var(--color-green-dark);"
+    assert bar in _bodies(css, ".admin-desktop-table tr.is-target > :first-child")
+    forced = _block(css, "@media (forced-colors: active)")
+    assert "outline: 2px solid Highlight;" in _bodies(forced, ".guest-list li:target")
+
+
+def test_admin_notices_on_the_page_stand_on_cream():
+    """DESIGN.md Notice («on cream»): a notice placed straight in the admin main column
+    gets the panel cream behind it, so the state colour keeps its contrast."""
+    body = _declarations(_css(), ".admin-main > .notice")
+    assert "background-color: var(--color-panel-cream);" in body
+    assert "--focus-color: var(--color-focus-on-panel);" in body

@@ -48,8 +48,8 @@ GUEST_PAGES = {
 PREVIEW = {
     "og:type": "website",
     "og:locale": "nb_NO",
-    "og:title": "Invitasjon",
-    "og:description": "En personlig invitasjon. Åpne lenken for å se den.",
+    "og:title": "Bryllupsinvitasjon",
+    "og:description": "Åpne lenken for å se den.",
     "og:image": "http://testserver/static/img/forhandsvisning.jpg",
     "og:image:width": "1000",
     "og:image:height": "525",

@@ -7,13 +7,14 @@ Twitter tags, since they would vary by code or name the couple. The image is
 the watercolour, served from our own host (`request.scheme` follows
 SECURE_PROXY_SSL_HEADER once the site is hosted behind TLS). A page rendered
 without a request (render_to_string, Django's default 500 page) leaves og:image
-out rather than writing «:///static/…».
+out rather than writing «:///static/…». Title and description are Rikke's
+wording of 2026-11-21 (DW-28); the page `<title>` stays «Invitasjon».
 {% endcomment %}
 <meta property="og:type" content="website">
 <meta property="og:locale" content="nb_NO">
-<meta property="og:title" content="Invitasjon">
+<meta property="og:title" content="Bryllupsinvitasjon">
 <meta property="og:description"
-      content="En personlig invitasjon. Åpne lenken for å se den.">
+      content="Åpne lenken for å se den.">
 {% if request %}
     <meta property="og:image"
           content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/forhandsvisning.jpg' %}">

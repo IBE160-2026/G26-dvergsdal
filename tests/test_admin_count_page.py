@@ -86,7 +86,8 @@ def test_the_rows_equal_the_number_on_oversikt_and_the_rule_tuple(couple, count)
     html = response.content.decode()
 
     assert response.status_code == 200
-    assert heading(html) == f"{count.title}: {count_text(count.kind, len(ids))}"
+    separator = " · " if ":" in count.title else ": "  # DW-77: never two colons
+    assert heading(html) == f"{count.title}{separator}{count_text(count.kind, len(ids))}"
     assert len(items(html)) == len(ids)
     if not ids:
         assert "Ingen husstander." in html or "Ingen personer." in html
@@ -123,7 +124,7 @@ def test_a_zero_count_shows_the_empty_text(db):
     """UX-DR41: «Delbetalt» is 0 with an empty database; its address still answers."""
     html = page(log_in_as_new_couple(), "betaling-delbetalt").content.decode()
 
-    assert heading(html) == "Betaling: Delbetalt: 0 husstander"
+    assert heading(html) == "Betaling: Delbetalt · 0 husstander"
     assert "Ingen husstander." in page_text(main_html(html))
     assert items(html) == []
 
@@ -201,3 +202,19 @@ def test_a_person_keeps_their_name_as_text_and_the_household_is_the_link(couple)
         name = re.search(r'<span class="count-list__name">(.*?)</span>', item).group(1)
         assert "<a" not in name
         assert 'class="count-list__household"' in item
+
+
+@pytest.mark.parametrize(
+    ("slug", "expected"),
+    [
+        ("tur-ja", f"Fjelltur: vil gå · {EXPECTED['hike']['yes']} personer"),
+        ("betaling-betalt", "Betaling: Betalt · "),
+        ("kommer-husstander", f"Kommer: {EXPECTED['households']['coming']} husstander"),
+    ],
+)
+def test_count_headings_have_one_colon(couple, slug, expected):
+    """DW-77: a title with its own colon takes the number after « · »; the others keep
+    «Kommer: 9 personer» (EXPERIENCE.md, A3)."""
+    text = heading(page(couple, slug).content.decode())
+    assert text.startswith(expected)
+    assert text.count(":") == 1
