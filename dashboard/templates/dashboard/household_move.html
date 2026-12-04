@@ -43,7 +43,7 @@
                 <div class="settings-form__field">
                     <label for="{{ form.target_id.id_for_label }}">{{ form.target_id.label }}</label>
                     {{ form.target_id }}
-                    {% if form.target_id.errors %}<div role="alert">{{ form.target_id.errors }}</div>{% endif %}
+                    {% for error in form.target_id.errors %}<p id="{{ form.target_id.id_for_label }}-error">{{ error }}</p>{% endfor %}
                 </div>
                 <div class="settings-confirm__actions">
                     <a class="button button--secondary" href="{{ cancel_url }}">Avbryt</a>

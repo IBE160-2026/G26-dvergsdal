@@ -8,10 +8,23 @@ from django.utils import timezone
 
 from wedding.actors import Actor
 from wedding.models import Guest, Household, PersonAnswer, Submission
-from wedding.rules.households import MAX_HOUSEHOLD_SIZE, household_names, payment_message
+from wedding.rules.households import (
+    MAX_HOUSEHOLD_SIZE,
+    household_names,
+    move_name_problem,
+    payment_message,
+)
 from wedding.services.exceptions import InvalidHousehold, InvalidPaymentMessage, NotAllowed
 from wedding.services.households import profile_version
 from wedding.services.permissions import require_couple
+
+
+def move_target_problem(target: Household, guest: Guest) -> str | None:
+    """Why `guest` cannot join `target` as it is now (size, then a same-reading name)."""
+    target_names = [member.name for member in target.guests.all()]
+    if len(target_names) >= MAX_HOUSEHOLD_SIZE:
+        return f"Mål-husstanden kan ha høyst {MAX_HOUSEHOLD_SIZE} personer."
+    return move_name_problem(target_names, guest.name)
 
 
 def _check_replay(
@@ -100,8 +113,8 @@ def move_guest(
         raise InvalidHousehold(
             "Husstanden kan ikke stå tom. Rediger eller fjern husstanden i stedet."
         )
-    if len(target_members) >= MAX_HOUSEHOLD_SIZE:
-        raise InvalidHousehold(f"Mål-husstanden kan ha høyst {MAX_HOUSEHOLD_SIZE} personer.")
+    if problem := move_target_problem(target, guest):
+        raise InvalidHousehold(problem)
 
     source_names = [member.name for member in source_members if member.pk != guest_id]
     target_names = [member.name for member in target_members] + [guest.name]
