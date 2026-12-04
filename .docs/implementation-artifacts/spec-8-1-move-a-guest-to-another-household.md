@@ -28,7 +28,7 @@ context:
 |----------|--------------|---------------------------|----------------|
 | Valid move | Guest belongs to source; distinct target has room; both messages are unique | Guest moves, retains link/consent/allergies; their attendance answer is cleared; both revisions rise once | Redirect to destination household with success notice |
 | Last member | Source has one guest | No data changes | Explain that the household cannot be left empty |
-| Invalid target | Same household, missing guest/target, or target at limit | No data changes | Show a safe validation message |
+| Invalid target | Same household, missing guest/target, target at limit, or a target person whose name reads the same as the guest's (DW-111, added 2026-12-04) | No data changes | Show a safe validation message |
 | Stale/replayed request | Revision/profile changed, or confirmation was already used | Stale confirmation is refused; replay of the same successful submission is idempotent | Ask couple to reopen confirmation |
 | Duplicate payment text | New effective source/target messages collide with each other or another household | No data changes | Identify the conflicting household and keep confirmation available |
 
@@ -54,7 +54,7 @@ context:
 **Acceptance Criteria:**
 - Given a guest on a household page, when the couple confirms moving them to another household, then the same guest and personal link move; the guest's attendance answer is cleared; consent and allergies remain; and both household revisions increase once.
 - Given the source household's last guest, when a move is attempted, then it is refused without mutation and explains that the household must be edited or removed instead.
-- Given a target at the household size limit, a stale confirmation, a helper actor, or a duplicate effective payment message, when the move is attempted, then it is refused without changing either household.
+- Given a target at the household size limit, a target with a person whose name reads the same as the moved guest's (added 2026-12-04, DW-111), a stale confirmation, a helper actor, or a duplicate effective payment message, when the move is attempted, then it is refused without changing either household.
 - Given a destination with an existing answer or either household with payment history, when a guest moves, then other household answers and household-level payment/report records stay with their household.
 - Given a successful confirmation POST repeated with its submission id, when replayed, then it does not move or revise the guest again.
 
@@ -91,6 +91,8 @@ Reviewed implementation at `abebc12`. AC numbers follow the order above.
 
 - [x] **P1, RSVP follow-up.** Done 2026-12-03 in [the follow-up](spec-8-1-6-2-move-replay-and-follow-up.md): a replay redirects to the destination with an info notice. Have the real confirmation endpoint return the completed result on replay, even though the guest is no longer in the source household. Assert destination, single submission and unchanged revisions in a request test. `dashboard/moves.py::move_guest_view`.
 - [x] **P1, admin follow-up.** Done 2026-12-03 in [the follow-up](spec-8-1-6-2-move-replay-and-follow-up.md): `GUEST_MOVED` reopens the destination's «Ikke svart»; the source gets no new event. A move can leave the destination with a newly unanswered member while its Needs attention item stays handled. Verify both households against the underlying answer and attention rules. See Story 6.2 and `Submission.GUEST_MOVED`.
+- [x] **DW-111, same name in the target.** Done 2026-12-04 in [the follow-up](spec-8-1-move-refuses-same-name.md): the service and the choice step refuse a guest whose name reads the same as someone in the target; the choice step also refuses a full target before the confirmation. Checked in Edge (MT-132).
+
 **Browser check.** At 360 × 560 in Edge with an authenticated fictional couple and JavaScript disabled, selected a destination, opened and confirmed the move using keyboard activation, and read the destination success notice. The rejection messages still lack browser evidence.
 
 - [x] **P2, confirmation accessibility.** Focus part done 2026-12-03 in [the follow-up](spec-8-1-6-2-move-replay-and-follow-up.md) and checked in Edge (MT-127); the page stays a full-page confirmation for now, and the JavaScript dialog is routed to the pretest polish story (deferred-work). The documented tier-2 dialog for moving a guest is a separate confirmation page in both modes. Verify and restore the safe-action focus on opening, focus return on cancellation and focus on the announced result as required by the Epic 8 context. Keep the full-page JavaScript-disabled path verified above.

@@ -206,7 +206,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   summary: Household editing: two members with the same name read the same in legends, error lines and the error summary. Warn or require distinct names when the couple adds a guest.
   evidence: low. Blind review; no seed household has duplicates.
   triage (2026-11-29, DW-33): Routed for before local user testing · P2. [Story 6.4](spec-6-4-add-and-edit-households.md).
-  status (2026-12-04): done in [a follow-up](spec-6-4-same-name-in-one-household.md): the household form (add and edit) refuses a name that reads the same as an earlier person's (case, spaces, invisible characters and Unicode forms ignored) with «Navnet er likt navnet til person N. Skriv noe som skiller dem, for eksempel etternavnet.» on the later person. Rule `same_name_as_earlier` in `wedding/rules/households.py`; tests in `tests/test_households.py` (also the seed) and `tests/test_admin_household_edit.py`. Moving a guest is DW-111.
+  status (2026-12-04): done in [a follow-up](spec-6-4-same-name-in-one-household.md): the household form (add and edit) refuses a name that reads the same as an earlier person's (case, spaces, invisible characters and Unicode forms ignored) with «Navnet er likt navnet til person N. Skriv noe som skiller dem, for eksempel etternavnet.» on the later person. Rule `same_name_as_earlier` in `wedding/rules/households.py`; tests in `tests/test_households.py` (also the seed) and `tests/test_admin_household_edit.py`. Moving a guest is DW-111 (done 2026-12-04).
 
 - <a id="dw-34"></a>source_spec: `.docs/implementation-artifacts/spec-2-1-start-the-answer-who-is-coming.md`
   summary: The Impeccable pass (Epic 1 retrospective action 8): map the RSVP form's raw px values in `static/css/site.css` to the spacing tokens where DESIGN.md allows.
@@ -731,6 +731,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 - <a id="dw-111"></a>source_spec: `.docs/implementation-artifacts/spec-6-4-same-name-in-one-household.md`
   summary: Moving a guest into another household (Story 8.1, `wedding/services/moves.py`) does not check names, so «Ola» can be moved into a household that already has «ola», and that household then cannot be saved in the household form until one is renamed. The move should refuse it with the same rule (`same_name_as_earlier`).
   evidence: medium. Edge Case Hunter and Verification Gap in the DW-33 review; the move dialog was being reworked in a parallel session, so it was not touched here.
+  status (2026-12-04): done in [a follow-up](spec-8-1-move-refuses-same-name.md): `move_guest` and the move page's choice step refuse a person whose name reads the same as someone in the target («Mål-husstanden har allerede en person som heter «…». Gi en av dem et navn som skiller dem, for eksempel med etternavnet, før du flytter personen.»), with the DW-33 rule (`move_name_problem` in `wedding/rules/households.py`). The choice step also says a target is full before the confirmation. The review widened the rule's invisible characters (soft hyphen, word joiner, direction marks), which the household form shares. Tests in `tests/test_guest_moves.py` and `tests/test_households.py`; MT-132.
 
 ## From the pretest polish, part 3 (tier-2 dialogs, 2026-12-04)
 
