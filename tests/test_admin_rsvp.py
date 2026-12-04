@@ -77,21 +77,34 @@ def test_the_couple_can_record_a_first_answer_through_the_shared_form(seeded):
     assert household.changed_at is None
 
 
+def _draft_of(response):
+    return signing.loads(response.cookies[COOKIE_NAME].value, salt=SALT)
+
+
 def test_the_couples_new_draft_names_the_first_member_and_the_households_revision(seeded):
-    """DW-32: `_owner` and `_merged` for the couple. With no draft, the couple's
-    mount starts one whose respondent is the household's first member and whose
-    revision is the household's, while a guest's own link names that guest."""
+    """DW-32: with no draft, the couple's mount starts one whose respondent is the
+    household's first member and whose revision is the household's; a guest's own
+    link names that guest instead. A draft that exists is kept as it is."""
     household = next(h for h in Household.objects.all() if h.guests.count() > 1)
     first, second = household.guests.order_by("id")[:2]
+    assert second.code
     Household.objects.filter(pk=household.pk).update(revision=3)
     attendance = {f"attendance_{guest.pk}": "no" for guest in household.guests.all()}
 
-    couple = log_in_as("testpar").post(_url(household), attendance)
-    draft = signing.loads(couple.cookies[COOKIE_NAME].value, salt=SALT)
-    assert (draft["resp"], draft["rev"]) == (first.pk, 3)
+    client = log_in_as("testpar")
+    couple = client.post(_url(household), attendance)
+    assert couple.status_code == 302
+    assert (_draft_of(couple)["resp"], _draft_of(couple)["rev"]) == (first.pk, 3)
 
     own = Client().post(f"/{second.code}/svar/", attendance)
-    assert signing.loads(own.cookies[COOKIE_NAME].value, salt=SALT)["resp"] == second.pk
+    assert own.status_code == 302
+    assert (_draft_of(own)["resp"], _draft_of(own)["rev"]) == (second.pk, 3)
+
+    # The couple's next post reads the draft it already has, so a newer
+    # revision does not restart it.
+    Household.objects.filter(pk=household.pk).update(revision=4)
+    again = client.post(_url(household), attendance)
+    assert (_draft_of(again)["resp"], _draft_of(again)["rev"]) == (first.pk, 3)
 
 
 def test_the_couple_can_send_the_shared_form_after_the_deadline(seeded_with_answers):
