@@ -407,7 +407,7 @@ Some Vipps payments and bank transfers have come in.
 
 ### 5.9 Guest list and links
 
-- **FR-49** The couple adds, edits and removes households and guests one by one. Each guest has a name and, optionally, a phone number and an email address, which the couple enters. [brief]
+- **FR-49** The couple adds, edits and removes households and guests one by one. Each guest has a name and, optionally, a phone number and an email address, which the couple enters. *Added 2026-12-04 ([DW-33](../../../implementation-artifacts/spec-6-4-same-name-in-one-household.md)): two people in one household need names that can be told apart, because the RSVP form names each person.* [brief]
 - **FR-50** The couple can move a guest to another household. [brief]
 - **FR-51** The couple can search for a guest by name, copy the guest's link and see their contact details. [UJ-3]
 - **FR-52** For each guest, the couple can copy a warm, ready-to-send invitation message with the guest's name and link, so the right link goes to the right person. **[2027]**

@@ -205,6 +205,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   summary: Household editing: two members with the same name read the same in legends, error lines and the error summary. Warn or require distinct names when the couple adds a guest.
   evidence: low. Blind review; no seed household has duplicates.
   triage (2026-11-29, DW-33): Routed for before local user testing · P2. [Story 6.4](spec-6-4-add-and-edit-households.md).
+  status (2026-12-04): done in [a follow-up](spec-6-4-same-name-in-one-household.md): the household form (add and edit) refuses a name that reads the same as an earlier person's (case, spaces, invisible characters and Unicode forms ignored) with «Navnet er likt navnet til person N. Skriv noe som skiller dem, for eksempel etternavnet.» on the later person. Rule `same_name_as_earlier` in `wedding/rules/households.py`; tests in `tests/test_households.py` (also the seed) and `tests/test_admin_household_edit.py`. Moving a guest is DW-111.
 
 - <a id="dw-34"></a>source_spec: `.docs/implementation-artifacts/spec-2-1-start-the-answer-who-is-coming.md`
   summary: The Impeccable pass (Epic 1 retrospective action 8): map the RSVP form's raw px values in `static/css/site.css` to the spacing tokens where DESIGN.md allows.
@@ -458,6 +459,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   evidence: Blind Hunter in the 3.2 review.
   status: open. Tidy when Story 6.1 builds the admin nav; contrast in the Impeccable polish story.
   triage (2026-11-29, DW-76): Routed for when next editing admin framing · P3. [Story 6.1](spec-6-1-helpers-see-everything-and-change-nothing.md).
+  status (2026-12-04): closed without code in [the DW-33 follow-up](spec-6-4-same-name-in-one-household.md). The override in `dashboard/errors.py` `_frame` is one line whose docstring says why (the helper's read-only line belongs to working pages); a parameter on `frame()` would be API for one caller. `test_the_helper_line_is_not_on_the_login_page_or_error_pages` in `tests/test_admin_overview.py` pins it. The note is now an underlined, upright link in `ink-muted` (5.50:1 on `panel-cream`, measured in DW-81; `tests/test_admin_overview.py` pins the link), and `overview/_progress.html`'s stale comment is fixed.
 
 - <a id="dw-77"></a>source_spec: `.docs/implementation-artifacts/spec-3-3-every-count-opens-the-people-behind-it.md`
   summary: Count-page headings read «Betaling: Delbetalt: 0 husstander» and «Fjelltur: vil gå: 3 personer» (double colon); the wording is `[forslag]`.
@@ -712,3 +714,9 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   summary: The count page for «Senger totalt» reads «Senger totalt: 3 personer»; the beds are counted per person, but the heading could say what is counted more plainly. Read with Rikke's copy review of the `[forslag]` admin texts.
   evidence: Edge Case Hunter printed every count heading for 0 and 1; older than this change.
   triage (2026-12-04, DW-109): Routed to Rikke's copy read of the admin texts · P3.
+
+## From the DW-33 follow-up (2026-12-04)
+
+- <a id="dw-111"></a>source_spec: `.docs/implementation-artifacts/spec-6-4-same-name-in-one-household.md`
+  summary: Moving a guest into another household (Story 8.1, `wedding/services/moves.py`) does not check names, so «Ola» can be moved into a household that already has «ola», and that household then cannot be saved in the household form until one is renamed. The move should refuse it with the same rule (`same_name_as_earlier`).
+  evidence: medium. Edge Case Hunter and Verification Gap in the DW-33 review; the move dialog was being reworked in a parallel session, so it was not touched here.
