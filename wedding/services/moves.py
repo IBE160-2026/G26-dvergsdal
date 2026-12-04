@@ -8,7 +8,12 @@ from django.utils import timezone
 
 from wedding.actors import Actor
 from wedding.models import Guest, Household, PersonAnswer, Submission
-from wedding.rules.households import MAX_HOUSEHOLD_SIZE, household_names, payment_message
+from wedding.rules.households import (
+    MAX_HOUSEHOLD_SIZE,
+    household_names,
+    move_name_problem,
+    payment_message,
+)
 from wedding.services.exceptions import InvalidHousehold, InvalidPaymentMessage, NotAllowed
 from wedding.services.households import profile_version
 from wedding.services.permissions import require_couple
@@ -102,6 +107,8 @@ def move_guest(
         )
     if len(target_members) >= MAX_HOUSEHOLD_SIZE:
         raise InvalidHousehold(f"Mål-husstanden kan ha høyst {MAX_HOUSEHOLD_SIZE} personer.")
+    if problem := move_name_problem([member.name for member in target_members], guest.name):
+        raise InvalidHousehold(problem)
 
     source_names = [member.name for member in source_members if member.pk != guest_id]
     target_names = [member.name for member in target_members] + [guest.name]

@@ -390,3 +390,46 @@ def test_move_confirmation_focuses_the_safe_action_and_cancels_back_to_the_link(
     assert "Feil: Mål-husstanden har endret seg" in page_text(stale_html)
     assert stale_html.count("autofocus") == 1
     assert html.count("autofocus") == 1
+
+
+@pytest.mark.parametrize("moved_name", ["ola", " OLA ", "O​la"])
+def test_move_refuses_a_name_that_reads_the_same_in_the_target(moved_name):
+    """DW-111: the same rule as the household form (DW-33)."""
+    couple = make_admin(User.Role.COUPLE)
+    source = create_household(couple, [NewGuest(moved_name), NewGuest("Bo")])
+    target = create_household(couple, [NewGuest("Ola"), NewGuest("Kari")])
+    guest = source.guests.get(name=moved_name.strip())
+    args = _move_args(source, target, guest)
+    with pytest.raises(InvalidHousehold, match="har allerede en person som heter «Ola»"):
+        move_guest(couple, **args)
+    guest.refresh_from_db()
+    assert guest.household_id == source.pk
+    assert not Submission.objects.filter(key=args["submission"]).exists()
+
+
+def test_move_ignores_equal_names_already_in_the_target():
+    """Only the moved person counts; an older repeat in the target is not a reason to refuse."""
+    couple = make_admin(User.Role.COUPLE)
+    source = create_household(couple, [NewGuest("Ada"), NewGuest("Bo")])
+    target = create_household(couple, [NewGuest("Cora"), NewGuest("Dag")])
+    target.guests.filter(name="Dag").update(name="cora")
+    target.refresh_from_db()
+    guest = source.guests.get(name="Ada")
+    assert move_guest(couple, **_move_args(source, target, guest)) is True
+    guest.refresh_from_db()
+    assert guest.household_id == target.pk
+
+
+def test_move_page_refuses_a_same_name_target_before_the_confirmation(seeded_with_answers):
+    couple = log_in_as("testpar")
+    guest = Guest.objects.get(name="Mona")
+    target = Household.objects.exclude(pk=guest.household_id).first()
+    Guest.objects.create(household=target, name="mona")
+    target.refresh_from_db()
+    path = reverse("dashboard:guest-move", args=[guest.household_id, guest.pk])
+    page = couple.post(path, {"target_id": str(target.pk)})
+    assert page.status_code == 200
+    assert not page.context["confirmation"]
+    assert "har allerede en person som heter «mona»" in page_text(page.content.decode())
+    guest.refresh_from_db()
+    assert guest.household_id != target.pk

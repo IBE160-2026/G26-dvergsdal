@@ -61,6 +61,22 @@ def same_name_as_earlier(names: Sequence[str]) -> dict[int, int]:
     return repeats
 
 
+def move_name_problem(target_names: Sequence[str], name: str) -> str | None:
+    """DW-111: a Norwegian refusal when `name` reads the same as someone in the target.
+
+    Only the moved person counts: two equal names already in the target (from
+    before DW-33) are the household form's to show, not a reason to block a move.
+    """
+    earlier = same_name_as_earlier([*target_names, name]).get(len(target_names))
+    if earlier is None:
+        return None
+    return (
+        f"Mål-husstanden har allerede en person som heter «{target_names[earlier]}». "
+        "Gi en av dem et navn som skiller dem, for eksempel med etternavnet, "
+        "før du flytter personen."
+    )
+
+
 def household_names(names: Sequence[str]) -> str:
     """FR-7, AD-4: the household as the hero's «for …» line names it, in the order given.
 
