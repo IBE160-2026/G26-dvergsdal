@@ -15,16 +15,18 @@ from django.urls import reverse
 
 from config.logging_filters import LogBudget
 from dashboard.forms import LOGIN_FAILED
-from dashboard.login_limits import THROTTLED_TEXT
+from dashboard.login_limits import THROTTLED_TEXT, UNAVAILABLE_TEXT
 from tests.helpers import PASSWORD, page_text
 from wedding.models import Guest
 from wedding.services.rate_limits import (
     UNAVAILABLE_RETRY_SECONDS,
     Limit,
+    LimiterUnavailable,
     finish_attempt,
     is_blocked,
     lock_key,
     reserve_attempt,
+    reserve_attempt_or_raise,
 )
 
 pytestmark = pytest.mark.django_db
@@ -309,8 +311,12 @@ def test_a_database_error_refuses_the_login_and_logs_the_real_cause(
         caplog.at_level(logging.WARNING),
     ):
         response = _post(client, "testpar", PASSWORD)
-    assert response.status_code == 429
+    # DW-107: nobody tried too often, so the page says the login is down, with 503.
+    assert response.status_code == 503
     assert response["Retry-After"] == str(UNAVAILABLE_RETRY_SECONDS)
+    assert UNAVAILABLE_TEXT in _text(response)
+    assert THROTTLED_TEXT not in _text(response)
+    assert f" retry_after={UNAVAILABLE_RETRY_SECONDS} reason=unavailable" in caplog.text
     assert "lock was not granted" not in caplog.text
     assert (
         "Rate limit database error (OperationalError, sqlstate=-): connection failed: "
@@ -366,6 +372,35 @@ def test_only_a_lock_timeout_is_logged_as_a_lock_not_granted(clock, caplog):
     assert caplog.messages == [
         "Rate limit lock was not granted in time (sqlstate=55P03); attempt refused"
     ]
+
+
+def test_only_a_database_error_raises_unavailable_for_the_login(clock, caplog):
+    """DW-107: a lock timeout is a plain refusal (others hold the lock); any other
+    database error raises `LimiterUnavailable`, while `reserve_attempt` refuses both."""
+    lock_timeout = _failing_database(
+        psycopg.errors.LockNotAvailable("canceling statement due to lock timeout")
+    )
+    down = _failing_database(psycopg.OperationalError("server closed the connection"))
+    limits = (Limit("db-test", "someone", 5),)
+    with patch("wedding.services.rate_limits._serialise", lock_timeout):
+        assert reserve_attempt_or_raise(limits) == (None, UNAVAILABLE_RETRY_SECONDS)
+    with patch("wedding.services.rate_limits._serialise", down):
+        with pytest.raises(LimiterUnavailable):
+            reserve_attempt_or_raise(limits)
+        assert reserve_attempt(limits) == (None, UNAVAILABLE_RETRY_SECONDS)
+
+
+def test_a_lock_timeout_still_refuses_the_login_as_too_many_attempts(
+    client, seeded_with_answers, clock
+):
+    failing = _failing_database(
+        psycopg.errors.LockNotAvailable("canceling statement due to lock timeout")
+    )
+    with patch("wedding.services.rate_limits._serialise", failing):
+        response = _post(client, "testpar", PASSWORD)
+    assert response.status_code == 429
+    assert THROTTLED_TEXT in _text(response)
+    assert UNAVAILABLE_TEXT not in _text(response)
 
 
 def test_a_database_error_after_authentication_is_logged(clock, caplog):

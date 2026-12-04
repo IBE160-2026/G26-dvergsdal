@@ -55,7 +55,16 @@ class _NotStored(Exception):
     """A reservation write did not persist; the transaction is rolled back."""
 
 
-def _log_database_error(error: DatabaseError, outcome: str) -> None:
+class LimiterUnavailable(Exception):
+    """The limiter's database failed, so the attempt was refused for that reason (DW-107).
+
+    Raised only by `reserve_attempt_or_raise`, after the error is logged. A lock
+    that was not granted in time is not this: it means other limiter
+    transactions held the lock, which is what many simultaneous attempts look like.
+    """
+
+
+def _log_database_error(error: DatabaseError, outcome: str) -> bool:
     """Log why the limiter's transaction failed, without guessing.
 
     Only a PostgreSQL lock timeout is a lock that was not granted. Anything else
@@ -66,6 +75,8 @@ def _log_database_error(error: DatabaseError, outcome: str) -> None:
     line is kept. Driver messages name the server and the database role, never a
     password, a guest or the attempted username. Each outcome has its own log
     budget, so refused link codes cannot hide a lost result.
+
+    Returns whether the error was a lock timeout.
     """
     cause = error.__cause__ or error
     code = getattr(cause, "sqlstate", None) or getattr(cause, "sqlite_errorname", None)
@@ -74,7 +85,7 @@ def _log_database_error(error: DatabaseError, outcome: str) -> None:
         _log.error(
             "Rate limit lock was not granted in time (sqlstate=%s); %s", code, outcome, extra=extra
         )
-        return
+        return True
     message = " | ".join(line.strip() for line in str(error).splitlines() if line.strip())
     _log.error(
         "Rate limit database error (%s, sqlstate=%s): %s; %s",
@@ -84,6 +95,7 @@ def _log_database_error(error: DatabaseError, outcome: str) -> None:
         outcome,
         extra=extra,
     )
+    return False
 
 
 def rate_limit_address(remote_addr: str) -> str:
@@ -268,11 +280,24 @@ def reserve_attempt(limits: Sequence[Limit]) -> tuple[Attempt | None, int]:
     attempt (fail closed).
     """
     try:
+        return reserve_attempt_or_raise(limits)
+    except LimiterUnavailable:
+        return None, UNAVAILABLE_RETRY_SECONDS
+
+
+def reserve_attempt_or_raise(limits: Sequence[Limit]) -> tuple[Attempt | None, int]:
+    """`reserve_attempt`, but a database error other than a lock timeout raises
+    `LimiterUnavailable`, so a caller can say the service is down instead of
+    «too many attempts» (DW-107). A full store and a lost write are still plain
+    refusals: the 6.6 review decided an attacker must not learn the store is full.
+    """
+    try:
         return _reserve(limits)
     except _NotStored:
         _log.error("Rate limit reservation was not stored; attempt refused")
     except DatabaseError as error:
-        _log_database_error(error, "attempt refused")
+        if not _log_database_error(error, "attempt refused"):
+            raise LimiterUnavailable from error
     return None, UNAVAILABLE_RETRY_SECONDS
 
 
