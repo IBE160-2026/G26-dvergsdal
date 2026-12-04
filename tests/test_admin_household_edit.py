@@ -196,3 +196,46 @@ def test_helpers_cannot_open_or_submit_either_editor(couple):
         assert helper.get(url).status_code == 403
         assert helper.post(url, {"state": couple.get(url).context["state"]}).status_code == 403
         assert Client().get(url).status_code == 302
+
+
+def test_a_name_equal_to_an_earlier_persons_is_named_and_nothing_is_saved(couple):
+    """DW-33: the guest's form names each person, so the couple must tell equal names apart."""
+    url = _add()
+    before = Household.objects.count()
+    data = _roster_data(couple, url, ["Ola Hansen", "Pia", " ola  HANSEN "])
+
+    response = couple.post(url, data)
+    html = response.content.decode()
+
+    assert response.status_code == 200
+    assert Household.objects.count() == before
+    assert 'href="#id_form-2-name"' in html
+    assert 'href="#id_form-0-name"' not in html
+    assert "Navnet er likt navnet til person 1. Skriv noe som skiller dem" in page_text(html)
+    # «person 1» is the number in the first person's own legend.
+    assert "Person 1" in page_text(html)
+    assert 'aria-describedby="id_form-2-name-error"' in html
+    assert 'id="id_form-2-name-error"' in html
+
+
+def test_an_edit_that_makes_two_names_equal_gets_no_preview(couple):
+    household = _household("Sigmund")
+    url = _edit(household)
+    data = _roster_data(couple, url, ["Sigmund", "sigmund"], action="preview", existing=2)
+
+    response = couple.post(url, data)
+
+    assert response.status_code == 200
+    assert "confirmation" not in response.context
+    assert "Navnet er likt navnet til person 1" in page_text(response.content.decode())
+    assert list(household.guests.values_list("name", flat=True)) == ["Sigmund", "bestemor"]
+
+
+def test_people_with_the_same_first_name_can_be_told_apart(couple):
+    url = _add()
+    response = couple.post(url, _roster_data(couple, url, ["Ola Hansen", "Ola d.y."]))
+    assert response.status_code == 302
+    assert list(_household("Ola d.y.").guests.values_list("name", flat=True)) == [
+        "Ola Hansen",
+        "Ola d.y.",
+    ]

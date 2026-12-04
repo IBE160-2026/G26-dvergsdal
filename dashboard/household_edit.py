@@ -13,7 +13,12 @@ from dashboard.access import admin_required
 from dashboard.navigation import frame
 from wedding.actors import AdminActor
 from wedding.models import PHONE_MAX_LENGTH, Household, User
-from wedding.rules.households import MAX_HOUSEHOLD_SIZE, household_names, payment_message
+from wedding.rules.households import (
+    MAX_HOUSEHOLD_SIZE,
+    household_names,
+    payment_message,
+    same_name_as_earlier,
+)
 from wedding.services.exceptions import NotAllowed, ServiceError
 from wedding.services.households import (
     EMAIL_MAX_LENGTH,
@@ -30,6 +35,10 @@ FORM_SALT = "dashboard.household.form.v1"
 CONFIRM_SALT = "dashboard.household.confirm.v1"
 MAX_AGE = 60 * 60
 FIELDS = (("name", "Navn"), ("phone", "Telefon"), ("email", "E-post"))
+SAME_NAME = (
+    "Navnet er likt navnet til person {number}. "
+    "Skriv noe som skiller dem, for eksempel etternavnet."
+)
 
 
 class PersonForm(forms.Form):
@@ -72,6 +81,12 @@ class PersonFormSet(forms.BaseFormSet):
         initial_count = len(self.initial or [])
         if self.initial_form_count() != initial_count or self.total_form_count() < initial_count:
             raise forms.ValidationError("Personene i husstanden må bli med i skjemaet.")
+        # DW-33: the guest's form names each person, so two equal names read the same.
+        names = [form.cleaned_data.get("name", "") for form in self.forms]
+        for index, earlier in same_name_as_earlier(names).items():
+            form = self.forms[index]
+            form.add_error("name", SAME_NAME.format(number=earlier + 1))
+            form.fields["name"].widget.attrs["aria-describedby"] = f"id_{form.prefix}-name-error"
 
 
 PeopleFormSet = forms.formset_factory(

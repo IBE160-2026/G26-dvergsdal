@@ -49,4 +49,4 @@ No additional implementation defect was identified for these acceptance criteria
 
 ## Follow-up from deferred work · 2026-11-29
 
-- [ ] **Before local user testing · P2.** Verify duplicate display names in a single household across the add/edit form and RSVP legends, errors and summaries. Support distinct field labels or an explanatory admin warning; avoid making real same-name guests impossible to invite. [DW-33](deferred-work.md#dw-33)
+- [x] **Before local user testing · P2.** *(Done 2026-12-04 in [the same-name follow-up](spec-6-4-same-name-in-one-household.md); moving a guest is DW-111.)* Verify duplicate display names in a single household across the add/edit form and RSVP legends, errors and summaries. Support distinct field labels or an explanatory admin warning; avoid making real same-name guests impossible to invite. [DW-33](deferred-work.md#dw-33)
