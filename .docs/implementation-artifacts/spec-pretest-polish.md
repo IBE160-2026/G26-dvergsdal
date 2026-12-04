@@ -16,6 +16,16 @@
 - [ ] **Before local user testing · P2.** Apply the approved white circle behind programme icons under forced colors; verify with dark forced-color simulation and a real contrast theme. [DW-27](deferred-work.md#dw-27)
 - [ ] **Before local user testing · P2.** Convert the three permitted px width breakpoints to em and remove their test exceptions after checking default and 20px text. [DW-29](deferred-work.md#dw-29)
 - [ ] **Before local user testing · P2.** Map RSVP raw spacing values to existing DESIGN.md tokens where applicable. [DW-34](deferred-work.md#dw-34)
-- [ ] **Before local user testing · P2.** Run Impeccable critique and audit against existing DESIGN.md and EXPERIENCE.md on the guest, RSVP and admin surfaces. Verify the narrow-width and 400px-height behavior. Record any design departures as proposals for Rikke. [DW-68](deferred-work.md#dw-68)
+- [x] **Before local user testing · P2.** Run Impeccable critique and audit against existing DESIGN.md and EXPERIENCE.md on the guest, RSVP and admin surfaces. Verify the narrow-width and 400px-height behavior. Record any design departures as proposals for Rikke. [DW-68](deferred-work.md#dw-68) (done 2026-12-04: [report](spec-impeccable-critique-audit.md); the fixes are the entries below)
 - [ ] **Before local user testing · P2.** Remove doubled punctuation from count headings, preserving the payment and hike categories and the suggested copy review. [DW-77](deferred-work.md#dw-77)
 - [ ] **Before local user testing · P2.** Use a visible target for household-row links at both viewport sizes, with Story 8.5. Review the allergy navigation link’s treatment and muted note contrast. [DW-81](deferred-work.md#dw-81)
+
+## Follow-up from the Impeccable critique and audit · 2026-12-04
+
+Found in [the critique and audit](spec-impeccable-critique-audit.md). All are inside DESIGN.md and EXPERIENCE.md; DW-101 and DW-102 wait for Rikke's answer in issues.md.
+
+- [ ] **P1.** Payment report form: the radio group as a `fieldset` with the question as `legend`. [DW-89](deferred-work.md#dw-89)
+- [ ] **P2.** Payment report form: DESIGN.md's choice control for the radios, no label colons, `inputmode="numeric"` on the amount, and a button that fits at 180 CSS px. [DW-90](deferred-work.md#dw-90), [DW-91](deferred-work.md#dw-91), [DW-92](deferred-work.md#dw-92), [DW-93](deferred-work.md#dw-93)
+- [ ] **P2.** A focus ring that stays inside the date field in Edge. [DW-94](deferred-work.md#dw-94)
+- [ ] **P3.** The closing line on the payment page, the withdrawal group on the receipt, the admin nav width on PC, the gap under «Kopier lenke», `text-wrap: pretty` and the missing components on `/stil/`. [DW-95](deferred-work.md#dw-95) to [DW-100](deferred-work.md#dw-100)
+- [ ] **Rikke.** Shorter allergy step and the PC search button. [DW-101](deferred-work.md#dw-101), [DW-102](deferred-work.md#dw-102)
