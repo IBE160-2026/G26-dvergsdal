@@ -321,7 +321,7 @@ def test_font_licences_are_committed_beside_the_fonts():
 
 def test_focus_ring_on_focus_and_press_in_the_surface_colour():
     """UX-DR15: 3px at 3px offset on `:focus-visible` and `:active`, coloured by surface.
-    Text-entry controls also ring on `:focus-within`, so the ring stays inside a date field
+    Date and time fields also ring on `:focus-within`, so the ring stays inside a date field
     when Tab moves between its parts (DW-94)."""
     rules = _rules(_css())
     focus_rules = [
@@ -332,7 +332,9 @@ def test_focus_ring_on_focus_and_press_in_the_surface_colour():
     assert [parts for parts, _body in focus_rules] == [
         [
             ":focus-visible",
-            ':where(input:not([type="radio"], [type="checkbox"]), select, textarea):focus-within',
+            ":where(input:is("
+            '[type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"]'
+            ")):focus-within",
             ":where(a, button, input, select, textarea, summary):active",
         ]
     ]
@@ -1253,7 +1255,7 @@ def test_style_sample_shows_the_form_admin_and_dialog_components(client):
         'class="admin-panel',
         'class="status-tag"',
         "status-tag status-tag--error",
-        'class="settings-confirm sample__dialog"',
+        'class="admin-panel settings-confirm sample__dialog"',
         'class="guest-dialog paper-sheet sample__dialog"',
         "/static/css/guest-dialog.css",
     ):

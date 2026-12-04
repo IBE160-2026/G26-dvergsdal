@@ -292,3 +292,14 @@ def test_closing_line_shows_only_after_a_report(client, seeded_with_answers):
     report_payment(resolve_code(SIGMUND), amount=900, method="vipps")
     after = client.get(f"/{SIGMUND}/svar/betal/").content.decode()
     assert closing in page_text(after)
+    failed = client.post(f"/{SIGMUND}/svar/betal/", {"amount": "abc", "method": "bank"})
+    assert "Feil:" in page_text(failed.content.decode())
+    assert closing not in page_text(failed.content.decode())
+
+
+def test_payment_form_labels_have_no_colon():
+    """DW-91: the form itself has no label suffix, so `label_tag` (used anywhere the
+    form is rendered with Django's helpers) writes no colon either."""
+    form = PaymentReportForm()
+    for name in ("amount", "method", "payer_name"):
+        assert ":</label>" not in str(form[name].label_tag()), name

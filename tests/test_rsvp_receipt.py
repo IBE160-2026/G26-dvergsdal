@@ -17,6 +17,7 @@ import pytest
 from django.utils import timezone
 
 from tests.helpers import page_text
+from tests.test_design_system import _css, _declarations
 from wedding.actors import SYSTEM
 from wedding.links import resolve_code
 from wedding.models import Consent, Guest, Settings
@@ -313,5 +314,4 @@ def test_the_withdrawal_buttons_are_their_own_group_on_the_receipt(client, seede
     group = html.index('<div class="receipt-withdrawal">')
     assert html.index("Endre betalingsopplysningene") < group
     assert group < html.index("Du kan nå trygt lukke invitasjonen.")
-    css = (Path(__file__).resolve().parent.parent / "static/css/site.css").read_text("utf-8")
-    assert ".receipt-withdrawal {\n  margin-top: var(--space-4);" in css
+    assert "margin-top: var(--space-4);" in _declarations(_css(), ".receipt-withdrawal")

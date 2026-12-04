@@ -348,14 +348,14 @@ a:active {
 
 /* ---------- Focus ring (UX-DR15, NFR-5) ----------
  * 3px at 3px offset on keyboard focus and on press (tap feedback), in the
- * colour for the surface it is painted on. Never removed. Text-entry controls
- * also ring on :focus-within: inside a date field Tab moves focus into the
- * day, month and year parts, and Edge then matches neither :focus-visible nor
- * :focus on the field (DW-94). Browsers already treat every focused text field
- * as :focus-visible, so nothing else changes. */
+ * colour for the surface it is painted on. Never removed. Date and time
+ * fields also ring on :focus-within: Tab moves focus into their day, month
+ * and year parts, and Edge then matches neither :focus-visible nor :focus on
+ * the field (DW-94). They are text entry, which browsers already show as
+ * :focus-visible, so nothing else changes. */
 
 :focus-visible,
-:where(input:not([type="radio"], [type="checkbox"]), select, textarea):focus-within,
+:where(input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"])):focus-within,
 :where(a, button, input, select, textarea, summary):active {
   outline: var(--space-focus-width) solid var(--focus-color);
   outline-offset: var(--space-focus-offset);

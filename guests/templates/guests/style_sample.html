@@ -106,7 +106,10 @@ EXPERIENCE.md.
                               id="sample-note"
                               rows="4"
                               aria-invalid="true"
-                              aria-describedby="sample-note_error"></textarea>
+                              aria-describedby="sample-note_hint sample-note_error">Tåler ikke gluten, heller ikke spor av det i sauser, dressinger eller brød. Det gjelder både til middag og til frokost, og hun vil gjerne at kjøkkenet sier fra om noe er usikkert, så spør hun selv om maten.</textarea>
+                    <p class="text-field__hint" id="sample-note_hint">
+                        Skriv bare det kjøkkenet trenger å vite, ingen diagnoser. Høyst 200 tegn.
+                    </p>
                 </div>
                 <fieldset class="form-group">
                     <legend>Hvordan betalte du?</legend>
@@ -147,7 +150,7 @@ EXPERIENCE.md.
                 </p>
             </div>
             <dialog open
-                    class="settings-confirm sample__dialog"
+                    class="admin-panel settings-confirm sample__dialog"
                     aria-labelledby="sample-admin-dialog">
                 <h3 id="sample-admin-dialog">Lage ny lenke til Arild?</h3>
                 <p>Arilds gamle lenke slutter å virke. De andre i husstanden beholder sine.</p>

@@ -15,7 +15,8 @@ are still readable. A labelled form lets the guest report or correct their
 current payment report: the amount and the payer as DESIGN.md text fields,
 the method as a fieldset with the question as legend and «Vipps»/«Bank» as
 choice rows, errors as «Feil: …» lines (pretest polish, DW-89 to DW-92). The
-closing line shows only once a report exists (DW-95).
+closing line shows only once a report exists and the page shows no error
+(DW-95).
 {% endcomment %}
 {% block title %}
     {% if balance > 0 %}Slik betaler du{% else %}Betalingsopplysninger{% endif %} – Invitasjon
@@ -69,7 +70,7 @@ closing line shows only once a report exists (DW-95).
                     <button class="button" type="submit">{% if payment_report %}Oppdater betalingsopplysningene{% else %}Jeg har betalt{% endif %}</button>
                 </div>
             </form>
-            {% if payment_report %}<p class="receipt-close">Du kan nå trygt lukke invitasjonen.</p>{% endif %}
+            {% if payment_report and not form.errors %}<p class="receipt-close">Du kan nå trygt lukke invitasjonen.</p>{% endif %}
             <p class="receipt-back">
                 <a href="{% url 'guests:front_page' code %}">Til invitasjonen</a>
             </p>
