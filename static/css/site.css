@@ -337,7 +337,8 @@ a:active {
 
 /* ---------- Column (UX-DR30, NFR-5) ----------
  * One centred column, at most content-max wide, with the side gutter. The
- * gutter narrows on the smallest phones (260–339.98px layout width) and at
+ * gutter narrows on the smallest phones (16.25–21.25em, 260–340px at the
+ * default text size) and at
  * 200 % zoom (below 260px, about 180 CSS px), so nothing scrolls sideways. */
 
 .column {
@@ -1024,7 +1025,7 @@ a:active {
 }
 
 .respondent {
-  margin-top: 4px;
+  margin-top: var(--space-1);
 }
 
 .respondent__switch {
@@ -1070,7 +1071,7 @@ a:active {
 }
 
 .form-group > legend {
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-1);
   padding: 0;
   font-size: var(--font-size-label);
   line-height: var(--line-height-label);
@@ -1082,7 +1083,7 @@ a:active {
   gap: var(--space-3);
   align-items: center;
   min-height: var(--space-target-min);
-  padding: 4px 0;
+  padding: var(--space-1) 0;
   cursor: pointer;
 }
 
@@ -1127,7 +1128,7 @@ a:active {
 }
 
 .error-summary__list {
-  margin: 4px 0 0;
+  margin: var(--space-1) 0 0;
   padding-left: 22px;
 }
 
@@ -1221,7 +1222,7 @@ a:active {
 
 .text-field__label {
   display: block;
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
   font-size: var(--font-size-label);
   line-height: var(--line-height-label);
   font-weight: var(--font-weight-label);
@@ -1247,7 +1248,7 @@ a:active {
 }
 
 .text-field__hint {
-  margin-top: 4px;
+  margin-top: var(--space-1);
   font-style: italic;
   color: var(--color-ink);
 }
@@ -1791,7 +1792,10 @@ button.guest-privacy-link:hover {
 }
 
 /* ---------- Narrow widths (UX-DR30, NFR-5) ----------
- * Gutters from DESIGN.md › Grid and gutters. From 260 to 339.98px the
+ * Gutters from DESIGN.md › Grid and gutters. Every breakpoint is in em, so it
+ * follows a larger default text size (DESIGN.md › Narrow widths, DW-29); the
+ * px widths below are at the 16px default. From 16.25 to 21.25em (260 to
+ * 340px) the
  * nav bar uses its tighter spacing, so it stays one 64px line at 320px, and
  * the hero its small-phone padding, so the names and the place stay on one
  * line and the hero fits the first screen. Below 300px a topic row stacks,
@@ -1801,7 +1805,7 @@ button.guest-privacy-link:hover {
  * UX-DR13). The jump links stack at their own, wider breakpoint (Jump links,
  * Story 1.6). */
 
-@media (max-width: 339.98px) {
+@media (max-width: 21.2487em) {
   .column {
     padding-inline: var(--space-gutter-small-phone);
   }
@@ -1824,13 +1828,19 @@ button.guest-privacy-link:hover {
   }
 }
 
-@media (max-width: 299.98px) {
+@media (max-width: 18.7487em) {
   .topic-row {
     flex-direction: column;
   }
 }
 
-@media (max-width: 259.98px) {
+/* Below 16.25em (260px at the default text size; in em, so it follows a
+ * larger default text size, DW-29) the narrow gutters, the RSVP form sheet's
+ * narrow gutter (Story 2.1) and the one-sided programme timeline share one
+ * query. The timeline (Story 1.7, UX-DR13): the line moves to the left edge
+ * and every event sits right of it, left-aligned, with its icon on the left
+ * and no overlap, so a name never runs into the next event at 180 CSS px. */
+@media (max-width: 16.2487em) {
   .column {
     padding-inline: var(--space-gutter-narrow);
   }
@@ -1842,15 +1852,11 @@ button.guest-privacy-link:hover {
   .story-sheet {
     padding-inline: var(--space-gutter-narrow);
   }
-}
 
-/* Story 1.7 (UX-DR13, UX-DR30, NFR-5): the programme timeline turns
- * one-sided. The line moves to the left edge and every event sits right of
- * it, left-aligned, with its icon on the left and no overlap, so a name never
- * runs into the next event at 180 CSS px. In em, like the jump links in Story
- * 1.6, so it follows a larger default text size: 16.2487em is 260px at the
- * 16px default. */
-@media (max-width: 16.2487em) {
+  .form-sheet {
+    padding-inline: var(--space-gutter-narrow);
+  }
+
   .programme-day .programme-timeline::before {
     left: 3px;
   }
@@ -1876,15 +1882,6 @@ button.guest-privacy-link:hover {
   .programme-day .programme-timeline li:nth-child(even)::after {
     left: 0;
     right: auto;
-  }
-}
-
-/* Story 2.1 (UX-DR30, NFR-5): the RSVP form's sheet takes the narrow gutter
- * at the same em width as the timeline, so its rows keep room at 180 CSS px
- * and with a larger default text size. */
-@media (max-width: 16.2487em) {
-  .form-sheet {
-    padding-inline: var(--space-gutter-narrow);
   }
 }
 
@@ -2003,6 +2000,15 @@ button.guest-privacy-link:hover {
   margin-bottom: var(--space-admin-gap);
 }
 
+/* A notice straight on the admin page (after save, move, removal) stands on
+ * cream, like every notice (DESIGN.md › Notice): the state colours on
+ * page-green were about 1.6:1. Found in the pretest polish, part 2. Its focus
+ * ring is drawn outside it, on the green, so it keeps the cream ring. */
+.admin-main > .notice {
+  margin-bottom: var(--space-admin-gap);
+  background-color: var(--color-panel-cream);
+}
+
 .admin-panel__action {
   margin-top: var(--space-4);
 }
@@ -2101,14 +2107,39 @@ button.guest-privacy-link:hover {
 }
 
 /* UX A3: the list behind a count; names wrap at any width and the back link is a 44px target. */
-.count-back-line {
+.count-back-line,
+.admin-link-line {
   margin: 0 0 var(--space-3);
 }
 
-.count-back {
+.count-back,
+.admin-link {
   display: inline-flex;
   align-items: center;
   min-height: var(--space-target-min);
+}
+
+/* The household row a household link lands on (DW-81): a 4px green-dark bar
+ * on the left and the field surface behind it. On a PC the phone list is
+ * hidden, so admin-row-target.js marks the table row with .is-target. */
+.guest-list li:target,
+.admin-desktop-table tr.is-target > * {
+  background-color: var(--color-field-surface);
+}
+
+.guest-list li:target,
+.admin-desktop-table tr.is-target > :first-child {
+  box-shadow: inset 4px 0 0 var(--color-green-dark);
+}
+
+.guest-list li:target {
+  padding-inline-start: var(--space-3);
+}
+
+/* The table wrapper scrolls sideways and so clips anything outside the
+ * table; a focused or marked row draws its outline inside. */
+.admin-desktop-table tr:focus-visible {
+  outline-offset: calc(-1 * var(--space-focus-width));
 }
 
 .count-list {
@@ -2471,6 +2502,24 @@ dialog.settings-confirm::backdrop {
   .programme-day .programme-timeline li::after {
     forced-color-adjust: none;
     background: CanvasText;
+  }
+
+  /* Rikke's choice of 2026-11-21 (DESIGN.md › programme-icon, DW-27): the dark
+   * PNG icons stand on a white circle, so they stay visible on a dark contrast
+   * theme. */
+  .programme-day .programme-timeline__icon {
+    forced-color-adjust: none;
+    padding: var(--space-1);
+    border-radius: 50%;
+    background-color: #fff;
+  }
+
+  /* The household row a link lands on (DW-81): box-shadow is dropped in
+   * forced colours, so the mark is an outline there. */
+  .guest-list li:target,
+  .admin-desktop-table tr.is-target {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }
 

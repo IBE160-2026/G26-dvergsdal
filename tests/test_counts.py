@@ -13,6 +13,7 @@ from dashboard.counts import (
     HOUSEHOLDS,
     PEOPLE,
     count_for,
+    count_heading,
     count_text,
     payment_statuses,
 )
@@ -72,3 +73,18 @@ def test_count_text_uses_the_right_plural():
 def test_an_unknown_slug_fails():
     with pytest.raises(KeyError):
         count_for("finnes-ikke")
+
+
+@pytest.mark.parametrize(
+    ("slug", "number", "expected"),
+    [
+        ("betaling-delbetalt", 0, "Betaling: Delbetalt · 0 husstander"),
+        ("betaling-betalt", 1, "Betaling: Betalt · 1 husstand"),
+        ("tur-ja", 3, "Fjelltur: vil gå · 3 personer"),
+        ("tur-kanskje", 1, "Fjelltur: kanskje · 1 person"),
+        ("kommer-husstander", 5, "Kommer: 5 husstander"),
+    ],
+)
+def test_count_heading_never_has_two_colons(slug, number, expected):
+    """DW-77: a title with its own colon takes « · » before the number."""
+    assert count_heading(count_for(slug), number) == expected

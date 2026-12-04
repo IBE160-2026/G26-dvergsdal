@@ -117,6 +117,14 @@ def count_text(kind: str, count: int) -> str:
     return persons(count) if kind == PEOPLE else households(count)
 
 
+def count_heading(count: Count, number: int) -> str:
+    """The count page's `h1` (FR-55): «Kommer: 9 personer». A title that already has a
+    colon («Betaling: Delbetalt») takes the number after « · » instead, so the heading
+    never has two colons (DW-77)."""
+    separator = " · " if ":" in count.title else ": "
+    return f"{count.title}{separator}{count_text(count.kind, number)}"
+
+
 def payment_statuses(
     facts: Sequence[GuestFacts],
     totals: Mapping[int, int],

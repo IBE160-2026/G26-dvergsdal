@@ -16,9 +16,6 @@ import re
 
 from tests.test_design_system import DESIGN, ROOT, _bodies, _css
 
-# Epic 1's px breakpoints, to be converted to em (deferred-work.md, Story 2.1).
-PX_ALLOWED = {"339.98px", "299.98px", "259.98px"}
-
 
 def _value(declarations: str, prop: str) -> str:
     values = re.findall(rf"(?<![-\w]){re.escape(prop)}\s*:\s*([^;]+);", declarations)
@@ -99,7 +96,8 @@ def test_actions_are_a_column_12px_apart_24px_below():
 def test_every_breakpoint_width_is_in_em():
     """UX-DR30, NFR-5 (DESIGN.md > Narrow widths, 2026-11-21): every width in a
     `@media` or `@container` query is in em, so it follows a larger default text
-    size; only Epic 1's three px breakpoints remain, routed to deferred-work.md."""
+    size. Epic 1's last three px breakpoints were converted in the pretest polish
+    (DW-29), so none is left."""
     css = _css()
     queries = re.findall(r"@(?:media|container)\s*([^{]+)\{", css)
     assert queries
@@ -110,4 +108,4 @@ def test_every_breakpoint_width_is_in_em():
     ]
     assert widths
     px = {value.strip() for value in widths if not value.strip().endswith("em")}
-    assert px == PX_ALLOWED
+    assert px == set()

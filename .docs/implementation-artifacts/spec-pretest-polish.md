@@ -12,13 +12,13 @@
 
 ## Follow-up from deferred work · 2026-11-29
 
-- [ ] **Before local user testing · P2.** Remeasure the already implemented front page in MT-11 at 360 × 560 and 320 × 568. [DW-26](deferred-work.md#dw-26)
-- [ ] **Before local user testing · P2.** Apply the approved white circle behind programme icons under forced colors; verify with dark forced-color simulation and a real contrast theme. [DW-27](deferred-work.md#dw-27)
-- [ ] **Before local user testing · P2.** Convert the three permitted px width breakpoints to em and remove their test exceptions after checking default and 20px text. [DW-29](deferred-work.md#dw-29)
-- [ ] **Before local user testing · P2.** Map RSVP raw spacing values to existing DESIGN.md tokens where applicable. [DW-34](deferred-work.md#dw-34)
+- [ ] **Before local user testing · P2.** Remeasure the already implemented front page in MT-11 at 360 × 560 and 320 × 568. [DW-26](deferred-work.md#dw-26) Measured again 2026-12-04 ([pretest polish, part 2](spec-pretest-polish-counts-breakpoints-preview-contrast.md), MT-11): 360 × 560 passes (552 px); 320 × 568 fails (578 px, the place line wraps), a question for Rikke in issues.md.
+- [x] **Before local user testing · P2.** Apply the approved white circle behind programme icons under forced colors; verify with dark forced-color simulation and a real contrast theme. [DW-27](deferred-work.md#dw-27) Done 2026-12-04 in [pretest polish, part 2](spec-pretest-polish-counts-breakpoints-preview-contrast.md); seen in Edge with emulated dark forced colours, the real Windows contrast theme is MT-2 for Rikke.
+- [x] **Before local user testing · P2.** Convert the three permitted px width breakpoints to em and remove their test exceptions after checking default and 20px text. [DW-29](deferred-work.md#dw-29) Done 2026-12-04 in [pretest polish, part 2](spec-pretest-polish-counts-breakpoints-preview-contrast.md).
+- [x] **Before local user testing · P2.** Map RSVP raw spacing values to existing DESIGN.md tokens where applicable. [DW-34](deferred-work.md#dw-34) Done 2026-12-04 in [pretest polish, part 2](spec-pretest-polish-counts-breakpoints-preview-contrast.md).
 - [x] **Before local user testing · P2.** Run Impeccable critique and audit against existing DESIGN.md and EXPERIENCE.md on the guest, RSVP and admin surfaces. Verify the narrow-width and 400px-height behavior. Record any design departures as proposals for Rikke. [DW-68](deferred-work.md#dw-68) (done 2026-12-04: [report](spec-impeccable-critique-audit.md); the fixes are the entries below)
-- [ ] **Before local user testing · P2.** Remove doubled punctuation from count headings, preserving the payment and hike categories and the suggested copy review. [DW-77](deferred-work.md#dw-77)
-- [ ] **Before local user testing · P2.** Use a visible target for household-row links at both viewport sizes, with Story 8.5. Review the allergy navigation link’s treatment and muted note contrast. [DW-81](deferred-work.md#dw-81)
+- [x] **Before local user testing · P2.** Remove doubled punctuation from count headings, preserving the payment and hike categories and the suggested copy review. [DW-77](deferred-work.md#dw-77) Done 2026-12-04 in [pretest polish, part 2](spec-pretest-polish-counts-breakpoints-preview-contrast.md).
+- [x] **Before local user testing · P2.** Use a visible target for household-row links at both viewport sizes, with Story 8.5. Review the allergy navigation link’s treatment and muted note contrast. [DW-81](deferred-work.md#dw-81) Done 2026-12-04 in [pretest polish, part 2](spec-pretest-polish-counts-breakpoints-preview-contrast.md).
 
 ## Follow-up from the Impeccable critique and audit · 2026-12-04
 

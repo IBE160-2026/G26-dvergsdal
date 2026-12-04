@@ -163,16 +163,19 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   evidence: high. Rikke chose B from screenshots (DESIGN.md › Hero spacing, note 2026-11-21); measured with injected CSS: place line 26px (one line), hero ends at 550px.
   status: done 2026-11-21 on `docs/svar-pa-apne-punkter`, because `tests/test_design_system.py` checks that the CSS tokens match DESIGN.md, so the two had to change together. MT-11 still re-measures it in the browser.
   triage (2026-11-29, DW-26): Routed for before local user testing · P2. [pretest polish story](spec-pretest-polish.md).
+  status: measured 2026-12-04 in the [pretest polish, part 2](spec-pretest-polish-counts-breakpoints-preview-contrast.md): measured again in Edge (MT-11, 2026-12-04): 360 × 560 passes for S and Y (hero ends at 552 px, `h1` one line); **320 × 568 fails**: the hero ends at 578 px because «Hardingasete · Hardanger» needs 279 px and has 276 px, so it wraps. `text-wrap: pretty` is not the cause (same with it switched off). Choosing between a tighter place line or hero padding at small phones and accepting 578 px is Rikke's call (issues.md); no code change.
 
 - <a id="dw-27"></a>source_spec: `.docs/planning-artifacts/ux-designs/ux-aill-handle-it-2026-11-10/DESIGN.md`
   summary: Epic 1 polish: under `@media (forced-colors: active)` give the programme icons `forced-color-adjust: none`, a white background, `border-radius: 50%` and 4px padding, so they stay visible on a dark contrast theme (DESIGN.md › programme-icon). Check with Playwright `forcedColors: 'active'`, `colorScheme: 'dark'`.
   evidence: high. Rikke chose this on 2026-11-21 from screenshots; today the dark PNGs almost disappear on the black sheet.
   triage (2026-11-29, DW-27): Routed for before local user testing · P2. [pretest polish story](spec-pretest-polish.md).
+  status: done 2026-12-04 in the [pretest polish, part 2](spec-pretest-polish-counts-breakpoints-preview-contrast.md): under forced colours the programme icons have `forced-color-adjust: none`, white background, 50% radius and 4px padding; Edge with emulated dark forced colours shows the white circles. The real Windows contrast theme is MT-2 on Rikke's machine. `test_programme_icons_stand_on_a_white_circle_in_forced_colours`.
 
 - <a id="dw-28"></a>source_spec: `.docs/implementation-artifacts/spec-1-4c-guest-pages-stay-private-headers-link-previews-and-logs.md`
   summary: Epic 1 polish: change the link preview to `og:title` «Bryllupsinvitasjon» and `og:description` «Åpne lenken for å se den.» in `wedding/templates/wedding/components/link-preview.html`, `tests/test_guest_privacy.py` and the expected result of MT-8 and MT-10 in `docs/manual-test-plan.md`; note the change in the 1.4c spec. Still no names, date or place.
   evidence: high. Rikke's wording, 2026-11-21 (replaces «Invitasjon» / «En personlig invitasjon. Åpne lenken for å se den.»).
   triage (2026-11-29, DW-28): Routed for before local user testing · P2. [Story 1.4c](spec-1-4c-guest-pages-stay-private-headers-link-previews-and-logs.md).
+  status: done 2026-12-04 in the [pretest polish, part 2](spec-pretest-polish-counts-breakpoints-preview-contrast.md): `og:title` «Bryllupsinvitasjon», `og:description` «Åpne lenken for å se den.»; `tests/test_guest_privacy.py`, MT-10's expected result and a note in the 1.4c spec.
 
 ## From Story 2.1 (2026-11-21)
 
@@ -180,6 +183,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   summary: Convert the three px breakpoints left in `static/css/site.css` (`max-width: 339.98px`, `299.98px` and `259.98px`, the Narrow widths section) to em, re-measured at the default text size and at 20px default text, in the Impeccable pass (Epic 1 retrospective action 8) or the next story that touches them. `tests/test_form_components.py` allows exactly these three; remove each from `PX_ALLOWED` as it is converted.
   evidence: medium. DESIGN.md › Narrow widths (rule of 2026-11-21) says every layout breakpoint is in em; Stories 1.5 to 1.7 each found a px breakpoint that broke at 20px default text.
   triage (2026-11-29, DW-29): Routed for before local user testing · P2. [pretest polish story](spec-pretest-polish.md).
+  status: done 2026-12-04 in the [pretest polish, part 2](spec-pretest-polish-counts-breakpoints-preview-contrast.md): `21.2487em`, `18.7487em`, `16.2487em`; the narrow gutters share the timeline's query; `PX_ALLOWED` is gone. Edge at 16px text: unchanged; at 20px: a 360px phone takes the small-phone gutter and stacks the topic rows; no sideways scroll at 180–360 px. DESIGN.md › Narrow widths note.
 
 - source_spec: `.docs/implementation-artifacts/spec-2-1-start-the-answer-who-is-coming.md`
   summary: Story 4.3 (locked states after the deadline): add a README step and a manual-test row that reaches the closed page and the answered household's read-only answer view by hand.
@@ -206,6 +210,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   summary: The Impeccable pass (Epic 1 retrospective action 8): map the RSVP form's raw px values in `static/css/site.css` to the spacing tokens where DESIGN.md allows.
   evidence: low. Blind review.
   triage (2026-11-29, DW-34): Routed for before local user testing · P2. [pretest polish story](spec-pretest-polish.md).
+  status: done 2026-12-04 in the [pretest polish, part 2](spec-pretest-polish-counts-breakpoints-preview-contrast.md): the raw `4px` margins and paddings in the RSVP form section are `--space-1`; values with no token (6, 18, 22, 26px), borders and radii stay.
 
 - <a id="dw-35"></a>source_spec: `.docs/implementation-artifacts/spec-2-1-start-the-answer-who-is-coming.md`
   summary: The settings-editing story: validate `rsvp_deadline`; `date.max` makes `is_past_deadline` overflow on `deadline + 1 day` and every /svar/ address would give 500.
@@ -459,6 +464,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   evidence: Blind Hunter and Edge Case Hunter in the 3.3 review; seen in MT-76.
   status: open (Impeccable polish story, epic 2 retro item 11).
   triage (2026-11-29, DW-77): Routed for before local user testing · P2. [pretest polish story](spec-pretest-polish.md).
+  status: done 2026-12-04 in the [pretest polish, part 2](spec-pretest-polish-counts-breakpoints-preview-contrast.md): `count_heading()` puts « · » before the number when the title has a colon: «Betaling: Delbetalt · 0 husstander», «Fjelltur: vil gå · 3 personer»; `test_count_headings_have_one_colon`.
 
 - source_spec: `.docs/implementation-artifacts/spec-3-3-every-count-opens-the-people-behind-it.md`
   summary: `tests/test_admin_count_page.py` imports `HELPER_LINE`, `log_in_as` and `SYNNE_UNTIL_7_2` from other test modules; move them to `tests/helpers.py`.
@@ -482,6 +488,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   evidence: Blind Hunter and Edge Case Hunter in the 3.4 review.
   status: open (Impeccable polish story, epic 2 retro item 11).
   triage (2026-11-29, DW-81): Routed for before local user testing · P2. [pretest polish story](spec-pretest-polish.md).
+  status: done 2026-12-04 in the [pretest polish, part 2](spec-pretest-polish-counts-breakpoints-preview-contrast.md): `:target` marks the phone row (4px green-dark bar, field surface; outline in forced colours); `admin-row-target.js` scrolls to and marks the table row on a PC and focuses it (Edge at 1280: the row is in view, Tab goes to its first link); after a save the «Svaret er lagret.» notice keeps focus, and the row is still scrolled into view and marked. «Legg til husstand» and «Allergilisten» use `admin-link`. Muted note contrast is already in DESIGN.md › Contrast pairs.
 
 - <a id="dw-82"></a>source_spec: `.docs/implementation-artifacts/spec-3-4-the-overview-of-every-household-and-the-allergy-list.md`
   summary: The allergy list has no print view, sort by name or export for Hardingasete.
@@ -698,3 +705,10 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   summary: In production, an empty or list-valued `REMOTE_ADDR` silently turns the login's address limit and the guest-link limit off; a budgeted warning would make a platform change visible.
   evidence: maybe-false, would be medium. Vercel's runtime today always sets `REMOTE_ADDR` from its own `X-Forwarded-For` (vc_init.py), and Vercel overwrites that header with one address, so the state is not reachable now. It would be proved by a log line `address=-` on a real request.
   triage (2026-12-04, DW-108): Deferred to the hosting story; the condition is written in the architecture (Throttling details).
+
+## From the pretest polish, part 2 (2026-12-04)
+
+- <a id="dw-109"></a>source_spec: `.docs/implementation-artifacts/spec-pretest-polish-counts-breakpoints-preview-contrast.md`
+  summary: The count page for «Senger totalt» reads «Senger totalt: 3 personer»; the beds are counted per person, but the heading could say what is counted more plainly. Read with Rikke's copy review of the `[forslag]` admin texts.
+  evidence: Edge Case Hunter printed every count heading for 0 and 1; older than this change.
+  triage (2026-12-04, DW-109): Routed to Rikke's copy read of the admin texts · P3.

@@ -1,12 +1,17 @@
 {% extends "dashboard/admin_base.html" %}
+{% load static %}
 {% comment %}
 A4, Gjester (Story 3.4; FR-48, FR-57, UX-DR42, UX-DR49). The count line comes from the view
 model, never from the template. One row per household, households that have not answered
 first; the tag «Ikke svart» is text plus icon (UX-DR17). Each name opens the household page.
-No allergy text here: it lives only on the allergy list
+A link ending in #husstand-<id> marks that row (:target on a phone; admin-row-target.js
+finds the table row on a PC, DW-81). No allergy text here: it lives only on the allergy list
 (FR-58). The texts are [forslag] (EXPERIENCE › A4).
 {% endcomment %}
 {% block title %}Gjester – Administrasjon{% endblock title %}
+{% block head %}
+    <script src="{% static 'js/admin-row-target.js' %}" defer></script>
+{% endblock head %}
 {% block admin_main_modifier %}{% if not search_query %} admin-main--wide-list{% endif %}{% endblock admin_main_modifier %}
 {% block admin_content %}
     <h1 class="admin-title">Gjester</h1>
@@ -19,12 +24,12 @@ No allergy text here: it lives only on the allergy list
     <p class="guest-summary">{{ guest_list.summary }}</p>
     {% include "dashboard/guest_search.html" %}
     {% if can_edit_answers %}
-        <p class="count-back-line">
-            <a class="count-back" href="{% url 'dashboard:household-add' %}">Legg til husstand</a>
+        <p class="admin-link-line">
+            <a class="admin-link" href="{% url 'dashboard:household-add' %}">Legg til husstand</a>
         </p>
     {% endif %}
-    <p class="count-back-line">
-        <a class="count-back" href="{% url 'dashboard:allergies' %}">Allergilisten</a>
+    <p class="admin-link-line">
+        <a class="admin-link" href="{% url 'dashboard:allergies' %}">Allergilisten</a>
     </p>
     {% if not search_query %}
         <section class="admin-panel" aria-label="Husstander">

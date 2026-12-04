@@ -26,7 +26,13 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 
 from dashboard.access import admin_required, safe_next
 from dashboard.attention import attention_context
-from dashboard.counts import HOUSEHOLDS, PAYMENTS, count_for, count_text, payment_statuses
+from dashboard.counts import (
+    HOUSEHOLDS,
+    PAYMENTS,
+    count_for,
+    count_heading,
+    payment_statuses,
+)
 from dashboard.forms import AdminLoginForm, PaymentForm, SettingsForm
 from dashboard.guest_list import build_allergy_list, build_guest_list
 from dashboard.guest_search import guest_search_context
@@ -377,7 +383,7 @@ def count_page(request: HttpRequest, slug: str) -> HttpResponse:
         "dashboard/count.html",
         {
             **frame(request, "home"),
-            "heading": f"{count.title}: {count_text(count.kind, len(ids))}",
+            "heading": count_heading(count, len(ids)),
             "rows": rows,
             "by_household": by_household,
             "empty_text": "Ingen husstander." if by_household else "Ingen personer.",
