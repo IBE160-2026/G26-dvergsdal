@@ -35,13 +35,10 @@ class MoveChoiceForm(forms.Form):
     def refuse(self, message: str) -> None:
         """A refused choice: the error is tied to the list, which gets focus on load."""
         self.add_error("target_id", message)
-        self.fields["target_id"].widget.attrs.update(
-            {
-                "aria-invalid": "true",
-                "aria-describedby": "id_target_id-error",
-                "autofocus": True,
-            }
-        )
+        attrs = self.fields["target_id"].widget.attrs
+        attrs["aria-invalid"] = "true"
+        attrs["aria-describedby"] = "id_target_id-error"
+        attrs["autofocus"] = True
 
 
 def _confirmed(confirmation: str, household_id: int, guest_id: int) -> dict:
