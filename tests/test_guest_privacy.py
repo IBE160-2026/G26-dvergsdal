@@ -209,12 +209,13 @@ def test_runserver_nostatic_comes_before_staticfiles(settings):
 
 
 def test_noindex_middleware_comes_before_whitenoise(settings):
-    """AD-15: directly after SecurityMiddleware and before WhiteNoise, which answers
-    static files without calling the middleware after it."""
+    """AD-15: first, so it also wraps SecurityMiddleware's redirect to HTTPS (DW-07),
+    and before WhiteNoise, which answers static files without calling the middleware
+    after it."""
     middleware = settings.MIDDLEWARE
-    noindex = middleware.index("config.middleware.noindex_middleware")
-    assert middleware[noindex - 1] == "django.middleware.security.SecurityMiddleware"
-    assert noindex < middleware.index("whitenoise.middleware.WhiteNoiseMiddleware")
+    assert middleware[0] == "config.middleware.noindex_middleware"
+    assert middleware[1] == "django.middleware.security.SecurityMiddleware"
+    assert middleware.index("whitenoise.middleware.WhiteNoiseMiddleware") == 2
 
 
 def test_referrer_policy_is_written_out_in_settings(settings):

@@ -112,6 +112,21 @@ def read_database(environ: Mapping[str, str], *, sqlite_path: Path) -> dict:
     }
 
 
+# Django's own rule for a strong key (`security.W009` in `check --deploy`).
+MIN_SECRET_KEY_LENGTH = 50
+MIN_SECRET_KEY_DISTINCT = 5
+INSECURE_KEY_PREFIX = "django-insecure-"
+
+
+def is_strong_secret_key(secret_key: str) -> bool:
+    """Whether the key passes Django's `security.W009` rule (AD-14, NFR-4)."""
+    return (
+        len(secret_key) >= MIN_SECRET_KEY_LENGTH
+        and len(set(secret_key)) >= MIN_SECRET_KEY_DISTINCT
+        and not secret_key.startswith(INSECURE_KEY_PREFIX)
+    )
+
+
 def production_problems(debug: bool, secret_key: str, allowed_hosts: list[str]) -> list[str]:
     """List every reason the app must not start with `APP_ENV=production` (AD-14, NFR-4).
 
@@ -121,14 +136,34 @@ def production_problems(debug: bool, secret_key: str, allowed_hosts: list[str]) 
     problems = []
     if debug:
         problems.append("DEBUG er slått på. Sett DEBUG=false.")
-    if not secret_key.strip() or secret_key == LOCAL_SECRET_KEY:
+    if not is_strong_secret_key(secret_key):
         problems.append(
-            "SECRET_KEY mangler eller er den lokale standardnøkkelen. "
-            "Sett en lang, tilfeldig nøkkel."
+            "SECRET_KEY mangler, er den lokale standardnøkkelen eller er for svak. "
+            f"Sett en tilfeldig nøkkel på minst {MIN_SECRET_KEY_LENGTH} tegn."
         )
     if not allowed_hosts:
         problems.append("ALLOWED_HOSTS er tom. Sett domenet nettsiden skal svare på.")
+    elif any("*" in host for host in allowed_hosts):
+        problems.append(
+            "ALLOWED_HOSTS inneholder «*». Sett domenet nettsiden skal svare på, uten jokertegn."
+        )
     return problems
+
+
+def csrf_trusted_origins(allowed_hosts: list[str]) -> list[str]:
+    """The HTTPS origins Django's CSRF check trusts, derived from ALLOWED_HOSTS (AD-14).
+
+    `example.com` gives `https://example.com`, and `.example.com` (the domain and
+    every subdomain, in Django's ALLOWED_HOSTS syntax) gives `https://*.example.com`
+    plus the bare domain. Deriving them means the host needs no extra variable.
+    """
+    origins = []
+    for host in allowed_hosts:
+        if host.startswith("."):
+            origins += [f"https://{host[1:]}", f"https://*{host}"]
+        else:
+            origins.append(f"https://{host}")
+    return origins
 
 
 def refusal_message(problems: list[str]) -> str:
