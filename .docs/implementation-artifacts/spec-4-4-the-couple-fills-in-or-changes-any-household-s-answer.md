@@ -68,5 +68,5 @@ MT-104 records a browser pass for the couple flow. Its historical helper GET exp
 
 ## Follow-up from deferred work · 2026-11-29
 
-- [ ] **When next extending admin RSVP tests · P3.** The test for a couple-recorded first answer covers draft creation at revision 0 indirectly. Add a precise assertion for the first-member fallback in a multi-member household when touching this test; cover the merge with a changed roster if the draft logic changes. [DW-32](deferred-work.md#dw-32)
+- [x] **When next extending admin RSVP tests · P3.** *(Done 2026-12-04 in [the first-member follow-up](spec-7-4-placeholder-guard-and-4-4-first-member.md); a roster changed under an existing draft stays for when the draft logic changes.)* The test for a couple-recorded first answer covers draft creation at revision 0 indirectly. Add a precise assertion for the first-member fallback in a multi-member household when touching this test; cover the merge with a changed roster if the draft logic changes. [DW-32](deferred-work.md#dw-32)
 - [ ] **Before local user testing · P2.** Exercise both guest↔couple conflicts at the HTTP boundary. Assert the relevant sender/wording, the displayed differences and unchanged persisted answer/version after the refused submission. Runtime wording exists; the tests remain. [DW-57](deferred-work.md#dw-57)
