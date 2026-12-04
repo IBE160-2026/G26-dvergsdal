@@ -217,11 +217,11 @@ Appen trenger ingen innstillinger for å kjøre lokalt: alt har trygge standardv
 |---|---|---|---|
 | `APP_ENV` | `local` | (settes til `production`) | `local` eller `production`, skrevet nøyaktig slik. Alt annet (for eksempel `prod`) gjør at appen nekter å starte. |
 | `DEBUG` | `true` | `false` | Djangos feilsøkingssider. |
-| `SECRET_KEY` | en fast nøkkel bare for lokal bruk | ingen brukbar: den lokale nøkkelen godtas ikke | Signeringsnøkkel. Produksjon må ha sin egen lange, tilfeldige nøkkel. |
-| `ALLOWED_HOSTS` | `localhost,127.0.0.1,[::1]` | tom: må settes | Kommaseparerte domenenavn nettsiden svarer på. |
+| `SECRET_KEY` | en fast nøkkel bare for lokal bruk | ingen brukbar: den lokale nøkkelen godtas ikke | Signeringsnøkkel. Produksjon må ha sin egen tilfeldige nøkkel på minst 50 tegn. |
+| `ALLOWED_HOSTS` | `localhost,127.0.0.1,[::1]` | tom: må settes | Kommaseparerte domenenavn nettsiden svarer på, uten `*`. I produksjon blir de også de eneste opphavene skjemaene godtas fra (`https://domenet`). |
 | `DATABASE_URL` | tom: den lokale filen `db.sqlite3` | adressen til PostgreSQL-databasen | `postgresql://bruker:passord@vert/database?sslmode=require`. Tom betyr SQLite, som kommandoene over bruker. Adressen inneholder passordet og skal aldri committes eller limes inn i chat. |
 
-Med `APP_ENV=production` nekter appen å starte hvis `DEBUG` er på, `SECRET_KEY` mangler eller er den lokale nøkkelen, eller `ALLOWED_HOSTS` er tom. Meldingen sier hva som må rettes. En `DATABASE_URL` som ikke er en PostgreSQL-adresse nektes også, uten å gjenta adressen i meldingen.
+Med `APP_ENV=production` nekter appen å starte hvis `DEBUG` er på, `SECRET_KEY` mangler, er den lokale nøkkelen eller er kortere enn 50 tegn (Djangos egen regel), eller `ALLOWED_HOSTS` er tom eller inneholder `*`. Meldingen sier hva som må rettes. Samtidig slås HTTPS-innstillingene på: siden regnes som HTTPS når vertens proxy sier det (`X-Forwarded-Proto`), vanlig HTTP sendes videre til HTTPS, informasjonskapslene sendes bare over HTTPS, og HSTS gjelder i én time. `uv run manage.py check --deploy` er da uten funn; de tre bevisste unntakene står forklart i `config/settings.py`. En `DATABASE_URL` som ikke er en PostgreSQL-adresse nektes også, uten å gjenta adressen i meldingen.
 
 Slik bruker du en egen innstillingsfil (valgfritt):
 
