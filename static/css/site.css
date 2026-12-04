@@ -246,6 +246,15 @@ b {
   font-weight: 600;
 }
 
+/* Body text avoids a single word on its last line where the browser can
+ * (DW-99). It changes no size, colour or spacing; headings keep `balance`. */
+p,
+li,
+dt,
+dd {
+  text-wrap: pretty;
+}
+
 /* Links inherit the text colour and are always underlined, never colour alone
  * (DESIGN.md › Text link). */
 a {
@@ -339,9 +348,14 @@ a:active {
 
 /* ---------- Focus ring (UX-DR15, NFR-5) ----------
  * 3px at 3px offset on keyboard focus and on press (tap feedback), in the
- * colour for the surface it is painted on. Never removed. */
+ * colour for the surface it is painted on. Never removed. Text-entry controls
+ * also ring on :focus-within: inside a date field Tab moves focus into the
+ * day, month and year parts, and Edge then matches neither :focus-visible nor
+ * :focus on the field (DW-94). Browsers already treat every focused text field
+ * as :focus-visible, so nothing else changes. */
 
 :focus-visible,
+:where(input:not([type="radio"], [type="checkbox"]), select, textarea):focus-within,
 :where(a, button, input, select, textarea, summary):active {
   outline: var(--space-focus-width) solid var(--focus-color);
   outline-offset: var(--space-focus-offset);
@@ -376,6 +390,11 @@ a:active {
   line-height: var(--line-height-button);
   text-align: center;
   text-decoration: none;
+  /* A long word («betalingsopplysningene») breaks inside the button at 200 %
+   * zoom on a phone instead of running out of it (NFR-5, DW-93). The body's
+   * break-word does not lower the flex item's minimum width; anywhere does.
+   * Hyphenation is inherited from the body. */
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
@@ -1347,11 +1366,24 @@ a:active {
   margin-top: var(--space-4);
 }
 
-.receipt-close {
+/* `.form-sheet p` sets every paragraph's margin to 0, so these two name the
+ * sheet to keep their space (the closing line was flush under the buttons). */
+.form-sheet .receipt-close {
   margin-top: var(--space-4);
 }
 
-.receipt-back {
+/* The «Trekk samtykket for …» buttons on the receipt are their own group,
+ * apart from the payment lines above them (DW-96). */
+.receipt-withdrawal {
+  margin-top: var(--space-4);
+}
+
+.receipt-withdrawal form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.form-sheet .receipt-back {
   margin-top: var(--space-3);
 }
 
@@ -1405,27 +1437,6 @@ a:active {
 /* `.button` sets display, so the attribute alone would not hide it. */
 .pay-list__copy .button[hidden] {
   display: none;
-}
-
-.payment-report-form .form-field {
-  display: grid;
-  gap: 6px;
-  margin: 18px 0;
-}
-
-.payment-report-form input[type="text"] {
-  width: 100%;
-  min-height: var(--space-target-min);
-  padding: 8px 10px;
-  border: 1px solid var(--color-green-dark);
-  border-radius: 3px;
-  font: inherit;
-}
-
-.payment-report-form ul {
-  margin: 0;
-  padding-left: 22px;
-  color: var(--color-error);
 }
 
 /* ---------- Footer band (FR-6, UX-DR12; DESIGN.md › Footer band) ----------
@@ -1983,6 +1994,11 @@ button.guest-privacy-link:hover {
   margin-top: var(--space-admin-gap);
 }
 
+/* «Lag ny lenke til …» under «Kopier lenke» on the household page (DW-98). */
+.admin-panel .pay-list__after {
+  margin-top: var(--space-2);
+}
+
 .admin-panel .notice {
   margin-bottom: var(--space-admin-gap);
 }
@@ -2176,6 +2192,8 @@ a.guest-list__names {
 
 @media (min-width: 60em) {
   .admin-main--wide-list { max-width: 72rem; }
+  /* The nav starts where the wide page starts (DW-97). */
+  .admin-page:has(.admin-main--wide-list) :is(.admin-nav__inner, .admin-readonly) { max-width: 72rem; }
   .admin-mobile-list { display: none; }
   .admin-desktop-table-wrap { display: block; overflow-x: auto; }
   .admin-desktop-table { width: 100%; border-collapse: collapse; text-align: left; }

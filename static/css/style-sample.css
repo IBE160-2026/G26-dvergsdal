@@ -83,3 +83,12 @@
 .sample__chip--success { background-color: var(--color-success); }
 .sample__chip--warning { background-color: var(--color-warning); }
 .sample__chip--scrim { background-color: var(--color-scrim); }
+
+/* The two dialogs are shown open and in the page flow, so their look can be
+ * checked without the script that opens them as modals (DW-100). Relative,
+ * not static, so the paper sheet's edge stays on the guest dialog. */
+.sample .sample__dialog {
+  position: relative;
+  inset: auto;
+  margin: var(--space-4) 0 0;
+}
