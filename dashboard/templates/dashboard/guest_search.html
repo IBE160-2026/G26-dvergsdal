@@ -3,7 +3,7 @@
          tabindex="-1"
          aria-label="Finn en gjest"
          {% if search_query %}aria-describedby="guest-search-status"{% endif %}>
-    <form class="settings-form"
+    <form class="settings-form settings-form--search"
           action="{% url 'dashboard:guests' %}#gjeste-sok"
           method="get"
           role="search">
