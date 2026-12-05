@@ -179,5 +179,5 @@
 - [ ] 2026-12-04 [siste-tekniske-rester](902-2026-12-04-21-27-06-siste-tekniske-rester.md) — **Rikke:** etter neste deploy, se i Vercel → Logs at `Rate limit has no client address` ikke dukker opp ved vanlige sidevisninger ([DW-108](../../.docs/implementation-artifacts/deferred-work.md#dw-108)).
 - [ ] 2026-12-05 [rikkes-valg-og-oversikt](901-2026-12-05-08-45-50-rikkes-valg-og-oversikt.md) — **Rikke:** hør allergisteget med NVDA. Kryss av «Ingen allergier eller matbehov» og hør at det er forståelig at kategoriene forsvinner (MT-134).
 - [ ] 2026-12-05 [rikkes-valg-og-oversikt](901-2026-12-05-08-45-50-rikkes-valg-og-oversikt.md) — Etter at PR-en er slått sammen: sjekk i Vercel at en ny gren ikke lager en forhåndsvisning.
-- [ ] 2026-12-05 [demo-for-sensor](900-2026-12-05-17-31-06-demo-for-sensor.md) — Bytt passordet til demo-databasen i Neon (det ble limt inn i chatten), legg den nye pooler-adressen inn i Vercel-demoen og gjør en Redeploy.
+- [x] 2026-12-05 [demo-for-sensor](900-2026-12-05-17-31-06-demo-for-sensor.md) — Bytt passordet til demo-databasen i Neon (det ble limt inn i chatten), legg den nye pooler-adressen inn i Vercel-demoen og gjør en Redeploy. (løst 2026-12-05)
 - [ ] 2026-12-05 [demo-for-sensor](900-2026-12-05-17-31-06-demo-for-sensor.md) — Kjør `seed_testdata` mot demoen rett før innlevering (svarfristen går ut 2027-01-04).
