@@ -727,6 +727,19 @@ def test_the_place_line_tightens_where_it_stops_fitting_a_small_phone():
     assert "letter-spacing: var(--letter-spacing-place-line);" in _bodies(outside, ".hero__place")
 
 
+def test_the_search_button_sits_beside_the_field_on_a_pc():
+    """DW-102 (Rikke's decisions 2026-12-05): from 60em the guest search puts
+    «Søk» beside the field at its natural width; below, the button keeps the
+    full width every form button has on a phone."""
+    css = _css()
+    query = css.rindex("@media (min-width: 60em)", 0, css.index(".settings-form--search"))
+    wide = _block(css[query:], "@media (min-width: 60em) {")
+    assert "grid-template-columns: minmax(0, 1fr) auto;" in _bodies(wide, ".settings-form--search")
+    assert "width: auto;" in _bodies(wide, ".settings-form--search .button")
+    template = Path("dashboard/templates/dashboard/guest_search.html").read_text(encoding="utf-8")
+    assert 'class="settings-form settings-form--search"' in template
+
+
 def test_info_sheet_jump_target_draws_no_ring_but_keeps_its_outline_rule():
     """NFR-5, UX-DR12: an info sheet takes focus only from its jump link
     (tabindex -1), so like #svar its ring is transparent rather than removed."""

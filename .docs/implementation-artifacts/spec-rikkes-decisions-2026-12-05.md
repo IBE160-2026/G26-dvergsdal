@@ -2,7 +2,7 @@
 title: "Rikke's decisions 2026-12-05: withdrawal wording, allergy categories, search button, place line"
 type: 'feature'
 created: '2026-12-05'
-status: 'in-progress'
+status: 'done'
 route: 'oneshot'
 review_loop_iteration: 0
 context: []
@@ -32,3 +32,24 @@ context: []
   - Place line: `static/css/site.css` (the existing `@media (max-width: 22.49em)` block) and DESIGN.md › Narrow widths.
   - Bookkeeping: `docs/manual-test-plan.md` (MT-11 re-run and a new row for the allergy reveal) and `deferred-work.md` statuses.
 - No migration and no server-side rule changes.
+- Built as planned. The place-line rule sits inside the existing `@media (max-width: 22.49em)` block, because `tests/test_design_system.py` reads one block per breakpoint. The allergy template comment carries no date, because `test_no_name_or_date_is_written_in_the_templates` forbids one.
+- Rikke answered mid-build that all the `[forslag]` wording is fine. EXPERIENCE.md's microcopy rows are marked approved, and DW-109 is closed with «Senger totalt» kept as built.
+- Two config decisions from the same answer are separate commits outside this story: `vercel.json` deploys only `main` (previews off), and DW-05 is accepted.
+- Verification: `uv run pytest` (whole suite green after the fixes), `ruff check`, `ruff format --check` and `djlint --check`. Playwright 1.65.2 against Edge 158 ran MT-11 (hero ends at 552px at 360 × 560 and 320 × 568), MT-134 (allergy reveal) and MT-135 (search button), recorded in `docs/manual-test-plan.md`.
+
+## Review Triage Log
+
+Blind Hunter, one pass:
+
+- MT-132 named instead of MT-134 in the test docstrings: low, patched.
+- deferred-work.md statuses not updated: medium, patched (DW-05, DW-101, DW-102, DW-103 note, the 7.2 wording entry, DW-109).
+- issues.md and the session log missing: medium, handled by the `sesjonslogg` step after this story.
+- Spec still in-progress with no verification: patched here.
+- `mockups/privacy-1.html` and spec 7.2 keep the old line: false as a defect. Both are dated records of what was approved then. EXPERIENCE.md, the living source, records the 2026-12-05 change next to the mockup link.
+- No `aria-expanded`/live region when the categories hide: low, rejected. This is the conditional-reveal pattern: the hidden content comes after the checkbox in reading order, focus stays on the checkbox, and GOV.UK removed `aria-expanded` from conditional reveals because screen readers announced it confusingly. The no-JS path shows everything. A screen-reader run is still listed in MT-134.
+- 0.05em is hard-coded rather than a token: low, rejected. One narrow-width override is documented in DESIGN.md › Narrow widths and tested, and adding a token would mean a new DESIGN frontmatter entry for a single media query.
+- No automated test for DW-102: low, patched (`test_the_search_button_sits_beside_the_field_on_a_pc`).
+- MT-135 missed the bottom-edge result and run details: low, patched.
+- MT-11 re-run missed the Edge version: low, patched.
+- The DESIGN.md note sat in the 2026-11-20 hero paragraph: low, patched (moved to Narrow widths).
+- The allergy test's lazy regex and missing outside-the-block checks: low, patched (no nested `div`; note, consent and confirmation asserted outside).

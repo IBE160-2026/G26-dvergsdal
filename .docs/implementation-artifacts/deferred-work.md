@@ -42,6 +42,7 @@ Use the linked story for implementation and verification. The original entries b
   evidence: medium. Only Django's own loggers are masked; no production server is chosen yet, so its log cannot be configured or tested.
   triage (2026-11-29, DW-05): Routed for after hosting is chosen · P1. [hosting story](spec-hosting-and-launch-verification.md).
   status (2026-12-04, [follow-up](spec-hosting-production-settings.md)): still open. The app's own logs mask codes and searches; Vercel's request log (kept 1 hour on Hobby, Rikke's decision 2026-12-03) shows the path and cannot be masked on that plan. Needs a look in the Vercel dashboard by Rikke.
+  status (2026-12-05): accepted by Rikke. Vercel's own request log may show a link code for one hour on Hobby; the app's logs stay masked.
 
 - <a id="dw-06"></a>source_spec: `.docs/implementation-artifacts/spec-1-4c-guest-pages-stay-private-headers-link-previews-and-logs.md`
   summary: Hosting (no story yet): behind a TLS proxy, set `SECURE_PROXY_SSL_HEADER` (and trust only the proxy's header), or `request.scheme` stays `http` and `og:image` says `http://`, which chat apps may refuse or fetch insecurely.
@@ -545,6 +546,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 - source_spec: `.docs/implementation-artifacts/spec-7-2-confirm-withdrawal-dialog.md`
   summary: The withdrawal dialog's approved wording «Kjøkkenet får ikke vite om dem» contradicts the privacy page («Har kjøkkenet allerede fått dem, ber vi kjøkkenet om å slette dem også») once allergy data has gone to Hardingasete; Rikke should choose one wording before any handoff.
   evidence: Review pass 1 of the 7.2 follow-up (2026-11-30). EXPERIENCE.md › Consent & Privacy has the dialog text, and `guests/templates/guests/privacy_page.html` has the 7.1 text. Tied to DW-82 (the minimum data the kitchen gets).
+  status (2026-12-05, [spec](spec-rikkes-decisions-2026-12-05.md)): done. Rikke chose «Dersom kjøkkenet allerede har fått dem, ber vi kjøkkenet slette dem også.», which matches the privacy page.
 
 - source_spec: `.docs/implementation-artifacts/spec-7-2-confirm-withdrawal-dialog.md`
   summary: MT-125 (the withdrawal dialog) was run only by the AI agent in Edge at 360 × 560. A PC width, forced colours, a screen reader reading the alertdialog, and a run by a person remain.
@@ -676,16 +678,19 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   summary: Allergy step: a household of four gets four sets of 8 checkboxes, a note, consent and a confirmation. Proposal: hide the categories for a person while «Ingen allergier eller matbehov» is ticked.
   evidence: I-13. 4,100px tall at 360 px for three people. It changes the step's behaviour in EXPERIENCE.md, so it is Rikke's choice.
   triage (2026-12-04, DW-101): Question for Rikke in `.logs/rikke/issues.md`; not built until she answers.
+  status (2026-12-05, [spec](spec-rikkes-decisions-2026-12-05.md)): done. Rikke said yes; rsvp-allergies.js hides the or-line and categories while «Ingen …» is ticked (MT-134).
 
 - <a id="dw-102"></a>source_spec: `.docs/implementation-artifacts/spec-impeccable-critique-audit.md`
   summary: Admin Gjester on a PC: the primary «Søk» button fills the 72rem panel (about 1100px). Proposal: put it beside the field at its natural width at ≥ 60em.
   evidence: I-14. Screenshot at 1280 px. A change to the button component on PC, so it is Rikke's choice.
   triage (2026-12-04, DW-102): Question for Rikke in `.logs/rikke/issues.md`; not built until she answers.
+  status (2026-12-05, [spec](spec-rikkes-decisions-2026-12-05.md)): done. Rikke left it to Claude; «Søk» sits beside the field at natural width from 60em (MT-135).
 
 - <a id="dw-103"></a>source_spec: `.docs/implementation-artifacts/spec-impeccable-critique-audit.md`
   summary: Detector `wide-tracking`: `letter-spacing: 0.08em` on `.hero__place`.
   evidence: I-15.
   triage (2026-12-04, DW-103): Rejected: DESIGN.md › Typography pins small capitals with this spacing for the hero date and place; the brief wins.
+  note (2026-12-05, [spec](spec-rikkes-decisions-2026-12-05.md)): below 22.5em the place line now takes 0.05em so it fits a 320px phone (MT-11); 0.08em stays from 22.5em up.
 
 - <a id="dw-104"></a>source_spec: `.docs/implementation-artifacts/spec-impeccable-critique-audit.md`
   summary: Praktisk: «Området rundt» showed an empty lace frame in a full-page screenshot.
@@ -720,6 +725,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   summary: The count page for «Senger totalt» reads «Senger totalt: 3 personer»; the beds are counted per person, but the heading could say what is counted more plainly. Read with Rikke's copy review of the `[forslag]` admin texts.
   evidence: Edge Case Hunter printed every count heading for 0 and 1; older than this change.
   triage (2026-12-04, DW-109): Routed to Rikke's copy read of the admin texts · P3.
+  status (2026-12-05, [spec](spec-rikkes-decisions-2026-12-05.md)): closed. Rikke read the admin texts, «Senger totalt» included, and said all of them are fine; the heading stays as built.
 
 ## From the DW-107 follow-up (2026-12-04)
 
