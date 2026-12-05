@@ -93,7 +93,7 @@ Demoen ligger på <https://g26-dvergsdal-demo.vercel.app/>. Den er et eget Verce
 - Arild har svart for en husstand på fire og betalt en del: <https://g26-dvergsdal-demo.vercel.app/test-arild000000000000/>
 - Mona har ikke svart ennå: <https://g26-dvergsdal-demo.vercel.app/test-mona0000000000000/>
 
-Admin ligger på <https://g26-dvergsdal-demo.vercel.app/admin/logg-inn/>, med `testpar` eller `testhjelper` og passordet `bryllup-test-2028`. Alle som har adressen kan logge inn og endre demoen, så den er ikke et sted for ekte opplysninger. Svarfristen er 30 dager etter at testdataene sist ble lagt inn. Etter den er svarskjemaet låst, og demoen viser de låste visningene. Demoen settes tilbake slik det står under [Publisere på Vercel og Neon](#publisere-på-vercel-og-neon).
+Admin ligger på <https://g26-dvergsdal-demo.vercel.app/admin/logg-inn/>, med `testpar` eller `testhjelper` og passordet `bryllup-test-2028`. Alle som har adressen kan logge inn og endre demoen, så den er ikke et sted for ekte opplysninger. Svarfristen i demoen er satt til 1. mars 2027 under Innstillinger, slik at svarskjemaet er åpent gjennom sensuren. Etter fristen er svarskjemaet låst, og demoen viser de låste visningene. Demoen settes tilbake slik det står under [Publisere på Vercel og Neon](#publisere-på-vercel-og-neon).
 
 ## Admin
 
@@ -267,7 +267,7 @@ uv run manage.py create_admin <brukernavn> --role couple
 
 Lukk terminalvinduet etterpå. Nye versjoner publiseres av Vercel når en pull request slås sammen i `main`. Endres en miljøvariabel, må siden deployes på nytt. `migrate` lager også innstillingene med plassholdere (alle priser 0 kr): brudeparet må fylle dem ut under **Innstillinger** i admin før noen svarer. Neons gratisnivå har bare kort gjenopprettingshistorikk, så sikkerhetskopiering er ikke løst ennå; se hosting-storyen.
 
-Demoen (se [Demo på nett](#demo-på-nett)) er satt opp på samme måte, som prosjektet `g26-dvergsdal-demo` i Vercel med en egen Neon-database (`g26-demo`), egen `SECRET_KEY` og `ALLOWED_HOSTS=g26-dvergsdal-demo.vercel.app`. I stedet for `create_admin` fylles den med testdata. `seed_testdata` nekter å kjøre med `APP_ENV=production`, så kommandoen kjøres fra en lokal terminal der `APP_ENV` ikke er satt, med demoens `DATABASE_URL`. Bruk Neons direkte adresse (Connect med «Connection pooling» av, uten `-pooler` i vertsnavnet): gjennom pooleren ble forbindelsen brutt midt i kommandoen (2026-12-05), og ingenting ble lagret. Vercel bruker fortsatt adressen med `-pooler`. Den samme kommandoen setter demoen tilbake og gir en ny svarfrist 30 dager fram:
+Demoen (se [Demo på nett](#demo-på-nett)) er satt opp på samme måte, som prosjektet `g26-dvergsdal-demo` i Vercel med en egen Neon-database (`g26-demo`), egen `SECRET_KEY` og `ALLOWED_HOSTS=g26-dvergsdal-demo.vercel.app`. I stedet for `create_admin` fylles den med testdata. `seed_testdata` nekter å kjøre med `APP_ENV=production`, så kommandoen kjøres fra en lokal terminal der `APP_ENV` ikke er satt, med demoens `DATABASE_URL`. Bruk Neons direkte adresse (Connect med «Connection pooling» av, uten `-pooler` i vertsnavnet): gjennom pooleren ble forbindelsen brutt midt i kommandoen (2026-12-05), og ingenting ble lagret. Vercel bruker fortsatt adressen med `-pooler`. Den samme kommandoen setter demoen tilbake, men gir en svarfrist bare 30 dager fram, så fristen settes til 1. mars 2027 igjen under Innstillinger etterpå:
 
 ```powershell
 $env:DATABASE_URL = 'lim-inn-adressen-til-demo-databasen-her'
