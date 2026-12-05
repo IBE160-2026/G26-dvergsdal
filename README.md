@@ -246,7 +246,7 @@ Sett disse miljøvariablene i Vercel (Settings → Environment Variables → Pro
 | `ALLOWED_HOSTS` | domenet, for eksempel `g26-dvergsdal.vercel.app` |
 | `DATABASE_URL` | tilkoblingsadressen fra Neon (Connection string) |
 
-`vercel.json` legger funksjonene i Frankfurt (`fra1`). Deretter lages tabellene og kontoene fra en maskin med tilgang til databasen. Sett `DATABASE_URL` i terminalen først, så den aldri havner i en fil:
+`vercel.json` legger funksjonene i Frankfurt (`fra1`) og lar bare `main` deployes. Andre grener får ingen forhåndsvisning (Preview), fordi den ikke har miljøvariablene og ville vist en feilside (Rikkes valg 2026-12-05). Deretter lages tabellene og kontoene fra en maskin med tilgang til databasen. Sett `DATABASE_URL` i terminalen først, så den aldri havner i en fil:
 
 ```powershell
 $env:DATABASE_URL = 'lim-inn-adressen-her'
@@ -261,7 +261,7 @@ Lukk terminalvinduet etterpå. Nye versjoner publiseres av Vercel når en pull r
 
 ```text
 .
-├── vercel.json               Vercel: funksjonene kjører i Frankfurt (fra1)
+├── vercel.json               Vercel: funksjonene kjører i Frankfurt (fra1), og bare main deployes
 ├── config/                   Django-innstillinger, rot-URL-er, WSGI/ASGI, mellomvare og loggfilter
 │   ├── env.py                Leser miljøvariabler og vakten for produksjon
 │   ├── middleware.py         Mellomvare: X-Robots-Tag: noindex på hvert svar
