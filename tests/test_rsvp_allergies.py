@@ -8,7 +8,7 @@ shows before and after «Bytt», the consent radios starting unanswered, the
 consent text once and its version paired with a hash, the one script, Enter
 as «Fortsett», and a walk through steps 1 to 5 that writes nothing and is
 never cached. The rules are in test_allergy_rules.py; the browser runs are
-MT-33 to MT-35 in docs/manual-test-plan.md.
+MT-33 to MT-35 and MT-132 in docs/manual-test-plan.md.
 """
 
 import hashlib
@@ -152,6 +152,22 @@ def test_the_page_without_javascript(client, seeded):
     assert "Totalt" not in text
     assert "Obs:" not in text
     assert not re.search(r"\d\s*kr\b", text)
+
+
+def test_the_categories_are_one_block_the_script_can_hide(client, seeded):
+    """DW-101 (Rikke 2026-12-05): each person's or-line and seven categories sit
+    in one `data-allergy-categories` block after «Ingen …», which
+    rsvp-allergies.js hides while «Ingen …» is ticked. The server never hides
+    it, so without JavaScript every choice shows (MT-132 runs the script)."""
+    _sigmund_to_allergies(client)
+    html = client.get(_url(SIGMUND, "allergier")).content.decode()
+    for group in _person_groups(html):
+        # The exact tag, so no `hidden` attribute comes from the server.
+        blocks = re.findall(r"<div data-allergy-categories>(.*?)</div>", group, re.S)
+        assert len(blocks) == 1
+        assert "Eller kryss av for det som gjelder:" in blocks[0]
+        assert blocks[0].count("data-allergy-category") == 7
+        assert group.index("data-allergy-none") < group.index("data-allergy-categories")
 
 
 def test_every_input_is_labelled(client, seeded):

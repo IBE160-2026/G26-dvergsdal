@@ -10,8 +10,10 @@ error the error line between label and field), the «Ja»/«Nei» consent group
 pointing to the consent text, nothing chosen until the guest chooses, and,
 for everyone but the respondent, the confirmation. A conflict's error line
 sits under the person's legend; a missing confirmation's under its
-checkbox. rsvp-allergies.js makes «Ingen …» exclusive with the categories;
-without it the server's conflict error does. The texts come from
+checkbox. rsvp-allergies.js makes «Ingen …» exclusive with the categories
+and hides the or-line and categories (`data-allergy-categories`) while «Ingen …»
+is ticked (DW-101, Rikke's choice); without it everything shows and the
+server's conflict error keeps them apart. The texts come from
 AllergiesForm. On the guest mount a plain line says when the answers are kept:
 this step is never autosaved, because it holds health data (Story 7.3).
 {% endcomment %}
@@ -54,18 +56,20 @@ this step is never autosaved, because it holds health data (Story 7.3).
                        {% if group.conflict %}aria-invalid="true"{% endif %}>
                 {{ none_label }}
             </label>
-            <p class="allergy-group__or">{{ or_line }}</p>
-            {% for box in group.boxes %}
-                <label class="choice">
-                    <input type="checkbox"
-                           name="{{ group.field }}"
-                           id="{{ box.id }}"
-                           value="{{ box.value }}"
-                           data-allergy-category
-                           {% if box.checked %}checked{% endif %}>
-                    {{ box.label }}
-                </label>
-            {% endfor %}
+            <div data-allergy-categories>
+                <p class="allergy-group__or">{{ or_line }}</p>
+                {% for box in group.boxes %}
+                    <label class="choice">
+                        <input type="checkbox"
+                               name="{{ group.field }}"
+                               id="{{ box.id }}"
+                               value="{{ box.value }}"
+                               data-allergy-category
+                               {% if box.checked %}checked{% endif %}>
+                        {{ box.label }}
+                    </label>
+                {% endfor %}
+            </div>
             <div class="text-field{% if group.long %} text-field--error{% endif %}">
                 <label class="text-field__label" for="{{ group.note_field }}">{{ group.note_label }}</label>
                 {% if group.long %}
