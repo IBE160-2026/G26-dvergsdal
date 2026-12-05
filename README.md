@@ -6,7 +6,7 @@ Gruppeprosjekt i **IBE160 Programmering med KI** ved Høgskolen i Molde, høsten
 
 Repoet inneholder applikasjonen og dokumentasjonen av utvikling, testing og kvalitetssikring med KI.
 
-> **Status (4. desember 2026):** Alle de åtte epicene i [planen](.docs/planning-artifacts/epics.md) er bygd, og siden kjører på Vercel med en PostgreSQL-database hos Neon (se [Publisere på Vercel og Neon](#publisere-på-vercel-og-neon)). Adressen står ikke her, fordi invitasjonen er privat og bare åpnes med gjestenes personlige lenker; sensor kjører appen lokalt med testdata.
+> **Status (4. desember 2026):** Alle de åtte epicene i [planen](.docs/planning-artifacts/epics.md) er bygd, og siden kjører på Vercel med en PostgreSQL-database hos Neon (se [Publisere på Vercel og Neon](#publisere-på-vercel-og-neon)). Adressen står ikke her, fordi invitasjonen er privat og bare åpnes med gjestenes personlige lenker. Sensor kan kjøre appen lokalt med testdata, eller prøve [demoen](#demo-på-nett), som er en egen kopi med bare oppdiktede gjester.
 >
 > - **Gjestene** kan svare, endre svaret fram til fristen, melde fra om betaling, lese personvernsiden og trekke tilbake samtykke.
 > - **Brudeparet** kan følge med på svar, allergier, betalinger og oppfølging. Paret kan også redigere husstander og innstillinger. Hjelperne kan se alt, men ikke endre noe.
@@ -84,6 +84,16 @@ Terminalen der serveren kjører, viser `/[code]/` i stedet for lenkekoden, for e
 Logg inn med dem på <http://127.0.0.1:8000/admin/logg-inn/> (se [Admin](#admin)).
 
 `seed.toml` inneholder svar, allergier, samtykker, Synnes tilbaketrekking, betalingsrapporter og registrerte betalinger. Seed-kommandoen bruker de samme tjenestene som appen. Fasiten er regnet ut for hånd, og commit-meldingen forklarer hvordan den ble kontrollert. [Fasit](wedding/fixtures/expected.toml)
+
+## Demo på nett
+
+Demoen ligger på <https://g26-dvergsdal-demo.vercel.app/>. Den er et eget Vercel-prosjekt med en egen database hos Neon. Den kjører den samme koden som `main` og inneholder bare testdataene fra [Testdata](#testdata), aldri ekte gjester. Forsida viser «Dette er en privat invitasjon», fordi invitasjonen bare åpnes med en personlig lenke. Testlenkene er de samme som i tabellen over, men med demoadressen i stedet for `http://127.0.0.1:8000`, for eksempel:
+
+- Sigmund har svart for seg og bestemor og betalt alt: <https://g26-dvergsdal-demo.vercel.app/test-sigmund0000000000/>
+- Arild har svart for en husstand på fire og betalt en del: <https://g26-dvergsdal-demo.vercel.app/test-arild000000000000/>
+- Mona har ikke svart ennå: <https://g26-dvergsdal-demo.vercel.app/test-mona0000000000000/>
+
+Admin ligger på <https://g26-dvergsdal-demo.vercel.app/admin/logg-inn/>, med `testpar` eller `testhjelper` og passordet `bryllup-test-2028`. Alle som har adressen kan logge inn og endre demoen, så den er ikke et sted for ekte opplysninger. Svarfristen er 30 dager etter at testdataene sist ble lagt inn. Etter den er svarskjemaet låst, og demoen viser de låste visningene. Demoen settes tilbake slik det står under [Publisere på Vercel og Neon](#publisere-på-vercel-og-neon).
 
 ## Admin
 
@@ -256,6 +266,17 @@ uv run manage.py create_admin <brukernavn> --role couple
 ```
 
 Lukk terminalvinduet etterpå. Nye versjoner publiseres av Vercel når en pull request slås sammen i `main`. Endres en miljøvariabel, må siden deployes på nytt. `migrate` lager også innstillingene med plassholdere (alle priser 0 kr): brudeparet må fylle dem ut under **Innstillinger** i admin før noen svarer. Neons gratisnivå har bare kort gjenopprettingshistorikk, så sikkerhetskopiering er ikke løst ennå; se hosting-storyen.
+
+Demoen (se [Demo på nett](#demo-på-nett)) er satt opp på samme måte, som prosjektet `g26-dvergsdal-demo` i Vercel med en egen Neon-database (`g26-demo`), egen `SECRET_KEY` og `ALLOWED_HOSTS=g26-dvergsdal-demo.vercel.app`. I stedet for `create_admin` fylles den med testdata. `seed_testdata` nekter å kjøre med `APP_ENV=production`, så kommandoen kjøres fra en lokal terminal der `APP_ENV` ikke er satt, med demoens `DATABASE_URL`. Den samme kommandoen setter demoen tilbake og gir en ny svarfrist 30 dager fram:
+
+```powershell
+$env:DATABASE_URL = 'lim-inn-adressen-til-demo-databasen-her'
+uv run manage.py migrate
+uv run manage.py createcachetable
+uv run manage.py seed_testdata
+```
+
+Kjør aldri `seed_testdata` med adressen til den ekte databasen. Kommandoen stopper uten å endre noe hvis en lenkekode eller et brukernavn allerede brukes av ekte data, men den erstatter alltid innstillingene.
 
 ## Mappestruktur
 
