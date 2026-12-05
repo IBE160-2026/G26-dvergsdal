@@ -716,6 +716,17 @@ def test_jump_links_stack_without_dots_where_the_widest_line_stops_fitting():
         assert "padding-inline: var(--space-gutter-narrow);" in _bodies(narrow, sheet), sheet
 
 
+def test_the_place_line_tightens_where_it_stops_fitting_a_small_phone():
+    """MT-11 (Rikke's decisions 2026-12-05): «Hardingasete · Hardanger» keeps
+    the design's 0.08em from 22.5em up and takes 0.05em below, so it stays on
+    one line on a 320px phone; nothing else changes its spacing."""
+    assert ROOT["letter-spacing-place-line"] == "0.08em"
+    stack = _block(_css(), JUMP_STACK_QUERY)
+    assert "letter-spacing: 0.05em;" in _bodies(stack, ".hero__place")
+    outside = _without_block(_css(), JUMP_STACK_QUERY)
+    assert "letter-spacing: var(--letter-spacing-place-line);" in _bodies(outside, ".hero__place")
+
+
 def test_info_sheet_jump_target_draws_no_ring_but_keeps_its_outline_rule():
     """NFR-5, UX-DR12: an info sheet takes focus only from its jump link
     (tabindex -1), so like #svar its ring is transparent rather than removed."""

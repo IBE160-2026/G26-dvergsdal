@@ -1574,6 +1574,14 @@ button.guest-privacy-link:hover {
  * line and the dots are hidden, so a dot never starts a line. In em, so it
  * follows a larger default text size, like the sticky nav's 20em. */
 @media (max-width: 22.49em) {
+  /* The same width is where the hero's place line «Hardingasete · Hardanger»
+   * (about 279px at 0.08em) stops fitting a 320px phone's 276px, so it takes
+   * tighter spacing and stays on one line above the fold (MT-11; Claude's
+   * choice, delegated by Rikke 2026-12-05; DESIGN.md › Narrow widths). */
+  .hero__place {
+    letter-spacing: 0.05em;
+  }
+
   .jump-links ul {
     flex-direction: column;
     align-items: center;
@@ -2370,6 +2378,21 @@ a.guest-list__names {
   background: var(--color-field-surface);
   color: var(--color-ink);
   font: inherit;
+}
+
+/* DW-102 (Claude's choice, delegated by Rikke 2026-12-05): on a PC the
+ * «Søk» button sits beside the search field at its natural width, level with
+ * the field's bottom edge, instead of filling the 72rem panel. Below 60em it
+ * stays full width under the field, like every form button on a phone. */
+@media (min-width: 60em) {
+  .settings-form--search {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+
+  .settings-form--search .button {
+    width: auto;
+  }
 }
 
 .settings-form__error {
