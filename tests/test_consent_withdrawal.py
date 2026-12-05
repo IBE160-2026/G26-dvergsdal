@@ -295,7 +295,10 @@ def test_asking_shows_the_confirmation_and_changes_nothing(client, household_gue
     assert 'aria-labelledby="withdrawal-confirm-heading"' in html
     assert 'aria-describedby="withdrawal-confirm-copy"' in html
     assert '<h3 id="withdrawal-confirm-heading">Trekke samtykket for bestemor?</h3>' in html
-    assert "Allergiopplysningene til bestemor slettes. Kjøkkenet får ikke vite om dem." in html
+    assert (
+        "Allergiopplysningene til bestemor slettes. Dersom kjøkkenet allerede har fått dem, "
+        "ber vi kjøkkenet slette dem også." in html
+    )
     assert ">Avbryt</a>" in html
     assert ">Slett allergiopplysningene</button>" in html
     assert '<input type="hidden" name="confirm" value="1">' in html
