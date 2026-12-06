@@ -1347,3 +1347,11 @@ def test_rsvp_form_spacing_uses_the_tokens():
     assert "margin-top: var(--space-1);" in _declarations(css, ".respondent")
     assert "padding: var(--space-1) 0;" in _declarations(css, ".choice")
     assert "margin-bottom: var(--space-1);" in _declarations(css, ".text-field__label")
+
+
+def test_a_long_greeting_stays_on_one_line_on_a_small_phone():
+    """Family user test 2026-12-06, review: «Kjære Arild, Marie, Filippa og Leone»
+    needs 277px of the 276px hero box at 320px, so below 21.25em the greeting gets
+    slightly tighter letter spacing and the hero still ends above the fold (MT-11)."""
+    small = _block(_css(), SMALL_PHONE_QUERY)
+    assert "letter-spacing: -0.01em;" in _declarations(small, ".hero__greeting")

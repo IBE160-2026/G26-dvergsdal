@@ -1878,6 +1878,13 @@ button.guest-privacy-link:hover {
     padding-inline: var(--space-gutter-small-phone);
   }
 
+  /* «Kjære Arild, Marie, Filippa og Leone» needs 277px of the 276px box at
+   * 320px; slightly tighter spacing keeps a four-name greeting on one line,
+   * so the hero still ends above the fold (family user test 2026-12-06). */
+  .hero__greeting {
+    letter-spacing: -0.01em;
+  }
+
   .nav-bar__inner {
     padding: 8px 10px 8px 12px;
   }
