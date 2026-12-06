@@ -189,5 +189,6 @@
 - [x] 2026-12-06 [brukertest-familie](895-2026-12-06-21-39-07-brukertest-familie.md) — **Rikke:** se de nye tekstene og pila på en ekte telefon etter deploy. (løst 2026-12-06: Rikke: «pila og teksten er bra»)
 - [x] 2026-12-06 [brukertest-familie](895-2026-12-06-21-39-07-brukertest-familie.md) — **Rikke:** sjekk om «Reduser bevegelse»/«Fjern animasjoner» står på telefonen din (pila står da stille med vilje). Står den av og pila ikke beveger seg, må det feilsøkes. (løst 2026-12-06: Rikkes iPhone har «Reduser bevegelse» på, så pila står stille med vilje)
 - [ ] 2026-12-06 [brukertest-familie](895-2026-12-06-21-39-07-brukertest-familie.md) — **Rikke:** se på iPhone/Safari at pila hopper til du blar, og tones bort (MT-138).
-- [ ] 2026-12-07 [hastighet](894-2026-12-07-03-03-06-hastighet.md) — Kjør MT-139 på demoen og den ekte siden etter deploy, og mål tidene på nytt.
+- [x] 2026-12-07 [hastighet](894-2026-12-07-03-03-06-hastighet.md) — Kjør MT-139 på demoen og den ekte siden etter deploy, og mål tidene på nytt. (løst 2026-12-07: bestått på begge; varm side 0,39–0,43 s mot 0,45–0,7 s før)
 - [ ] 2026-12-07 [hastighet](894-2026-12-07-03-03-06-hastighet.md) — Kald start (rundt 2 s etter noen minutter uten besøk) gjenstår; den løses bare med betalte planer eller ved å pinge siden, og pinging ble valgt bort.
+- [ ] 2026-12-07 [hastighet](894-2026-12-07-03-03-06-hastighet.md) — **Rikke:** prøv siden på telefonen etter at den har stått i fred en stund, og bla mellom sidene (første side kan ta rundt 2 s, de neste skal være raskere enn før).
