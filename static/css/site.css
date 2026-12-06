@@ -786,9 +786,12 @@ a:active {
 
 /* ---------- Scroll hint (Rikke chose variant C, family user test 2026-12-06) ----------
  * A cream arrow under the hero sheet, linking to «Alt om helgen», so guests
- * see there is more below. It bobs three times, starting 1.2s after load:
- * about 4s of movement, under the 5s of WCAG 2.2.2, then it stands still.
- * With reduced motion it never moves. 44 x 44 target. */
+ * see there is more below. It bobs slowly (2s, 12px) from 0.6s after load
+ * until the guest scrolls; then it fades out over the first 80px, which is
+ * the «hide» of WCAG 2.2.2 (Rikke chose this, video E, 2026-12-06). The fade
+ * is a scroll-driven animation, so the page still needs no script; a browser
+ * without `animation-timeline` keeps the slow bob. With reduced motion it
+ * never moves and never fades. 44 x 44 target. */
 .scroll-hint {
   display: flex;
   align-items: center;
@@ -803,7 +806,7 @@ a:active {
   display: block;
 }
 
-/* The animation itself sits in the one reduced-motion block at the end. */
+/* The animations themselves sit in the one reduced-motion block at the end. */
 @keyframes scroll-hint-bob {
   0%,
   100% {
@@ -811,7 +814,13 @@ a:active {
   }
 
   50% {
-    transform: translateY(8px);
+    transform: translateY(12px);
+  }
+}
+
+@keyframes scroll-hint-fade {
+  to {
+    opacity: 0;
   }
 }
 
@@ -2617,7 +2626,7 @@ dialog.settings-confirm::backdrop {
 /* ---------- Motion (UX-DR54) ----------
  * Smooth jumps within a page only for people who have not asked for less
  * motion. The one thing that moves by itself is the front page's scroll hint,
- * three bobs and then still (Rikke, family user test 2026-12-06). */
+ * a slow bob until the guest scrolls it away (Rikke, 2026-12-06). */
 
 @media (prefers-reduced-motion: no-preference) {
   html {
@@ -2625,6 +2634,19 @@ dialog.settings-confirm::backdrop {
   }
 
   .scroll-hint__arrow {
-    animation: scroll-hint-bob 1.4s ease-in-out 1.2s 3;
+    animation: scroll-hint-bob 2s ease-in-out 0.6s infinite;
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .scroll-hint {
+      animation: scroll-hint-fade linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 80px;
+    }
+
+    /* A faded hint that takes keyboard focus shows again, focus ring and all. */
+    .scroll-hint:focus-visible {
+      animation: none;
+    }
   }
 }

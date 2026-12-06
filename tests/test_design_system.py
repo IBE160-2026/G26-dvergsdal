@@ -265,21 +265,29 @@ def test_outline_is_never_removed(path):
 
 @pytest.mark.parametrize("path", CSS_FILES, ids=lambda path: path.name)
 def test_nothing_moves_by_itself(path):
-    """UX-DR54: no transitions, and one animation only: the front page's scroll
-    hint (Rikke chose it in the family user test, 2026-12-06). It runs three
-    times, about 4 seconds in all (under WCAG 2.2.2's 5), and only under
-    `prefers-reduced-motion: no-preference`."""
+    """UX-DR54: no transitions, and one moving thing only: the front page's scroll
+    hint. Rikke chose video E on 2026-12-06: a slow bob that goes on until the
+    guest scrolls, when the hint fades out over the first 80px (the «hide» of
+    WCAG 2.2.2). The fade is scroll-driven, so the page needs no script, and
+    both run only under `prefers-reduced-motion: no-preference`."""
     css = _css(path)
     assert re.findall(r"@keyframes\s+([\w-]+)", css) == (
-        ["scroll-hint-bob"] if path.name == "site.css" else []
+        ["scroll-hint-bob", "scroll-hint-fade"] if path.name == "site.css" else []
     )
     outside = _without_block(css, REDUCED_MOTION_QUERY) if REDUCED_MOTION_QUERY in css else css
     assert not re.search(r"(?<![-\w])(animation|transition)[\w-]*\s*:", outside)
     if path.name == "site.css":
         motion = _block(css, REDUCED_MOTION_QUERY)
-        assert re.findall(r"(?<![-\w])animation[\w-]*\s*:[^;]*;", motion) == [
-            "animation: scroll-hint-bob 1.4s ease-in-out 1.2s 3;"
+        assert re.findall(r"^\s*(animation[\w-]*\s*:[^;{]*;)", motion, re.MULTILINE) == [
+            "animation: scroll-hint-bob 2s ease-in-out 0.6s infinite;",
+            "animation: scroll-hint-fade linear both;",
+            "animation-timeline: scroll(root);",
+            "animation-range: 0 80px;",
+            "animation: none;",
         ]
+        fade = _block(motion, "@supports (animation-timeline: scroll())")
+        assert "animation-timeline: scroll(root);" in fade
+        assert ".scroll-hint:focus-visible" in fade
         assert "transition" not in motion
 
 
