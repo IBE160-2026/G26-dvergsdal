@@ -244,7 +244,7 @@ So that every page feels personal and works for me, also with the keyboard or hi
 
 **Given** `prefers-reduced-motion: reduce`
 **When** a link jumps within a page
-**Then** it jumps without smooth scrolling; smooth scrolling is set only under `prefers-reduced-motion: no-preference`, and nothing on the page moves by itself (UX-DR54) *(since 2026-12-06 with one exception, the front page's scroll hint: three short bobs within 5 seconds, never under reduced motion; Rikke, family user test 2026-12-06)*
+**Then** it jumps without smooth scrolling; smooth scrolling is set only under `prefers-reduced-motion: no-preference`, and nothing on the page moves by itself (UX-DR54) *(since 2026-12-06 with one exception, the front page's scroll hint, never under reduced motion; Rikke, family user test 2026-12-06. First three short bobs within 5 seconds; after deploy the same day a slow bob until the guest scrolls, when it fades out (WCAG 2.2.2 «hide»), and two bobs where the browser cannot fade it, [spec-pil-til-man-blar](../implementation-artifacts/spec-pil-til-man-blar.md))*
 
 ### Story 1.4b: Paper, Rikke's images and the private-invitation page
 
@@ -1914,7 +1914,7 @@ One line per requirement. The full specification is in [DESIGN.md](ux-designs/ux
 - UX-DR51: voice and tone; du for one person, dere for two or more.
 - UX-DR52: saving, saved and save-failed states.
 - UX-DR53: accessibility floor checks.
-- UX-DR54: interaction limits; reduced motion respected. *(Changed 2026-12-06, Rikke, family user test 2026-12-06: one thing moves by itself, the front page's scroll hint, never under reduced motion. Changed again the same day: a slow bob until the guest scrolls it away, which hides it (WCAG 2.2.2).)*
+- UX-DR54: interaction limits; reduced motion respected. *(Changed 2026-12-06, Rikke, family user test 2026-12-06: one thing moves by itself, the front page's scroll hint, never under reduced motion. Changed again the same day: a slow bob until the guest scrolls it away, which hides it (WCAG 2.2.2); two bobs where the browser cannot fade it.)*
 
 ## Change log
 
