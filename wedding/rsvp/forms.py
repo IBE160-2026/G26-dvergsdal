@@ -254,8 +254,7 @@ class OvernightForm(forms.Form):
         "ikke med andre gjester."
     )
     ELSEWHERE_TEXT = (
-        "Dere kan også bo et annet sted, for eksempel på et hotell i nærheten. "
-        "Velg da «Nei» her."
+        "Dere kan også bo et annet sted, for eksempel på et hotell i nærheten. Velg da «Nei» her."
     )
 
     def __init__(self, coming: list[tuple[int, str]], *args, **kwargs) -> None:
