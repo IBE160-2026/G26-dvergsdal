@@ -516,6 +516,19 @@ def test_nei_after_autosave_reveals_the_groups_without_an_error(client, seeded):
     assert '<input type="hidden" name="day_groups" value="shown">' in html
 
 
+def test_autosave_with_the_groups_and_no_box_ticked_clears_the_days(client, seeded):
+    """Review 2026-12-06: with the groups on the page (the marker posted) and every
+    box unticked, an autosave or «Velg» saves no days, so unticked days never
+    come back."""
+    _arild_revealed(client)
+    marked = {"day_groups": "shown"}
+    saved = client.post(_url(ARILD, "dager"), _days(ARILD, a=ALL) | marked | {"action": "autosave"})
+    assert _draft(saved)["days"] == {str(_ids(ARILD)[0]): ALL}
+    for action in ("autosave", "switch"):
+        response = client.post(_url(ARILD, "dager"), {"whole": "no", "action": action} | marked)
+        assert _draft(response)["days"] == {}
+
+
 def test_the_marker_is_only_written_with_the_groups(client, seeded):
     """The hidden `day_groups` marker says the groups were on the page; before the
     reveal there are no groups and no marker."""
