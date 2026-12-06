@@ -184,6 +184,21 @@ def test_database_address_gives_postgresql_with_its_parts():
     assert database["OPTIONS"] == {"sslmode": "require"}
 
 
+def test_postgresql_keeps_its_connection_and_checks_it_before_reuse():
+    """Speed story: one TLS handshake to Neon a minute, not one per request; checked on reuse."""
+    url = "postgresql://bruker:pass@ep-x.eu-central-1.aws.neon.tech/bryllup"
+    database = read_database({"DATABASE_URL": url}, sqlite_path=SQLITE_FILE)
+    assert database["CONN_MAX_AGE"] == 60
+    assert database["CONN_HEALTH_CHECKS"] is True
+
+
+def test_local_sqlite_keeps_django_s_default_connection_handling():
+    """NFR-8: the speed change is for the hosted database only."""
+    database = read_database({}, sqlite_path=SQLITE_FILE)
+    assert "CONN_MAX_AGE" not in database
+    assert "CONN_HEALTH_CHECKS" not in database
+
+
 @pytest.mark.parametrize(
     "url", ["mysql://u:secret@host/db", "postgresql://u:secret@host", "not a url", "sqlite:///x"]
 )
