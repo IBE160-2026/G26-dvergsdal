@@ -1914,7 +1914,7 @@ One line per requirement. The full specification is in [DESIGN.md](ux-designs/ux
 - UX-DR51: voice and tone; du for one person, dere for two or more.
 - UX-DR52: saving, saved and save-failed states.
 - UX-DR53: accessibility floor checks.
-- UX-DR54: interaction limits; reduced motion respected.
+- UX-DR54: interaction limits; reduced motion respected. *(Changed 2026-12-06, Rikke, family user test 2026-12-06: one thing moves by itself, the front page's scroll hint, three short bobs within 5 seconds and never under reduced motion.)*
 
 ## Change log
 
