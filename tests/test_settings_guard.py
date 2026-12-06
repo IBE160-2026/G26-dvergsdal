@@ -278,7 +278,9 @@ def test_production_collects_static_files_under_hashed_names(monkeypatch):
 def test_local_settings_use_plain_static_names_without_collectstatic(monkeypatch):
     """NFR-8: `runserver` and the tests need no `collectstatic` and no manifest."""
     settings = load_settings(monkeypatch)
-    assert settings["STORAGES"]["staticfiles"]["BACKEND"] != MANIFEST_STORAGE
+    assert settings["STORAGES"]["staticfiles"]["BACKEND"] == (
+        "django.contrib.staticfiles.storage.StaticFilesStorage"
+    )
 
 
 @pytest.mark.parametrize(

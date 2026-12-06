@@ -19,6 +19,7 @@ from django.template.loader import render_to_string
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 MANIFEST_STORAGE = "django.contrib.staticfiles.storage.ManifestStaticFilesStorage"
+MONA = "test-mona0000000000000"  # seed.toml: has not answered
 HASHED = re.compile(r"\.[0-9a-f]{12}\.")
 
 
@@ -39,49 +40,101 @@ def test_every_collected_file_gets_a_hashed_name(collected):
         assert HASHED.search(hashed), f"{original} kept its plain name"
 
 
-def test_the_css_points_to_the_hashed_fonts(collected):
-    """A font address left plain inside the CSS would be cached for a year and never change."""
+def test_every_file_address_in_the_collected_css_is_hashed(collected):
+    """A plain address inside a CSS file would never change; `data:` and `#id` are not files."""
     root, paths = collected
-    css = (root / paths["css/site.css"]).read_text(encoding="utf-8")
-    font_urls = re.findall(r'url\("([^"]*fonts/[^"]*)"\)', css)
-    assert len(font_urls) == 3
-    for url in font_urls:
-        assert HASHED.search(url), url
-        assert (root / "css" / url).resolve().is_file(), url
+    checked = 0
+    for original, hashed in paths.items():
+        if not original.endswith(".css"):
+            continue
+        css = (root / hashed).read_text(encoding="utf-8")
+        for url in re.findall(r"""url\(\s*["']?([^"')]+)["']?\s*\)""", css):
+            if url.startswith(("data:", "#", "%23")):
+                continue
+            assert HASHED.search(url), f"{original}: {url}"
+            assert ((root / hashed).parent / url).resolve().is_file(), f"{original}: {url}"
+            checked += 1
+    assert checked, "no file addresses found in the CSS"
 
 
-def test_vercel_keeps_static_files_for_a_year():
-    config = json.loads((BASE_DIR / "vercel.json").read_text(encoding="utf-8"))
-    rules = {rule["source"]: rule["headers"] for rule in config["headers"]}
-    assert rules["/static/(.*)"] == [
-        {"key": "Cache-Control", "value": "public, max-age=31536000, immutable"}
+def _template_files():
+    return [
+        path
+        for folder in ("wedding", "guests", "dashboard", "config")
+        for path in (BASE_DIR / folder).rglob("*.html")
     ]
 
 
-def test_every_static_address_in_a_template_goes_through_the_static_tag():
-    """A hand-written `/static/...` address would keep its plain name and go stale for a year."""
+def test_every_static_name_in_a_template_is_in_the_collected_manifest(collected):
+    """With the manifest a misspelt `{% static %}` name fails the whole page, not one file."""
+    _, paths = collected
+    names = {
+        name
+        for path in _template_files()
+        for name in re.findall(r"""{%\s*static\s+["']([^"']+)["']""", path.read_text("utf-8"))
+    }
+    assert names
+    assert sorted(name for name in names if name not in paths) == []
+
+
+def test_vercel_keeps_only_hashed_static_names_for_a_year(collected):
+    """A plain name (`site.css`, also collected) must not be kept for a year: it can change."""
+    _, paths = collected
+    config = json.loads((BASE_DIR / "vercel.json").read_text(encoding="utf-8"))
+    [rule] = config["headers"]
+    assert rule["headers"] == [
+        {"key": "Cache-Control", "value": "public, max-age=31536000, immutable"}
+    ]
+    source = re.compile(rf"^{rule['source']}$")
+    for original, hashed in paths.items():
+        assert source.match(f"/static/{hashed}"), hashed
+        assert not source.match(f"/static/{original}"), original
+
+
+def test_no_hand_written_static_address_in_templates_scripts_or_styles():
+    """A `/static/...` address or `STATIC_URL` outside `{% static %}` would keep its plain name."""
+    files = [
+        *_template_files(),
+        *(BASE_DIR / "static").rglob("*.js"),
+        *(BASE_DIR / "static").rglob("*.css"),
+    ]
     offenders = [
         str(path.relative_to(BASE_DIR))
-        for folder in ("wedding", "guests", "dashboard")
-        for path in (BASE_DIR / folder).rglob("*.html")
-        if re.search(r"""(?:href|src|content)=["']/static/""", path.read_text(encoding="utf-8"))
+        for path in files
+        if re.search(r"""["'(]/static/|{{\s*STATIC_URL""", path.read_text(encoding="utf-8"))
     ]
     assert offenders == []
 
 
-@pytest.mark.parametrize(
-    "font",
-    ["eb-garamond-roman.woff2", "imperial-script-400.woff2", "eb-garamond-italic.woff2"],
-)
-def test_preloaded_fonts_exist(font):
-    assert finders.find(f"fonts/{font}")
+def _font_preloads(html):
+    """The preloaded font files, each checked for `as="font"` and `crossorigin`.
+
+    Fonts are always fetched in CORS mode; without `crossorigin` the preload is wasted.
+    """
+    links = re.findall(r'<link rel="preload"[^>]*>', html)
+    for link in links:
+        assert 'as="font"' in link, link
+        assert 'type="font/woff2"' in link, link
+        assert "crossorigin" in link, link
+    return [re.search(r'href="([^"]+)"', link).group(1) for link in links]
 
 
-def test_the_base_template_preloads_the_body_font_with_crossorigin(rf):
-    """Fonts are always fetched in CORS mode; without `crossorigin` the preload is wasted."""
+def test_every_page_preloads_the_body_font(rf):
     html = render_to_string("wedding/base.html", request=rf.get("/"))
-    preload = re.search(r'<link rel="preload"[^>]*eb-garamond-roman\.woff2[^>]*>', html)
-    assert preload
-    assert 'as="font"' in preload.group(0)
-    assert "crossorigin" in preload.group(0)
-    assert settings.STATIC_URL in preload.group(0)
+    assert _font_preloads(html) == [f"{settings.STATIC_URL}fonts/eb-garamond-roman.woff2"]
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("seeded")
+def test_the_front_page_also_preloads_the_hero_s_two_fonts(client):
+    html = client.get(f"/{MONA}/").content.decode()
+    assert _font_preloads(html) == [
+        f"{settings.STATIC_URL}fonts/{name}"
+        for name in (
+            "eb-garamond-roman.woff2",
+            "imperial-script-400.woff2",
+            "eb-garamond-italic.woff2",
+        )
+    ]
+    for href in _font_preloads(html):
+        assert finders.find(href.removeprefix(settings.STATIC_URL)), href
