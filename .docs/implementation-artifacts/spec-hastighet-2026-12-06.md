@@ -2,7 +2,7 @@
 title: 'Speed: long-cached static files, a kept database connection and preloaded fonts'
 type: 'feature'
 created: '2026-12-06'
-status: 'in-progress'
+status: 'done'
 baseline_commit: 'eea1008ceb20cbc472202a5d3aba25af315b9bcd'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -55,12 +55,12 @@ The cold start (Vercel and Neon's free tiers stop after a few idle minutes) is n
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `config/env.py` -- connection reuse for PostgreSQL -- one TLS handshake to Neon per minute instead of per request
-- [ ] `config/settings.py` -- `STORAGES` with manifest storage in production -- hashed names make the long cache safe
-- [ ] `vercel.json` -- immutable cache header for `/static/` -- repeat visits fetch nothing
-- [ ] `wedding/templates/wedding/base.html`, `guests/templates/guests/front_page.html` -- font preloads with `crossorigin` -- fonts start downloading with the CSS
-- [ ] `tests/test_settings_guard.py`, `tests/test_static_cache.py` -- tests: PostgreSQL gets reuse and health checks, SQLite does not; production settings pick the manifest storage; `collectstatic` with it succeeds on the real `static/` and rewrites the font URLs in `site.css`; `vercel.json` has the header for `/static/`; the preloaded fonts exist
-- [ ] `README.md`, hosting spec -- document cache rule and cold start
+- [x] `config/env.py` -- connection reuse for PostgreSQL -- one TLS handshake to Neon per minute instead of per request
+- [x] `config/settings.py` -- `STORAGES` with manifest storage in production -- hashed names make the long cache safe
+- [x] `vercel.json` -- immutable cache header for `/static/` -- repeat visits fetch nothing
+- [x] `wedding/templates/wedding/base.html`, `guests/templates/guests/front_page.html` -- font preloads with `crossorigin` -- fonts start downloading with the CSS
+- [x] `tests/test_settings_guard.py`, `tests/test_static_cache.py` -- tests: PostgreSQL gets reuse and health checks, SQLite does not; production settings pick the manifest storage; `collectstatic` with it succeeds on the real `static/` and rewrites the font URLs in `site.css`; `vercel.json` has the header for `/static/`; the preloaded fonts exist
+- [x] `README.md`, hosting spec -- document cache rule and cold start
 
 **Acceptance Criteria:**
 - Given the demo after deploy, when `/static/css/site.<hash>.css` is fetched, then the response has `max-age=31536000, immutable`.
@@ -69,9 +69,37 @@ The cold start (Vercel and Neon's free tiers stop after a few idle minutes) is n
 
 ## Implementation Notes
 
+- Implemented directly by the main session (no implementation subagent), in the worktree `aill-hastighet` on `perf/hastighet`.
+- Checked first that Vercel runs `collectstatic` itself: the build log of the live demo deployment shows «Django 6.1.3 detected» and «Running collectstatic...». The storage is therefore chosen in settings, with no build command of our own.
+- A manifest `collectstatic` of the real `static/` gave 51 files, the three font addresses in `site.css` hashed, and `url(#edge-b3)` and the `data:` filters left alone.
+- **Preview 1** (CLI deploy of a clean `git archive`, `APP_ENV=production` as build and runtime variable, no database): `/` rendered with `site.9c11ef1fbdef.css`, and every hashed file had `max-age=31536000, immutable`. So the manifest reaches the function.
+- **Preview 2** after review: the header source only matches hashed names. Hashed CSS, font and image files get the year-long cache, while `/static/css/site.css` keeps Vercel's `max-age=0, must-revalidate`.
+- `vercel curl` adds a «Protection Bypass for Automation» secret to the project each time. Claude revoked it after both previews (count 0).
+- Not fixed: cold start of Vercel and Neon (free tiers, no setting). It is documented in the README and the hosting spec.
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+Three reviewers (blind hunter, edge-case hunter, verification gap), 2026-12-06.
+
+| Finding | Verdict | Evidence / route |
+|---|---|---|
+| A misspelt `{% static %}` name crashes the page under the manifest, and no test sees it (all three reviewers) | medium | Real: `manifest_strict` raises `ValueError`. Patch: test that every `{% static %}` literal in the templates is in the collected manifest. |
+| Front-page preloads untested; font test used a hard-coded list | medium | Real. Patch: the front page is rendered and its preload hrefs, `as`, `type` and `crossorigin` are checked, and each file is found. |
+| `/static/(.*)` also gives plain names (`site.css`) the year-long cache | medium | Real: the manifest keeps both names. Patch: the source matches only `name.<12 hex>.ext`, tested against the manifest and checked on preview 2. |
+| A 404 for an old hashed name may be cached for a year | low | Old hashed names are only in HTML from before a deploy, and guest HTML is `no-store`. Rejected (unlikely). |
+| The build relies on Vercel's preset running `collectstatic` | medium (unverified for the future) | True today (build log, two previews). Deferred to deferred-work.md; MT-139 checks it after deploy. |
+| `APP_ENV=production` locally needs `collectstatic` first | low | Real, and a direct fix. Patch: a sentence in the settings comment. |
+| The settings comment says WhiteNoise serves static files, and the choice over WhiteNoise's compressing storage is not explained | low | Patch: the comment says Vercel serves `/static/` from its CDN, compressed (`Content-Encoding: br` measured). |
+| AD-15 not updated | low | Patch: «Added 2026-12-06» note under Assets. |
+| The local-storage test checked only `!=` | low | Patch: it checks for exactly `StaticFilesStorage`. |
+| The CSS test was brittle (count of 3, double quotes only, fonts only) | low | Patch: every non-`data:`/`#` `url()` in every collected CSS is hashed and exists. |
+| The scan for hand-written addresses missed CSS, JS and `STATIC_URL` | low | Patch: it covers templates in `config/` too, and the JS and CSS under `static/`. |
+| README and hosting spec timings differ and do not say they were measured before the change | low | Patch: both say 2.2 s and 0.45–0.7 s, measured before the story. |
+| The preload markup is repeated three times | low | Rejected: three plain `<link>` tags, and an include would add a layer for no gain. |
+| The README puts the cold-start limit among the deploy steps | low | Rejected: it sits in the hosting section, next to what it describes. |
+| The spec is unfinished but the hosting spec says «Done» | false | The diff left the spec out on purpose. The spec is `in-review` with the tasks ticked. |
 
 ## Verification
 
