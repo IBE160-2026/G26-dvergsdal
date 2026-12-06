@@ -57,7 +57,7 @@ EVENTS = {
         ("[tid]", "Badstue, stamp og mingling", "ikon-05-stamp.png"),
     ],
     "lordag": [
-        ("[tid]", "Yoga", "ikon-07-yoga.png"),
+        ("[tid]", "Yoga for amatører", "ikon-07-yoga.png"),
         ("[tid]", "Frokost", "ikon-06-frokost.png"),
         ("[tid]", "Vi drar til kirka", "ikon-08-bil.png"),
         ("[tid]", "Vielsen", "ikon-09-ringer.png"),
@@ -261,7 +261,10 @@ def test_each_day_holds_the_approved_text_with_the_seed_price(programme, day_id)
         assert f"Middagen betales selv: {SEED_PRICES[day_id]} kr." in body
         assert "Badstue og stamp er for den som vil" in body
     elif day_id == "lordag":
-        assert "Yoga er for den som vil" in body
+        assert (
+            "Yogaen holdes av vår venn Einar, som er stiv som en stokk, så her kan alle møte "
+            "opp akkurat som de er. Ta med treningstøy."
+        ) in body
         assert f"Frokosten betales selv: {SEED_PRICES[day_id]} kr." in body
         assert "Vielsen er i Strandebarm kirke" in body
         assert "Det blir dessverre ikke åpen bar" in body
