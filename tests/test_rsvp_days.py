@@ -121,7 +121,7 @@ def test_open(client, seeded, django_assert_num_queries):
     assert "<strong>Fredag 26. mai</strong>" in html
     assert re.search(r'<fieldset class="form-group"\s+aria-labelledby="sporsmal"', html)
     assert "Ja, alle er med fra fredag til søndag" in text
-    assert "Nei, jeg velger dager for hver person" in text
+    assert "Nei, velg dager for hver person" in text
     assert 'id="whole_yes"' in html
     assert checked_radios(html) == {"respondent": str(_ids(ARILD)[0])}
     assert 'type="checkbox"' not in html

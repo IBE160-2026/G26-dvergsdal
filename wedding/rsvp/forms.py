@@ -39,7 +39,7 @@ NO = "no"
 ATTENDANCE_CHOICES = ((YES, "Kommer"), (NO, "Kommer ikke"))
 WHOLE_CHOICES = (
     (YES, "Ja, alle er med fra fredag til søndag"),
-    (NO, "Nei, jeg velger dager for hver person"),
+    (NO, "Nei, velg dager for hver person"),
 )
 WHOLE_FIELD = "whole"
 # FR-14: the hidden marker written with step 2's day groups, so a POST says
