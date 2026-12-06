@@ -784,14 +784,15 @@ a:active {
   }
 }
 
-/* ---------- Scroll hint (Rikke chose variant C, family user test 2026-12-06) ----------
+/* ---------- Scroll hint (Rikke chose video E, 2026-12-06) ----------
  * A cream arrow under the hero sheet, linking to «Alt om helgen», so guests
  * see there is more below. It bobs slowly (2s, 12px) from 0.6s after load
- * until the guest scrolls; then it fades out over the first 80px, which is
- * the «hide» of WCAG 2.2.2 (Rikke chose this, video E, 2026-12-06). The fade
- * is a scroll-driven animation, so the page still needs no script; a browser
- * without `animation-timeline` keeps the slow bob. With reduced motion it
- * never moves and never fades. 44 x 44 target. */
+ * until the guest scrolls, and fades out between 40px and 160px of scrolling
+ * (late enough that it is seen on a 560px-tall phone first). The fade is the
+ * «hide» of WCAG 2.2.2 and a scroll-driven animation, so the page still needs
+ * no script. A browser without `animation-timeline` gets two bobs (under 5s)
+ * and then a still arrow. With reduced motion it never moves and never
+ * fades. 44 x 44 target. */
 .scroll-hint {
   display: flex;
   align-items: center;
@@ -2634,14 +2635,18 @@ dialog.settings-confirm::backdrop {
   }
 
   .scroll-hint__arrow {
-    animation: scroll-hint-bob 2s ease-in-out 0.6s infinite;
+    animation: scroll-hint-bob 2s ease-in-out 0.6s 2;
   }
 
   @supports (animation-timeline: scroll()) {
+    .scroll-hint__arrow {
+      animation-iteration-count: infinite;
+    }
+
     .scroll-hint {
       animation: scroll-hint-fade linear both;
       animation-timeline: scroll(root);
-      animation-range: 0 80px;
+      animation-range: 40px 160px;
     }
 
     /* A faded hint that takes keyboard focus shows again, focus ring and all. */

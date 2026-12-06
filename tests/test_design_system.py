@@ -267,9 +267,11 @@ def test_outline_is_never_removed(path):
 def test_nothing_moves_by_itself(path):
     """UX-DR54: no transitions, and one moving thing only: the front page's scroll
     hint. Rikke chose video E on 2026-12-06: a slow bob that goes on until the
-    guest scrolls, when the hint fades out over the first 80px (the «hide» of
-    WCAG 2.2.2). The fade is scroll-driven, so the page needs no script, and
-    both run only under `prefers-reduced-motion: no-preference`."""
+    guest scrolls, when the hint fades out between 40px and 160px (the «hide» of
+    WCAG 2.2.2). The fade is scroll-driven, so the page needs no script. Without
+    it the arrow bobs twice (under 5s) and stops. Both run only under
+    `prefers-reduced-motion: no-preference`; the bob is on the arrow and the fade
+    on the link, so neither replaces the other."""
     css = _css(path)
     assert re.findall(r"@keyframes\s+([\w-]+)", css) == (
         ["scroll-hint-bob", "scroll-hint-fade"] if path.name == "site.css" else []
@@ -279,15 +281,21 @@ def test_nothing_moves_by_itself(path):
     if path.name == "site.css":
         motion = _block(css, REDUCED_MOTION_QUERY)
         assert re.findall(r"^\s*(animation[\w-]*\s*:[^;{]*;)", motion, re.MULTILINE) == [
-            "animation: scroll-hint-bob 2s ease-in-out 0.6s infinite;",
+            "animation: scroll-hint-bob 2s ease-in-out 0.6s 2;",
+            "animation-iteration-count: infinite;",
             "animation: scroll-hint-fade linear both;",
             "animation-timeline: scroll(root);",
-            "animation-range: 0 80px;",
+            "animation-range: 40px 160px;",
             "animation: none;",
         ]
+        assert "scroll-hint-bob" in _declarations(motion, ".scroll-hint__arrow")
         fade = _block(motion, "@supports (animation-timeline: scroll())")
-        assert "animation-timeline: scroll(root);" in fade
-        assert ".scroll-hint:focus-visible" in fade
+        assert _declarations(fade, ".scroll-hint__arrow").split() == [
+            "animation-iteration-count:",
+            "infinite;",
+        ]
+        assert "animation-timeline: scroll(root);" in _declarations(fade, ".scroll-hint")
+        assert _declarations(fade, ".scroll-hint:focus-visible").split() == ["animation:", "none;"]
         assert "transition" not in motion
 
 
