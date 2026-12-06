@@ -5,7 +5,9 @@ and what happens, from the step registry's `DAYS` (no date is template text).
 Then «Ja»/«Nei», a fieldset named by the `h1` question through
 `aria-labelledby`, with nothing chosen until the guest chooses. After «Nei»
 the same address shows «Velg dagene for hver person» at `#velg-dager` and one
-fieldset per coming person, the name as the legend, with a checkbox per day.
+fieldset per coming person, the name as the legend, with a checkbox per day,
+and the hidden marker that tells the server the groups were on the page
+(autosave may already have saved «Nei»).
 Errors follow step 1: the error line under the legend (at the top of the
 «Ja»/«Nei» group, which has no legend), `aria-describedby` and
 `aria-invalid`. No script.
@@ -40,6 +42,7 @@ Errors follow step 1: the error line under the legend (at the top of the
 </fieldset>
 {% if show_groups %}
     <h2 class="day-groups__heading" id="{{ groups_anchor }}">Velg dagene for hver person</h2>
+    <input type="hidden" name="{{ groups_field }}" value="{{ groups_shown }}">
     {% for group in groups %}
         <fieldset class="form-group"
                   {% if group.error %}aria-describedby="{{ group.field }}_error"{% endif %}>

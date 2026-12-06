@@ -42,6 +42,10 @@ WHOLE_CHOICES = (
     (NO, "Nei, jeg velger dager for hver person"),
 )
 WHOLE_FIELD = "whole"
+# FR-14: the hidden marker written with step 2's day groups, so a POST says
+# whether they were on the page (autosave may already have saved «Nei»).
+GROUPS_FIELD = "day_groups"
+GROUPS_SHOWN = "shown"
 # FR-32: the en dash between a choice and its price, as on the mockup.
 DASH = "\N{EN DASH}"
 
@@ -211,6 +215,15 @@ class DaysForm(forms.Form):
     def has_posted_days(self) -> bool:
         """FR-14: whether any day checkbox of a coming member was posted."""
         return any(days_field(guest_id) in self.data for guest_id, _ in self.coming)
+
+    def groups_shown(self) -> bool:
+        """FR-14: whether the day groups were on the page that posted.
+
+        The page writes `GROUPS_FIELD` with the groups. The draft cannot tell:
+        autosave saves «Nei» as soon as it is clicked, before any group is shown
+        (brukertest 2026-12-06). Posted days also count, for an older page.
+        """
+        return self.data.get(GROUPS_FIELD) == GROUPS_SHOWN or self.has_posted_days()
 
     def posted_days(self) -> dict[int, list[str]]:
         """FR-14: each coming member's valid ticked day keys, in `DAY_KEYS` order."""
