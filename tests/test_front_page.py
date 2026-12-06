@@ -60,7 +60,7 @@ def test_household_line_and_du_or_dere(client, seeded, code, household, word):
     """FR-7, UX-DR51: the hero names the household; «deg» to one invited person,
     «dere» to two or more, in the invites line and the lead-in."""
     text = page_text(_page(client, code))
-    assert f"for {household}" in text
+    assert f"Kjære {household}" in text
     assert f"inviterer {word} til sitt bryllup" in text
     assert f"Vi gleder oss til å feire med {word}" in text
     other = "deg" if word == "dere" else "dere"
@@ -191,19 +191,20 @@ def test_sections_come_in_the_approved_order(client, seeded):
 
 
 def test_hero_holds_the_invitation_in_order(client, seeded):
-    """FR-7, UX-DR7: seal, illustration, names, invites line, gypsophila, date,
-    place, household line, deadline line, as approved."""
+    """FR-7, UX-DR7: seal, illustration, «Kjære <household>», names, invites line,
+    gypsophila, date, place, deadline line, as approved (the greeting moved above
+    the names in the family user test, 2026-12-06)."""
     html = _page(client, SIGMUND)
     hero = html[html.index('class="paper-sheet hero"') : html.index('class="lead-in"')]
     marks = [
         "segl.png",
         "illustrasjon.jpg",
+        '<p class="hero__invites hero__greeting">Kjære Sigmund og bestemor</p>',
         "<h1",
         "inviterer",
         "brudeslor.png",
         "Lørdag 27. mai 2028",
         "Hardingasete <span",
-        "for <span",
         "innen",
     ]
     positions = [hero.index(mark) for mark in marks]
@@ -213,6 +214,8 @@ def test_hero_holds_the_invitation_in_order(client, seeded):
     assert 'alt="Akvarell av tunet på Hardingasete."' in hero
     assert 'Hardingasete <span aria-hidden="true">·</span> Hardanger' in hero
     assert '<a href="#svar">Svar</a> innen' in hero
+    assert "for <span" not in hero
+    assert "hero__household" not in hero
     assert "small-caps hero__date" in hero
     assert "small-caps hero__place" in hero
 
@@ -327,7 +330,20 @@ def test_each_household_sees_only_its_own_names(client, seeded, index):
     household = SEED["households"][index]
     own = [guest["name"] for guest in household["guests"]]
     html = _page(client, household["guests"][0]["code"])
-    assert f"for {household_names(own)}" in page_text(html)
+    assert f"Kjære {household_names(own)}" in page_text(html)
     for name in SEED_NAMES:
         if name not in own:
             assert not re.search(rf"\b{re.escape(name)}\b", html), name
+
+
+def test_the_scroll_hint_sits_under_the_hero(client, seeded):
+    """Family user test 2026-12-06 (Rikke chose variant C): under the hero sheet, a
+    link to «Alt om helgen» with a decorative arrow and a hidden text, before the
+    lead-in."""
+    html = _page(client, SIGMUND)
+    hint = re.search(r'<a class="scroll-hint" href="#alt-om-helgen">(.*?)</a>', html, re.DOTALL)
+    assert hint
+    assert html.index('class="paper-sheet hero"') < hint.start() < html.index('class="lead-in"')
+    assert 'aria-hidden="true"' in hint.group(1)
+    assert page_text(hint.group(1)) == "Bla ned til resten av invitasjonen"
+    assert 'id="alt-om-helgen"' in html

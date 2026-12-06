@@ -6,6 +6,10 @@ UX-DR8, UX-DR9, UX-DR51; DESIGN.md › Front page, approved in
 mockups/front-page-3.html). Order: hero sheet, lead-in, «Alt om helgen», RSVP
 sheet; the nav bar and footer come from guest_page.html.
 
+- The hero opens with «Kjære <household>» above the names, in the invites
+  line's italic, and has no «for <household>» line (Rikke, family user test).
+  Under the sheet, the scroll hint: a cream arrow linking to «Alt om helgen»
+  that bobs three times shortly after load (site.css › Scroll hint).
 - The wedding's date and place are template text, never data (AD-17). The
   dates hold plain spaces: a no-break date would overflow the sheet at 180 CSS px.
 - «deg» to one invited person, «dere» to more (UX-DR51, `speaks_to_one`). The
@@ -43,6 +47,7 @@ sheet; the nav bar and footer come from guest_page.html.
                  alt="Akvarell av tunet på Hardingasete."
                  width="262"
                  height="144">
+            <p class="hero__invites hero__greeting">Kjære {{ household_names }}</p>
             <h1 class="display-names hero__names"><span>Rikke</span> <span>&amp;</span> <span>Valdemar</span></h1>
             <p class="hero__invites">
                 inviterer
@@ -62,9 +67,6 @@ sheet; the nav bar and footer come from guest_page.html.
             <p class="small-caps hero__place">
                 Hardingasete <span aria-hidden="true">·</span> Hardanger
             </p>
-            <p class="hero__household">
-                for <span class="hero__household-names">{{ household_names }}</span>
-            </p>
             {% if answer %}
                 <p class="hero__deadline">
                     Svar sendt {{ answer.sent_at|date:"j. F" }} <span aria-hidden="true">·</span> <a href="#status">Se svaret</a>
@@ -79,6 +81,17 @@ sheet; the nav bar and footer come from guest_page.html.
                 </p>
             {% endif %}
         </div>
+        <a class="scroll-hint" href="#alt-om-helgen">
+            <svg class="scroll-hint__arrow"
+                 width="30"
+                 height="19"
+                 viewBox="0 0 22 14"
+                 aria-hidden="true"
+                 focusable="false">
+                <path d="M2 2l9 9 9-9" fill="none" stroke="currentColor" stroke-width="2" />
+            </svg>
+            <span class="visually-hidden">Bla ned til resten av invitasjonen</span>
+        </a>
         <p class="lead-in">
             Vi gleder oss til å feire med
             {% if speaks_to_one %}

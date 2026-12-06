@@ -265,10 +265,22 @@ def test_outline_is_never_removed(path):
 
 @pytest.mark.parametrize("path", CSS_FILES, ids=lambda path: path.name)
 def test_nothing_moves_by_itself(path):
-    """UX-DR54: no keyframes, animations or transitions."""
+    """UX-DR54: no transitions, and one animation only: the front page's scroll
+    hint (Rikke chose it in the family user test, 2026-12-06). It runs three
+    times, about 4 seconds in all (under WCAG 2.2.2's 5), and only under
+    `prefers-reduced-motion: no-preference`."""
     css = _css(path)
-    assert "@keyframes" not in css
-    assert not re.search(r"(?<![-\w])(animation|transition)[\w-]*\s*:", css)
+    assert re.findall(r"@keyframes\s+([\w-]+)", css) == (
+        ["scroll-hint-bob"] if path.name == "site.css" else []
+    )
+    outside = _without_block(css, REDUCED_MOTION_QUERY) if REDUCED_MOTION_QUERY in css else css
+    assert not re.search(r"(?<![-\w])(animation|transition)[\w-]*\s*:", outside)
+    if path.name == "site.css":
+        motion = _block(css, REDUCED_MOTION_QUERY)
+        assert re.findall(r"(?<![-\w])animation[\w-]*\s*:[^;]*;", motion) == [
+            "animation: scroll-hint-bob 1.4s ease-in-out 1.2s 3;"
+        ]
+        assert "transition" not in motion
 
 
 @pytest.mark.parametrize("path", CSS_FILES, ids=lambda path: path.name)
