@@ -11,6 +11,12 @@
         <meta name="color-scheme" content="light only">
         <title>{% block title %}Invitasjon{% endblock title %}</title>
         <link rel="stylesheet" href="{% static 'css/site.css' %}">
+        {# Speed story (2026-12-06): the body font is fetched with the CSS, not after it. #}
+        <link rel="preload"
+              href="{% static 'fonts/eb-garamond-roman.woff2' %}"
+              as="font"
+              type="font/woff2"
+              crossorigin>
         <meta name="robots" content="noindex">
         {% include "wedding/components/link-preview.html" %}
         {% block icons %}

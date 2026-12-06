@@ -760,4 +760,6 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 - source_spec: `.docs/implementation-artifacts/spec-brukertest-familie-2026-12-06.md`
   summary: The scroll hint has not been tried with a screen reader or under forced colours.
   evidence: MT-137 checked the animation, the reduced motion, the focus ring and the 44 × 44 target in Edge. The arrow uses `currentColor`, so forced colours should keep it visible, but this has not been checked.
-
+- source_spec: `.docs/implementation-artifacts/spec-hastighet-2026-12-06.md`
+  summary: Production now depends on Vercel's Django preset running `collectstatic` in the build; without the manifest every page answers 500.
+  evidence: Edge-case and verification-gap review, 2026-12-06 (medium, unverified for the future). The build log of `dpl_FhUc6XEmS4nsGaHb4sJZN7gciRt9` shows «Running collectstatic...», and two previews of the branch rendered with hashed names. Nothing in the repo pins the build step; MT-139 checks it after each deploy. A `buildCommand` in `vercel.json` would pin it, but might replace the preset's own steps and needs a trial deploy.

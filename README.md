@@ -256,7 +256,7 @@ Sett disse miljøvariablene i Vercel (Settings → Environment Variables → Pro
 | `ALLOWED_HOSTS` | domenet, for eksempel `g26-dvergsdal.vercel.app` |
 | `DATABASE_URL` | tilkoblingsadressen fra Neon (Connection string) |
 
-`vercel.json` legger funksjonene i Frankfurt (`fra1`) og lar bare `main` deployes. Andre grener får ingen forhåndsvisning (Preview), fordi den ikke har miljøvariablene og ville vist en feilside (Rikkes valg 2026-12-05). Deretter lages tabellene og kontoene fra en maskin med tilgang til databasen. Sett `DATABASE_URL` i terminalen først, så den aldri havner i en fil:
+`vercel.json` legger funksjonene i Frankfurt (`fra1`), lar bare `main` deployes og ber nettleseren beholde filene under `/static/` i ett år. Det er trygt fordi Vercel kjører `collectstatic` når siden bygges, og med `APP_ENV=production` får hver fil et navn med en hash av innholdet (`site.9c11ef1fbdef.css`). En endret fil får dermed et nytt navn. Andre grener får ingen forhåndsvisning (Preview), fordi den ikke har miljøvariablene og ville vist en feilside (Rikkes valg 2026-12-05). Deretter lages tabellene og kontoene fra en maskin med tilgang til databasen. Sett `DATABASE_URL` i terminalen først, så den aldri havner i en fil:
 
 ```powershell
 $env:DATABASE_URL = 'lim-inn-adressen-her'
@@ -265,7 +265,7 @@ uv run manage.py createcachetable
 uv run manage.py create_admin <brukernavn> --role couple
 ```
 
-Lukk terminalvinduet etterpå. Nye versjoner publiseres av Vercel når en pull request slås sammen i `main`. Endres en miljøvariabel, må siden deployes på nytt. Byttes databasepassordet i Neon, må `DATABASE_URL` byttes i Vercel-prosjektet som bruker den databasen, før siden deployes på nytt. Ellers kommer siden ikke inn i databasen, og innloggingen svarer «Innloggingen virker ikke akkurat nå» (skjedde 2026-12-06). `migrate` lager også innstillingene med plassholdere (alle priser 0 kr): brudeparet må fylle dem ut under **Innstillinger** i admin før noen svarer. Neons gratisnivå har bare kort gjenopprettingshistorikk, så sikkerhetskopiering er ikke løst ennå; se hosting-storyen.
+Lukk terminalvinduet etterpå. Kjent begrensning: etter noen minutter uten besøk stopper både Vercel-funksjonen og Neon-databasen (gratisnivåene har ingen innstilling for dette). Det første besøket etterpå tok derfor 2,2 sekunder på demoen, de neste 0,45–0,7 sekunder (målt 2026-12-06, før hastighetsstoryen). Nye versjoner publiseres av Vercel når en pull request slås sammen i `main`. Endres en miljøvariabel, må siden deployes på nytt. Byttes databasepassordet i Neon, må `DATABASE_URL` byttes i Vercel-prosjektet som bruker den databasen, før siden deployes på nytt. Ellers kommer siden ikke inn i databasen, og innloggingen svarer «Innloggingen virker ikke akkurat nå» (skjedde 2026-12-06). `migrate` lager også innstillingene med plassholdere (alle priser 0 kr): brudeparet må fylle dem ut under **Innstillinger** i admin før noen svarer. Neons gratisnivå har bare kort gjenopprettingshistorikk, så sikkerhetskopiering er ikke løst ennå; se hosting-storyen.
 
 Demoen (se [Demo på nett](#demo-på-nett)) er satt opp på samme måte, som prosjektet `g26-dvergsdal-demo` i Vercel med en egen Neon-database (`g26-demo`), egen `SECRET_KEY` og `ALLOWED_HOSTS=g26-dvergsdal-demo.vercel.app`. I stedet for `create_admin` fylles den med testdata. `seed_testdata` nekter å kjøre med `APP_ENV=production`, så kommandoen kjøres fra en lokal terminal der `APP_ENV` ikke er satt, med demoens `DATABASE_URL`. Bruk Neons direkte adresse (Connect med «Connection pooling» av, uten `-pooler` i vertsnavnet): gjennom pooleren ble forbindelsen brutt midt i kommandoen (2026-12-05), og ingenting ble lagret. Vercel bruker fortsatt adressen med `-pooler`. Den samme kommandoen setter demoen tilbake, men gir en svarfrist bare 30 dager fram, så fristen settes til 1. mars 2027 igjen under Innstillinger etterpå:
 
@@ -282,7 +282,7 @@ Kjør aldri `seed_testdata` med adressen til den ekte databasen. Kommandoen stop
 
 ```text
 .
-├── vercel.json               Vercel: funksjonene kjører i Frankfurt (fra1), og bare main deployes
+├── vercel.json               Vercel: funksjonene kjører i Frankfurt (fra1), bare main deployes, og /static/ caches i ett år
 ├── config/                   Django-innstillinger, rot-URL-er, WSGI/ASGI, mellomvare og loggfilter
 │   ├── env.py                Leser miljøvariabler og vakten for produksjon
 │   ├── middleware.py         Mellomvare: X-Robots-Tag: noindex på hvert svar

@@ -109,6 +109,11 @@ def read_database(environ: Mapping[str, str], *, sqlite_path: Path) -> dict:
         # Neon's pooled address shares connections between requests, where a
         # server-side cursor would not survive.
         "DISABLE_SERVER_SIDE_CURSORS": True,
+        # Speed story (2026-12-06): a warm function keeps its connection for a
+        # minute instead of a new TLS handshake to Neon on every request. Neon
+        # drops idle connections when it suspends, so each reuse is checked first.
+        "CONN_MAX_AGE": 60,
+        "CONN_HEALTH_CHECKS": True,
     }
 
 

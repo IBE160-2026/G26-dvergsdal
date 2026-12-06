@@ -184,6 +184,21 @@ def test_database_address_gives_postgresql_with_its_parts():
     assert database["OPTIONS"] == {"sslmode": "require"}
 
 
+def test_postgresql_keeps_its_connection_and_checks_it_before_reuse():
+    """Speed story: one TLS handshake to Neon a minute, not one per request; checked on reuse."""
+    url = "postgresql://bruker:pass@ep-x.eu-central-1.aws.neon.tech/bryllup"
+    database = read_database({"DATABASE_URL": url}, sqlite_path=SQLITE_FILE)
+    assert database["CONN_MAX_AGE"] == 60
+    assert database["CONN_HEALTH_CHECKS"] is True
+
+
+def test_local_sqlite_keeps_django_s_default_connection_handling():
+    """NFR-8: the speed change is for the hosted database only."""
+    database = read_database({}, sqlite_path=SQLITE_FILE)
+    assert "CONN_MAX_AGE" not in database
+    assert "CONN_HEALTH_CHECKS" not in database
+
+
 @pytest.mark.parametrize(
     "url", ["mysql://u:secret@host/db", "postgresql://u:secret@host", "not a url", "sqlite:///x"]
 )
@@ -247,6 +262,25 @@ def test_production_with_safe_values_starts_with_debug_off(monkeypatch):
     )
     assert settings["DEBUG"] is False
     assert settings["ALLOWED_HOSTS"] == ["example.com"]
+
+
+MANIFEST_STORAGE = "django.contrib.staticfiles.storage.ManifestStaticFilesStorage"
+
+
+def test_production_collects_static_files_under_hashed_names(monkeypatch):
+    """Speed story: hashed names are what make the year-long cache in `vercel.json` safe."""
+    settings = load_settings(
+        monkeypatch, APP_ENV="production", SECRET_KEY=REAL_KEY, ALLOWED_HOSTS="example.com"
+    )
+    assert settings["STORAGES"]["staticfiles"]["BACKEND"] == MANIFEST_STORAGE
+
+
+def test_local_settings_use_plain_static_names_without_collectstatic(monkeypatch):
+    """NFR-8: `runserver` and the tests need no `collectstatic` and no manifest."""
+    settings = load_settings(monkeypatch)
+    assert settings["STORAGES"]["staticfiles"]["BACKEND"] == (
+        "django.contrib.staticfiles.storage.StaticFilesStorage"
+    )
 
 
 @pytest.mark.parametrize(
