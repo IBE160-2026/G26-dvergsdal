@@ -8,7 +8,7 @@
   },
   "headers": [
     {
-      "source": "/static/(.*)",
+      "source": "/static/(.*\\.[0-9a-f]{12}\\.[0-9a-z]+)",
       "headers": [
         {
           "key": "Cache-Control",
