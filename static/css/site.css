@@ -722,6 +722,12 @@ a:active {
   font-style: italic;
 }
 
+/* «Kjære <household>» above the names, in the invites line's style
+ * (Rikke, family user test 2026-12-06). */
+.hero__greeting {
+  margin: 0 0 2px;
+}
+
 .hero__flowers {
   display: block;
   width: 224px;
@@ -744,15 +750,6 @@ a:active {
   letter-spacing: var(--letter-spacing-place-line);
 }
 
-.hero__household {
-  margin: 6px 0 0;
-  font-style: italic;
-}
-
-.hero__household-names {
-  font-style: normal;
-}
-
 .hero__deadline {
   margin: 4px 0 0;
   line-height: 1.35;
@@ -761,6 +758,60 @@ a:active {
 @container (max-width: 13.7em) {
   .hero__names > span {
     display: block;
+  }
+}
+
+/* More air on a screen tall enough for it (Rikke, family user test
+ * 2026-12-06): about 64px more in the hero from 43.75em (700px at the default
+ * text size) up. In em, so a larger text size needs a taller screen. Below it
+ * the 360 x 560 and 320 x 568 budget above is untouched. */
+@media (min-height: 43.75em) {
+  .hero {
+    padding-top: calc(var(--space-hero-padding-top) + 14px);
+    padding-bottom: calc(var(--space-hero-padding-bottom) + 12px);
+  }
+
+  .hero__illustration {
+    margin-bottom: 14px;
+  }
+
+  .hero__flowers {
+    margin: 10px auto 12px;
+  }
+
+  .hero__deadline {
+    margin-top: 14px;
+  }
+}
+
+/* ---------- Scroll hint (Rikke chose variant C, family user test 2026-12-06) ----------
+ * A cream arrow under the hero sheet, linking to «Alt om helgen», so guests
+ * see there is more below. It bobs three times, starting 1.2s after load:
+ * about 4s of movement, under the 5s of WCAG 2.2.2, then it stands still.
+ * With reduced motion it never moves. 44 x 44 target. */
+.scroll-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-target-min);
+  height: var(--space-target-min);
+  margin: 6px auto -16px;
+  color: var(--color-cream-on-green);
+}
+
+.scroll-hint__arrow {
+  display: block;
+}
+
+/* The animation itself sits in the one reduced-motion block at the end. */
+@keyframes scroll-hint-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(8px);
   }
 }
 
@@ -1619,6 +1670,15 @@ button.guest-privacy-link:hover {
   margin: 0 0 10px;
 }
 
+/* A sub-heading inside a sheet, as «Godt å vite» in the programme
+ * («Vil dere bo et annet sted?», family user test 2026-12-06). */
+.info-sheet h3 {
+  margin: 0 0 4px;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-style: italic;
+}
+
 .info-sheet ul {
   padding-left: 22px;
 }
@@ -1816,6 +1876,13 @@ button.guest-privacy-link:hover {
 @media (max-width: 21.2487em) {
   .column {
     padding-inline: var(--space-gutter-small-phone);
+  }
+
+  /* «Kjære Arild, Marie, Filippa og Leone» needs 277px of the 276px box at
+   * 320px; slightly tighter spacing keeps a four-name greeting on one line,
+   * so the hero still ends above the fold (family user test 2026-12-06). */
+  .hero__greeting {
+    letter-spacing: -0.01em;
   }
 
   .nav-bar__inner {
@@ -2549,10 +2616,15 @@ dialog.settings-confirm::backdrop {
 
 /* ---------- Motion (UX-DR54) ----------
  * Smooth jumps within a page only for people who have not asked for less
- * motion. Nothing on the site moves by itself. */
+ * motion. The one thing that moves by itself is the front page's scroll hint,
+ * three bobs and then still (Rikke, family user test 2026-12-06). */
 
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
+  }
+
+  .scroll-hint__arrow {
+    animation: scroll-hint-bob 1.4s ease-in-out 1.2s 3;
   }
 }

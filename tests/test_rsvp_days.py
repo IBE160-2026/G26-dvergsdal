@@ -121,7 +121,7 @@ def test_open(client, seeded, django_assert_num_queries):
     assert "<strong>Fredag 26. mai</strong>" in html
     assert re.search(r'<fieldset class="form-group"\s+aria-labelledby="sporsmal"', html)
     assert "Ja, alle er med fra fredag til søndag" in text
-    assert "Nei, jeg velger dager for hver person" in text
+    assert "Nei, velg dager for hver person" in text
     assert 'id="whole_yes"' in html
     assert checked_radios(html) == {"respondent": str(_ids(ARILD)[0])}
     assert 'type="checkbox"' not in html
@@ -482,7 +482,7 @@ def test_no_day_for_anyone_after_the_reveal(client, seeded):
     """FR-14, FR-22: «Nei» again with no box ticked is an error for every coming
     person, and step 2 stays not done."""
     _arild_revealed(client)
-    response = client.post(_url(ARILD, "dager"), {"whole": "no"})
+    response = client.post(_url(ARILD, "dager"), {"whole": "no", "day_groups": "shown"})
     assert response.status_code == 303
     assert response["Location"] == f"{_url(ARILD, 'dager')}?feil=1"
     assert "days" not in _draft(response)["done"]
@@ -496,6 +496,53 @@ def test_no_day_for_anyone_after_the_reveal(client, seeded):
     ]
     for name in ("Arild", "Marie", "Filippa"):
         assert f"Feil: Velg minst én dag for {name}." in text
+
+
+def test_nei_after_autosave_reveals_the_groups_without_an_error(client, seeded):
+    """Brukertest 2026-12-06: with JavaScript, clicking «Nei» autosaves it, so the
+    draft already holds «Nei» when «Fortsett» posts it. The day groups were never
+    on the page (no `day_groups` marker), so this is the reveal, not an error."""
+    _arild_to_step_2(client)
+    saved = client.post(_url(ARILD, "dager"), {"action": "autosave", "whole": "no"})
+    assert saved.status_code == 204
+    assert _draft(saved)["whole"] is False
+    response = client.post(_url(ARILD, "dager"), {"whole": "no"})
+    assert response.status_code == 302
+    assert response["Location"] == f"{_url(ARILD, 'dager')}#velg-dager"
+    assert "days" not in _draft(response)["done"]
+    html = client.get(_url(ARILD, "dager")).content.decode()
+    assert "error-summary" not in html
+    assert len(_day_groups(html)) == 3
+    assert '<input type="hidden" name="day_groups" value="shown">' in html
+
+
+def test_autosave_with_the_groups_and_no_box_ticked_clears_the_days(client, seeded):
+    """Review 2026-12-06: with the groups on the page (the marker posted) and every
+    box unticked, an autosave or «Velg» saves no days, so unticked days never
+    come back."""
+    _arild_revealed(client)
+    marked = {"day_groups": "shown"}
+    saved = client.post(_url(ARILD, "dager"), _days(ARILD, a=ALL) | marked | {"action": "autosave"})
+    assert _draft(saved)["days"] == {str(_ids(ARILD)[0]): ALL}
+    for action in ("autosave", "switch"):
+        response = client.post(_url(ARILD, "dager"), {"whole": "no", "action": action} | marked)
+        assert _draft(response)["days"] == {}
+
+
+def test_the_marker_is_only_written_with_the_groups(client, seeded):
+    """The hidden `day_groups` marker says the groups were on the page; before the
+    reveal there are no groups and no marker."""
+    _arild_to_step_2(client)
+    assert 'name="day_groups"' not in client.get(_url(ARILD, "dager")).content.decode()
+
+
+def test_valid_days_with_the_marker_complete_the_step(client, seeded):
+    """«Nei» with the groups shown and every set allowed completes step 2."""
+    _arild_revealed(client)
+    data = _days(ARILD, a=ALL, b=["sat"], c=["fri", "sat"]) | {"day_groups": "shown"}
+    response = client.post(_url(ARILD, "dager"), data)
+    assert response.status_code == 302
+    assert "days" in _draft(response)["done"]
 
 
 def test_changing_ja_to_nei_reopens_the_day_groups(client, seeded):

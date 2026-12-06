@@ -7,7 +7,7 @@ Filene her er laget av [tools/prepare_images.py](../../tools/prepare_images.py) 
 | Fil | Kilde | Vises som | Filbredde |
 |---|---|---|---|
 | `segl.png` | `mockups/segl.png` (fra egne-bilder 06-Stamp.jpg) | Lakksegl over toppen av invitasjonen, 74 px | 148 px |
-| `favicon-32.png` | `mockups/segl.png` | Ikon i nettleserfanen, gjennomsiktig | 32 px |
+| `favicon-32.png` | `mockups/segl.png` | Ikon i nettleserfanen, gjennomsiktig og dobbelt så lyst som seglet, så det synes i fanen | 32 px |
 | `apple-touch-icon.png` | `mockups/segl.png` | Ikon på hjemskjermen (iOS), seglet på `page-green` fordi iOS gjør gjennomsiktig svart | 180 px |
 | `brudeslor.png` | `mockups/brudeslor.png` (fra egne-bilder 07-Flowers.jpg) | Brudeslør, 224 px i toppen, 180 px i svarfeltet og på siden for ugyldige lenker | 448 px |
 | `lilje-topp.png` | `mockups/lilje-topp.png` (fra egne-bilder 09-FlowersTop.jpg) | Liljekrans over «Alt om helgen», 296 px | 592 px |

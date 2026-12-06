@@ -3,6 +3,8 @@
 from wedding.rsvp.draft import Draft
 from wedding.rsvp.forms import (
     ATTENDANCE_CHOICES,
+    GROUPS_FIELD,
+    GROUPS_SHOWN,
     NO,
     WHOLE_CHOICES,
     WHOLE_FIELD,
@@ -118,6 +120,8 @@ def days_fields(
         "whole_error": whole_error,
         "groups_anchor": DAY_GROUPS_ANCHOR,
         "show_groups": show_groups,
+        "groups_field": GROUPS_FIELD,
+        "groups_shown": GROUPS_SHOWN,
         "groups": groups,
     }
     return fields, errors
@@ -160,6 +164,8 @@ def overnight_fields(
         "cabin_price": prices[CABIN],
         "pay_note": pay_note([prices[CABIN]]),
         "choices": OvernightForm.choices(prices[CABIN]),
+        "rooms_text": OvernightForm.ROOMS_TEXT,
+        "elsewhere_text": OvernightForm.ELSEWHERE_TEXT,
         "groups": groups,
     }
     return fields, errors

@@ -151,7 +151,7 @@ def _days_switched(request: HttpRequest, draft: Draft, members: Members) -> Draf
     """
     draft = _switch_respondent(request, draft, members)
     form = DaysForm(_coming(draft, members), data=request.POST)
-    groups_shown = draft.whole is False or form.has_posted_days()
+    groups_shown = form.groups_shown()
     posted_whole = form.posted_whole()
     if posted_whole is not None:
         draft.whole = posted_whole
@@ -173,7 +173,8 @@ def _which_days(
 
     GET shows the question, the three days and «Ja»/«Nei», and the day groups
     once «Nei» is saved. «Ja» completes the step. «Nei» without day groups on
-    the page saves «Nei» and reveals them at `#velg-dager` (not an error).
+    the page (no `day_groups` marker, even when autosave already saved «Nei»)
+    saves «Nei» and reveals them at `#velg-dager` (not an error).
     «Nei» with days completes the step when every coming person's set is
     allowed; otherwise the posted days are saved and `?feil=1` shows the
     errors, computed from the draft (PRG, as on step 1).
@@ -209,7 +210,7 @@ def _which_days(
     new = _switch_respondent(request, draft, members)
     if whole is None:
         return _see_other(_error_url(request, url)), new
-    if whole is False and new.whole is not False and not form.has_posted_days():
+    if whole is False and not form.groups_shown():
         new.whole, new.days = False, {}
         return HttpResponseRedirect(_keep_from(request, f"{url}#{DAY_GROUPS_ANCHOR}")), new
     new.whole = whole

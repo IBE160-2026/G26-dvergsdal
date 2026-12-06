@@ -39,9 +39,13 @@ NO = "no"
 ATTENDANCE_CHOICES = ((YES, "Kommer"), (NO, "Kommer ikke"))
 WHOLE_CHOICES = (
     (YES, "Ja, alle er med fra fredag til søndag"),
-    (NO, "Nei, jeg velger dager for hver person"),
+    (NO, "Nei, velg dager for hver person"),
 )
 WHOLE_FIELD = "whole"
+# FR-14: the hidden marker written with step 2's day groups, so a POST says
+# whether they were on the page (autosave may already have saved «Nei»).
+GROUPS_FIELD = "day_groups"
+GROUPS_SHOWN = "shown"
 # FR-32: the en dash between a choice and its price, as on the mockup.
 DASH = "\N{EN DASH}"
 
@@ -212,6 +216,15 @@ class DaysForm(forms.Form):
         """FR-14: whether any day checkbox of a coming member was posted."""
         return any(days_field(guest_id) in self.data for guest_id, _ in self.coming)
 
+    def groups_shown(self) -> bool:
+        """FR-14: whether the day groups were on the page that posted.
+
+        The page writes `GROUPS_FIELD` with the groups. The draft cannot tell:
+        autosave saves «Nei» as soon as it is clicked, before any group is shown
+        (brukertest 2026-12-06). Posted days also count, for an older page.
+        """
+        return self.data.get(GROUPS_FIELD) == GROUPS_SHOWN or self.has_posted_days()
+
     def posted_days(self) -> dict[int, list[str]]:
         """FR-14: each coming member's valid ticked day keys, in `DAY_KEYS` order."""
         days = {}
@@ -233,8 +246,16 @@ class OvernightForm(forms.Form):
 
     PRICE_LABEL = "Hytte hele helgen"
     PRICE_UNIT = "per person"
-    YES_LABEL = "Ja, hytte hele helgen"
+    # Rikke's wording after the family user test (2026-12-06): «hytte» alone was vague.
+    YES_LABEL = "Ja, en seng på en av hyttene hele helgen"
     NO_LABEL = "Nei"
+    ROOMS_TEXT = (
+        "Dere får senger på rom bare med dem dere bor sammen med til vanlig, "
+        "ikke med andre gjester."
+    )
+    ELSEWHERE_TEXT = (
+        "Dere kan også bo et annet sted, for eksempel på et hotell i nærheten. Velg da «Nei» her."
+    )
 
     def __init__(self, coming: list[tuple[int, str]], *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
@@ -258,7 +279,7 @@ class OvernightForm(forms.Form):
 
     @classmethod
     def choices(cls, price: int) -> tuple[tuple[str, str], ...]:
-        """FR-16, FR-32: «Ja, hytte hele helgen» with the price, and «Nei»."""
+        """FR-16, FR-32: «Ja, en seng på en av hyttene hele helgen» with the price, and «Nei»."""
         return ((YES, _priced(cls.YES_LABEL, price)), (NO, cls.NO_LABEL))
 
     @staticmethod

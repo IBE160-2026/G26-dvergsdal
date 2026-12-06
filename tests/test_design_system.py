@@ -265,10 +265,22 @@ def test_outline_is_never_removed(path):
 
 @pytest.mark.parametrize("path", CSS_FILES, ids=lambda path: path.name)
 def test_nothing_moves_by_itself(path):
-    """UX-DR54: no keyframes, animations or transitions."""
+    """UX-DR54: no transitions, and one animation only: the front page's scroll
+    hint (Rikke chose it in the family user test, 2026-12-06). It runs three
+    times, about 4 seconds in all (under WCAG 2.2.2's 5), and only under
+    `prefers-reduced-motion: no-preference`."""
     css = _css(path)
-    assert "@keyframes" not in css
-    assert not re.search(r"(?<![-\w])(animation|transition)[\w-]*\s*:", css)
+    assert re.findall(r"@keyframes\s+([\w-]+)", css) == (
+        ["scroll-hint-bob"] if path.name == "site.css" else []
+    )
+    outside = _without_block(css, REDUCED_MOTION_QUERY) if REDUCED_MOTION_QUERY in css else css
+    assert not re.search(r"(?<![-\w])(animation|transition)[\w-]*\s*:", outside)
+    if path.name == "site.css":
+        motion = _block(css, REDUCED_MOTION_QUERY)
+        assert re.findall(r"(?<![-\w])animation[\w-]*\s*:[^;]*;", motion) == [
+            "animation: scroll-hint-bob 1.4s ease-in-out 1.2s 3;"
+        ]
+        assert "transition" not in motion
 
 
 @pytest.mark.parametrize("path", CSS_FILES, ids=lambda path: path.name)
@@ -1335,3 +1347,11 @@ def test_rsvp_form_spacing_uses_the_tokens():
     assert "margin-top: var(--space-1);" in _declarations(css, ".respondent")
     assert "padding: var(--space-1) 0;" in _declarations(css, ".choice")
     assert "margin-bottom: var(--space-1);" in _declarations(css, ".text-field__label")
+
+
+def test_a_long_greeting_stays_on_one_line_on_a_small_phone():
+    """Family user test 2026-12-06, review: «Kjære Arild, Marie, Filippa og Leone»
+    needs 277px of the 276px hero box at 320px, so below 21.25em the greeting gets
+    slightly tighter letter spacing and the hero still ends above the fold (MT-11)."""
+    small = _block(_css(), SMALL_PHONE_QUERY)
+    assert "letter-spacing: -0.01em;" in _declarations(small, ".hero__greeting")
