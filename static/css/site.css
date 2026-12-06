@@ -1670,6 +1670,15 @@ button.guest-privacy-link:hover {
   margin: 0 0 10px;
 }
 
+/* A sub-heading inside a sheet, as «Godt å vite» in the programme
+ * («Vil dere bo et annet sted?», family user test 2026-12-06). */
+.info-sheet h3 {
+  margin: 0 0 4px;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-style: italic;
+}
+
 .info-sheet ul {
   padding-left: 22px;
 }
@@ -1834,8 +1843,7 @@ button.guest-privacy-link:hover {
   border-top: 1px solid rgba(var(--rgb-ink), 0.25);
 }
 
-.programme-day .good-to-know h3,
-.info-sheet h3 {
+.programme-day .good-to-know h3 {
   margin: 0 0 4px;
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
