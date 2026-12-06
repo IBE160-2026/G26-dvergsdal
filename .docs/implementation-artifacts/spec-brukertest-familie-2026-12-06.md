@@ -2,7 +2,7 @@
 title: 'Changes after the family user test (2026-12-06)'
 type: 'feature'
 created: '2026-12-06'
-status: 'in-progress'
+status: 'done'
 baseline_commit: 'bc207217d393e8ff3496362ad02b4db793f23f79'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -64,13 +64,13 @@ Speed (long caching of static files, cold start) is a separate story.
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] DESIGN.md, EXPERIENCE.md -- record the 2026-12-06 decisions -- design first.
-- [ ] `days_fields.html`, `forms.py`, `steps.py` -- marker + `groups_shown()` used in both `_which_days` and `_days_switched`; new wording -- bug 5, item 6.
-- [ ] `tests/test_rsvp_days.py` -- regression test for the matrix; update posts that rely on the draft -- bug 5.
-- [ ] `front_page.html`, `site.css` -- greeting, air, scroll hint -- items 1–3.
-- [ ] `programme.html`, `practical.html`, `overnight_fields.html`, `forms.py` -- items 4, 7, 8.
-- [ ] `tools/prepare_images.py`, `static/img/favicon-32.png`, `static/img/README.md` -- item 9.
-- [ ] Update affected tests; MT-11 re-run in `docs/manual-test-plan.md`.
+- [x] DESIGN.md, EXPERIENCE.md -- record the 2026-12-06 decisions -- design first.
+- [x] `days_fields.html`, `forms.py`, `steps.py` -- marker + `groups_shown()` used in both `_which_days` and `_days_switched`; new wording -- bug 5, item 6.
+- [x] `tests/test_rsvp_days.py` -- regression test for the matrix; update posts that rely on the draft -- bug 5.
+- [x] `front_page.html`, `site.css` -- greeting, air, scroll hint -- items 1–3.
+- [x] `programme.html`, `practical.html`, `overnight_fields.html`, `forms.py` -- items 4, 7, 8.
+- [x] `tools/prepare_images.py`, `static/img/favicon-32.png`, `static/img/README.md` -- item 9.
+- [x] Update affected tests; MT-11 re-run in `docs/manual-test-plan.md`.
 
 **Acceptance Criteria:**
 - Given a household with JavaScript on, when the guest clicks «Nei» on step 2 and presses «Fortsett», then the day groups appear with no error.
@@ -79,9 +79,38 @@ Speed (long caching of static files, cold start) is a separate story.
 
 ## Implementation Notes
 
+- Built directly from the spec in this session (no implementation subagent), in the worktree `aill-brukertest` on `fix/brukertest-familie`, in small commits: bug fix (with a regression test that failed first: 303 to `?feil=1`), wording, front page, yoga, cabin texts, practical page, favicon, design docs, test plan.
+- Order: the code commits came before the DESIGN/EXPERIENCE commit, against «design first». The decisions were in the approved spec before any code, and the documents were updated in the same branch before review.
+- Bug 5: `DaysForm.groups_shown()` reads the hidden `day_groups=shown` marker that `days_fields.html` writes with the groups (or any posted day, for a page from before this change). `_which_days` and `_days_switched` both use it instead of `draft.whole is False`. Two older tests posted «Nei» as if the groups were shown, without the marker. They now send it, as a real page does (`test_no_day_for_anyone_after_the_reveal`, `test_endre_keeps_fra_on_velg_and_the_day_groups`).
+- Front page: the greeting reuses `.hero__invites` (plus `.hero__greeting` for its margin). Air from `@media (min-height: 43.75em)`. The scroll hint's animation sits in the single `prefers-reduced-motion: no-preference` block, because `tests/test_design_system.py` reads one block per query. `test_nothing_moves_by_itself` now allows exactly this one animation. The hidden link text is «Bla ned til resten av invitasjonen», because «Alt om helgen» in it would come before the section in the page order test.
+- Practical page: Rikke approved the step-3 sentence. On the practical page it ends «Svar da «Nei» på overnatting i svarskjemaet», since that page is not the form. The room line is repeated there. The `h3` gets its own `.info-sheet h3` rule with the «Godt å vite» values. A shared selector broke a design test that reads that rule alone. That was fixed in a follow-up commit, after one commit went in with a failing test because of a `&&` chain that did not stop on the failure.
+- Favicon: `FAVICON_BRIGHTNESS = 2.0` in `tools/prepare_images.py`, picked from a preview of 1.0/1.6/2.0/2.4 on light and dark tabs. A second run gives a byte-identical file, and only `favicon-32.png` changed.
+- Measured (MT-11, Edge 158): the hero ends at 544px at 360 × 560 and 320 × 568 (before 552px), and at 608px at 390 × 844. The hint ends at 658px there and at 594px, just below the fold, on the two small sizes.
+- Verification: full `uv run pytest` 2256 passed, 4 skipped before review, and 2258 passed, 4 skipped after the review patches. `ruff check`, `ruff format --check` and `djlint --check .` exit 0. `ruff check`, `ruff format --check` and `djlint --check` are clean. Playwright runs: MT-136 (step 2 with JS) and MT-137 (animation and reduced motion).
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+Three layers in one pass: Blind Hunter (B), Edge Case Hunter (E) and Verification Gap (V).
+
+- B1 UX-DR54 changed, but Story 1.5's AC and the epics change log were not: medium, patched (AC note and change-log row).
+- B2 EXPERIENCE.md still has «for Sigmund og bestemor» in Hero lines, the Hero sheet row and UJ-1: medium, patched.
+- B3 DESIGN.md hero-spacing paragraph is stale; new values are off the 4-based scale; −16px is undocumented: medium, patched (the paragraph names the greeting, the air, the −0.01em, the hint's margins, and why 10/14px stay: Rikke approved them in the screenshot).
+- B4 The content source `ux/innhold/programmet-og-praktisk.md` has the old yoga text and lacks the room and stay-elsewhere texts: medium, patched.
+- B5 / E3 Possible loss of saved days on a «Nei» reveal without the marker: false. `Draft` keeps `days` only while `whole` is False (draft.py, «kept only after «Nei»»), and the GET page writes the groups and the marker whenever `whole` is False. A page without the marker therefore never meets saved days. A test written to show the loss failed for this reason and was removed together with the trial patch.
+- B6 `.info-sheet h3` duplicates the «Godt å vite» rule: low, rejected. A shared selector broke `test_good_to_know_values_follow_design`, which reads that rule alone. Merging means changing the test for 4 lines of CSS.
+- B7 The room line sits both in `OvernightForm.ROOMS_TEXT` and in `practical.html`: low, rejected. Info-page text lives in its templates by design (practical.html header: «The text lives here»), and each copy has a test.
+- B8 MT-11 was not run for the longest household: high, patched. «Kjære Arild, Marie, Filippa og Leone» wrapped at 320px and the hero ended at 570px, past the 568px fold (552px before the story). −0.01em letter spacing below 21.25em keeps it on one line (544px for all four test households), with a CSS test. 340 × 568 (654px, 662px before the story) is deferred as pre-existing.
+- B9 The hint's target size, focus and forced colours are untested: low, partly patched. Playwright measured 44 × 44 and a 3px focus ring (MT-137). A screen reader and forced colours are deferred.
+- B10 The hint jumps past the lead-in and the garland: false as a defect. The target is «Alt om helgen», where the content starts, as Rikke chose (link to «Alt om helgen»).
+- B11 The Scroll hint row has no frontmatter key, and the template header order omits the hint: the key part is false (no token exists, and the rule is «where one exists»). The header order was patched.
+- B12 `test_household_line_and_du_or_dere` no longer tests du/dere: false. It still checks «inviterer deg/dere» and the lead-in for both forms.
+- E1 A page served before deploy (groups, no marker, nothing ticked) reveals again instead of erroring: low, rejected. It only happens in the deploy window, the guest just sees the groups again, and a fallback would add a branch.
+- E2 The same old page, then autosave or «Velg», keeps unticked days: low, rejected for the same reason. The next page carries the marker.
+- E4 / E5 Stale DESIGN hero-spacing paragraph and EXPERIENCE Hero sheet row: duplicates of B3 and B2, patched there.
+- V1 No test posts the marker with no days to autosave or «Velg»: medium, patched (`test_autosave_with_the_groups_and_no_box_ticked_clears_the_days`).
+- V-other: same as E1, rejected.
 
 ## Verification
 
