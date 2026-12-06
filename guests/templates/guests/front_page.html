@@ -34,6 +34,19 @@ helgen», RSVP sheet; the nav bar and footer come from guest_page.html.
   the heading. After the deadline the status action opens the read-only answer
   view; an unanswered household sees the date and contacts instead of the form.
 {% endcomment %}
+{% block head %}
+    {# Speed story (2026-12-06): the hero's names and greeting use these two fonts. #}
+    <link rel="preload"
+          href="{% static 'fonts/imperial-script-400.woff2' %}"
+          as="font"
+          type="font/woff2"
+          crossorigin>
+    <link rel="preload"
+          href="{% static 'fonts/eb-garamond-italic.woff2' %}"
+          as="font"
+          type="font/woff2"
+          crossorigin>
+{% endblock head %}
 {% block main %}
     <main class="column front-page">
         <div class="paper-sheet hero">
