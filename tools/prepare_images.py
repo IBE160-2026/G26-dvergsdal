@@ -30,7 +30,7 @@ project dependency. `static/img/README.md` lists each file with its source.
 
 from pathlib import Path
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageEnhance, ImageOps
 
 ROOT = Path(__file__).resolve().parent.parent
 PLANNING = ROOT / ".docs" / "planning-artifacts"
@@ -44,6 +44,9 @@ JPEG_QUALITY = 76
 FAVICON_SIZE = 32
 TOUCH_ICON_SIZE = 180
 TOUCH_ICON_SEAL = 148  # the seal's box inside the touch icon, so iOS's rounded corners miss it
+# The tab icon was too dark to see in a browser tab (Rikke, family user test
+# 2026-12-06); twice as bright still reads as the green seal on light and dark tabs.
+FAVICON_BRIGHTNESS = 2.0
 
 # (target, source, file width): file width is twice the display width (DESIGN.md
 # components), or the source width when the source is smaller.
@@ -138,11 +141,14 @@ def main() -> None:
         name = f"ikon-{number:02d}-{icon}.png"
         save_png(scaled(open_rgba(MOCKUPS / "ikoner" / name), ICON_WIDTH), f"ikoner/{name}")
 
-    # Favicon from the seal (DESIGN.md > Wax seal): transparent at 32px; the
-    # apple-touch icon on page-green, since iOS paints transparency black.
+    # Favicon from the seal (DESIGN.md > Wax seal): transparent at 32px and
+    # brightened; the apple-touch icon on page-green, since iOS paints
+    # transparency black.
     seal = open_rgba(MOCKUPS / "segl.png")
     favicon = centred(fit_square(seal, FAVICON_SIZE), FAVICON_SIZE, (0, 0, 0, 0))
-    save_png(favicon, "favicon-32.png")
+    bright = ImageEnhance.Brightness(favicon.convert("RGB")).enhance(FAVICON_BRIGHTNESS)
+    bright.putalpha(favicon.getchannel("A"))
+    save_png(bright, "favicon-32.png")
     touch = centred(fit_square(seal, TOUCH_ICON_SEAL), TOUCH_ICON_SIZE, (*PAGE_GREEN, 255))
     save_png(touch.convert("RGB"), "apple-touch-icon.png")  # opaque: no alpha in the palette
 
