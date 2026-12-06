@@ -23,7 +23,8 @@ Prompter: «hva er brukernavnet mitt?», «kommer ikke in på hverken min eller 
   - Funksjonene kjører i `fra1` (`X-Vercel-Id: sin1::fra1::…`).
 - `DisallowedHost` for deploymentens egen adresse etter redeploy er forventet, fordi `ALLOWED_HOSTS` bare har domenet.
 - `README.md`: ny setning om å bytte `DATABASE_URL` i Vercel når databasepassordet byttes (commit 5353d04).
-- `issues.md`: lukket fire punkter (innlogging, ingen klientadresse, forhåndsvisning av grener, fra1).
+- Rikke: «ingen advarsler» på Oversikt. Innstillingene på den ekte siden er fylt ut.
+- `issues.md`: lukket fem punkter (også advarselen på Oversikt); (innlogging, ingen klientadresse, forhåndsvisning av grener, fra1).
 
 ### Åpne punkter
-- Ingen nye. Advarselen på Oversikt (punktet fra 2026-11-30) og DW-110 står fortsatt åpne.
+- Ingen nye. DW-110 står fortsatt åpent. Punkt 6 (nullstille demoen og sette svarfristen til 1. mars 2027) gjøres rett før 15. desember.
