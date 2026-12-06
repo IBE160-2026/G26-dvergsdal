@@ -174,6 +174,13 @@ def test_each_sheet_holds_the_approved_text(practical, part_id, heading):
     if part_id == "stedet":
         assert "Sengetøy og håndklær er med" in body
         assert "Rommene blir ikke vasket underveis" in body
+        # Family user test 2026-12-06: who shares a room, and staying elsewhere.
+        assert "rom bare med dem dere bor sammen med til vanlig" in body
+        assert "<h3>Vil dere bo et annet sted?</h3>" in sections[part_id]
+        assert (
+            "Dere kan også bo et annet sted, for eksempel på et hotell i nærheten. Svar da "
+            "«Nei» på overnatting i svarskjemaet." in body
+        )
     if part_id == "husregler":
         assert "barnefritt bryllup" in body
 

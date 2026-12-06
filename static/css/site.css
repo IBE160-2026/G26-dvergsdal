@@ -1834,7 +1834,8 @@ button.guest-privacy-link:hover {
   border-top: 1px solid rgba(var(--rgb-ink), 0.25);
 }
 
-.programme-day .good-to-know h3 {
+.programme-day .good-to-know h3,
+.info-sheet h3 {
   margin: 0 0 4px;
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
