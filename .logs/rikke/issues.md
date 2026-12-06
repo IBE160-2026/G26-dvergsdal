@@ -187,3 +187,5 @@
 - [ ] 2026-12-06 [brukertest-familie](895-2026-12-06-21-39-07-brukertest-familie.md) — Arket på forsida slutter under kanten ved 340 × 568 (654 px; var 662 px før), ført i deferred-work.md.
 - [ ] 2026-12-06 [brukertest-familie](895-2026-12-06-21-39-07-brukertest-familie.md) — **Rikke:** hør bla ned-pila på forsida med skjermleser, og se den med tvungne farger (MT-137).
 - [ ] 2026-12-06 [brukertest-familie](895-2026-12-06-21-39-07-brukertest-familie.md) — **Rikke:** se de nye tekstene og pila på en ekte telefon etter deploy.
+- [ ] 2026-12-06 [brukertest-familie](895-2026-12-06-21-39-07-brukertest-familie.md) — **Rikke:** sjekk om «Reduser bevegelse»/«Fjern animasjoner» står på telefonen din (pila står da stille med vilje). Står den av og pila ikke beveger seg, må det feilsøkes.
+- [ ] 2026-12-06 [brukertest-familie](895-2026-12-06-21-39-07-brukertest-familie.md) — **Rikke:** se på iPhone/Safari at pila hopper til du blar, og tones bort (MT-138).

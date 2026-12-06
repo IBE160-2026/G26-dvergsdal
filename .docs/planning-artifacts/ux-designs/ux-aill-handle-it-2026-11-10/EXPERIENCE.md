@@ -180,10 +180,10 @@ Behavioural. Visual specs: DESIGN.md › Components (same names). Visual-only co
 
 | Component | Behavioural rules |
 |---|---|
-| Page | Static; no scroll effects or parallax. The nav bar is the only sticky element. |
+| Page | Static; no scroll effects or parallax. The nav bar is the only sticky element. *(Exception since 2026-12-06: the front page's scroll hint fades out as the guest scrolls; see Scroll hint.)* |
 | Nav bar | `<nav aria-label="Invitasjonen">` with a list of links; current page `aria-current="page"`. Sticky only while the viewport is ≥ 400 CSS px tall (see Accessibility Floor). Never collapses into a menu. |
 | Nav "Svar" button | A link to `#svar` (works without JS). Jumps to the RSVP sheet; the next Tab lands on the RSVP button. Smooth scroll only under `prefers-reduced-motion: no-preference`, otherwise instant. |
-| Scroll hint | *(Added 2026-12-06, Rikke, family user test 2026-12-06.)* The arrow under the hero sheet links to «Alt om helgen» (works without JS). It bobs three times after load and then stands still, never under reduced motion. It is the only thing on the site that moves by itself (DESIGN.md › Components › Scroll hint). |
+| Scroll hint | *(Added 2026-12-06, Rikke, family user test 2026-12-06.)* The arrow under the hero sheet links to «Alt om helgen» (works without JS). It bobs slowly until the guest scrolls, and scrolling fades it out; in a browser that cannot fade it, it bobs twice and stands still. Never under reduced motion. It is the only thing on the site that moves by itself (DESIGN.md › Components › Scroll hint). *(First built as three short bobs; changed the same day after deploy, Rikke chose video E.)* |
 | Hero sheet | The whole sheet — names, date, place, invited names and the short deadline with its "Svar" link — fits without scrolling at 360 × 560 (FR-7; measured 2026-11-14: sheet ends at 552px). The full deadline with weekday and time is next to the RSVP button (FR-41). Names are the page's `h1`; the invites line, date, place and household line are plain paragraphs. *(Changed 2026-12-06, Rikke, family user test 2026-12-06: the household line is «Kjære <household>» above the names, and the sheet ends at 544px at 360 × 560 and 320 × 568, also for the four-name household; DESIGN.md › Layout.)* |
 | Wax seal | Decorative image, `alt=""`; not a link. Same image as the favicon. |
 | Flower divider | Decorative image, `alt=""`; never carries meaning. |

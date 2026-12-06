@@ -244,7 +244,7 @@ So that every page feels personal and works for me, also with the keyboard or hi
 
 **Given** `prefers-reduced-motion: reduce`
 **When** a link jumps within a page
-**Then** it jumps without smooth scrolling; smooth scrolling is set only under `prefers-reduced-motion: no-preference`, and nothing on the page moves by itself (UX-DR54) *(since 2026-12-06 with one exception, the front page's scroll hint: three short bobs within 5 seconds, never under reduced motion; Rikke, family user test 2026-12-06)*
+**Then** it jumps without smooth scrolling; smooth scrolling is set only under `prefers-reduced-motion: no-preference`, and nothing on the page moves by itself (UX-DR54) *(since 2026-12-06 with one exception, the front page's scroll hint, never under reduced motion; Rikke, family user test 2026-12-06. First three short bobs within 5 seconds; after deploy the same day a slow bob until the guest scrolls, when it fades out (WCAG 2.2.2 «hide»), and two bobs where the browser cannot fade it, [spec-pil-til-man-blar](../implementation-artifacts/spec-pil-til-man-blar.md))*
 
 ### Story 1.4b: Paper, Rikke's images and the private-invitation page
 
@@ -1914,7 +1914,7 @@ One line per requirement. The full specification is in [DESIGN.md](ux-designs/ux
 - UX-DR51: voice and tone; du for one person, dere for two or more.
 - UX-DR52: saving, saved and save-failed states.
 - UX-DR53: accessibility floor checks.
-- UX-DR54: interaction limits; reduced motion respected. *(Changed 2026-12-06, Rikke, family user test 2026-12-06: one thing moves by itself, the front page's scroll hint, three short bobs within 5 seconds and never under reduced motion.)*
+- UX-DR54: interaction limits; reduced motion respected. *(Changed 2026-12-06, Rikke, family user test 2026-12-06: one thing moves by itself, the front page's scroll hint, never under reduced motion. Changed again the same day: a slow bob until the guest scrolls it away, which hides it (WCAG 2.2.2); two bobs where the browser cannot fade it.)*
 
 ## Change log
 
@@ -1930,3 +1930,4 @@ One line per requirement. The full specification is in [DESIGN.md](ux-designs/ux
 | 2026-11-21 | **Rikke confirmed** the numbers Claude chose in the 2026-11-16 review: «Trenger oppfølging» shows the first 2 items before «Vis alle n» (Story 3.2; still re-measured in the manual test plan), and login throttling after 5 failed logins for one username or 20 from one address within 15 minutes (Story 6.6), with link-code throttling that slows and never blocks (Story 8.6). No change to the stories. |
 | 2026-11-23 | **Rikke approved** reconciling the plan with Epic 1 (retrospective action 2, R1): the Story 1.5 AC now says the nav bar is sticky only when the viewport is at least 400px tall **and at least 20em wide**, as built and as in DESIGN.md. PRD FR-6, FR-7, FR-10 and FR-60 were reconciled the same day. |
 | 2026-12-06 | **Rikke decided** after the family user test (spec [spec-brukertest-familie-2026-12-06.md](../implementation-artifacts/spec-brukertest-familie-2026-12-06.md)): UX-DR54 and the Story 1.5 AC allow one animation, the front page's scroll hint (three bobs, never under reduced motion). The Story 1.7 event «Yoga» is now «Yoga for amatører» (EXPERIENCE.md › Microcopy). |
+| 2026-12-06 | **Rikke decided** after deploy ([spec-pil-til-man-blar.md](../implementation-artifacts/spec-pil-til-man-blar.md)): the scroll hint bobs slowly until the guest scrolls, and scrolling fades it out (UX-DR54, WCAG 2.2.2 «hide»). |
