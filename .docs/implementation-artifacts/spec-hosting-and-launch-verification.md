@@ -36,6 +36,12 @@ Done by Claude in [a follow-up](spec-hosting-production-settings.md), the part t
 
 **Still open here:** platform request logs (DW-05), the end-to-end synthetic RSVP on the host and the placeholder/test-data check before real guests (DW-24, by a person), MT-10 (DW-08). Rate-limit identity is settled below.
 
+## Speed · 2026-12-06
+
+Done in [the speed story](spec-hastighet-2026-12-06.md), after the family user test said «Treg nettside». Static files get hashed names in production (`ManifestStaticFilesStorage`, Vercel runs `collectstatic` in its build) and `vercel.json` sends `Cache-Control: public, max-age=31536000, immutable` for `/static/`. Before, every file came with `max-age=0, must-revalidate`, so each page asked again for 12–15 files. PostgreSQL connections are kept for 60 s with health checks, and the fonts on the first screen are preloaded.
+
+**Known limit:** Vercel's function and Neon's compute both stop after a few idle minutes on the free tiers, and neither has a setting for it. The first visit after a pause took 2.2 s on the demo (2026-12-06), later ones about 0.5 s. Keep-alive pinging was ruled out in the story.
+
 ## Rate-limit identity · 2026-12-04
 
 Done by Claude in [a follow-up](spec-hosting-rate-limit-identity.md), after the first wrong-password login on the live site got 429 «For mange innloggingsforsøk» at once.
