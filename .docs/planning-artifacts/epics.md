@@ -244,7 +244,7 @@ So that every page feels personal and works for me, also with the keyboard or hi
 
 **Given** `prefers-reduced-motion: reduce`
 **When** a link jumps within a page
-**Then** it jumps without smooth scrolling; smooth scrolling is set only under `prefers-reduced-motion: no-preference`, and nothing on the page moves by itself (UX-DR54)
+**Then** it jumps without smooth scrolling; smooth scrolling is set only under `prefers-reduced-motion: no-preference`, and nothing on the page moves by itself (UX-DR54) *(since 2026-12-06 with one exception, the front page's scroll hint: three short bobs within 5 seconds, never under reduced motion; Rikke, family user test 2026-12-06)*
 
 ### Story 1.4b: Paper, Rikke's images and the private-invitation page
 
@@ -1929,3 +1929,4 @@ One line per requirement. The full specification is in [DESIGN.md](ux-designs/ux
 | 2026-11-16 | **Claude decided** (technical, from the Story 1.3 review): Story 3.1's `create_admin` makes real accounts with `is_test_data=False` through its own path and never uses the system actor. Story 1.3's `create_admin_user` is system-only and marks every account as test data, so reusing it would let the next `seed_testdata` delete Rikke's real accounts. Also in AD-16. |
 | 2026-11-21 | **Rikke confirmed** the numbers Claude chose in the 2026-11-16 review: «Trenger oppfølging» shows the first 2 items before «Vis alle n» (Story 3.2; still re-measured in the manual test plan), and login throttling after 5 failed logins for one username or 20 from one address within 15 minutes (Story 6.6), with link-code throttling that slows and never blocks (Story 8.6). No change to the stories. |
 | 2026-11-23 | **Rikke approved** reconciling the plan with Epic 1 (retrospective action 2, R1): the Story 1.5 AC now says the nav bar is sticky only when the viewport is at least 400px tall **and at least 20em wide**, as built and as in DESIGN.md. PRD FR-6, FR-7, FR-10 and FR-60 were reconciled the same day. |
+| 2026-12-06 | **Rikke decided** after the family user test (spec [spec-brukertest-familie-2026-12-06.md](../implementation-artifacts/spec-brukertest-familie-2026-12-06.md)): UX-DR54 and the Story 1.5 AC allow one animation, the front page's scroll hint (three bobs, never under reduced motion). The Story 1.7 event «Yoga» is now «Yoga for amatører» (EXPERIENCE.md › Microcopy). |

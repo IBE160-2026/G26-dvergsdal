@@ -754,3 +754,10 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 - <a id="dw-113"></a>source_spec: `.docs/implementation-artifacts/spec-5-2-back-and-resend-is-a-replay.md`
   summary: The other tier-2 flows still give each preview a new one-time id (`dashboard/household_edit.py` add and edit, `consent_registration.py`, `link_rotation.py`, `removals.py`), so Back and «send again» after a confirmed change can show a fresh confirmation. Check each flow for what a second confirmation would do.
   evidence: maybe-false, would be medium for adding a household (a second household with the same people); Blind Hunter in the DW-112 review. Moving a guest is safe (the re-post finds the guest gone and gives 404). Adding the same household twice is probably refused by the payment-message uniqueness check, which nobody has checked in a browser. Settled by the MT-133 steps on each flow.
+- source_spec: `.docs/implementation-artifacts/spec-brukertest-familie-2026-12-06.md`
+  summary: At 340 × 568 the hero sheet ends at 654px, below the fold, for every test household (662px before this story).
+  evidence: Measured in Edge 158 with Playwright on 2026-12-06 (MT-11 row of the same date). The small-phone tightening starts below 21.25em (340px), so 340px gets the normal gutter and padding. This is pre-existing, and 340px is not one of DESIGN.md's checked widths.
+- source_spec: `.docs/implementation-artifacts/spec-brukertest-familie-2026-12-06.md`
+  summary: The scroll hint has not been tried with a screen reader or under forced colours.
+  evidence: MT-137 checked the animation, the reduced motion, the focus ring and the 44 × 44 target in Edge. The arrow uses `currentColor`, so forced colours should keep it visible, but this has not been checked.
+

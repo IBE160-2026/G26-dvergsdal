@@ -34,7 +34,7 @@ Linja øverst (avgjort 2026-11-15): «Alt i programmet er frivillig. Bli med på
 
 | Tid | Hendelse |
 |---|---|
-| [tid] | Yoga |
+| [tid] | Yoga for amatører |
 | [tid] | Frokost |
 | [tid] | Vi drar til kirka |
 | [tid] | Vielsen |
@@ -43,7 +43,7 @@ Linja øverst (avgjort 2026-11-15): «Alt i programmet er frivillig. Bli med på
 
 **Godt å vite**
 
-- Yoga er for den som vil. Ta med treningstøy.
+- Yogaen holdes av vår venn Einar, som er stiv som en stokk, så her kan alle møte opp akkurat som de er. Ta med treningstøy. (Rikke, brukertest 2026-12-06)
 - Frokosten betales selv: {pris for frokost} kr.
 - Vielsen er i Strandebarm kirke, og lunsjen er utenfor kirka. Til lunsjen serverer vi cider fra Hardanger. (addendum)
 - Lunsj og middag dekker vi. Det blir dessverre ikke åpen bar, men vi dekker drikke til maten og litt ekstra. (Rikke, 2026-11-15)
@@ -76,7 +76,11 @@ Hardingasete er et gammelt gårdstun i Hardanger. Her skal vi feire, spise og bo
 
 Hyttene ligger rundt tunet. Dere leier en seng for hele helgen, fra fredag til søndag. Sengetøy og håndklær er med, men rommene blir ikke vasket underveis. (Hardingasete, Q1) Prisen for hytta står i svarskjemaet.
 
+Dere får senger på rom bare med dem dere bor sammen med til vanlig, ikke med andre gjester. (Rikke, brukertest 2026-12-06)
+
 Det er stamper og badstue på tunet, som alle kan bruke.
+
+**Vil dere bo et annet sted?** Dere kan også bo et annet sted, for eksempel på et hotell i nærheten. Svar da «Nei» på overnatting i svarskjemaet. (Rikke, brukertest 2026-12-06)
 
 ### Hvordan komme seg dit
 

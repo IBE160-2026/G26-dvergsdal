@@ -102,7 +102,7 @@ Microcopy. "Decided" = memlog or the couple kept it in a render; all others are 
 |---|---|---|
 | Nav button / hero deadline link | Svar · «**Svar** innen 4. januar 2028» (short form in the hero, no weekday or time) | decided |
 | Full deadline (RSVP sheet, status block) | «Svar innen tirsdag 4. januar 2028 kl. 23:59» | decided (FR-41) |
-| Hero lines | «inviterer dere til sitt bryllup» (du/dere rule: «inviterer deg til sitt bryllup») · «for Sigmund og bestemor» (replaces «Invitert: …») | decided |
+| Hero lines | «inviterer dere til sitt bryllup» (du/dere rule: «inviterer deg til sitt bryllup») · «for Sigmund og bestemor» (replaces «Invitert: …») | decided · *(changed 2026-12-06, Rikke, family user test 2026-12-06: «Kjære Sigmund og bestemor» above the names replaces «for Sigmund og bestemor»)* |
 | RSVP sheet heading and button | Svar på invitasjonen | render |
 | Child-free line | Barnefritt bryllup | decided (Rikke removed «– vi håper dere får en fin helg for dere selv.», 2026-11-15) |
 | Details heading | Alt om helgen | render (kept by Rikke through rounds 3–10) |
@@ -184,7 +184,7 @@ Behavioural. Visual specs: DESIGN.md › Components (same names). Visual-only co
 | Nav bar | `<nav aria-label="Invitasjonen">` with a list of links; current page `aria-current="page"`. Sticky only while the viewport is ≥ 400 CSS px tall (see Accessibility Floor). Never collapses into a menu. |
 | Nav "Svar" button | A link to `#svar` (works without JS). Jumps to the RSVP sheet; the next Tab lands on the RSVP button. Smooth scroll only under `prefers-reduced-motion: no-preference`, otherwise instant. |
 | Scroll hint | *(Added 2026-12-06, Rikke, family user test 2026-12-06.)* The arrow under the hero sheet links to «Alt om helgen» (works without JS). It bobs three times after load and then stands still, never under reduced motion. It is the only thing on the site that moves by itself (DESIGN.md › Components › Scroll hint). |
-| Hero sheet | The whole sheet — names, date, place, invited names and the short deadline with its "Svar" link — fits without scrolling at 360 × 560 (FR-7; measured 2026-11-14: sheet ends at 552px). The full deadline with weekday and time is next to the RSVP button (FR-41). Names are the page's `h1`; the invites line, date, place and household line are plain paragraphs. |
+| Hero sheet | The whole sheet — names, date, place, invited names and the short deadline with its "Svar" link — fits without scrolling at 360 × 560 (FR-7; measured 2026-11-14: sheet ends at 552px). The full deadline with weekday and time is next to the RSVP button (FR-41). Names are the page's `h1`; the invites line, date, place and household line are plain paragraphs. *(Changed 2026-12-06, Rikke, family user test 2026-12-06: the household line is «Kjære <household>» above the names, and the sheet ends at 544px at 360 × 560 and 320 × 568, also for the four-name household; DESIGN.md › Layout.)* |
 | Wax seal | Decorative image, `alt=""`; not a link. Same image as the favicon. |
 | Flower divider | Decorative image, `alt=""`; never carries meaning. |
 | Hero illustration | Short alt: «Akvarell av tunet på Hardingasete.» Never carries text. |
@@ -360,7 +360,7 @@ Quality bar for every guest flow: each screen has one obvious next step (NFR-6).
 
 Quality bar (memlog override): the **whole journey from link to sent answer** must feel nice and simple, evenly at every step; the receipt is not singled out.
 
-1. Opens the link → G2 (rendered in [mockups/front-page-3.html](mockups/front-page-3.html)). [If time: envelope on first visit, skippable.] On the first screen he sees a paper invitation: the seal, the farmyard, the names, «inviterer dere til sitt bryllup», the date, the place, «for Sigmund og bestemor» and «Svar innen 4. januar 2028» — and "Svar" twice: in the bar at the top and in the deadline line.
+1. Opens the link → G2 (rendered in [mockups/front-page-3.html](mockups/front-page-3.html)). [If time: envelope on first visit, skippable.] On the first screen he sees a paper invitation: the seal, the farmyard, the names, «inviterer dere til sitt bryllup», the date, the place, «for Sigmund og bestemor» *(since 2026-12-06 «Kjære Sigmund og bestemor» above the names)* and «Svar innen 4. januar 2028» — and "Svar" twice: in the bar at the top and in the deadline line.
 2. Scrolls past the lead-in to «Alt om helgen» between the lily garlands: three topics, each with a picture in a lace frame; may open one with "Les mer" — on Praktisk informasjon he taps «Komme dit» in the jump links to check the parking ([mockups/info-praktisk.html](mockups/info-praktisk.html)) — and return with "Tilbake til invitasjonen". The bar with "Svar" stays at the top while he scrolls.
 3. Taps "Svar" (or reaches the RSVP sheet by scrolling), reads «Barnefritt bryllup», taps "Svar på invitasjonen" → G4 ([mockups/key-form-steps.html](mockups/key-form-steps.html)). "Jeg er Sigmund" is preset and stays visible on every step. Marks both "Kommer"; "Hele helgen?" → Ja.
 4. Overnight, then meals, prices shown before choosing; opens "Les mer om hyttene" in place. Running total updates.
