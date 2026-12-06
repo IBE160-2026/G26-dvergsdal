@@ -246,8 +246,17 @@ class OvernightForm(forms.Form):
 
     PRICE_LABEL = "Hytte hele helgen"
     PRICE_UNIT = "per person"
-    YES_LABEL = "Ja, hytte hele helgen"
+    # Rikke's wording after the family user test (2026-12-06): «hytte» alone was vague.
+    YES_LABEL = "Ja, en seng på en av hyttene hele helgen"
     NO_LABEL = "Nei"
+    ROOMS_TEXT = (
+        "Dere får senger på rom bare med dem dere bor sammen med til vanlig, "
+        "ikke med andre gjester."
+    )
+    ELSEWHERE_TEXT = (
+        "Dere kan også bo et annet sted, for eksempel på et hotell i nærheten. "
+        "Velg da «Nei» her."
+    )
 
     def __init__(self, coming: list[tuple[int, str]], *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
@@ -271,7 +280,7 @@ class OvernightForm(forms.Form):
 
     @classmethod
     def choices(cls, price: int) -> tuple[tuple[str, str], ...]:
-        """FR-16, FR-32: «Ja, hytte hele helgen» with the price, and «Nei»."""
+        """FR-16, FR-32: «Ja, en seng på en av hyttene hele helgen» with the price, and «Nei»."""
         return ((YES, _priced(cls.YES_LABEL, price)), (NO, cls.NO_LABEL))
 
     @staticmethod

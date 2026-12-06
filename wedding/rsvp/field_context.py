@@ -164,6 +164,8 @@ def overnight_fields(
         "cabin_price": prices[CABIN],
         "pay_note": pay_note([prices[CABIN]]),
         "choices": OvernightForm.choices(prices[CABIN]),
+        "rooms_text": OvernightForm.ROOMS_TEXT,
+        "elsewhere_text": OvernightForm.ELSEWHERE_TEXT,
         "groups": groups,
     }
     return fields, errors

@@ -143,8 +143,21 @@ def test_open_overnight(client, seeded, django_assert_num_queries):
         "Dette er Hardingasetes priser, og hver gjest betaler selv. Lunsj og middag på "
         "bryllupsdagen dekker vi." in text
     )
-    assert f"Ja, hytte hele helgen {DASH} 1 500 kr" in text
+    assert f"Ja, en seng på en av hyttene hele helgen {DASH} 1 500 kr" in text
     assert re.search(r"<details>\s*<summary>Les mer om hyttene</summary>", html)
+    # Family user test 2026-12-06: who shares a room, and that guests may stay elsewhere.
+    start = html.index("<summary>Les mer om hyttene</summary>")
+    details = html[start : html.index("</details>", start)]
+    assert (
+        "Dere får senger på rom bare med dem dere bor sammen med til vanlig, ikke med andre "
+        "gjester." in page_text(details)
+    )
+    assert (
+        "Dere kan også bo et annet sted, for eksempel på et hotell i nærheten. Velg da «Nei» her."
+        in text
+    )
+    assert html.index("</details>", start) < html.index("Dere kan også bo")
+    assert html.index("Dere kan også bo") < html.index("<legend>Sigmund</legend>")
     assert _total(html) == "0 kr"
     assert html.count("<script") == 2
     assert re.search(r'<script src="/static/js/rsvp-total\.js" defer></script>', html)
@@ -307,7 +320,7 @@ def test_a_price_of_zero(client, seeded):
     Settings.objects.update(price_cabin_weekend=0)
     _both_stay(client)
     html = client.get(_url(SIGMUND, "overnatting")).content.decode()
-    assert "Ja, hytte hele helgen </label>" in re.sub(r"\s+", " ", html)
+    assert "Ja, en seng på en av hyttene hele helgen </label>" in re.sub(r"\s+", " ", html)
     assert "form-price" not in html
     assert _total(html) == "0 kr"
     text = page_text(html)
