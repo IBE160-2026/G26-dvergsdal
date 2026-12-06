@@ -264,6 +264,23 @@ def test_production_with_safe_values_starts_with_debug_off(monkeypatch):
     assert settings["ALLOWED_HOSTS"] == ["example.com"]
 
 
+MANIFEST_STORAGE = "django.contrib.staticfiles.storage.ManifestStaticFilesStorage"
+
+
+def test_production_collects_static_files_under_hashed_names(monkeypatch):
+    """Speed story: hashed names are what make the year-long cache in `vercel.json` safe."""
+    settings = load_settings(
+        monkeypatch, APP_ENV="production", SECRET_KEY=REAL_KEY, ALLOWED_HOSTS="example.com"
+    )
+    assert settings["STORAGES"]["staticfiles"]["BACKEND"] == MANIFEST_STORAGE
+
+
+def test_local_settings_use_plain_static_names_without_collectstatic(monkeypatch):
+    """NFR-8: `runserver` and the tests need no `collectstatic` and no manifest."""
+    settings = load_settings(monkeypatch)
+    assert settings["STORAGES"]["staticfiles"]["BACKEND"] != MANIFEST_STORAGE
+
+
 @pytest.mark.parametrize(
     ("env", "named"),
     [

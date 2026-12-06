@@ -198,6 +198,20 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 
+# Speed story (2026-12-06): in production every collected file name carries a
+# hash of its content (`site.3f2a….css`), also the font addresses inside the
+# CSS, so `vercel.json` lets phones keep `/static/` for a year: a changed file
+# gets a new name. The host runs `collectstatic` with the same variables.
+# Locally and in the tests nothing is collected, so the plain names are used.
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage"
+        if IS_PRODUCTION
+        else "django.contrib.staticfiles.storage.StaticFilesStorage"
+    },
+}
+
 
 # Email is never sent; the console backend keeps anything Django tries to send
 # on the machine.
