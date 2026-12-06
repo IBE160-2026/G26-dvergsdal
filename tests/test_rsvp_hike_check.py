@@ -601,7 +601,9 @@ def test_endre_keeps_fra_on_velg_and_the_day_groups(client, seeded):
     assert response["Location"] == f"{_url(SIGMUND, 'dager')}{FROM}"
     response = client.post(f"{_url(SIGMUND, 'dager')}{FROM}", {"whole": "no"})
     assert response["Location"] == f"{_url(SIGMUND, 'dager')}{FROM}#velg-dager"
-    response = client.post(f"{_url(SIGMUND, 'dager')}{FROM}", {"whole": "no", "days_0": "fri"})
+    response = client.post(
+        f"{_url(SIGMUND, 'dager')}{FROM}", {"whole": "no", "day_groups": "shown", "days_0": "fri"}
+    )
     assert response["Location"] == f"{_url(SIGMUND, 'dager')}?feil=1&fra=se-over"
 
 
