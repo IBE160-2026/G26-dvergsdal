@@ -116,3 +116,19 @@ Brukes på nettsida: Skal erstatte seglet fra 06 overalt: på konvolutten, over 
 ## 18-Illustration.jpg
 Viser: Klokkehuset og hovedhuset mellom furutrær, som lys akvarell som toner ut i hvitt.
 Brukes på nettsida: Skal erstatte 04 i toppfeltet på invitasjonen. Valgt 2026-12-07 blant fire nye akvareller. Lagret fra «Akvarell av klokkehus og trehus.png».
+
+## 19-CornerFlowers.jpg
+Viser: To luftige grener av brudeslør på kremhvitt papir, én oppe til venstre og én nede til høyre.
+Brukes på nettsida: Skal ligge i hjørnene på invitasjonsarket, oppe til venstre og nede til høyre, litt ut over kanten og ned på det grønne. Valgt 2026-12-07 etter mange forsøk med epleblomster og brudeslør. Utklippet må gjøre blomstene lysere, ellers forsvinner de på det grønne (Rikke: «over det grønne er de nesten borte»). Lagret fra «Luftige brudeslørsgrener på krempapir.png».
+
+## 20-FlowerLine.jpg
+Viser: En tynn, olivengrønn strek med en liten bukett brudeslør i midten, på hvit bakgrunn.
+Brukes på nettsida: Skal erstatte liljene fra 09 og 10 over og under «Alt om helgen» på forsida. Valgt 2026-12-07. På det grønne tegnes streken lys, fordi den olivengrønne streken nesten ikke synes der. Lagret fra «Minimalist olivengrønn blomsterlinje.png».
+
+## 21-PhotoFrame.png
+Viser: En kvadratisk ramme i mørk eik med utskårne blader i hjørnene, med gjennomsiktig midte.
+Brukes på nettsida: Skal erstatte blonderammen fra 11 rundt bildene på forsida og infosidene. Valgt 2026-12-07 foran en kremhvit og en mørkere, utsmykket treramme. Lagret fra «Rustikk eikeramme med bladmotiver.png», med de gjennomsiktige kantene skåret bort.
+
+## 22-WoodPlank.png
+Viser: En mørk treplate med utskårne blader i hjørnene, med gjennomsiktig bakgrunn.
+Brukes på nettsida: Skal være bakgrunnen på «Svar»-knappen i menyen. Fargen justeres til samme kjølige brunfarge som eikerammen i 21 (Rikke: «samme farge og tone som rammene har. altså kjøligere»). Valgt 2026-12-07. Lagret fra «Mørk treplate med utskårne blader.png», nedskalert til 760 px bredde fordi knappen er liten.
