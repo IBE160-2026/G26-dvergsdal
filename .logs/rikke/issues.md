@@ -195,3 +195,4 @@
 - [ ] 2026-12-07 [konvolutt-og-nye-farger](893-2026-12-07-10-37-18-konvolutt-og-nye-farger.md) — Bygg spec-konvolutt-og-nye-farger inn i nettsiden (konvoluttåpning, forhåndsvisning, grønn #2F3D27, ark #EDE2CC, nytt segl og ny akvarell).
 - [ ] 2026-12-07 [konvolutt-og-nye-farger](893-2026-12-07-10-37-18-konvolutt-og-nye-farger.md) — **Rikke:** velg bakgrunnen til forhåndsvisningsbildet med konvolutten.
 - [ ] 2026-12-07 [konvolutt-og-nye-farger](893-2026-12-07-10-37-18-konvolutt-og-nye-farger.md) — **Rikke:** slett eller flytt forsøksbildene (PNG) i `egne-bilder/` som ikke ble valgt.
+- [ ] 2026-12-07 [konvolutt-og-nye-farger](893-2026-12-07-10-37-18-konvolutt-og-nye-farger.md) — Bygg runde to i spec-konvolutt-og-nye-farger (R1–R11: grønn #5D6A54, glatt meny, «Svar» på treplate, ark #F3EBDB, brudeslør i hjørnene, svulmende streker, eikerammer, ny blomsterlinje) sammen med konvoluttåpningen.
