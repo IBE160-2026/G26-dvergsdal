@@ -100,3 +100,19 @@ Brukes på nettsida: Ja. Øverst på «Vår historie»-sida (het «Om oss» til 
 ## 14-Icons.jpg
 Viser: Tolv små strektegninger på svart bakgrunn, i et rutenett med fire kolonner og tre rader: fjell med sti, hytte, rebus (ark med spørsmålstegn og blyant), tallerken med kniv og gaffel, stamp med damp, kaffekopp, yoga, veteranbil, giftringer, piknikkurv, to champagneglass og koffert.
 Brukes på nettsida: Ja. Ett ikon over hver hendelse i tidslinja på Programmet, 56 px. Utklipp: `mockups/ikoner/ikon-01-fjelltur.png` til `ikon-12-avreise.png`, laget med [cutout-ikoner.py](../../ux-designs/ux-aill-handle-it-2026-11-10/.working/cutout-ikoner.py) og farget i samme mørke farge som teksten. Laget av Rikke med en prompt fra Claude (2026-11-15).
+
+## 15-Bakgrunn.jpg
+Viser: Tunet på Hardingasete mellom høye furutrær, som akvarell i stående format.
+Brukes på nettsida: Skal bli bakgrunnen på startskjermen med konvolutten, «Du er invitert!», med en mørk tone over så teksten kan leses (Rikke, 2026-12-07). [Spec](../../../implementation-artifacts/spec-konvolutt-og-nye-farger.md)
+
+## 16-Konvolutt.jpg
+Viser: En grønn konvolutt med gullsegl, lukket og åpen.
+Brukes på nettsida: Nei. Forbilde for konvolutten, som er tegnet i kode etter dette bildet (Rikke: «ønsker at den skal se sånn ut», 2026-12-07). Bildet ser ut som et produktbilde, så selve bildet brukes ikke.
+
+## 17-Stamp.jpg
+Viser: Et matt, varmt bronsefarget voksegl med «R&V» i skråskrift, på svart bakgrunn.
+Brukes på nettsida: Skal erstatte seglet fra 06 overalt: på konvolutten, over invitasjonen og som ikon. Valgt 2026-12-07 etter 14 forsøk i grønt, elfenben og bronse, laget med en prompt fra Claude. Rikke syntes det gamle seglet så «litt rart» ut på den mørkegrønne konvolutten. Lagret fra «Varm gyllen bronseforsegling med R&V.png».
+
+## 18-Illustration.jpg
+Viser: Klokkehuset og hovedhuset mellom furutrær, som lys akvarell som toner ut i hvitt.
+Brukes på nettsida: Skal erstatte 04 i toppfeltet på invitasjonen. Valgt 2026-12-07 blant fire nye akvareller. Lagret fra «Akvarell av klokkehus og trehus.png».
