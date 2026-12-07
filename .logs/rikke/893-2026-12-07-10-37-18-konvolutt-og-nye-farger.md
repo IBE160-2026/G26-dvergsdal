@@ -25,3 +25,28 @@ Rikke ville at lenken til invitasjonen skulle vise en grønn konvolutt i SMS i s
 - Bygg spec-konvolutt-og-nye-farger inn i nettsiden (bmad-build).
 - **Rikke:** velg bakgrunnen til forhåndsvisningsbildet med konvolutten når KI viser forslag.
 - **Rikke:** slett eller flytt forsøksbildene (PNG) i `egne-bilder/` som ikke ble valgt. De ligger ukommittert i mappa.
+
+## 2026-12-07 kl. 21:38 — Rikke
+
+### Oppgave
+Rikke ville pusse siden rundt konvolutten videre før byggingen: blomstene på arkene, bakgrunnsfargen, menyen, «Svar»-knappen, bilderammene og pyntet rundt «Alt om helgen». Første prompt i runden, ordrett: «prøv nå de nyeste blomstene. og gi ordentlig plass på toppen av arket som du har gjort nederst. Og dropp blomstene i midten. ha heller en kort strek som er tykkere i midten enn i endene.» Økten endte med «da er jeg fornøyd. klar til å avslutte denne chatten og begynne byggingen i en ny».
+
+### Plan
+- Fortsette med prototyper i `.working/` (runde 15–58), vise hver runde i nettleseren og stille ett spørsmål om gangen.
+- Skrive valgene inn i specen som «runde to» (R1–R11), slik at byggingen tar begge rundene: [spec-konvolutt-og-nye-farger](../../.docs/implementation-artifacts/spec-konvolutt-og-nye-farger.md).
+
+### Resultat
+44 nye prototyperunder (`konvolutt-15` til `konvolutt-58-brudeslorhjorner.html`), commit `35159c7`. Valgte bilder lagret som egne bilder 19–22 og beskrevet i `egne-bilder.md` (`324a64c`). Specen har fått en tabell med Rikkes nye valg, som erstatter grønnfargen, arkfargen, menyteksturen og seglet over invitasjonen (`e5f6006`). Ingen kode i nettsiden er endret ennå.
+
+Hva KI foreslo, og hvordan Rikke styrte det:
+
+- **Streken midt på arket:** KI viste fem strekvarianter. Rikke: «ingen av strek-alternativene var fine», og ba om en klassisk strek, «lang og fin». Den ble en svulmende strek (84 px, tykkest i midten).
+- **Blomstene i hjørnene:** «blomstene skal ikke stå skrått inn i invitasjonen, de skal ligge i hjørnet», og de skal ligge «oppå», litt ut på det grønne. Da KI klippet ut brudeslør fra krempapir, ble kronbladene borte på det grønne («over det grønne er de nesten borte»). KI laget en ny utklipping med lysere kronblader. Rikke prøvde epleblomster en lang stund, ba om «mindre rosa og mer hvite», og endte med brudesløret (bilde 19).
+- **Bakgrunnen:** Rikke avviste glatte, dype grønnfarger, vårfarger («de blir for barnslige. er et klassisk bryllup»), oliven («for mose og gult»), ti lyse og mørke farger, bytte av farger (grønne ark på krem) og to av sine egne lange akvareller som bakgrunn. Hun justerte grønnfargen to ganger («litt for gul», «bitte litt for blå») og endte på `#5D6A54`. Arkene ble «hakket hvitere».
+- **Menyen og «Svar»:** KI foreslo en rosa knapp i epleblomstfarge. Rikke: «ikke rosa knapp». Hele menyen i tre ble prøvd og forkastet. «Svar» ble Rikkes treplate, og Rikke ba om at den skulle ha «samme farge og tone som rammene … kjøligere». KI justerte først bare snittfargen. Da KI sammenlignet bildene, hadde de lyse årene fortsatt mer oransje enn rammen. KI matchet derfor både snitt og spredning per farge.
+- **Akvarellen øverst:** KI fjernet den blågrå himmelen fra den kjølige akvarellen etter Rikkes ønske. Første forsøk gjorde også taket på huset lysere. KI så det på skjermbildet og skjermet huset. Rikke gikk likevel tilbake til «det godkjente bildet» (18), og avviste også et fjordutsnitt og strektegningen (05).
+- **Rammer og pynt:** Blonderammen ble byttet med en eikeramme (21). Liljene rundt «Alt om helgen» ble byttet med en blomsterlinje (20). KI tegnet streken lys på det grønne, fordi den olivengrønne streken forsvant der. En treramme rundt arkene ble prøvd og forkastet. Svararket beholdt brudesløret fra bilde 07.
+- **Feil KI fant i egne prototyper:** Streken i arket ble 262 px bred mens konvolutten åpnet seg, fordi en regel for konvoluttens SVG-er også traff streken. Det ble rettet og ført i specen for byggingen. To ganger overstyrte en eldre regel menyfargen, og én gang ble teksten i bunnfeltet mørk på mørkegrønt. KI så det på skjermbildene og rettet det før Rikke fikk dem.
+
+### Åpne punkter
+- Bygg runde to i specen (R1–R11) sammen med konvoluttåpningen.
