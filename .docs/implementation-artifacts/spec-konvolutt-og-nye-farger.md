@@ -6,6 +6,7 @@ status: 'ready'
 route: 'full'
 review_loop_iteration: 0
 context:
+  - '.docs/planning-artifacts/ux-designs/ux-aill-handle-it-2026-11-10/.working/konvolutt-58-brudeslorhjorner.html'
   - '.docs/planning-artifacts/ux-designs/ux-aill-handle-it-2026-11-10/.working/konvolutt-14-gyllen.html'
   - '.docs/planning-artifacts/ux-designs/ux-aill-handle-it-2026-11-10/DESIGN.md'
   - '.docs/planning-artifacts/ux-designs/ux-aill-handle-it-2026-11-10/EXPERIENCE.md'
@@ -47,10 +48,34 @@ This is the envelope reveal that the PRD (3.3), EXPERIENCE.md (G13, *Envelope re
 
 </frozen-after-approval>
 
+## Round two: what Rikke changed later on 2026-12-07
+
+After the spec above was approved, Rikke went through 44 more prototype rounds the same evening (`konvolutt-15` to `konvolutt-58-*.html`) and changed the page around the envelope. She renegotiated the intent herself, so the decisions below **replace** the ones they name. The reference for the page is now [konvolutt-58-brudeslorhjorner.html](../planning-artifacts/ux-designs/ux-aill-handle-it-2026-11-10/.working/konvolutt-58-brudeslorhjorner.html). The envelope, its animation and the cover screen are still as in `konvolutt-14-gyllen.html` and decisions 1–5 and 12.
+
+Rikke closed the round with «da er jeg omsider fornøyd» / «da er jeg fornøyd. klar til å avslutte denne chatten og begynne byggingen i en ny».
+
+| # | Decision | Replaces | How Rikke got there |
+|---|---|---|---|
+| R1 | **Page green `#5D6A54`** with the calm fibre texture (fill `#5D6A54` in the tile). | 6 | Between two trials: `#5E6A51` was «litt for gul», `#5C6A57` «bitte litt for blå». She rejected smooth deep greens, spring pastels («for barnslige … et klassisk bryllup»), olive («for mose og gult»), white, ivory and other light backgrounds, two of her own long watercolours as page background, and swapping the colours (green sheets on cream). |
+| R2 | **The envelope keeps its deep green** (`#2F3D27` and its shades), so it is darker than the page. | part of 2 | The envelope was approved before R1 and was not changed. |
+| R3 | **Nav bar flat**, no texture, `#56634D` (the measured average of the textured page, so bar and page match). | 7 (nav part) | «menylinje har glatt bakgrunn i samme farge». A wooden nav bar was tried and rejected. |
+| R4 | **«Svar» button on a wooden plank**: egne bilder 22, colour-matched to the oak frame in R8 (same mean and spread per channel; Rikke: «samme farge og tone som rammene … kjøligere»). Cream text with a soft shadow, no border; fallback colour `#57402F`. | DESIGN.md nav «Svar» | Pink was rejected («ikke rosa knapp»). Check the contrast of cream on the darkest wood. |
+| R5 | **Sheet cream `#F3EBDB`** («hakket hvitere»). | 8 (colour only; the calmer texture stays) | |
+| R6 | **No seal on the invitation sheet.** The seal appears only on the envelope. | 10 (hero part) | |
+| R7 | **Hero sheet:** watercolour 18 at the top (decision 11 stands); **two swelled rules** instead of the gypsophila in the middle (84 × 4 px, 1.6 px thick in the middle, 0.4 px at the ends, ink colour): one under «inviterer dere til sitt bryllup», one above «Svar sendt …»; more room at the top of the sheet; **egne bilder 19 (gypsophila branches) in the top-left and bottom-right corners**, half the sheet wide and reaching a little over the edge onto the green. | 11 kept; DESIGN.md hero flowers | Rejected: five other rule shapes, apple-blossom corners, a cooler watercolour, the same without sky, a fjord crop and the line drawing 05. Corner flowers must lie in the corner, not slant into the text. |
+| R8 | **Photo frames:** egne bilder 21 (oak with carved leaves) replaces the lace frame 11, in «Alt om helgen» and on the info pages. The photo window is 6.5 % in from each side. | DESIGN.md lace-frame | Tried: a cream frame, a darker ornate frame. |
+| R9 | **Dividers around «Alt om helgen»:** egne bilder 20 (thin line with a small gypsophila bouquet) replaces the lilies 09/10. On green the line is drawn light, because the olive line disappears there. | DESIGN.md garlands | Tried: apple-blossom arcs and two gypsophila rows. |
+| R10 | **RSVP sheet:** the gypsophila from egne bilder 07 stays (180 px). | — | Tried: lilies 08, an apple-blossom branch, a gypsophila row. |
+| R11 | **Sheets have no frame.** | — | A dark wooden frame around both sheets was tried and dropped. |
+
+**Bug found in the prototype and fixed:** `.envelope svg { width: 100%; height: 100% }` also stretched the hero rule inside the card copy, so it grew to 262 px during the opening. Fixed with `.envelope .hero__rule { width: 84px; height: 4px; }`; the build must keep that rule (or scope the envelope selector to its own SVGs).
+
+**For the build:** update DESIGN.md (colours, nav «Svar», hero, garlands, lace frame → wood frame, the «no gold, no metallic» note now also covers the wood), the contrast table for `#5D6A54`, `#56634D` and `#F3EBDB`, and the image pipeline for 19–22. The prototype cutouts show the method: [cutout-hjorner-brudeslor.py](../planning-artifacts/ux-designs/ux-aill-handle-it-2026-11-10/.working/cutout-hjorner-brudeslor.py) for 19 (petal mask plus soft shadows, petals lightened), white-to-transparent with a light line for 20, and plain transparent PNGs for 21 and 22 (22 recoloured to match 21).
+
 ## Plan
 
-1. **Images** — copy the chosen files to numbered sources in `egne-bilder/` (`17-Stamp.jpg` from the gylne seal, `18-Illustration.jpg` from the klokkehus watercolour; Rikke's trial PNGs stay out of git) and add 15–18 to `egne-bilder.md`. Extend `tools/prepare_images.py`: new seal → `segl.png`, `favicon-32.png`, `apple-touch-icon.png` (cut out like `.working/cutout-segl-2.py`), new `illustrasjon.jpg`, the cover background, and the envelope preview. Update `static/img/README.md` and `tests/test_images.py`.
-2. **Palette** — `--color-page-green`, `--color-panel-cream`, page/nav/sheet textures and the nav gap in `site.css`; update the design-system tests that pin them.
+1. **Images** — numbered sources 15–22 are in `egne-bilder/` and described in `egne-bilder.md` (Rikke's trial PNGs stay out of git). Extend `tools/prepare_images.py`: new seal → `segl.png`, `favicon-32.png`, `apple-touch-icon.png` (cut out like `.working/cutout-segl-2.py`), new `illustrasjon.jpg`, the cover background, and the envelope preview. Update `static/img/README.md` and `tests/test_images.py`.
+2. **Palette and page** — `--color-page-green`, `--color-panel-cream`, page/sheet textures, the flat nav, the nav gap, the wooden «Svar», the hero (rules, corners, no seal), the wood frames and the new dividers in `site.css` and the templates (round two, R1–R11); update the design-system tests that pin them.
 3. **Envelope** — template component (cover + SVG envelope), CSS, `static/js/envelope.js`; include only on the front page.
 4. **Link preview** — new `og:image` and `og:image:alt`; update `test_guest_privacy.py`.
 5. **Docs** — DESIGN.md (colour table, contrast table, Envelope reveal component, seal and illustration rows, «no gold» exception), EXPERIENCE.md (G13 and Envelope reveal acceptance, the «only thing that moves» rule), PRD addendum and section 3.3, epics, architecture (the JavaScript exception), README if commands change, change log.
