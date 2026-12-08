@@ -763,3 +763,12 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 - source_spec: `.docs/implementation-artifacts/spec-hastighet-2026-12-06.md`
   summary: Production now depends on Vercel's Django preset running `collectstatic` in the build; without the manifest every page answers 500.
   evidence: Edge-case and verification-gap review, 2026-12-06 (medium, unverified for the future). The build log of `dpl_FhUc6XEmS4nsGaHb4sJZN7gciRt9` shows «Running collectstatic...», and two previews of the branch rendered with hashed names. Nothing in the repo pins the build step; MT-139 checks it after each deploy. A `buildCommand` in `vercel.json` would pin it, but might replace the preset's own steps and needs a trial deploy.
+
+## From the envelope spec, split on 2026-12-08
+
+- source_spec: `.docs/implementation-artifacts/spec-konvolutt-og-nye-farger.md`
+  summary: The envelope reveal (part B): the cover screen with picture 15, the SVG envelope, the opening animation, the new seal (egne bilder 17) on the envelope, favicon and home-screen icon, and the first-visit, reduced-motion and no-JavaScript rules (decisions 1–5, 10 and R2 of that spec).
+  evidence: Rikke chose on 2026-12-08 to split the spec in three and build part A, the new look from round two, first, so the envelope opens into the finished page and each pull request stays small enough to check properly.
+- source_spec: `.docs/implementation-artifacts/spec-konvolutt-og-nye-farger.md`
+  summary: The green envelope as the link preview (part C, decision 12): render the closed envelope with the seal at 1000 × 525 as the new `og:image`, after Rikke has picked the background from rendered options.
+  evidence: Split off on 2026-12-08 with part B. It reuses the envelope SVG from part B, and its background is an open choice for Rikke.
