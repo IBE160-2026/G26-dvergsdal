@@ -654,7 +654,8 @@ a:active {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 
-/* Hover lightens the wood a little; the word keeps its colour and shadow. */
+/* Hover lightens the wood and the word together by 1.12 (cream on the lightest
+ * hovered pixel 4.91:1, DESIGN.md > Contrast pairs). */
 .nav-bar__svar:hover {
   filter: brightness(1.12);
 }
@@ -686,6 +687,7 @@ a:active {
  * sideways. */
 
 .front-page {
+  overflow-x: hidden; /* Safari before 16 ignores clip and keeps this */
   overflow-x: clip;
   padding-top: var(--space-page-padding-top);
   padding-bottom: 26px;
