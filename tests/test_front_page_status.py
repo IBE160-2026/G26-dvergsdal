@@ -67,6 +67,29 @@ def test_the_front_page_before_an_answer_is_unchanged(client, seeded_with_answer
     assert 'id="status"' not in html
 
 
+@pytest.mark.parametrize(
+    ("code", "past_deadline", "line"),
+    [
+        (MONA, False, "Svar innen"),
+        (MONA, True, "Svarfristen gikk ut"),
+        (MARIE, False, "Svar sendt"),
+    ],
+)
+def test_the_second_rule_stands_above_the_deadline_line_in_every_state(
+    client, seeded_with_answers, code, past_deadline, line
+):
+    """Round two, R7 (spec-runde-to-nytt-utseende.md, Design Notes): the second
+    swelled rule sits directly above the hero's deadline line before an answer,
+    after the deadline and after an answer, so the hero looks the same."""
+    if past_deadline:
+        _past_deadline()
+    html = _front(client, code)
+    hero = html[html.index('class="paper-sheet hero"') : html.index('class="scroll-hint"')]
+    assert hero.count('class="hero__rule"') == 2
+    assert re.search(r'</svg>\s*<p class="hero__deadline">', hero)
+    assert page_text(_hero_line(html)).startswith(line)
+
+
 def test_an_unanswered_household_sees_contacts_after_the_deadline(client, seeded_with_answers):
     """FR-42, UX-DR10: the expired RSVP sheet explains the deadline and offers phone links."""
     _past_deadline()

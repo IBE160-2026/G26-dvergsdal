@@ -67,6 +67,8 @@
 }
 
 .sample__chip--page-green { background-color: var(--color-page-green); }
+.sample__chip--nav-green { background-color: var(--color-nav-green); }
+.sample__chip--wood { background-color: var(--color-wood); }
 .sample__chip--green-dark { background-color: var(--color-green-dark); }
 .sample__chip--green-dark-hover { background-color: var(--color-green-dark-hover); }
 .sample__chip--seal { background-color: var(--color-seal); }

@@ -8,6 +8,11 @@ helgen», RSVP sheet; the nav bar and footer come from guest_page.html.
 
 - The hero opens with «Kjære <household>» above the names, in the invites
   line's italic, and has no «for <household>» line (Rikke, family user test).
+  Round two (spec-runde-to-nytt-utseende.md, R6–R9): no seal; watercolour 18;
+  a swelled rule under the invites line and one above the deadline line in
+  every state, so the hero looks the same before and after an answer; the
+  gypsophila branches in the top-left and bottom-right corners; the light
+  flower line above and below «Alt om helgen»; the photos in the oak frame.
   Under the sheet, the scroll hint: a cream arrow linking to «Alt om helgen»
   that bobs three times shortly after load (site.css › Scroll hint).
 - The wedding's date and place are template text, never data (AD-17). The
@@ -50,11 +55,16 @@ helgen», RSVP sheet; the nav bar and footer come from guest_page.html.
 {% block main %}
     <main class="column front-page">
         <div class="paper-sheet hero">
-            <img class="hero__seal"
-                 src="{% static 'img/segl.png' %}"
+            <img class="hero__corner hero__corner--top"
+                 src="{% static 'img/hjorne-oppe.png' %}"
                  alt=""
-                 width="74"
-                 height="76">
+                 width="224"
+                 height="111">
+            <img class="hero__corner hero__corner--bottom"
+                 src="{% static 'img/hjorne-nede.png' %}"
+                 alt=""
+                 width="224"
+                 height="133">
             <img class="hero__illustration"
                  src="{% static 'img/illustrasjon.jpg' %}"
                  alt="Akvarell av tunet på Hardingasete."
@@ -71,15 +81,12 @@ helgen», RSVP sheet; the nav bar and footer come from guest_page.html.
                 {% endif %}
                 til sitt bryllup
             </p>
-            <img class="hero__flowers"
-                 src="{% static 'img/brudeslor.png' %}"
-                 alt=""
-                 width="224"
-                 height="50">
+            {% include "guests/components/hero-rule.html" %}
             <p class="small-caps hero__date">Lørdag 27. mai 2028</p>
             <p class="small-caps hero__place">
                 Hardingasete <span aria-hidden="true">·</span> Hardanger
             </p>
+            {% include "guests/components/hero-rule.html" %}
             {% if answer %}
                 <p class="hero__deadline">
                     Svar sendt {{ answer.sent_at|date:"j. F" }} <span aria-hidden="true">·</span> <a href="#status">Se svaret</a>
@@ -114,27 +121,27 @@ helgen», RSVP sheet; the nav bar and footer come from guest_page.html.
             {% endif %}
         </p>
         <section class="details" aria-labelledby="alt-om-helgen">
-            <img class="details__garland details__garland--top"
-                 src="{% static 'img/lilje-topp.png' %}"
+            <img class="details__divider details__divider--top"
+                 src="{% static 'img/blomsterlinje.png' %}"
                  alt=""
                  width="296"
-                 height="73"
+                 height="38"
                  loading="lazy">
             <h2 class="details__heading" id="alt-om-helgen">Alt om helgen</h2>
             <ul class="details__topics">
                 <li class="topic-row">
-                    <div class="lace-frame">
-                        <img class="lace-frame__photo"
+                    <div class="photo-frame">
+                        <img class="photo-frame__photo"
                              src="{% static 'img/sted-middag.jpg' %}"
                              alt="Der vi skal spise middag på Hardingasete."
-                             width="122"
-                             height="117"
+                             width="118"
+                             height="118"
                              loading="lazy">
-                        <img class="lace-frame__lace"
-                             src="{% static 'img/blonde.png' %}"
+                        <img class="photo-frame__frame"
+                             src="{% static 'img/ramme-eik.png' %}"
                              alt=""
                              width="136"
-                             height="131"
+                             height="135"
                              loading="lazy">
                     </div>
                     <div class="topic-row__text">
@@ -145,18 +152,18 @@ helgen», RSVP sheet; the nav bar and footer come from guest_page.html.
                     </div>
                 </li>
                 <li class="topic-row">
-                    <div class="lace-frame">
-                        <img class="lace-frame__photo lace-frame__photo--tunet"
+                    <div class="photo-frame">
+                        <img class="photo-frame__photo photo-frame__photo--tunet"
                              src="{% static 'img/sted-tunet.jpg' %}"
                              alt="Tunet på Hardingasete, der vi skal bo og feire."
-                             width="122"
-                             height="117"
+                             width="118"
+                             height="118"
                              loading="lazy">
-                        <img class="lace-frame__lace"
-                             src="{% static 'img/blonde.png' %}"
+                        <img class="photo-frame__frame"
+                             src="{% static 'img/ramme-eik.png' %}"
                              alt=""
                              width="136"
-                             height="131"
+                             height="135"
                              loading="lazy">
                     </div>
                     <div class="topic-row__text">
@@ -167,18 +174,18 @@ helgen», RSVP sheet; the nav bar and footer come from guest_page.html.
                     </div>
                 </li>
                 <li class="topic-row">
-                    <div class="lace-frame">
-                        <img class="lace-frame__photo"
+                    <div class="photo-frame">
+                        <img class="photo-frame__photo"
                              src="{% static 'img/oss-strand.jpg' %}"
                              alt="Rikke og Valdemar på stranda."
-                             width="122"
-                             height="117"
+                             width="118"
+                             height="118"
                              loading="lazy">
-                        <img class="lace-frame__lace"
-                             src="{% static 'img/blonde.png' %}"
+                        <img class="photo-frame__frame"
+                             src="{% static 'img/ramme-eik.png' %}"
                              alt=""
                              width="136"
-                             height="131"
+                             height="135"
                              loading="lazy">
                     </div>
                     <div class="topic-row__text">
@@ -189,11 +196,11 @@ helgen», RSVP sheet; the nav bar and footer come from guest_page.html.
                     </div>
                 </li>
             </ul>
-            <img class="details__garland details__garland--bottom"
-                 src="{% static 'img/lilje-bunn.png' %}"
+            <img class="details__divider details__divider--bottom"
+                 src="{% static 'img/blomsterlinje.png' %}"
                  alt=""
                  width="296"
-                 height="65"
+                 height="38"
                  loading="lazy">
         </section>
         {% if answer %}

@@ -191,26 +191,28 @@ def test_sections_come_in_the_approved_order(client, seeded):
 
 
 def test_hero_holds_the_invitation_in_order(client, seeded):
-    """FR-7, UX-DR7: seal, illustration, «Kjære <household>», names, invites line,
-    gypsophila, date, place, deadline line, as approved (the greeting moved above
-    the names in the family user test, 2026-12-06)."""
+    """FR-7, UX-DR7: illustration, «Kjære <household>», names, invites line, a
+    swelled rule, date, place, a second rule, deadline line, as approved (the
+    greeting moved above the names in the family user test, 2026-12-06; the seal
+    and the gypsophila gave way to the rules in round two, 2026-12-08)."""
     html = _page(client, SIGMUND)
     hero = html[html.index('class="paper-sheet hero"') : html.index('class="lead-in"')]
+    rules = [match.start() for match in re.finditer('class="hero__rule"', hero)]
+    assert len(rules) == 2
     marks = [
-        "segl.png",
         "illustrasjon.jpg",
         '<p class="hero__invites hero__greeting">Kjære Sigmund og bestemor</p>',
         "<h1",
         "inviterer",
-        "brudeslor.png",
+        'class="hero__rule"',
         "Lørdag 27. mai 2028",
         "Hardingasete <span",
         "innen",
     ]
     positions = [hero.index(mark) for mark in marks]
     assert positions == sorted(positions)
+    assert hero.index("Hardingasete <span") < rules[1] < hero.index("hero__deadline")
     assert NAMES_H1 in hero
-    assert re.search(r"<img[^>]*segl\.png[^>]*>", hero).group(0).count('alt=""') == 1
     assert 'alt="Akvarell av tunet på Hardingasete."' in hero
     assert 'Hardingasete <span aria-hidden="true">·</span> Hardanger' in hero
     assert '<a href="#svar">Svar</a> innen' in hero
@@ -218,6 +220,44 @@ def test_hero_holds_the_invitation_in_order(client, seeded):
     assert "hero__household" not in hero
     assert "small-caps hero__date" in hero
     assert "small-caps hero__place" in hero
+
+
+def test_hero_has_no_seal_and_gypsophila_in_two_corners(client, seeded):
+    """Round two, R6 and R7 (spec-runde-to-nytt-utseende.md): no seal on the
+    invitation; Rikke's gypsophila branches lie top-left and bottom-right, as
+    decoration; the two swelled rules are hidden from screen readers."""
+    html = _page(client, SIGMUND)
+    hero = html[html.index('class="paper-sheet hero"') : html.index('class="lead-in"')]
+    assert "hero__seal" not in html
+    assert "segl" not in html
+    corners = re.findall(
+        r'<img class="hero__corner hero__corner--(\w+)"\s+src="/static/img/([\w-]+\.png)"\s+alt=""',
+        hero,
+    )
+    assert corners == [("top", "hjorne-oppe.png"), ("bottom", "hjorne-nede.png")]
+    rules = re.findall(r'<svg class="hero__rule"[^>]*>', hero)
+    assert len(rules) == 2
+    for rule in rules:
+        for attribute in ('aria-hidden="true"', 'width="84"', 'height="4"'):
+            assert attribute in rule, attribute
+
+
+def test_details_and_rsvp_carry_the_round_two_images(client, seeded):
+    """Round two, R8 to R10: the light flower line above and below «Alt om
+    helgen», each of the three photos in the oak frame, and the gypsophila still
+    on the RSVP sheet."""
+    html = _page(client, SIGMUND)
+    details = html[html.index('<section class="details"') : html.index("</section>")]
+    lines = re.findall(r'class="details__divider details__divider--(\w+)"\s+src="([^"]+)"', details)
+    line = "/static/img/blomsterlinje.png"
+    assert lines == [("top", line), ("bottom", line)]
+    assert details.index("details__divider--top") < details.index('id="alt-om-helgen"')
+    assert details.index("details__divider--bottom") > details.rindex("topic-row")
+    assert details.count('<div class="photo-frame">') == 3
+    assert details.count('src="/static/img/ramme-eik.png"') == 3
+    rsvp = html[html.index('id="svar"') :]
+    assert 'class="rsvp__flowers"' in rsvp
+    assert "/static/img/brudeslor.png" in rsvp
 
 
 def test_one_h1_with_the_names(client, seeded):
