@@ -14,7 +14,7 @@ Filene her er laget av [tools/prepare_images.py](../../tools/prepare_images.py) 
 | `blomsterlinje.png` | `mockups/blomsterlinje.png` (fra egne-bilder 20-FlowerLine.jpg, streken gjort lys for det grønne) | Blomsterlinje over og under «Alt om helgen», 296 px | 592 px |
 | `ramme-eik.png` | `mockups/ramme-eik.png` (fra egne-bilder 21-PhotoFrame.png) | Eikeramme rundt bildene, 136 px på forsiden og 220 px på infosidene | 440 px (kilden er 440) |
 | `treplate.png` | `mockups/treplate.png` (fra egne-bilder 22-WoodPlank.png, farget som eikerammen) | Bakgrunnen på «Svar» i menyen, 64 px. Skriptet gjør bare de lyseste årene mørkere, så kremfargen har minst 4,5:1 på hver piksel (DESIGN.md › Contrast pairs) | 128 px |
-| `illustrasjon.jpg` | `ux/egne-bilder/18-Illustration.jpg` | Akvarellen av klokkehuset og hovedhuset i toppen, 262 px (byttet fra 04 i runde to) | 524 px |
+| `illustrasjon.jpg` | `ux/egne-bilder/18-Illustration.jpg` (sjekket for øyet 2026-12-08: ingen signatur eller tekst) | Akvarellen av klokkehuset og hovedhuset i toppen, 262 px (byttet fra 04 i runde to) | 524 px |
 | `forhandsvisning.jpg` | `ux/egne-bilder/04-Illustration.jpg`, utsnitt fra midten til 1000 × 525 (1,91:1) | Forhåndsvisningen når en lenke deles i Messenger, SMS og lignende (`og:image`, story 1.4c, FR-4). Samme bilde for alle gjester, uten navn, segl, dato eller sted. Ingen side laster det, så det teller ikke med i forsidebudsjettet. Del C av konvoluttspecen bytter det ut | 1000 px |
 | `oss-strand.jpg` | `mockups/us1-utsnitt.jpg` (utsnitt av egne-bilder 12-Us1.jpg) | Brudeparet, «Vår historie» på forsiden | 400 px (kilden er 400) |
 | `oss-utsikt.jpg` | `ux/egne-bilder/13-Us2.jpg` | Brudeparet på siden «Vår historie», 220 px | 440 px |
