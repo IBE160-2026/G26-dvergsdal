@@ -2,7 +2,7 @@
 title: 'Round three: wood buttons and footer sign, lace frame back on info pages, larger corners, programme order'
 type: 'feature'
 created: '2026-12-08'
-status: 'in-review'
+status: 'done'
 baseline_commit: '753c51f167662e17c98c64eba74381c6f57d5862'
 route: 'dispatch'
 review_loop_iteration: 0
