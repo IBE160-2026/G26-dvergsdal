@@ -48,10 +48,11 @@ DAYS = [
     ("sondag", "Søndag", "28. mai"),
 ]
 # Each day's events as (placeholder time, name, icon), info-program.html:145,154,163.
+# Round three (2026-12-08): on Friday «Hyttene er klare» comes before «Fjelltur».
 EVENTS = {
     "fredag": [
-        ("[tid]", "Fjelltur", "ikon-01-fjelltur.png"),
         ("Ettermiddag", "Hyttene er klare", "ikon-02-hytte.png"),
+        ("[tid]", "Fjelltur", "ikon-01-fjelltur.png"),
         ("[tid]", "Middag", "ikon-04-middag.png"),
         ("[tid]", "Rebus", "ikon-03-rebus.png"),
         ("[tid]", "Badstue, stamp og mingling", "ikon-05-stamp.png"),
@@ -230,6 +231,9 @@ def test_icons_are_the_twelve_used_in_the_mockup_friday_eager_the_rest_lazy(prog
     assert set(sources) == {f"ikoner/{icon}" for day in EVENTS.values() for _, _, icon in day}
     assert len(set(sources)) == 12
     mockup_icons = re.findall(r'<img class="icon" src="ikoner/([^"]+)"', MOCKUP)
+    # Round three (2026-12-08): Friday's first two events swapped places since the mockup.
+    assert mockup_icons[:2] == ["ikon-01-fjelltur.png", "ikon-02-hytte.png"]
+    mockup_icons[:2] = reversed(mockup_icons[:2])
     assert [source.removeprefix("ikoner/") for source in sources] == mockup_icons
     for day_id, body in _days(programme).items():
         for image, _, _, _ in _events(body):
@@ -360,3 +364,11 @@ def test_a_price_of_a_thousand_or_more_has_no_break_spaces(
     _set_prices(dinner=1450, saturday=255, sunday=265)
     html = _days(_get(client, django_assert_num_queries))["fredag"]
     assert "betales selv:</strong> 1\N{NO-BREAK SPACE}450\N{NO-BREAK SPACE}kr." in html
+
+
+def test_friday_opens_with_the_cabins_before_the_mountain_walk(programme):
+    """Round three (Rikke, 2026-12-08): on Friday «Hyttene er klare» comes before
+    «Fjelltur»; the walk is still described for those who come early."""
+    friday = _days(programme)["fredag"]
+    assert friday.index("Hyttene er klare") < friday.index("Fjelltur")
+    assert "Fjellturen er for dem som kommer tidlig" in friday
