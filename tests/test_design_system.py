@@ -47,7 +47,7 @@ TIMELINE_QUERY = "@media (max-width: 16.2487em)"
 NAMES_QUERY = "@container (max-width: 13.7em)"
 DATA_URI = r'url\("(data:[^"]*)"\)'
 SVG_NAMESPACE = "http://www.w3.org/2000/svg"
-TEXTURES = ("grain-sheet", "fibre-sheet", "grain-green")
+TEXTURES = ("grain-sheet", "fibre-sheet")
 
 # A path that only the icon of that variant has (DESIGN.md, Notice: check,
 # circle with «!», triangle with «!», «i»).
@@ -188,8 +188,9 @@ def test_every_radius_token_has_the_design_value(name):
 
 def test_frontmatter_parser_found_every_token():
     """UX-DR1: a sanity check on the line reader, so the token tests cannot shrink
-    silently if it drops keys (counts as in DESIGN.md on 2026-11-18)."""
-    assert len(DESIGN["colors"]) == 17
+    silently if it drops keys (counts as in DESIGN.md on 2026-11-18; round two
+    added nav-green and wood on 2026-12-08)."""
+    assert len(DESIGN["colors"]) == 19
     assert len(DESIGN["spacing"]) == 24
     assert len(DESIGN["rounded"]) == 4
     assert len(DESIGN["typography"]) == 21
@@ -463,8 +464,9 @@ def test_paper_sheet_draws_everything_on_a_layer_behind_the_content():
     """UX-DR3, DESIGN.md components.paper-sheet: cream, 5px corners, the sheet
     texture and the edge-b3 filter sit on `::before` behind the content; the
     sheet itself is never filtered, so text and focus rings stay sharp. The only
-    other filters are the drop shadows DESIGN.md > Elevation & Depth gives the
-    seal and the lace frame image (Story 1.5), which hold no text."""
+    other filters are the photo frame's drop shadow (DESIGN.md > Elevation &
+    Depth), which holds no text, and the «Svar» plank's hover, which lightens the
+    wood and its cream word together (round two, R4, R8)."""
     css = _css()
     sheet = _declarations(css, ".paper-sheet")
     assert "position: relative;" in sheet
@@ -491,17 +493,37 @@ def test_paper_sheet_draws_everything_on_a_layer_behind_the_content():
         filtered[rule] = match.group(1)
     assert filtered == {
         ".paper-sheet::before": "url(#edge-b3)",
-        ".hero__seal": "drop-shadow(0 2px 2px rgba(12, 16, 8, 0.45))",
-        ".lace-frame__lace": "drop-shadow(0 1px 1.5px rgba(10, 14, 6, 0.35))",
+        ".nav-bar__svar:hover": "brightness(1.12)",
+        ".photo-frame__frame": "drop-shadow(0 2px 3px rgba(10, 14, 6, 0.4))",
     }
 
 
-def test_page_has_the_calm_green_texture():
-    """UX-DR3, DESIGN.md components.page: page-green with grain-green, overlay."""
+def test_page_has_the_green_paper_tile():
+    """UX-DR3, DESIGN.md components.page (round two, R1): the page-green paper
+    tile over flat page-green, drawn as it is, with no blend mode."""
     body = _declarations(_css(), "body")
     assert "background-color: var(--color-page-green);" in body
-    assert "background-image: var(--grain-green);" in body
-    assert "background-blend-mode: overlay;" in body
+    assert "background-image: var(--paper-green);" in body
+    assert "background-blend-mode" not in body
+
+
+def test_the_page_tile_is_filled_with_the_page_green_token():
+    """Round two, R1: the tile has page-green baked in as its fill, so the fill
+    and the token cannot drift apart; its noise is added as grey * k3 + k4 with
+    k4 = -k3 / 2, so mid-grey noise adds nothing; and it is an inline SVG without
+    `;`, like the sheet textures."""
+    value = ROOT["paper-green"]
+    assert value.startswith('url("data:image/svg+xml,<svg ')
+    assert ";" not in value
+    fill = re.search(r"<rect [^>]*fill='%23([0-9A-Fa-f]{6})'", value).group(1)
+    assert f"#{fill}".upper() == DESIGN["colors"]["page-green"].upper()
+    assert f"#{fill}".upper() == ROOT["color-page-green"].upper()
+    last = re.findall(r"<feComposite in='SourceGraphic'[^>]*/>", value)
+    assert len(last) == 1
+    k3 = float(re.search(r"k3='([-\d.]+)'", last[0]).group(1))
+    k4 = float(re.search(r"k4='([-\d.]+)'", last[0]).group(1))
+    assert k4 == pytest.approx(-k3 / 2)
+    assert "grain-green" not in _css()
 
 
 @pytest.mark.parametrize("name", TEXTURES)
@@ -605,13 +627,14 @@ def test_cream_hairlines_share_one_property_equal_to_the_token():
 
 def test_nav_bar_values_follow_design():
     """UX-DR6, UX-DR11, DESIGN.md components.nav-bar, nav-words, nav-svar: flat
-    page-green, 64px, padding 8/12/8/16, the cream hairline, above the content;
-    words 12px apart and at least 44px tall; «Svar» dark green with a cream
-    border, at least 64 x 44; the current page's word underlined 2px."""
+    nav-green, 64px, padding 8/12/8/16, the cream hairline, above the content;
+    words 20px apart and at least 44px tall; «Svar» the wooden plank over the
+    flat wood colour, cream with a soft shadow and no border, at least 64 x 44;
+    the current page's word underlined 2px (round two, R3, R4, decision 9)."""
     css = _css()
     bar = _declarations(css, ".nav-bar")
     for declaration in (
-        "background-color: var(--color-page-green);",
+        "background-color: var(--color-nav-green);",
         "box-shadow: 0 1px 0 rgba(var(--rgb-cream-on-green), 0.22);",
         "z-index: 3;",
     ):
@@ -621,15 +644,18 @@ def test_nav_bar_values_follow_design():
     assert "min-height: var(--space-nav-height);" in inner
     assert "padding: 8px 12px 8px 16px;" in inner
     words = _declarations(css, ".nav-bar__words")
-    assert "gap: 0 12px;" in words
+    assert DESIGN["components"]["nav-words"]["gap"].startswith("20px")
+    assert "gap: 0 20px;" in words
     assert "font-size: var(--font-size-nav-words);" in words
     assert "min-height: var(--space-target-min);" in _declarations(css, ".nav-bar__words a")
     current = _declarations(css, '.nav-bar__words a[aria-current="page"]')
     assert "text-decoration-thickness: 2px;" in current
     svar = _declarations(css, ".nav-bar__svar")
     for declaration in (
-        "background-color: var(--color-green-dark);",
-        "border: 1px solid var(--color-cream-on-green);",
+        'background: var(--color-wood) url("../img/treplate.png") center / 100% 100% no-repeat;',
+        "border: 0;",
+        "color: var(--color-cream-on-green);",
+        "text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);",
         "min-width: 64px;",
         "min-height: var(--space-target-min);",
         "padding: 0 16px;",
@@ -796,17 +822,50 @@ def test_info_sheet_values_follow_design():
     assert "padding-left: 22px;" in _declarations(css, ".info-sheet ul")
 
 
-def test_lace_frame_is_220px_on_the_info_and_story_sheets():
-    """UX-DR9, DESIGN.md lace-frame.widthOnInfoSheet: 220px, centred, 6px above
+def test_photo_frame_is_220px_on_the_info_and_story_sheets():
+    """UX-DR9, DESIGN.md photo-frame.widthOnInfoSheet: 220px, centred, 6px above
     and 14px below on an info sheet, 4px and 16px on the story sheet; the
     church photo is shifted right as in the approved mockup."""
     css = _css()
-    assert DESIGN["components"]["lace-frame"]["widthOnInfoSheet"].startswith("220px")
-    frame = _declarations(css, ".lace-frame--info")
+    assert DESIGN["components"]["photo-frame"]["widthOnInfoSheet"].startswith("220px")
+    frame = _declarations(css, ".photo-frame--info")
     assert "width: 220px;" in frame
     assert "margin: 6px auto 14px;" in frame
-    assert "margin: 4px auto 16px;" in _declarations(css, ".story-sheet .lace-frame--info")
-    assert "object-position: 76% 50%;" in _declarations(css, ".lace-frame__photo--kirka")
+    assert "margin: 4px auto 16px;" in _declarations(css, ".story-sheet .photo-frame--info")
+    assert "object-position: 76% 50%;" in _declarations(css, ".photo-frame__photo--kirka")
+
+
+def test_photo_frame_window_is_6_5_percent_in():
+    """Round two, R8, DESIGN.md components.photo-frame: the oak frame is square,
+    and the photo fills the window 6.5 % in from each side, under the frame."""
+    css = _css()
+    assert DESIGN["components"]["photo-frame"]["aspectRatio"] == "1"
+    assert "aspect-ratio: 1;" in _declarations(css, ".photo-frame")
+    photo = _declarations(css, ".photo-frame__photo")
+    for declaration in ("top: 6.5%;", "left: 6.5%;", "width: 87%;", "height: 87%;"):
+        assert declaration in photo, declaration
+    assert "lace-frame" not in css
+
+
+def test_hero_corners_lie_behind_the_text_and_grow_on_tall_screens():
+    """Round two, R7, DESIGN.md components.hero-corner and Design Notes: the
+    corner branches are absolutely placed a little past the sheet's edge, behind
+    the text (z-index -1, never above it), 34 % of the sheet on short screens so
+    they stay clear of the deadline line, and half the sheet from 43.75em tall;
+    the front page clips them at the screen edge so nothing scrolls sideways."""
+    css = _css()
+    corner = _declarations(css, ".hero__corner")
+    assert "position: absolute;" in corner
+    assert "z-index: -1;" in corner
+    assert "width: 34%;" in corner
+    tall = _block(css, "@media (min-height: 43.75em)")
+    assert "width: 50%;" in _bodies(tall, ".hero__corner")
+    assert "top: -18px;" in _declarations(css, ".hero__corner--top")
+    assert "left: -12px;" in _declarations(css, ".hero__corner--top")
+    assert "bottom: -18px;" in _declarations(css, ".hero__corner--bottom")
+    assert "right: -12px;" in _declarations(css, ".hero__corner--bottom")
+    assert "overflow-x: clip;" in _declarations(css, ".front-page")
+    assert ".hero__seal" not in css
 
 
 def test_story_sheet_values_follow_design():

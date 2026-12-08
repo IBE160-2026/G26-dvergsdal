@@ -4,7 +4,7 @@
 Vår historie (Story 1.6; FR-8, FR-11, AD-17, UX-DR14; DESIGN.md › Info pages,
 Story sheet; approved in mockups/info-om-oss.html). No jump links: the page is
 read by choice. One story sheet labelled by the page title, with the couple's
-view photo in the lace frame, the nine chapters, each opened by an `h2` time ·
+view photo in the oak frame, the nine chapters, each opened by an `h2` time ·
 place line (the dot an aria-hidden span), the closing line and the names as a
 signature. The text lives here in the template (AD-17) and is the couple's own,
 from ux/innhold/Vår historie.docx as approved in the mockup, with Rikke's three
@@ -15,17 +15,17 @@ corrections; «[stilling]» stays until Rikke fills it in (then remove it from
 {% block info_title %}Vår historie{% endblock info_title %}
 {% block info_content %}
     <section class="paper-sheet story-sheet" aria-labelledby="sidetittel">
-        <div class="lace-frame lace-frame--info">
-            <img class="lace-frame__photo"
+        <div class="photo-frame photo-frame--info">
+            <img class="photo-frame__photo"
                  src="{% static 'img/oss-utsikt.jpg' %}"
                  alt="Rikke og Valdemar med utsikt."
-                 width="197"
-                 height="190">
-            <img class="lace-frame__lace"
-                 src="{% static 'img/blonde.png' %}"
+                 width="191"
+                 height="191">
+            <img class="photo-frame__frame"
+                 src="{% static 'img/ramme-eik.png' %}"
                  alt=""
                  width="220"
-                 height="213">
+                 height="219">
         </div>
         <h2>
             Sensommeren 2021 <span aria-hidden="true">·</span> Trondheim

@@ -48,6 +48,8 @@ logger = logging.getLogger(__name__)
 # DESIGN.md colour tokens, in the frontmatter's order, for the swatches.
 COLOUR_TOKENS = (
     "page-green",
+    "nav-green",
+    "wood",
     "green-dark",
     "green-dark-hover",
     "seal",

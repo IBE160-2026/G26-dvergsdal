@@ -276,6 +276,8 @@ So that the invitation feels real, and a stranger with a wrong link learns nothi
 **When** it is checked in a browser
 **Then** there is no horizontal scroll, the gutters follow DESIGN.md › Layout & Spacing, and the check is recorded in the manual test plan (UX-DR5, UX-DR53)
 
+*(Changed 2026-12-08, round two ([spec-runde-to-nytt-utseende.md](../implementation-artifacts/spec-runde-to-nytt-utseende.md)): the seal, lily garlands and lace frame are no longer on the site, and `illustrasjon.jpg` is made from watercolour 18 instead of 04 (04 stays as the link preview). In their place `static/img/` holds the gypsophila corners, the flower line, the oak frame and the wooden plank. The favicon is still made from the seal. The page is `#5D6A54` with a fibre tile and the sheets `#F3EBDB`. The ACs above are kept as written.)*
+
 ### Story 1.4c: Guest pages stay private: headers, link previews and logs
 
 As a guest,
@@ -347,6 +349,8 @@ So that I understand the invitation without scrolling and always see where to an
 **When** it is loaded in a browser with a throttled 4G profile and a phone-sized window
 **Then** it is usable in under 3 seconds, and the measurement is recorded in the manual test plan (NFR-7)
 
+*(Changed 2026-12-08, round two ([spec-runde-to-nytt-utseende.md](../implementation-artifacts/spec-runde-to-nytt-utseende.md)): the hero has no seal; a swelled rule replaces the gypsophila under the invites line, and a second one stands above the deadline line in every state; gypsophila branches lie in the top-left and bottom-right corners, behind the text; the illustration is watercolour 18. «Alt om helgen» has the light flower line above and below instead of the lily garlands, and the topic pictures sit in the oak frame instead of the lace frame. The nav bar is flat `nav-green` and «Svar» is the wooden plank. The hero still ends above the fold at 360 × 560 and 320 × 568 (552px). The ACs above are kept as written.)*
+
 ### Story 1.6: Practical information and Our story pages
 
 As a guest,
@@ -374,6 +378,8 @@ So that I know what to expect from the weekend before I answer.
 **Given** either page
 **When** the guest is done reading
 **Then** «← Tilbake til invitasjonen» at the top and the button at the bottom both return to the front page (FR-11)
+
+*(Changed 2026-12-08, round two ([spec-runde-to-nytt-utseende.md](../implementation-artifacts/spec-runde-to-nytt-utseende.md)): the photos on these pages sit in the oak frame instead of the lace frame. The ACs above are kept as written.)*
 
 ### Story 1.7: The programme page
 

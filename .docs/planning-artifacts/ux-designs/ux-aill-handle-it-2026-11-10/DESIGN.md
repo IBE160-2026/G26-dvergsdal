@@ -1,15 +1,17 @@
 ---
 name: "AI'll handle it"
-description: "Rikke & Valdemar's wedding invitation as a website: cream paper sheets with soft hand-made edges on a textured olive-green page, a dark green wax seal, gypsophila and lily garlands, pictures in cream lace frames, a script name line and printed-invitation body text. Light only."
+description: "Rikke & Valdemar's wedding invitation as a website: warm white paper sheets with soft hand-made edges on a fibre-textured green page, gypsophila branches in the invitation's corners, a light flower line around «Alt om helgen», pictures in carved oak frames, a wooden «Svar» plank, a script name line and printed-invitation body text. Light only."
 status: final
 created: 2026-11-10
-updated: 2026-11-20
+updated: 2026-12-08
 colors:
-  page-green: '#5A6C48'
+  page-green: '#5D6A54'
+  nav-green: '#56634D'
+  wood: '#57402F'
   green-dark: '#344628'
   green-dark-hover: '#2C3A20'
   seal: '#344628'
-  panel-cream: '#EBE4D5'
+  panel-cream: '#F3EBDB'
   ink: '#3B372F'
   ink-muted: '#5E594F'
   cream-on-green: '#F5EEDF'
@@ -149,7 +151,7 @@ spacing:
   gutter-narrow: 8px
   gutter-small-phone: 12px
   hero-padding-inline-small-phone: 10px
-  page-padding-top: 46px
+  page-padding-top: 34px
   hero-padding-top: 26px
   hero-padding-bottom: 22px
   hero-padding-inline: 20px
@@ -165,11 +167,11 @@ spacing:
 components:
   page:
     background: '{colors.page-green}'
-    texture: 'calm paper grain (grain-green in mockups/paper-ceremony-5.html); zero average colour shift'
+    texture: 'the page-green paper tile (--paper-green, round two R1): fine grain, fibre across and down, a faint cloud; page-green baked in as its fill, no blend mode'
     paddingTop: '{spacing.page-padding-top}'
   nav-bar:
-    background: '{colors.page-green}'
-    texture: 'none (flat, so cream text keeps 4.95:1)'
+    background: '{colors.nav-green}'
+    texture: 'none (flat, the measured average of the textured page, so cream text keeps 5.53:1)'
     height: '{spacing.nav-height}'
     padding: '8px 12px 8px 16px'
     hairline: 'box-shadow 0 1px 0 rgba(245,238,223,.22), takes no height; 1px CanvasText border under forced colors'
@@ -177,13 +179,16 @@ components:
   nav-words:
     foreground: '{colors.cream-on-green}'
     typography: '{typography.nav-words}'
-    gap: '12px'
+    gap: '20px; 8px below 21.25em'
     underline: 'none; current page 2px, offset 4px'
     minHeight: '{spacing.target-min}'
   nav-svar:
-    background: '{colors.green-dark}'
+    background: 'treplate.png (egne bilder 22, recoloured to the oak frame, lightest grain pulled down) stretched to the button, over {colors.wood}'
     foreground: '{colors.cream-on-green}'
-    border: '1px solid {colors.cream-on-green}'
+    textShadow: '0 1px 2px rgba(0,0,0,.6)'
+    shadow: 'box-shadow 0 2px 4px rgba(10,14,6,.35)'
+    hover: 'filter brightness(1.12)'
+    border: 'none; 1px ButtonText under forced colors'
     radius: '{rounded.md}'
     minHeight: '{spacing.target-min}'
     minWidth: 64px
@@ -193,7 +198,7 @@ components:
     typography: '{typography.nav-button}'
   paper-sheet:
     background: '{colors.panel-cream}'
-    texture: 'grain-sheet + fibre-sheet, overlay'
+    texture: 'grain-sheet + fibre-sheet (the calmer pair of 2026-12-07), overlay'
     radius: '{rounded.sheet}'
     edge: 'filter edge-b3: soft wave, fine fibre, same colour as the sheet, no rim'
     shadow: 'part of edge-b3: blur 3.2px, offset 0 2.5px, #141A0C at 42 %'
@@ -206,7 +211,7 @@ components:
   hero-panel:
     sheet: '{components.paper-sheet}'
     foreground: '{colors.ink}'
-    padding: '{spacing.hero-padding-top} {spacing.hero-padding-inline} {spacing.hero-padding-bottom}'
+    padding: '{spacing.hero-padding-top} + 12px, {spacing.hero-padding-inline}, {spacing.hero-padding-bottom} + 26px; from 43.75em tall + 40px at the top and + 44px at the bottom'
   rsvp-panel:
     sheet: '{components.paper-sheet}'
     foreground: '{colors.ink}'
@@ -214,24 +219,31 @@ components:
     jumpTarget: 'cleared by html scroll-padding-top (nav-height + scroll-gap); no scroll-margin'
   wax-seal:
     image: 'mockups/segl.png (Rikke, image tool; cut out to transparent PNG)'
-    width: 74px
-    position: 'centred over the hero sheet top edge, top -36px'
-    shadow: 'drop-shadow 0 2px 2px rgba(12,16,8,.45)'
+    use: 'source of the tab and home-screen icons only; not on the page since round two (R6)'
   hero-illustration:
-    image: 'ux/egne-bilder/04-Illustration.jpg (watercolour of the farmyard, Rikke, image tool)'
+    image: 'ux/egne-bilder/18-Illustration.jpg (watercolour of the bell house and main house, Rikke, image tool)'
     width: 262px
     height: auto
     marginTop: '-12px (its top is empty sky)'
     blend: 'mix-blend-mode: darken; normal under forced-colors'
+  hero-rule:
+    shape: 'swelled rule, 84 x 4, 1.6px thick in the middle and 0.4px at the ends (inline SVG)'
+    colour: 'currentColor ({colors.ink} on the sheet)'
+    placement: 'under the invites line and above the deadline line, in every state'
+    margin: '8px auto; 14px auto 16px from 43.75em tall'
+  hero-corner:
+    image: 'mockups/hjorne-oppe.png and mockups/hjorne-nede.png (egne bilder 19, gypsophila branches, petals lightened)'
+    width: '50% of the hero sheet from 43.75em tall; 34% below, so they never meet the text'
+    position: 'top -18px left -12px; bottom -18px right -12px'
+    layer: 'z-index -1: above the sheet layer, behind the text'
   flower-divider:
     image: 'mockups/brudeslor.png (gypsophila, Rikke, image tool; cut out to transparent PNG)'
-    width: '224px in the hero; 180px in the RSVP sheet'
+    width: '180px in the RSVP sheet and on the no-valid-link and error pages'
     blend: 'none (white petals must stay white)'
-  lily-garland:
-    imageTop: 'mockups/lilje-topp.png (arches with the centre high; above the details heading)'
-    imageBottom: 'mockups/lilje-bunn.png (centre low; below the last topic row)'
+  flower-line:
+    image: 'mockups/blomsterlinje.png (egne bilder 20: a thin line with a small gypsophila bouquet, drawn light for the green)'
     width: 296px
-    spacing: '8px below the top garland; 14px above the bottom garland'
+    spacing: '8px below the top line; 14px above the bottom line'
     blend: 'none'
   details-section:
     background: 'none: directly on the textured {colors.page-green}, no sheet'
@@ -244,12 +256,12 @@ components:
     padding: '20px 0 6px'
     title: '{typography.topic-title}'
     text: '{typography.body}, italic'
-  lace-frame:
-    image: 'mockups/blonde.png (Rikke, image tool; recoloured to {colors.panel-cream})'
+  photo-frame:
+    image: 'mockups/ramme-eik.png (egne bilder 21: dark oak with carved leaves)'
     width: 136px
-    aspectRatio: '932 / 901'
-    photoWindow: 'left 5.2%, top 5.3%, width 89.6%, height 89.4%; photo object-fit cover, under the frame'
-    shadow: 'drop-shadow 0 1px 1.5px rgba(10,14,6,.35)'
+    aspectRatio: '1'
+    photoWindow: 'top and left 6.5%, width and height 87%; photo object-fit cover, under the frame'
+    shadow: 'drop-shadow 0 2px 3px rgba(10,14,6,.4)'
     widthOnInfoSheet: '220px, centred at the top of the sheet body, 6px above and 14px below'
   programme-timeline:
     line: '1px rgba(59,55,47,.45), centred, along the whole list, 6px in from its top and bottom'
@@ -270,7 +282,7 @@ components:
     sheet: '{components.paper-sheet}'
     foreground: '{colors.ink}'
     padding: '22px 22px 18px'
-    photo: '{components.lace-frame} at 220px, centred under the heading'
+    photo: '{components.photo-frame} at 220px, centred under the heading'
     chapterLine: '{typography.body}, italic, 18px above, 4px below'
     closing: '{typography.body}, italic, centred, 18px above'
     signature: '{typography.signature}, centred'
@@ -406,16 +418,16 @@ The site **is** the invitation. A guest opening their link should think what Rik
 
 The visual language follows from that:
 
-- **An envelope-coloured page with paper sheets on it.** Olive-green textured page, and cream sheets with soft, hand-made edges and a soft shadow carrying the content (direction B *Konvolutten*, about half green, half cream). The sheets look like the main sheet in [inspiration 01](../../ux/inspirasjon/01-Vibe.jpg), in the sheet's own colour (memlog, *Sheet edge refined*).
-- **Solemn, not cabin-cosy.** Rikke found the earlier version gave a "hytte" feeling and wanted it more festive (memlog 100). The top sheet is therefore laid out like a formal printed invitation: seal over the top edge, the farmyard drawing, the names, "inviterer dere til sitt bryllup", a flower divider, then date and place in letter-spaced small capitals.
-- **A hand-pressed wax seal** in dark green with *R & V*, made by Rikke in an image tool ([06-Stamp.jpg](../../ux/egne-bilder/06-Stamp.jpg)), lying over the top edge of the invitation; also the browser-tab icon.
-- **Flowers from the wedding, in four fixed places.** A gypsophila (*brudeslør*) divider made by Rikke ([07-Flowers.jpg](../../ux/egne-bilder/07-Flowers.jpg)) in the hero and, smaller, in the RSVP sheet; and two lily garlands, also Rikke's ([09-FlowersTop.jpg](../../ux/egne-bilder/09-FlowersTop.jpg), [10-FlowersBottom.jpg](../../ux/egne-bilder/10-FlowersBottom.jpg)), above and below «Alt om helgen», each bowing towards the text. Never spread over the page, not like [inspiration 05](../../ux/inspirasjon/05-Vibe.jpg).
-- **«The finer details», as in [inspiration 09](../../ux/inspirasjon/09-Example.jpg).** Below the invitation, the topics stand directly on the green page with a picture on the left in a cream lace frame ([11-Frame.jpg](../../ux/egne-bilder/11-Frame.jpg)) and the text beside it. Rikke found plain cards «for enkelt og trist» (memlog, 2026-11-14).
+- **An envelope-coloured page with paper sheets on it.** A green page with a calm paper fibre, and warm white sheets with soft, hand-made edges and a soft shadow carrying the content (direction B *Konvolutten*, about half green, half cream). The sheets look like the main sheet in [inspiration 01](../../ux/inspirasjon/01-Vibe.jpg), in the sheet's own colour (memlog, *Sheet edge refined*). *(Changed 2026-12-08: the green `#5D6A54` with fibre across and down, and the «hakket hvitere» sheet `#F3EBDB`, from round two of the envelope prototypes ([konvolutt-58-brudeslorhjorner.html](.working/konvolutt-58-brudeslorhjorner.html), [decisions R1–R11](../../../implementation-artifacts/spec-konvolutt-og-nye-farger.md#round-two-what-rikke-changed-later-on-2026-12-07)); built in the [spec](../../../implementation-artifacts/spec-runde-to-nytt-utseende.md).)*
+- **Solemn, not cabin-cosy.** Rikke found the earlier version gave a "hytte" feeling and wanted it more festive (memlog 100). The top sheet is therefore laid out like a formal printed invitation: the farmyard watercolour, the names, "inviterer dere til sitt bryllup", a swelled rule, then date and place in letter-spaced small capitals, with gypsophila branches in two corners. *(Changed 2026-12-08, round two: no seal on the sheet, and the rule replaces the gypsophila divider.)*
+- **A hand-pressed wax seal** in dark green with *R & V*, made by Rikke in an image tool ([06-Stamp.jpg](../../ux/egne-bilder/06-Stamp.jpg)); the browser-tab and home-screen icon. *(Changed 2026-12-08, round two R6: it no longer lies over the top edge of the invitation; the seal belongs on the envelope, which part B of the envelope spec builds with Rikke's new bronze seal, 17-Stamp.jpg.)*
+- **Flowers from the wedding, in fixed places.** Gypsophila (*brudeslør*) branches made by Rikke ([19-CornerFlowers.jpg](../../ux/egne-bilder/19-CornerFlowers.jpg)) in the top-left and bottom-right corners of the invitation; the small gypsophila divider ([07-Flowers.jpg](../../ux/egne-bilder/07-Flowers.jpg)) in the RSVP sheet; and a thin light line with a small gypsophila bouquet ([20-FlowerLine.jpg](../../ux/egne-bilder/20-FlowerLine.jpg)) above and below «Alt om helgen». Never spread over the page, not like [inspiration 05](../../ux/inspirasjon/05-Vibe.jpg). *(Changed 2026-12-08, round two R7, R9, R10: the corners and the flower line replace the hero divider and the lily garlands 09/10.)*
+- **«The finer details», as in [inspiration 09](../../ux/inspirasjon/09-Example.jpg).** Below the invitation, the topics stand directly on the green page with a picture on the left in a dark oak frame with carved leaves ([21-PhotoFrame.png](../../ux/egne-bilder/21-PhotoFrame.png)) and the text beside it. Rikke found plain cards «for enkelt og trist» (memlog, 2026-11-14). *(Changed 2026-12-08, round two R8: the oak frame replaces the cream lace frame 11, here and on the info pages.)*
 - **One script moment.** The couple's first names in a formal copperplate-style script (as in [inspiration 09](../../ux/inspirasjon/09-Example.jpg)); everything else in a book serif that reads like a printed invitation.
 - **One illustration.** A soft sage watercolour of Hardingasete in the top sheet, shown whole.
 - **Real paper, not a hint of it.** Visible paper texture on page and sheets, tuned so it never changes the colours and never costs text contrast.
 
-What it is not: gold, diamonds, metallic, glitter, neon, blinking or animated noise, clutter, luxury-brand gloss, draping, heart-shaped or lace letters (lace is only a frame around pictures), bluish "sage" greens, flowers spread over the page, sprigs or lace drawn in code. The guest list spans everyone from teenagers to bestefar Sigmund (78), so restraint and legibility outrank decoration everywhere.
+What it is not: gold, diamonds, metallic, glitter, neon, blinking or animated noise, clutter, luxury-brand gloss, draping, heart-shaped or lace letters, bluish "sage" greens, flowers spread over the page, sprigs or lace drawn in code. *(Added 2026-12-08, round two R4 and R8: the oak photo frames and the wooden «Svar» plank are matte, dark, carved natural wood, the timber of the farmhouse, so they are not the gold or metallic this line rules out; they carry no gloss, gilt or shine. Rikke's bronze seal for the envelope (part B) is the one relaxation of «no gold, no metallic», by her choice, 2026-12-07.)* The guest list spans everyone from teenagers to bestefar Sigmund (78), so restraint and legibility outrank decoration everywhere.
 
 **Light only.** There is no dark mode; the invitation looks the same at all times (memlog, decision D). Pages declare `color-scheme: light only` so browser auto-dark modes (Samsung Internet, Chrome) leave them alone.
 
@@ -425,14 +437,16 @@ The palette was chosen over six render rounds from colours sampled in the couple
 
 | Token | Hex | Role | Never |
 |---|---|---|---|
-| `page-green` | `#5A6C48` | The page behind everything, including the sticky nav bar (flat there, textured elsewhere): a warm, slightly less yellow olive (G4a, hue ~90°). Also the envelope in the [If time] reveal. | Text on cream; button fill (it is only 1.79:1 against `green-dark`). |
-| `green-dark` | `#344628` | Primary button fill, nav "Svar" button, footer band, focus ring on panels, A2 attention-panel top rule and answer-progress bar fill. | A page background (round 6 dark page rejected). |
+| `page-green` | `#5D6A54` | The page behind everything, as the fill of the paper tile; flat in the admin area. A muted grey-green (R1 of round two, 2026-12-07: `#5E6A51` was «litt for gul», `#5C6A57` «bitte litt for blå»; it replaced G4a `#5A6C48`). | Text on cream; button fill. |
+| `nav-green` | `#56634D` | The flat sticky nav bar: the measured average of the textured page, so bar and page match (R3). | Anything but the nav bar. |
+| `wood` | `#57402F` | The flat colour behind the «Svar» plank image, shown until it loads or if it fails (R4): the plank's own average. | Text; any other surface. |
+| `green-dark` | `#344628` | Primary button fill, footer band, focus ring on panels, A2 attention-panel top rule and answer-progress bar fill. *(The nav «Svar» was green-dark until 2026-12-08; it is now the wooden plank.)* | A page background (round 6 dark page rejected). |
 | `green-dark-hover` | `#2C3A20` | Primary button hover/pressed; 10.49:1 with cream text. Too close to `green-dark` (1.18:1) to be the only tap feedback — see Focus ring. | Anything but the pressed button. |
 | `seal` | `#344628` | The colour the seal image was made to match; used only if the seal has to be drawn without the image (e.g. a simplified favicon). Same value as `green-dark`. | — |
-| `panel-cream` | `#EBE4D5` | All content panels ("havre"); also the colour of the lace frames, so they read as the same paper (Rikke: «krem/havre som resten av det hvite»). | Large areas without texture. |
+| `panel-cream` | `#F3EBDB` | All content panels: a warm white, «hakket hvitere» than the earlier havre `#EBE4D5` (R5 of round two, 2026-12-07). | Large areas without texture. |
 | `ink` | `#3B372F` | All text inside panels, including the names and form hints (T2 warm grey, chosen over dark green and walnut). | Text on green. |
 | `ink-muted` | `#5E594F` | Only text nobody needs to act on: timestamps, "Ikke oppgitt", example-number notes. | Hints, body copy, progress line, anything the guest must read to act. |
-| `cream-on-green` | `#F5EEDF` | Text, links, focus ring and the nav "Svar" button's 1px border on `page-green` and `green-dark`; the details section's text, heading rule and outlined buttons; also the empty track of the A2 answer-progress bar. | Panel background. |
+| `cream-on-green` | `#F5EEDF` | Text, links and focus ring on `page-green`, `nav-green`, `green-dark` and the «Svar» plank; the details section's text, heading rule and outlined buttons; also the empty track of the A2 answer-progress bar. | Panel background. |
 | `field-surface` | `#F7F2E7` | Inside text fields, so fields read as "write here" on the panel. | Panels. |
 | `field-border` | `#5E594F` | Text-field and select outline. | Decorative rules. |
 | `divider` | `#C8BFAE` | 1px hairlines between admin rows and check-answer rows; never carries meaning on its own **[ASSUMPTION — no render defined a hairline]**. | Field outlines, focus. |
@@ -443,32 +457,38 @@ The palette was chosen over six render rounds from colours sampled in the couple
 | `warning` | `#765012` | "Ikke sendt ennå", unsent-draft notice, allergy-without-consent, conflict, unpaid. Picked by Claude for the renders; not chosen by the couple. | Errors. |
 | `scrim` | `#141A0C` | The dimmed backdrop behind dialogs, at 60 % opacity (the near-black green of the sheet shadow; approved in the admin and privacy renders, 2026-11-15). | — |
 
-**Dark wood** from the brief has no UI token: walnut text (text candidate T3) was rejected, so dark wood lives only in photographs of the venue and in the illustration **[ASSUMPTION]**.
+**Dark wood** from the brief: walnut text (text candidate T3) was rejected, so dark wood is never a text colour. Since round two it is in Rikke's oak photo frames and the «Svar» plank, both images; `wood` is only the plank's fallback colour.
 
 `error`, `success` and `warning` differ from each other by only 1.08–1.17:1 in luminance; they read as one dark brown to many older or colour-blind eyes. State is therefore always carried by **icon shape and words**, never colour (see Components › Notice, Status tag).
 
 ### Contrast pairs (WCAG 2.x, all text ≥ 4.5:1 — NFR-5)
 
+*(Re-measured 2026-12-08 for round two: `page-green` `#5D6A54`, `nav-green` `#56634D`, `panel-cream` `#F3EBDB` and the wooden plank. Flat pairs by the WCAG formula; the textures and the plank from the built page and image, see Elevation & Depth. The «Svar» button's cream border is gone with the green-dark button, so its 4.95:1 row is replaced by the plank against `nav-green` row.)*
+
 | Pair | Ratio | Use |
 |---|---|---|
-| `ink` on `panel-cream` | 9.35:1 | All panel text |
+| `ink` on `panel-cream` | 9.99:1 | All panel text |
 | `ink` on `field-surface` | 10.61:1 | Typed text |
-| `ink-muted` on `panel-cream` / `field-surface` | 5.50 / 6.23:1 | Meta only |
-| `green-dark` on `panel-cream` | 8.08:1 | Secondary button text, focus ring on cream |
-| `cream-on-green` on `page-green` (flat) | **4.95:1** | Nav words in the flat nav bar — the lowest small-text pair; never smaller than 18px |
-| `cream-on-green` on the green texture, averaged over 3 × 3 px | **4.50:1** worst (4.61:1 at 4 × 4 px) | Cream text of **19px or more** on the textured green: the lead-in, the details heading, topic titles and text, the outlined buttons, and on info pages the title, the back link and the jump links. Single lightest pixel `#6D8358`: 3.61:1. Measured in headless Chrome (see Elevation & Depth) |
-| `cream-on-green` on `green-dark` | 8.86:1 | Buttons, nav "Svar", footer |
+| `ink-muted` on `panel-cream` / `field-surface` | 5.87 / 6.23:1 | Meta only |
+| `green-dark` on `panel-cream` | 8.63:1 | Secondary button text, focus ring on cream |
+| `cream-on-green` on `nav-green` (flat) | **5.53:1** | Nav words in the flat nav bar (18px) |
+| `cream-on-green` on `page-green` (flat) | **4.97:1** | The flat admin page (18px admin text) and the fallback when the page texture does not load — the lowest small-text pair |
+| `cream-on-green` on the green paper texture | **5.13:1** at the single lightest pixel (5.26:1 averaged over 3 × 3 px) | Cream text on the textured page: the lead-in, the details heading, topic titles and text, the outlined buttons, and on info pages the title, the back link and the jump links. The rule of 19px or more on the texture stands. Measured in Edge (see Elevation & Depth) |
+| `cream-on-green` on the «Svar» plank | **5.07:1** at the single lightest pixel (8.36:1 on average) | The nav «Svar»: the plank's lightest grain is pulled down to at most luminance 0.13 in `tools/prepare_images.py`, so every pixel passes; the soft text shadow adds to it |
+| `cream-on-green` on `wood` | 8.34:1 | The nav «Svar» before the plank image loads |
+| `cream-on-green` on the hovered plank | **4.91:1** at the single lightest pixel | Hover brightens the wood and the word together (`filter: brightness(1.12)`); measured from `treplate.png`'s palette laid over `wood`, both colours brightened by 1.12 |
+| The «Svar» plank against `nav-green` | 1.51:1 on average (`wood` against `nav-green` also 1.51:1) | Not a boundary that has to pass: the button is identified by its label «Svar» and the shadow under the wood, and has no border by Rikke's choice (round two, R4). WCAG 1.4.11 asks for 3:1 only where a visual boundary is what identifies a control, so no boundary is needed. Under forced colours the button gets a 1px `ButtonText` border |
+| `cream-on-green` on `green-dark` | 8.86:1 | Buttons, footer |
 | `cream-on-green` on `green-dark-hover` | 10.49:1 | Pressed button |
-| `error` on `panel-cream` / `field-surface` | 6.64 / 7.52:1 | Error text, destructive button |
-| `success` on `panel-cream` | 6.16:1 | Success notice |
-| `warning` on `panel-cream` | 5.67:1 | Warning notice |
-| `field-border` vs `panel-cream` | 5.50:1 | Non-text, ≥ 3:1 required |
-| `panel-cream` vs `page-green` | 4.52:1 | Panel edge against page (non-text) |
-| `cream-on-green` border vs `page-green` | 4.95:1 | Nav "Svar" button outline (non-text); without it the button is 1.79:1 against the bar |
+| `error` on `panel-cream` / `field-surface` | 7.09 / 7.52:1 | Error text, destructive button |
+| `success` on `panel-cream` | 6.58:1 | Success notice |
+| `warning` on `panel-cream` | 6.05:1 | Warning notice |
+| `field-border` vs `panel-cream` | 5.87:1 | Non-text, ≥ 3:1 required |
+| `panel-cream` vs `page-green` | 4.85:1 | Panel edge against page (non-text) |
 
 **Rule:** contrast on a textured surface is checked against the texture **averaged over an area no wider than a letter stroke** (3 × 3 px for 20px EB Garamond), never against the overall average (memlog, *Contrast method refined*). On the sheets, the single darkest pixel still passes for every pair.
 
-The PRD addendum asks to check "sage green on soft white": `page-green` is never text on cream. The only green-on-cream pair is `green-dark` on `panel-cream`, at 8.08:1.
+The PRD addendum asks to check "sage green on soft white": `page-green` is never text on cream. The only green-on-cream pair is `green-dark` on `panel-cream`, at 8.63:1.
 
 ## Typography
 
@@ -518,14 +538,14 @@ Phone first (NFR-6). One centred column, maximum `{spacing.content-max}`; a PC s
 
 Front-page order. The whole front page is approved in [mockups/front-page-3.html](mockups/front-page-3.html) (memlog, 2026-11-15), built on the first screen approved in [mockups/paper-ceremony-5.html](mockups/paper-ceremony-5.html) (memlog, *Front page approved*, 2026-11-11). Both supersede [mockups/front-page-2.html](mockups/front-page-2.html) (PRD FR-7, FR-8):
 
-1. **Nav bar**, sticky (see EXPERIENCE › Accessibility Floor for when it stops sticking): nav words left, the "Svar" button right, `{spacing.nav-height}` tall, flat green.
-2. **Hero sheet**, `{spacing.page-padding-top}` below the nav bar so the seal is never hidden under it: seal over the top edge → the illustration (egne-bilder 04), whole → «Kjære Sigmund og bestemor» → names → «inviterer dere til sitt bryllup» → gypsophila divider → date and place in small capitals → deadline line *«**Svar** innen 4. januar 2028»*, where "Svar" is a link. The short deadline here has no weekday or time; the full deadline sits above the RSVP button (FR-41 asks for it next to the button). No button and no child-free line in the hero.
+1. **Nav bar**, sticky (see EXPERIENCE › Accessibility Floor for when it stops sticking): nav words left, the "Svar" plank right, `{spacing.nav-height}` tall, flat `nav-green`.
+2. **Hero sheet**, `{spacing.page-padding-top}` below the nav bar: the watercolour (egne-bilder 18), whole → «Kjære Sigmund og bestemor» → names → «inviterer dere til sitt bryllup» → swelled rule → date and place in small capitals → swelled rule → deadline line *«**Svar** innen 4. januar 2028»*, where "Svar" is a link; gypsophila branches in the top-left and bottom-right corners. The short deadline here has no weekday or time; the full deadline sits above the RSVP button (FR-41 asks for it next to the button). No button and no child-free line in the hero. *(Changed 2026-12-08, round two R6, R7: no seal, watercolour 18 instead of 04, the two rules instead of the gypsophila divider, and the corner branches; built in [spec-runde-to-nytt-utseende.md](../../../implementation-artifacts/spec-runde-to-nytt-utseende.md).)*
 3. Lead-in line on green.
-4. **«Alt om helgen»**, directly on the green: lily garland (top) → italic heading with a cream hairline → three topic rows, each a lace-framed picture on the left and title, one italic line and «Les mer» on the right: *Programmet* (01-Venue), *Praktisk informasjon* (03-Venue, shifted down so the buildings show), *Vår historie* (the couple: [egne-bilder/12-Us1.jpg](../../ux/egne-bilder/12-Us1.jpg), cropped to [mockups/us1-utsnitt.jpg](mockups/us1-utsnitt.jpg); «Fra vi møttes til i dag.»; called *Om oss* until 2026-11-15) → lily garland (bottom). Gifts would be a fourth row, only if built.
-5. **RSVP sheet** (jump target of both "Svar" links), 20px below the garland: heading "Svar på invitasjonen", a small gypsophila (180px), «Barnefritt bryllup», the full deadline «Svar innen tirsdag 4. januar 2028 kl. 23:59», the primary button.
+4. **«Alt om helgen»**, directly on the green: flower line (top) → italic heading with a cream hairline → three topic rows, each a picture in the oak frame on the left and title, one italic line and «Les mer» on the right: *Programmet* (01-Venue), *Praktisk informasjon* (03-Venue, shifted down so the buildings show), *Vår historie* (the couple: [egne-bilder/12-Us1.jpg](../../ux/egne-bilder/12-Us1.jpg), cropped to [mockups/us1-utsnitt.jpg](mockups/us1-utsnitt.jpg); «Fra vi møttes til i dag.»; called *Om oss* until 2026-11-15) → flower line (bottom). Gifts would be a fourth row, only if built. *(Changed 2026-12-08, round two R8, R9: flower line 20 instead of the lily garlands, oak frame 21 instead of the lace frame.)*
+5. **RSVP sheet** (jump target of both "Svar" links), 20px below the flower line: heading "Svar på invitasjonen", a small gypsophila (180px), «Barnefritt bryllup», the full deadline «Svar innen tirsdag 4. januar 2028 kl. 23:59», the primary button.
 6. Footer band, full-bleed `green-dark`.
 
-**Answered state** (decided 2026-11-15, [mockups/answered-1.html](mockups/answered-1.html)): the page is the same, except that the hero's deadline line becomes «Svar sendt 12. oktober · **Se svaret**», and the RSVP sheet is replaced, in the same place, by the status block (the target of the nav "Svar" and of «Se svaret»).
+**Answered state** (decided 2026-11-15, [mockups/answered-1.html](mockups/answered-1.html)): the page is the same, except that the hero's deadline line becomes «Svar sendt 12. oktober · **Se svaret**», and the RSVP sheet is replaced, in the same place, by the status block (the target of the nav "Svar" and of «Se svaret»). The second swelled rule stands above the deadline line in every state («Svar innen», «Svar sendt», «Svarfristen gikk ut»), so the hero looks the same before and after an answer (2026-12-08; the prototype showed only the answered state).
 
 ### First-screen budget
 
@@ -548,9 +568,11 @@ The whole hero sheet fits above the fold with 8px to spare, so these values are 
 
 *(Changed 2026-12-06, Rikke, family user test 2026-12-06: «Kjære <household>» replaces the «for <household>» line and sits above the names with 2px below it. On a screen at least 43.75em tall (700px at the default text size) the hero gets about 64px more air: 14px more padding at the top, 12px more at the bottom, 14px below the illustration, 10px above and 12px below the divider and 14px above the deadline line. Below that height the budget above is unchanged. Measured in Edge: the hero ends at 544px at 360 × 560 and 320 × 568, and at 608px at 390 × 844.)*
 
-Hero spacing: padding `{spacing.hero-padding-top}` / `{spacing.hero-padding-inline}` / `{spacing.hero-padding-bottom}`; seal centred with its top 36px above the sheet's top edge; illustration pulled up 12px (its top is empty sky) with 4px below; the invites line directly below the names; 2px below it and below the divider; 6px above the household line, 4px above the deadline line *(since 2026-12-06 there is no household line there: «Kjære <household>» sits above the names with 2px below it; on screens at least 43.75em tall the extra air in the note above applies, and below 21.25em the greeting has −0.01em letter spacing so a four-name household stays on one line. The scroll hint sits 6px under the sheet with a −16px bottom margin, so the lead-in keeps its place. The extra values (10px, 14px) are off the 4-based scale on purpose: they are the values Rikke saw and approved in the screenshot)* (restored 2026-11-21, see the notes above). Topic rows: 20px above, 6px below, 14px between frame and text; the «Les mer» target supplies the bottom space. Scale is 4-based: `{spacing.1}`–`{spacing.7}`. Text in the hero and RSVP sheet is centred, the details heading too; topic text is left-aligned beside its picture; form steps, check page, receipt and admin are left-aligned (as rendered in the key-screen mockups below).
+*(Changed 2026-12-08, round two ([spec-runde-to-nytt-utseende.md](../../../implementation-artifacts/spec-runde-to-nytt-utseende.md)): the seal is gone, so `page-padding-top` is 34px instead of 46px, and the room it gave goes into the sheet. The hero has 12px more at the top and 26px more at the bottom (`hero-padding-top` + 12px, `hero-padding-bottom` + 26px), and a swelled rule with 8px above and below replaces the gypsophila divider, with a second one above the deadline line, 0px above that line. The corner branches are 34 % of the sheet wide on these short screens, so they stay clear of the deadline line; Rikke: they «must lie in the corner», so they are made smaller rather than moved. From 43.75em tall the prototype's spacing applies: 40px more at the top, 44px more at the bottom, 14px / 16px around each rule, and corners half the sheet wide. Measured in Edge: the hero ends at 552px at 360 × 560 and 320 × 568 (also with the four-name greeting), and at 636px at 390 × 844 and 360 × 740. No sideways scroll at 320, 360 or 390px.)*
 
-Sections are separated by green showing between the sheets and by the lily garlands around «Alt om helgen». This answers inspiration 08's "not one long page on one identical background".
+Hero spacing: padding `{spacing.hero-padding-top}` / `{spacing.hero-padding-inline}` / `{spacing.hero-padding-bottom}` (plus the round-two additions in the note above); no seal since round two (it was centred with its top 36px above the sheet's top edge); illustration pulled up 12px (its top is empty sky) with 4px below; the invites line directly below the names; the swelled rules 8px above and below (14px / 16px on tall screens), where the divider had 2px below it; 6px above the household line, 4px above the deadline line *(since 2026-12-06 there is no household line there: «Kjære <household>» sits above the names with 2px below it; on screens at least 43.75em tall the extra air in the note above applies, and below 21.25em the greeting has −0.01em letter spacing so a four-name household stays on one line. The scroll hint sits 6px under the sheet with a −16px bottom margin, so the lead-in keeps its place. The extra values (10px, 14px) are off the 4-based scale on purpose: they are the values Rikke saw and approved in the screenshot)* (restored 2026-11-21, see the notes above). Topic rows: 20px above, 6px below, 14px between frame and text; the «Les mer» target supplies the bottom space. Scale is 4-based: `{spacing.1}`–`{spacing.7}`. Text in the hero and RSVP sheet is centred, the details heading too; topic text is left-aligned beside its picture; form steps, check page, receipt and admin are left-aligned (as rendered in the key-screen mockups below).
+
+Sections are separated by green showing between the sheets and by the flower lines around «Alt om helgen». This answers inspiration 08's "not one long page on one identical background".
 
 ### Info pages
 
@@ -559,7 +581,7 @@ Sections are separated by green showing between the sheets and by the lily garla
 1. «← Tilbake til invitasjonen», cream link on green, 10px below the nav bar.
 2. Page title, `heading-page` *italic*, centred, with a cream hairline under it. No line of text under the title (Rikke removed it as «overflødig»).
 3. **Jump links**, small capitals in three centred lines, 10px below the hairline (about 132px in all with 44px lines).
-4. **One paper sheet per part**, 20px apart, left-aligned: italic heading with an ink hairline, then the text; a lace-framed photo (220px) heads the sheets that have one. *Praktisk informasjon*: **Vielsen** (18-Kirka) → **Hardingasete og hyttene** (03-Venue) → **Hvordan komme seg dit** (address, route, bus, parking, «Åpne veibeskrivelse i kart») → **Husregler** → **Antrekk** → **Ta med** → **Området rundt** (12-Area). *(Changed 2026-11-20 in Story 1.6: the map button waits for Story 7.4, when the real address exists, and for a decision on the map service (AD-15, privacy page); until then «Hvordan komme seg dit» has no button.)*
+4. **One paper sheet per part**, 20px apart, left-aligned: italic heading with an ink hairline, then the text; a photo in the oak frame (220px) heads the sheets that have one *(the lace frame until 2026-12-08, round two R8)*. *Praktisk informasjon*: **Vielsen** (18-Kirka) → **Hardingasete og hyttene** (03-Venue) → **Hvordan komme seg dit** (address, route, bus, parking, «Åpne veibeskrivelse i kart») → **Husregler** → **Antrekk** → **Ta med** → **Området rundt** (12-Area). *(Changed 2026-11-20 in Story 1.6: the map button waits for Story 7.4, when the real address exists, and for a decision on the map service (AD-15, privacy page); until then «Hvordan komme seg dit» has no button.)*
 5. «Tilbake til invitasjonen» as an outlined button on green, centred, 14px below the last sheet.
 6. Footer band.
 
@@ -575,7 +597,7 @@ At 360px the page is about 3 530px (six screens) with placeholder text; the jump
 
 At 360px the page is about 2 930px with placeholder times.
 
-*Vår historie* (called *Om oss* until Rikke renamed it on 2026-11-15) is approved in [mockups/info-om-oss.html](mockups/info-om-oss.html) (memlog, 2026-11-15; rounds in `.working/info-om-oss-1.html` and `-2.html`). Same frame, with «Vår historie» as the page title and current nav word, and no jump links. **One story sheet** without its own heading (the page title already says «Vår historie»): the couple's view photo ([egne-bilder/13-Us2.jpg](../../ux/egne-bilder/13-Us2.jpg)) in the lace frame, then the couple's own text ([ux/innhold/Vår historie.docx](../../ux/innhold/V%C3%A5r%20historie.docx)) in chapters, each opened by an italic line with time and place (*Sensommeren 2021 · Trondheim* … *Våren 2027 · Oslo*), then the last sentence as an italic centred closing line and «Rikke & Valdemar» as a signature. One photo only: the beach photo stays on the invitation (Rikke). At 360px the page is about 3 780px; it is read by choice, so no jump links.
+*Vår historie* (called *Om oss* until Rikke renamed it on 2026-11-15) is approved in [mockups/info-om-oss.html](mockups/info-om-oss.html) (memlog, 2026-11-15; rounds in `.working/info-om-oss-1.html` and `-2.html`). Same frame, with «Vår historie» as the page title and current nav word, and no jump links. **One story sheet** without its own heading (the page title already says «Vår historie»): the couple's view photo ([egne-bilder/13-Us2.jpg](../../ux/egne-bilder/13-Us2.jpg)) in the oak frame, then the couple's own text ([ux/innhold/Vår historie.docx](../../ux/innhold/V%C3%A5r%20historie.docx)) in chapters, each opened by an italic line with time and place (*Sensommeren 2021 · Trondheim* … *Våren 2027 · Oslo*), then the last sentence as an italic centred closing line and «Rikke & Valdemar» as a signature. One photo only: the beach photo stays on the invitation (Rikke). At 360px the page is about 3 780px; it is read by choice, so no jump links.
 
 ### Form, check page and receipt
 
@@ -591,7 +613,7 @@ At 360px the page is about 2 930px with placeholder times.
 
 ### Narrow widths
 
-**Narrow widths (200 % zoom, 180 CSS px).** Every image (illustration, garlands, gypsophila, lace frames) has `max-width: 100%` and keeps its aspect ratio. Below about 300px layout width a topic row stacks: the framed picture (up to 136px) above the text. Below about 260px the programme timeline becomes one-sided: the line moves to the left edge and every event sits to its right, left-aligned, without the overlap. Measure these breakpoints in the build (review A2-01, A2-02). *(Changed 2026-11-20 in Story 1.6: below 22.5em (360px at the default text size) each jump link takes its own line and the middle dots, which are `aria-hidden` spans since some screen readers read CSS `content` aloud, are hidden, so a dot never starts a line. Measured in Edge with the self-hosted EB Garamond, the widest line «Komme dit · Husregler · Antrekk» was about 328px with the mockup's 4px inline margin on the nav and 7px dot padding, more than the 320px it had at 360px, so «· Antrekk» wrapped onto a fourth line starting with a dot. The build drops the nav's inline margin and pads the dots 5px, so the line is about 320px of the 328px content box at 360px and the three approved lines hold; it needs about 352px with the 16px gutters, rounded up to 22.5em for a margin, in em so it follows a larger text size. The info and story sheets take `{spacing.gutter-narrow}` as their inline padding below 260px. Jump targets are cleared by the `html` scroll padding alone, with no `scroll-margin`.)* *(Rule added 2026-11-21 after the Epic 1 retrospective: every layout breakpoint is written in em (1em = 16px at the default text size), never in px, so it follows a phone set to a larger default text size. Stories 1.5, 1.6 and 1.7 each found a px breakpoint that broke at 20px default text. Measure each breakpoint in the build at the default size and at 20px.)* *(Changed 2026-12-04 in the pretest polish, DW-29: the last three px breakpoints are now em: 21.2487em, 18.7487em and 16.2487em, the same 340, 300 and 260px at 16px text. The narrow gutters and the one-sided timeline share the 16.2487em query. Measured in Edge at 16px and 20px default text: at 16px nothing moves. At 20px a 360px phone takes the small-phone gutter and stacks the topic rows, as a 288px phone does at 16px. No sideways scrolling.)* *(Changed 2026-12-05, MT-11: after the 2026-11-21 spacing (DW-26) the place line wrapped again at 320 × 568 (it needs about 279px at 0.08em, and the box has 276px), so the hero ended at 578px. Rikke left the choice to Claude, who picked tighter letter spacing for the place line below 22.5em: 0.05em instead of 0.08em, still small capitals at 20px. At 360px and wider it is unchanged. MT-11 measured the hero ending at 552px at both 360 × 560 and 320 × 568.)*
+**Narrow widths (200 % zoom, 180 CSS px).** Every image (illustration, flower lines, gypsophila, photo frames) has `max-width: 100%` and keeps its aspect ratio; the hero's corner branches are a share of the sheet's width, and the front page's column clips what reaches past its edge, so they never cause sideways scroll. Below about 300px layout width a topic row stacks: the framed picture (up to 136px) above the text. Below about 260px the programme timeline becomes one-sided: the line moves to the left edge and every event sits to its right, left-aligned, without the overlap. Measure these breakpoints in the build (review A2-01, A2-02). *(Changed 2026-11-20 in Story 1.6: below 22.5em (360px at the default text size) each jump link takes its own line and the middle dots, which are `aria-hidden` spans since some screen readers read CSS `content` aloud, are hidden, so a dot never starts a line. Measured in Edge with the self-hosted EB Garamond, the widest line «Komme dit · Husregler · Antrekk» was about 328px with the mockup's 4px inline margin on the nav and 7px dot padding, more than the 320px it had at 360px, so «· Antrekk» wrapped onto a fourth line starting with a dot. The build drops the nav's inline margin and pads the dots 5px, so the line is about 320px of the 328px content box at 360px and the three approved lines hold; it needs about 352px with the 16px gutters, rounded up to 22.5em for a margin, in em so it follows a larger text size. The info and story sheets take `{spacing.gutter-narrow}` as their inline padding below 260px. Jump targets are cleared by the `html` scroll padding alone, with no `scroll-margin`.)* *(Rule added 2026-11-21 after the Epic 1 retrospective: every layout breakpoint is written in em (1em = 16px at the default text size), never in px, so it follows a phone set to a larger default text size. Stories 1.5, 1.6 and 1.7 each found a px breakpoint that broke at 20px default text. Measure each breakpoint in the build at the default size and at 20px.)* *(Changed 2026-12-04 in the pretest polish, DW-29: the last three px breakpoints are now em: 21.2487em, 18.7487em and 16.2487em, the same 340, 300 and 260px at 16px text. The narrow gutters and the one-sided timeline share the 16.2487em query. Measured in Edge at 16px and 20px default text: at 16px nothing moves. At 20px a 360px phone takes the small-phone gutter and stacks the topic rows, as a 288px phone does at 16px. No sideways scrolling.)* *(Changed 2026-12-05, MT-11: after the 2026-11-21 spacing (DW-26) the place line wrapped again at 320 × 568 (it needs about 279px at 0.08em, and the box has 276px), so the hero ended at 578px. Rikke left the choice to Claude, who picked tighter letter spacing for the place line below 22.5em: 0.05em instead of 0.08em, still small capitals at 20px. At 360px and wider it is unchanged. MT-11 measured the hero ending at 552px at both 360 × 560 and 320 × 568.)*
 
 ### Admin screens
 
@@ -621,30 +643,33 @@ How the sheet is built, so the edge never touches the text:
 Depth appears in exactly five places:
 
 - **The sheets**, as above.
-- **The lace frames**: `drop-shadow(0 1px 1.5px rgba(10,14,6,.35))`, so the frame lifts slightly off the green.
-- **The seal**: Rikke's image already looks like pressed, glossy wax; the page adds `drop-shadow(0 2px 2px rgba(12,16,8,.45))` so it lies *on* the sheet's top edge.
+- **The photo frames**: `drop-shadow(0 2px 3px rgba(10,14,6,.4))`, so the oak frame lifts off the green or the sheet.
+- **The «Svar» plank**: `box-shadow 0 2px 4px rgba(10,14,6,.35)` under the wood and a soft text shadow `0 1px 2px rgba(0,0,0,.6)` under the cream word. *(Until 2026-12-08 this place was the seal's drop shadow; the seal left the hero in round two.)*
 - **The sticky nav bar**: a 1px hairline of `cream-on-green` at 22 % along its bottom edge, so content visibly slides under it.
 - **Dialogs**: a cream sheet over `{colors.scrim}` at 60 %; on guest pages the sheet has the paper edge, in admin the straight edge.
 
-**Paper texture.** Page and sheets carry a fine paper grain: tiling SVG noise layers (fine grain and soft fibre, inline data-URIs, no network) blended with `overlay` around mid-grey, so the **average colour is unchanged**. The green texture is the calmer one approved in [mockups/paper-ceremony-5.html](mockups/paper-ceremony-5.html) (`--grain-green`). Contrast is checked against the worst case on each surface (memlog, *Technical default, measured*): the lightest 3 × 3 px average on the green, and the darkest single pixel on the sheet:
+**Paper texture.** Page and sheets carry a fine paper texture: tiling SVG noise (inline data-URIs, no network). The sheets' grain and fibre are blended with `overlay` around mid-grey, so the **average colour is unchanged**; since 2026-12-07 they are the calmer pair from the envelope prototypes (weaker grain and fibre, decision 8). The page is, since round two (R1, 2026-12-08, [spec-runde-to-nytt-utseende.md](../../../implementation-artifacts/spec-runde-to-nytt-utseende.md)), one tile with `page-green` baked in as its fill (`--paper-green`): fine grain, fibre both across and down, and a faint cloud, added as grey noise × 0.11 − 0.055 and drawn with no blend mode. It replaces the calm `--grain-green` of [mockups/paper-ceremony-5.html](mockups/paper-ceremony-5.html). Its measured average is `#56634D`, a little darker than its fill, which is why the flat nav bar uses that colour (`nav-green`). Contrast is checked against the worst case on each surface (memlog, *Technical default, measured*): the lightest pixel or 3 × 3 px average on the green, and the darkest single pixel on the sheet:
 
-- **Green:** the grain is finer than a letter stroke, so cream text is checked against the texture averaged over 3 × 3 px: worst **4.50:1** (4.61:1 at 4 × 4 px), 0 % under 4.5:1 (memlog, *Contrast method refined*). So cream text of **19px or more** may sit on the textured green: the lead-in, the whole «Alt om helgen» section, and the title, back link and jump links of the info pages. The 3 × 3 px box (radius 1px) stays within the letter stroke down to 19px text, whose strokes are about 1.9px wide, including the 19px «Les mer» and the small-capital jump links (memlog, 2026-11-15). The single lightest pixel (`#6D8358`, 3.61:1) is no longer the test. The nav words (18px) stay on the **flat** nav bar (4.95:1). Re-measure the italic topic text in the build, since italic strokes are thinner.
-- **Sheet:** the darkest pixel is `#DBCFB4`. Worst cases: `ink` 7.67:1, `ink-muted` 4.51:1, `warning` 4.65:1, `success` 5.05:1, `error` 5.44:1, `green-dark` 6.62:1. All pass.
+- **Green:** measured 2026-12-08 in Edge at device pixel ratio 1 on the built page: the single lightest pixel gives **5.13:1** with cream, 5.26:1 averaged over 3 × 3 px, so every pixel passes. The rule stays as it was: cream text of **19px or more** on the textured green (the lead-in, the whole «Alt om helgen» section, and the title, back link and jump links of the info pages); the 18px nav words stand on the **flat** `nav-green` bar (5.53:1). *(Before round two the green texture's worst 3 × 3 px average was 4.50:1 and its lightest pixel `#6D8358` 3.61:1; memlog, *Contrast method refined*.)*
+- **Sheet:** measured the same way, the darkest pixel is `#EEE3CD`. Worst cases: `ink` 9.31:1, `ink-muted` 5.47:1, `warning` 5.64:1, `success` 6.13:1, `error` 6.60:1, `green-dark` 8.04:1. All pass. *(Before round two: `#DBCFB4`, with `ink-muted` at 4.51:1.)*
 - Re-measure on a screenshot of the built page if the texture changes. The texture is decoration: if it fails to load, the flat token colours are the design.
 
 ## Shapes
 
 Guest sheets have a soft, hand-made edge (Elevation & Depth) over `{rounded.sheet}` (5px) corners, which is also their flat fallback. Inside the sheets everything is crisp: `{rounded.sm}` (3px) for fields, notices and tags; `{rounded.md}` (4px) for buttons and checkboxes; `{rounded.full}` only for radio buttons. No pills, no circles for surfaces, no arched or scalloped tops, no torn or ripped look (the edge is soft, not jagged).
 
-Four organic shapes come from Rikke's own images, not from code:
+The organic shapes come from Rikke's own images, not from code:
 
-- The **seal**: an uneven, hand-pressed wax disc with *R & V*, glossy dark green ([06-Stamp.jpg](../../ux/egne-bilder/06-Stamp.jpg), cut out to [mockups/segl.png](mockups/segl.png)).
+- The **seal**: an uneven, hand-pressed wax disc with *R & V*, glossy dark green ([06-Stamp.jpg](../../ux/egne-bilder/06-Stamp.jpg), cut out to [mockups/segl.png](mockups/segl.png)). Since round two only the source of the tab and home-screen icons.
 - The **gypsophila divider**: two crossing sprigs with green stems and white flowers ([07-Flowers.jpg](../../ux/egne-bilder/07-Flowers.jpg), cut out to [mockups/brudeslor.png](mockups/brudeslor.png)).
+- The **corner branches**: airy gypsophila branches, petals lightened so they show on the green ([19-CornerFlowers.jpg](../../ux/egne-bilder/19-CornerFlowers.jpg), cut into [mockups/hjorne-oppe.png](mockups/hjorne-oppe.png) and [mockups/hjorne-nede.png](mockups/hjorne-nede.png)).
+- The **flower line**: a thin line with a small gypsophila bouquet, drawn light because the olive line disappears on the green ([20-FlowerLine.jpg](../../ux/egne-bilder/20-FlowerLine.jpg), cut out to [mockups/blomsterlinje.png](mockups/blomsterlinje.png)).
+- The **photo frame**: a square frame of dark oak with carved leaves in the corners ([21-PhotoFrame.png](../../ux/egne-bilder/21-PhotoFrame.png), as [mockups/ramme-eik.png](mockups/ramme-eik.png)). Pictures inside it are square-cut, never oval and never faded into the green (rejected in rounds 1–2).
+- The **«Svar» plank**: a dark wooden plank with carved leaves ([22-WoodPlank.png](../../ux/egne-bilder/22-WoodPlank.png)), recoloured to the oak frame's colour and tone (same mean and spread per channel; Rikke: «samme farge og tone som rammene … kjøligere»), as [mockups/treplate.png](mockups/treplate.png).
 
-- The **lily garlands**: white lilies, gypsophila and buds on green stems, one arching up for above the heading and one bowing down for below ([09-FlowersTop.jpg](../../ux/egne-bilder/09-FlowersTop.jpg), [10-FlowersBottom.jpg](../../ux/egne-bilder/10-FlowersBottom.jpg), cut out to [mockups/lilje-topp.png](mockups/lilje-topp.png) and [mockups/lilje-bunn.png](mockups/lilje-bunn.png)).
-- The **lace frame**: a thin square frame with small fan scallops and eyelets ([11-Frame.jpg](../../ux/egne-bilder/11-Frame.jpg), cut out and recoloured to `panel-cream` in [mockups/blonde.png](mockups/blonde.png)). Pictures inside it are square-cut, never oval and never faded into the green (rejected in rounds 1–2).
+*(Changed 2026-12-08, round two: the corner branches, the flower line, the oak frame and the plank replace the lily garlands ([09](../../ux/egne-bilder/09-FlowersTop.jpg), [10](../../ux/egne-bilder/10-FlowersBottom.jpg)) and the cream lace frame ([11](../../ux/egne-bilder/11-Frame.jpg)) on the site, and the seal left the hero. Their old cutouts stay in `mockups/` as the record of the earlier design.)*
 
-The seal and gypsophila are cut out with [.working/cutout-segl-brudeslor.py](.working/cutout-segl-brudeslor.py), the lilies and the frame with [.working/cutout-liljer-blonde.py](.working/cutout-liljer-blonde.py), and the twelve programme icons with [.working/cutout-ikoner.py](.working/cutout-ikoner.py) (one shared scale so every line weighs the same) (all from black backgrounds; usage in each file). If Rikke replaces an image, run the script again rather than editing the PNGs. Code-drawn sprigs, seals and lace were tried and rejected ("så jalla ut", memlog 101–105; code lace L1/L2, memlog 2026-11-15).
+The seal and gypsophila are cut out with [.working/cutout-segl-brudeslor.py](.working/cutout-segl-brudeslor.py), the old lilies and lace frame with [.working/cutout-liljer-blonde.py](.working/cutout-liljer-blonde.py), the corner branches with [.working/cutout-hjorner-brudeslor.py](.working/cutout-hjorner-brudeslor.py) (petal mask plus soft shadows, petals lightened), and the twelve programme icons with [.working/cutout-ikoner.py](.working/cutout-ikoner.py) (one shared scale so every line weighs the same) (usage in each file). The flower line was made white-to-transparent with a light line, and the frame and plank are Rikke's transparent PNGs, the plank recoloured to match the frame. `tools/prepare_images.py` scales them for the site and pulls the plank's lightest grain down (Contrast pairs). If Rikke replaces an image, run the script again rather than editing the PNGs. Code-drawn sprigs, seals and lace were tried and rejected ("så jalla ut", memlog 101–105; code lace L1/L2, memlog 2026-11-15).
 
 ## Components
 
@@ -652,28 +677,30 @@ Frontmatter key in brackets where one exists.
 
 | Component | Visual spec |
 |---|---|
-| **Page** [`page`] | `{colors.page-green}` with the calm paper texture. Never plain white anywhere. |
+| **Page** [`page`] | The `{colors.page-green}` paper tile, fibre across and down *(round two R1, 2026-12-08)*. Never plain white anywhere. |
 | **Paper sheet** [`paper-sheet`] | The surface of every guest content panel: cream, textured, soft hand-made edge in its own colour, soft shadow, all on a layer behind the content. Flat `{rounded.sheet}` fallback (Elevation & Depth). |
-| **Nav bar** [`nav-bar`, `nav-words`] | Full-width strip, **flat** `{colors.page-green}` (no texture), 64px, a faint cream hairline below. Nav words left (Program · Praktisk · Vår historie), `{typography.nav-words}` in `{colors.cream-on-green}`, **not underlined**, 12px apart, each ≥ 44 × 44px; no separator characters; may wrap to two lines; no hamburger. Current page: 2px underline, offset 4px (approved in the info-page renders). Sticky only on a screen at least 400px tall and 20em wide; the hairline is a box shadow, so it adds no height. *(Changed 2026-11-20 in Story 1.5: the width condition was added, in em so it follows the phone's text size, because a bar whose words wrap to several lines would cover what a link jumps to; jump targets are cleared by `scroll-padding-top` on `html` alone, since a `scroll-margin-top` on the RSVP and info sheets as well would double the gap.)* |
-| **Nav "Svar" button** [`nav-svar`] | Right end of the nav bar: `{colors.green-dark}` fill, cream text, **1px `{colors.cream-on-green}` border** (dark green on page-green is only 1.79:1), ≥ 64 × 44px (below 340px layout width: 56px wide, padding 0 12px). The one primary-styled control allowed on green. |
-| **Hero sheet** [`hero-panel`] | Centred, in this order: seal over the top edge, illustration, «Kjære <household>» in the invites style, names, invites line, gypsophila divider, date and place in small capitals, short deadline line with the "Svar" link *(greeting moved above the names 2026-12-06, Rikke, family user test 2026-12-06)*. Rendered in [mockups/paper-ceremony-5.html](mockups/paper-ceremony-5.html). |
+| **Nav bar** [`nav-bar`, `nav-words`] | Full-width strip, **flat** `{colors.nav-green}` (no texture; the measured average of the textured page, so bar and page match), 64px, a faint cream hairline below. Nav words left (Program · Praktisk · Vår historie), `{typography.nav-words}` in `{colors.cream-on-green}`, **not underlined**, 20px apart (8px below 340px layout width, so the bar stays one line at 320px), each ≥ 44 × 44px; no separator characters; may wrap to two lines; no hamburger. Current page: 2px underline, offset 4px (approved in the info-page renders). Sticky only on a screen at least 400px tall and 20em wide; the hairline is a box shadow, so it adds no height. *(Changed 2026-11-20 in Story 1.5: the width condition was added, in em so it follows the phone's text size, because a bar whose words wrap to several lines would cover what a link jumps to; jump targets are cleared by `scroll-padding-top` on `html` alone, since a `scroll-margin-top` on the RSVP and info sheets as well would double the gap.)* *(Changed 2026-12-08, round two R3 and decision 9: flat `nav-green` instead of `page-green` («menylinje har glatt bakgrunn i samme farge»; a wooden bar was tried and rejected), and 20px between the words instead of 12px («litt mer luft»), measured to fit one line at 360px.)* |
+| **Nav "Svar" button** [`nav-svar`] | Right end of the nav bar: Rikke's **wooden plank** (egne bilder 22, recoloured to the oak frames) stretched to the button over the flat `{colors.wood}`, cream text with a soft shadow, **no border**, a soft shadow under the wood, `{rounded.md}`, ≥ 64 × 44px (below 340px layout width: 56px wide, padding 0 12px). Hover lightens the wood (`brightness(1.12)`). Cream reaches 5.07:1 on its lightest pixel because the image pipeline pulls the plank's lightest grain down (Contrast pairs). Under forced colours the image goes and a 1px `ButtonText` border shows the button. *(Changed 2026-12-08, round two R4: it was `green-dark` with a 1px cream border. Pink was rejected («ikke rosa knapp»); the wood takes the frames' «samme farge og tone … kjøligere».)* |
+| **Hero sheet** [`hero-panel`] | Centred, in this order: illustration, «Kjære <household>» in the invites style, names, invites line, swelled rule, date and place in small capitals, swelled rule, short deadline line with the "Svar" link; gypsophila branches in the top-left and bottom-right corners *(greeting moved above the names 2026-12-06, Rikke, family user test 2026-12-06)*. No frame around the sheet. Rendered in [mockups/paper-ceremony-5.html](mockups/paper-ceremony-5.html); the round-two look in [.working/konvolutt-58-brudeslorhjorner.html](.working/konvolutt-58-brudeslorhjorner.html). *(Changed 2026-12-08, round two R6, R7, R11: no seal, two rules instead of the gypsophila divider, the corner branches, more room at the top; rejected on the way: five other rule shapes, apple-blossom corners, a cooler watercolour, the same without sky, a fjord crop, the line drawing 05 and a dark wooden frame around the sheets. [spec](../../../implementation-artifacts/spec-runde-to-nytt-utseende.md))* |
+| **Swelled rule** [`hero-rule`] | An 84 × 4 inline SVG, 1.6px thick in the middle and 0.4px at the ends, filled with the text colour (`ink` on the sheet). One under the invites line and one above the deadline line, in all three deadline states. Decorative (`aria-hidden`). A short rule drawn in code, like the scroll hint's chevron: Rikke approved it in the prototype. |
+| **Corner branches** [`hero-corner`] | Rikke's gypsophila branches, top-left and bottom-right of the hero sheet, reaching 18px past the top or bottom edge and 12px past the side onto the green; half the sheet wide on a screen at least 43.75em tall, 34 % below that, so they never meet the deadline line. Behind the text (they lie in the corner, never slanting into the text: Rikke). Decorative (`alt=""`). The front page's column clips what reaches past the screen edge. |
 | **Scroll hint** | *(Added 2026-12-06, Rikke, family user test 2026-12-06: the testers did not see that the invitation goes on below the sheet.)* A cream down-arrow (`cream-on-green`), centred 6px under the hero sheet: a 44 × 44 link to «Alt om helgen» with the hidden text «Bla ned til resten av invitasjonen». It bobs 12px down and back, 2s per bob, from 0.6s after load, and keeps bobbing until the guest scrolls. Between 40px and 160px of scrolling the hint fades out (a CSS scroll-driven animation, `animation-timeline: scroll(root)`, so the page still has no script). That is the «hide» of WCAG 2.2.2, and on that basis Rikke accepted more than 5 seconds of motion. The fade starts at 40px so that on the smallest phones (360 × 560, 320 × 568), where the hint sits just below the fold, it is fully seen before it fades. Back at the top it shows and bobs again. A focused hint is never faded; its arrow keeps bobbing. A browser without scroll-driven animations (older Safari, Firefox) cannot hide it, so there the arrow bobs twice (under 5s) and stands still. Under reduced motion it neither moves nor fades. The chevron is drawn in code, an exception to the rule against icons drawn in code, approved by Rikke. *(History: Rikke turned down a static text line with an arrow and a static arrow (screenshots), and from two videos chose the bobbing arrow alone, first built as three 8px bobs of 1.4s after 1.2s, about 4s. After deploy she wrote «pilen beveger seg ikke på mobil, og på pc gjør den bare tre raske bevegelser så gir seg» and chose video E, the slow bob until scrolling. [spec](../../../implementation-artifacts/spec-pil-til-man-blar.md))* |
-| **Wax seal** [`wax-seal`] | Rikke's seal image, 74px wide, centred with its top 36px above the hero sheet's top edge, drop shadow. Decorative (`alt=""`). The favicon is made from the same image (at 32px and 180px). *(Changed 2026-12-06, Rikke, family user test 2026-12-06: the 32px tab icon is twice as bright as the seal, since the dark green was hard to see in a tab. The 180px home-screen icon is unchanged.)* |
-| **Hero illustration** [`hero-illustration`] | [Rikke's illustration 04](../../ux/egne-bilder/04-Illustration.jpg) (cool sage watercolour of the bell house and main house among pines with string lights), **shown whole** at 262px wide, pulled up 12px under the seal, `mix-blend-mode: darken` so its paper melts into the cream (`normal` under forced colours). Final file has no signature or text and ships with the app. Alternatives I5–I8: [mockups/illustration-3.html](mockups/illustration-3.html) (I7 chosen). The 150px cropped band in front-page-2.html is superseded (Rikke: "kuttet for mye"). |
-| **Flower divider** [`flower-divider`] | Rikke's gypsophila image, 224px wide in the hero (between invites line and date), 180px above the child-free line in the RSVP sheet. Decorative (`alt=""`), no blend mode. |
-| **Lily garland** [`lily-garland`] | Rikke's lilies, 296px wide: the top image above the details heading, the bottom image below the last topic row; both bow towards the text, so neither is rotated. Decorative (`alt=""`). With the gypsophila, the only flowers on the page. |
+| **Wax seal** [`wax-seal`] | Rikke's seal image, the source of the favicon (32px) and the home-screen icon (180px, on `page-green`). *(Changed 2026-12-06, Rikke, family user test 2026-12-06: the 32px tab icon is twice as bright as the seal, since the dark green was hard to see in a tab.)* *(Changed 2026-12-08, round two R6: the seal is no longer on the hero sheet; it was 74px wide with its top 36px above the sheet's top edge. Part B of the envelope spec puts the new bronze seal on the envelope and in the icons.)* |
+| **Hero illustration** [`hero-illustration`] | [Rikke's watercolour 18](../../ux/egne-bilder/18-Illustration.jpg) (the bell house and main house among pines, a light watercolour fading into white), **shown whole** at 262px wide, pulled up 12px (its top is empty sky), `mix-blend-mode: darken` so its paper melts into the cream (`normal` under forced colours). Final file has no signature or text and ships with the app. *(Changed 2026-12-08: watercolour 18 replaces [04](../../ux/egne-bilder/04-Illustration.jpg), chosen 2026-12-07 among four new watercolours (decision 11). The link preview stays on 04 until part C.)* Alternatives I5–I8: [mockups/illustration-3.html](mockups/illustration-3.html) (I7 chosen). The 150px cropped band in front-page-2.html is superseded (Rikke: "kuttet for mye"). |
+| **Flower divider** [`flower-divider`] | Rikke's gypsophila image, 180px above the child-free line in the RSVP sheet and the status block, and on the no-valid-link and error pages. Decorative (`alt=""`), no blend mode. *(It was also 224px in the hero until 2026-12-08, when the swelled rules took its place; round two R10 kept it on the RSVP sheet after lilies 08, an apple-blossom branch and a gypsophila row were tried.)* |
+| **Flower line** [`flower-line`] | Rikke's thin line with a small gypsophila bouquet, drawn light for the green, 296px wide: above the details heading and below the last topic row (the same image twice). Decorative (`alt=""`). With the gypsophila in the hero corners and the RSVP sheet, the only flowers on the page. *(Changed 2026-12-08, round two R9: it replaces the lily garlands 09/10; apple-blossom arcs and two gypsophila rows were tried.)* |
 | **Lead-in** [`lead-in`] | One italic line on the textured green, 24px, e.g. «Vi gleder oss til å feire med dere». |
-| **Details section** [`details-section`] | «Alt om helgen» directly on the textured green, no sheet: top garland, `heading-section` *italic* centred with a 1px cream hairline under it, the topic rows, bottom garland. Rendered in [mockups/front-page-3.html](mockups/front-page-3.html); the rounds that led here are in `.working/finer-details-1.html` to `-10.html`. |
-| **Topic row** [`topic-row`] | Lace-framed picture left (136px), text right: `topic-title`, one line of `body` *italic*, then «Les mer» as an outlined button on green. Only «Les mer»; directions and other links live inside the topic's page. Pictures can carry information: `alt` describes them when they do, and is empty when the title says it all **[ASSUMPTION]**. |
-| **Lace frame** [`lace-frame`] | Rikke's lace image in `panel-cream` over a square-cut photo that fills its window, soft drop shadow; 136px in topic rows, 220px on info sheets. Decorative (`alt=""` on the frame). Never oval, never a soft fade, never a stamp or double-line frame (rejected as «for harde»). |
+| **Details section** [`details-section`] | «Alt om helgen» directly on the textured green, no sheet: top flower line, `heading-section` *italic* centred with a 1px cream hairline under it, the topic rows, bottom flower line. Rendered in [mockups/front-page-3.html](mockups/front-page-3.html); the rounds that led here are in `.working/finer-details-1.html` to `-10.html`. |
+| **Topic row** [`topic-row`] | Picture in the oak frame left (136px), text right: `topic-title`, one line of `body` *italic*, then «Les mer» as an outlined button on green. Only «Les mer»; directions and other links live inside the topic's page. Pictures can carry information: `alt` describes them when they do, and is empty when the title says it all **[ASSUMPTION]**. |
+| **Photo frame** [`photo-frame`] | Rikke's oak frame with carved leaves over a square-cut photo that fills its window, 6.5 % in from each side, soft drop shadow; 136px in topic rows, 220px on info sheets. Decorative (`alt=""` on the frame). Never oval, never a soft fade, never a stamp or double-line frame (rejected as «for harde»). *(Changed 2026-12-08, round two R8: it was the cream lace frame (egne bilder 11) and the `lace-frame` classes; a cream frame and a darker ornate frame were tried.)* |
 | **Info page title** [`info-page-title`] | `heading-page` *italic*, centred, cream on green, 1px cream hairline under it; the page's `h1`. |
 | **Back link** [`back-link`] | «← Tilbake til invitasjonen» at the top of every info page: cream, 20px, underlined, ≥ 44px. At the bottom the same words are an outlined button on green (FR-11). |
 | **Jump links** [`jump-links`] | A `nav` labelled «Hopp til» under the info page title: short words in small capitals, 19px, centred in balanced lines (two or three words each), a decorative middle dot between words on the same line, no underline (they read like the nav words), each ≥ 44px tall (`{spacing.target-min}`; raised from 40px after review A2-05). Each balanced line is its own list. Rendered in [mockups/info-praktisk.html](mockups/info-praktisk.html). A large list with underlined words (round 2) was «rotete og stort»; closed sheets that open (round 3) were «ikke så fint og koselig». |
-| **Info sheet** [`info-sheet`] | One paper sheet per part of an info page: `heading-card` *italic* with a 1px ink hairline under it, then `body` text; facts lead with a 600-weight label («**Adresse:** …»); lists keep their bullets; links are underlined; one outlined dark-green button where a part needs an action («Åpne veibeskrivelse i kart»). An optional lace-framed photo, 220px, centred at the top of the body. Sheets are 20px apart. |
+| **Info sheet** [`info-sheet`] | One paper sheet per part of an info page: `heading-card` *italic* with a 1px ink hairline under it, then `body` text; facts lead with a 600-weight label («**Adresse:** …»); lists keep their bullets; links are underlined; one outlined dark-green button where a part needs an action («Åpne veibeskrivelse i kart»). An optional photo in the oak frame, 220px, centred at the top of the body. Sheets are 20px apart. |
 | **Programme timeline** [`programme-timeline`] | One ordered list per day: a thin centre line, a 6px ink dot per event, events alternating left (right-aligned) and right (left-aligned), each overlapping the one before by 36px so the timeline stays compact. Each event: icon, time (`small`, lining figures), short name (`body` *italic*). Rendered in [mockups/info-program.html](mockups/info-program.html). |
 | **Programme icon** [`programme-icon`] | Rikke's line drawings ([egne-bilder/14-Icons.jpg](../../ux/egne-bilder/14-Icons.jpg)), cut out to one PNG each and recoloured to `ink`, 56px, above the time. Decorative (`alt=""`): time and name carry the meaning. The same icon may repeat (breakfast on Saturday and Sunday). Under forced colours each icon sits on a white circle, because the dark PNG almost disappears on a dark contrast theme's black sheet *(Rikke chose this on 2026-11-21 from screenshots with and without the circle; built 2026-12-04 in the pretest polish, DW-27: `forced-color-adjust: none`, white background, 50% radius, 4px padding inside the 56px)*. |
 | **«Godt å vite»** [`good-to-know`] | At the foot of each day sheet, after a faint hairline: italic «Godt å vite», then a bulleted list of what costs money («**Frokosten betales selv:** [x] kr.»), what to bring and who covers what. |
-| **Story sheet** [`story-sheet`] | *Vår historie*: one paper sheet without its own heading (the page title says it), a lace-framed photo (220px), chapters each opened by an italic time · place line, an italic centred closing sentence, and the names as a signature in Imperial Script 40px. Rendered in [mockups/info-om-oss.html](mockups/info-om-oss.html). |
+| **Story sheet** [`story-sheet`] | *Vår historie*: one paper sheet without its own heading (the page title says it), a photo in the oak frame (220px), chapters each opened by an italic time · place line, an italic centred closing sentence, and the names as a signature in Imperial Script 40px. Rendered in [mockups/info-om-oss.html](mockups/info-om-oss.html). |
 | **Voluntary line** [`voluntary-line`] | One italic cream line under the jump links on Programmet: «Alt i programmet er frivillig. Bli med på det dere har lyst til.» |
 | **Outlined button on green** [`button-on-green`] | Transparent, 1.5px `cream-on-green` border and text, 4px radius, ≥ 44px tall, `button-small` 19px. Hover/pressed: border 3px; focus ring `focus-on-green`. On a cream sheet the same shape is drawn in `ink` («Åpne veibeskrivelse i kart»). |
 | **RSVP sheet** [`rsvp-panel`] | Paper sheet after «Alt om helgen»: `heading-card` "Svar på invitasjonen", small gypsophila divider, «Barnefritt bryllup» (Rikke removed the rest of the proposed line), the full deadline «Svar innen tirsdag 4. januar 2028 kl. 23:59», primary button. When an unsent draft exists, a warning notice sits above the button. |
@@ -697,7 +724,7 @@ Frontmatter key in brackets where one exists.
 | **Check-answers list** | Under the `h1` «Se over svaret før du sender» (decided in Story 2.5): one block per part (Hvem kommer · Dager · Overnatting · Måltider · Allergier og matbehov · Fjelltur fredag) with the part name and its "Endre" link on one line, then one line per person ("Sigmund: kommer"); `divider` between parts; "Ikke oppgitt" in `ink-muted`. Rendered in [mockups/key-check-page.html](mockups/key-check-page.html). *(Changed 2026-11-23 in Story 2.5: no prices per line, unlike the mockup: `wedding/rules/money.py` says no view or template adds prices itself, so only the household total from `household_total` stands under the list (AD-12). Blocks only for the steps that apply; the heading and «Endre» wrap under each other when there is no room; the FR-28 warning notice sits inside the allergy block; «Send svaret» above «Tilbake».)* |
 | **Receipt panel** | Paper sheet. Success notice at top carrying the `h1` «Svaret er sendt» and «Sendt av Sigmund tirsdag 12. oktober 2027 kl. 14:31.» **[forslag]**; Rikke's message in `{typography.body}`; summary «Dette har dere svart» **[forslag]** and the running total; then "Betal nå" / "Betal senere" with the closing line «Du kan nå trygt lukke invitasjonen.» directly below them. Rendered in [mockups/key-receipt.html](mockups/key-receipt.html). |
 | **Payment details** | Paper sheet «Slik betaler du» **[forslag]** listing amount, Vipps number, account number and payment message as selectable `body` text, each with a secondary "Kopier" button and «Kopiert» beside the last-used one; "Jeg har betalt" below **[ASSUMPTION]**. Rendered in [mockups/key-receipt.html](mockups/key-receipt.html). |
-| **Envelope reveal** [If time] | `{colors.page-green}` envelope closed with Rikke's seal image, opening into a **plain** paper sheet that becomes the hero sheet (same edge, same seal position). No heart shape, no lace, no folds. "Hopp over" ≥ 44 × 44 on cream or `green-dark`. |
+| **Envelope reveal** [If time] | `{colors.page-green}` envelope closed with Rikke's seal image, opening into a **plain** paper sheet that becomes the hero sheet (same edge). No heart shape, no lace, no folds. "Hopp over" ≥ 44 × 44 on cream or `green-dark`. *(2026-12-08: since round two the seal rides only on the envelope, which stays deep green `#2F3D27`, darker than the page (R2). Part B of the envelope spec, in `deferred-work.md`, replaces this row.)* |
 | **Admin nav** | Reuses Nav words on the green page (Oversikt · Gjester · Betalinger · Innstillinger · Logg ut), **not sticky**, no "Svar" button; approved in the admin renders. *(Added 2026-11-26 in Story 3.1: «Logg ut» is a button in a POST form, drawn as a nav word; an item whose page is not built yet is plain text, not a link, until its story, so there is no dead link. The nav is left out of the login page and of an error page for a visitor who is not logged in.)* |
 | **Admin panel** [`admin-panel`] | Every admin content block: `panel-cream` with the sheet paper texture, **straight edges** (no edge filter), `{rounded.sm}`, `admin-panel-padding`, `admin-gap` between panels, `admin-heading` for its `h2`. Admin page titles («Gjester», a household name) are `admin-title` (28px) in cream on the flat green. Saved confirmations («Registrert: mottatt 300 kr.» + «Angre», «Lagret.») are an admin panel with the check icon in `success`, first under the title. *(Added 2026-11-26 in Story 3.1: the login form and the error pages sit in one admin panel; the primary «Logg inn» button and the secondary «Til oversikten» / «Til innlogging» are full width inside it. The couple's error pages (403, 404, 500, CSRF failure under `/admin/`) are an `admin-title` `h1` and one admin panel with a short text and the way back, texts in EXPERIENCE › Microcopy.)* |
 | **Helper read-only line** | *(Built 2026-11-26 in Story 3.2: shown on the working pages, not on the login page or the error pages.)* Under the admin nav, for helpers only: «Du kan se alt, men ikke endre noe.» in `cream-on-green`, 20px, with a 4px cream rule on the left; not a panel and no icon. Rendered in [mockups/helper-view-1.html](mockups/helper-view-1.html). |
@@ -717,7 +744,7 @@ Frontmatter key in brackets where one exists.
 | Do | Don't |
 |---|---|
 | Cream paper sheets on the green page: textured, soft hand-made edge in the sheet's own colour, soft shadow | Folds, backing or offset sheets, a light or chalk-white rim, jagged torn edges |
-| Primary buttons on paper sheets and admin panels; the nav "Svar" (with its cream border) is the only exception | A dark green button on green without the cream border |
+| Primary buttons on paper sheets and admin panels; on the green, the nav "Svar" is the wooden plank | A dark green button on the green page |
 | The nav bar is the only thing that sticks | Other sticky or fixed bars, on guest or admin pages |
 | Imperial Script for the names only: 48px in the hero (stacking when needed), 40px as the signature on *Vår historie* | Script for headings, labels, buttons or admin; shrinking the names to fit |
 | Small capitals for the date and place in the hero and the jump links on info pages | All-caps; small-caps headings |
@@ -725,9 +752,9 @@ Frontmatter key in brackets where one exists.
 | Warm olive greens (hue ~85–100°) | Bluish sage greens (round 1), neon or saturated greens |
 | Cream `#F5EEDF` text of 19px or more on the textured green; the 18px nav words only on the flat nav bar | Cream text under 19px on the textured green |
 | State colour plus icon shape plus words | Red/green/brown alone to mean anything (WCAG 1.4.1) |
-| One illustration (egne-bilder 04, whole) in the hero, one seal, the gypsophila in two places, the lilies around «Alt om helgen», lace frames around its pictures and the info-page photos, line icons in the programme timeline — all from Rikke's images | Icons outside the programme timeline, sprigs, leaves, ornaments sprinkled through the page; flowers, seals, lace or icons drawn in code (Claude's SVG trial icons were set aside: Rikke made her own, memlog 2026-11-15) |
-| Square pictures in the cream lace frame, beside their text on the front page or at the top of their info sheet | Oval pictures, soft fades into the green, stamp or double-line frames, pictures on a sheet of their own |
+| One illustration (egne-bilder 18, whole) in the hero, the gypsophila branches in its corners and the small gypsophila in the RSVP sheet, the flower line around «Alt om helgen», oak frames around its pictures and the info-page photos, the wooden «Svar», line icons in the programme timeline — all from Rikke's images | Icons outside the programme timeline, sprigs, leaves, ornaments sprinkled through the page; flowers, seals, lace or icons drawn in code (Claude's SVG trial icons were set aside: Rikke made her own, memlog 2026-11-15); a frame around the sheets |
+| Square pictures in the oak frame, beside their text on the front page or at the top of their info sheet | Oval pictures, soft fades into the green, stamp or double-line frames, pictures on a sheet of their own |
 | Venue photos as information: in the topic frames and on info pages, shown as taken, without a colour filter (Rikke, 2026-11-15, [.working/photo-style-1.html](.working/photo-style-1.html)) | Venue photos as style or background texture |
 | Same tokens in admin, denser, no decoration, 44px targets | Seal, illustration or script on admin working screens |
-| A plain paper sheet in the envelope reveal; lace only as a frame around pictures | A heart-shaped or lace letter |
+| A plain paper sheet in the envelope reveal | A heart-shaped or lace letter |
 | Restraint | Gold, metallic, diamonds, glitter, bling, neon, blinking, draping, clutter, luxury-brand feel, Italian or olive-plant motifs |

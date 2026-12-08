@@ -20,20 +20,24 @@ from wedding.models import Guest, Household, Settings, Submission, User
 # that records an unknown link code makes four more queries than on SQLite.
 LIMITER_LOCK_QUERIES = 4 if settings.DATABASES["default"]["ENGINE"].endswith("postgresql") else 0
 
-# NFR-7, UX-DR4: the nine images the front page shows (Story 1.4b plans them,
-# test_images.py keeps them within their budget, test_front_page.py checks that
-# the rendered page shows exactly these).
+# NFR-7, UX-DR4: the ten images the front page shows (Story 1.4b plans them, the
+# round-two look of 2026-12-08 changed them; test_images.py keeps them within
+# their budget, test_front_page.py checks that the rendered page shows exactly
+# these).
 FRONT_PAGE = (
-    "segl.png",
+    "hjorne-oppe.png",
+    "hjorne-nede.png",
     "illustrasjon.jpg",
     "brudeslor.png",
-    "lilje-topp.png",
-    "lilje-bunn.png",
-    "blonde.png",
+    "blomsterlinje.png",
+    "ramme-eik.png",
     "sted-middag.jpg",
     "sted-tunet.jpg",
     "oss-strand.jpg",
 )
+# The image the stylesheet loads on every guest page with a nav bar: the wooden
+# plank behind «Svar». It counts towards the front page's budget as well.
+FRONT_PAGE_CSS = ("treplate.png",)
 
 # FR-5, Story 1.8: what an impersonal page (G1 and the error pages without a
 # valid link) may never hold: the year, the place, the seal, the couple's
