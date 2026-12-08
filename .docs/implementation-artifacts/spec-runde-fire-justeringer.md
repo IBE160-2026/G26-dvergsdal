@@ -2,7 +2,8 @@
 title: 'Round four: smaller leaves on the wood, a darker footer sign without double corners, larger hero corners, a clean flower line'
 type: 'feature'
 created: '2026-12-08'
-status: 'ready-for-dev'
+status: 'in-progress'
+baseline_commit: 'fb9b96038795b0330ad6dd7e265fe1e190e4f353'
 route: 'dispatch'
 review_loop_iteration: 0
 context:
@@ -74,10 +75,10 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `tools/prepare_images.py` -- nav plaque, masked 128px corners, darkened sign files, flower line from 25 with a cream line; run it twice -- every file from one reproducible source.
-- [ ] `static/css/site.css` -- the nav «Svar» ends and padding, the 36px corners, the hero corners at 46 % / 62 % -- the approved look.
-- [ ] `tests/` -- update the pinned values; the nav plaque is covered by the cream-contrast test; a test that `blomsterlinje.png` is 592px wide, and that the sign corners are transparent along their two outer edges.
-- [ ] Docs in the Code Map -- the docs agree with the code; MT-143 is recorded and MT-144 added.
+- [x] `tools/prepare_images.py` -- nav plaque, masked 128px corners, darkened sign files, flower line from 25 with a cream line; run it twice -- every file from one reproducible source.
+- [x] `static/css/site.css` -- the nav «Svar» ends and padding, the 36px corners, the hero corners at 46 % / 62 % -- the approved look.
+- [x] `tests/` -- update the pinned values; the nav plaque is covered by the cream-contrast test; a test that `blomsterlinje.png` is 592px wide, and that the sign corners are transparent along their two outer edges.
+- [x] Docs in the Code Map -- the docs agree with the code; MT-143 is recorded and MT-144 added.
 
 **Acceptance Criteria:**
 - Given a phone, when the front page renders, then «Svar» in the nav is as wide as before, with smaller undistorted leaves and the same moulded edge.
@@ -87,6 +88,14 @@ context:
 - Given `uv run pytest`, ruff and djlint, when run, then all pass.
 
 ## Implementation Notes
+
+- **The bottom hero corner stops at 57 % on tall screens, not 62 %.** The prototype (`hjorner.py`) measured only Mona, who has not answered. For Sigmund and Arild, who have, the deadline line is «Svar sendt … · Se svaret», longer to the right, and at 62 % the bottom corner's petals lie under it with alpha 252 at 390 × 844, 360 × 740 and 320 × 700 (60 %: 252; 58 %: 6; 57 %: 1). «Still covering no text» and the acceptance criterion win, so the bottom corner is 57 % from 43.75em tall (its own rule in `site.css`) and the top corner keeps the approved 62 %; 46 % on short screens is clear for all three. Show Rikke; if she prefers both corners the same size, 57 % / 57 % is the clean pair.
+- **Nav plaque.** `taller()` stretches rows 37–45 of the finished `treknapp.png` (after recolour and cap) to 23 rows with LANCZOS on premultiplied alpha, and the result is capped again (LANCZOS can overshoot). The slice stays 44px of the file; with ends of 15px the padding is 15 / 7 / 3px, so «Svar» is 66.8, 74.8 and 90.8px at 320, 360 and 390, as in round three. Cream on its lightest pixel 5.09:1 (hover 4.93:1), the same as the bottom sheet's plaque.
+- **Corners.** The moulding mask is computed with the fade in floating point, `fade × clamp((distance from the nearer outer side − 17) / 5)`, before rounding, rather than on the saved 8-bit alpha as `corners.py` did; the difference is at most one step of alpha. The files stay 128px (over twice the 36px they are shown at; about 5 KB each, noted in `static/img/README.md`).
+- **Darkening.** `shaded()` mixes 13 % of `rgb(22,13,6)` into the RGB of the grain (after its cap, before JPEG), the edge and the corners; alpha is kept. Cream on the grain's lightest decoded pixel went from 4.65:1 to 5.50:1, edge and corners from 5.07:1 to at least 5.94:1.
+- **Flower line.** Pixels with alpha 1–2 (a faint haze over the whole canvas, 57 702 pixels) are dropped before cutting to the opaque box (2035 × 270 of the 2172 × 724 source). The straight line's rows come from the outer tenth on each side (alpha above 32), widened by 3 rows of its soft glow; every column with alpha above 32 outside those rows is the bouquet. Columns outside the bouquet are recoloured to `#E7E0CC`. The file is 592 × 79, so the template's `height` went from 38 to 40.
+- **Front page images 406 KB** of the 450 KB budget (the nav plaque adds 11 KB).
+- **Screenshots and measurements**: `.working/runde-fire/resultat-390.jpg` and `maal-runde-fire.py`; results in MT-144.
 
 ## Spec Change Log
 
