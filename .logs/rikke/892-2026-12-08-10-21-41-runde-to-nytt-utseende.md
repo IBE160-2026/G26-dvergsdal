@@ -38,3 +38,48 @@ Rikke startet `/bmad-build` og valgte å fortsette den eneste aktive specen, [sp
 ### Åpne punkter
 - **Rikke:** se det nye utseendet på telefonen etter deploy (MT-141), både forsida før og etter svar og «Praktisk».
 - Hjørnebukettene er 34 % av arket på lave skjermer (under 43,75em), ikke 50 % som i prototypen, slik at de ikke dekker «Se svaret». Rikke godtok dette på spørsmålet «Er det greit at hjørnebukettene er litt mindre på lave skjermer?» med «ja» (2026-12-08).
+
+## 2026-12-08 kl. 16:18 — Rikke
+
+### Oppgave
+Rikke testet del A på telefonen og spurte «kan det gjøres nå?». Deretter ga hun tilbakemelding som ble til runde tre:
+- «Ønsker ikke å ha brune rammer inne på "praktisk".»
+- «Hjørnebukettene … kan faktisk være litt større.»
+- «Ønsker også treplanke på svar-knappen på nederste ark … Samt på det grønne feltet helt nederst.»
+- «Ønsker også å bytte plass i programmet på "fjelltur" og "hyttene er klare".»
+
+Hun valgte `/bmad-build` for å lage en spec.
+
+### Plan
+- Sjekket at PR #132 var publisert på demoen og den ekte siden. Demoen viste hjørner, blomsterlinje og eikerammer, og ingen segl.
+- Lagde prøver på demoen med Playwright: CSS ble lagt oppå siden, uten å endre koden.
+- Skrev [spec-runde-tre-justeringer.md](../../.docs/implementation-artifacts/spec-runde-tre-justeringer.md) etter Rikkes valg. Prøven er lagret i `.working/runde-tre/`.
+
+### Resultat
+- **Telefontest av del A (MT-141):**
+  - Siden kan ikke dras sidelengs.
+  - Hjørnene dekker ikke tekst.
+  - «Svar» på treplanken er lett å lese.
+  - Arket får plass med god margin.
+  - Konvolutten manglet, men den er del B og ikke bygd ennå.
+  - Mona sto som svart fordi Rikke svarte for henne i forrige testrunde.
+- **Treverk, styrt i fire runder:**
+  - KIs første forslag strakk et treskilt over hele bredden. Rikke spurte om koding ville bli bedre.
+  - KI svarte nei til å tegne tre i kode og foreslo `border-image` (ni-deling).
+  - Rikke syntes gjentakelsene i mønsteret ble for tydelige og la inn to nye bilder.
+  - KI bygde en løsning uten gjentakelse: én hel treflate, kanten på plaketten rundt og bladhjørner med myk overgang. Alt ble omfarget til eikerammens tone, (87, 63, 48) mot (88, 63, 49).
+  - Rikke: «veldig bra», men skiltet over hele bredden på PC «ble litt dårlig». Det ble et sentrert skilt fra 48em.
+  - «Svar» i menyen fikk samme valnøttplakett.
+- **Bilder på infosidene:**
+  - Rikke avviste begge KI-forslagene: avrundede hjørner med skygge, og papirkant («likte ingen av de»).
+  - Hun prøvde to brudeslørkranser. Den siste hadde et rutemønster bakt inn i bildet, så utskjæringen ble hakkete.
+  - Hun valgte: «la oss gå tilbake til 11.Frame og si oss fornøyde med det».
+- **Bildebudsjett:** Rikke valgte å heve grensen for forsida fra 300 til 450 KB, slik at skiltet blir skarpt på PC.
+- **Bildemappa:**
+  - Valnøttplaketten er `23-WoodButton.png`, og den detaljerte plaketten er `24-WoodSign.png`.
+  - Ubrukte prøvebilder (ett treskilt og to blomsterkranser) er flyttet til papirkurven.
+- **Commits:** 83105f4 (kilder og prøve) og 5ae6112 (specen, `ready-for-dev`). Rikke valgte «Godkjenn og stopp», så implementeringen gjøres i en ny økt.
+
+### Åpne punkter
+- Bygg runde tre: [spec-runde-tre-justeringer.md](../../.docs/implementation-artifacts/spec-runde-tre-justeringer.md) er `ready-for-dev`. Start en ny `bmad-build`-økt.
+- Sett demoen tilbake (Mona har svart fra forrige testrunde) når runde tre er ute.
