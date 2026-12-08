@@ -2,7 +2,7 @@
 title: 'Round four: smaller leaves on the wood, a darker footer sign without double corners, larger hero corners, a clean flower line'
 type: 'feature'
 created: '2026-12-08'
-status: 'in-review'
+status: 'done'
 baseline_commit: 'fb9b96038795b0330ad6dd7e265fe1e190e4f353'
 route: 'dispatch'
 review_loop_iteration: 0
