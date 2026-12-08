@@ -2,7 +2,7 @@
 title: 'Round three: wood buttons and footer sign, lace frame back on info pages, larger corners, programme order'
 type: 'feature'
 created: '2026-12-08'
-status: 'in-progress'
+status: 'in-review'
 baseline_commit: '753c51f167662e17c98c64eba74381c6f57d5862'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -103,6 +103,28 @@ context:
 ## Spec Change Log
 
 ## Review Triage Log
+
+Three reviewers (blind hunter, edge-case hunter, verification gap) on the diff 753c51f..22f076a, 2026-12-08. Patches fixed in ecb6b87.
+
+| # | Finding | Verdict | Route | Evidence |
+|---|---|---|---|---|
+| 1 | `BUTTON` comment in `prepare_images.py` says 62px slices; the CSS slices 44 | low | patch | Comment contradicted `border-image … 0 44`; corrected. |
+| 2 | README.md:315 still names the deleted `treplate` | low | patch | The file is gone; line now names blonderamme, treknapp, treskilt. |
+| 3 | From 48em `border-radius: 4px` on the footer does not clip its `border-image` edge | low | patch | `border-radius` never clips `border-image`, so the square edge sat over a rounded background and shadow; radius removed, DESIGN.md updated. |
+| 4 | DESIGN.md `green-dark-hover` row still calls it the hover/pressed fill of every primary button | low | patch | `.rsvp .button:not(.button--secondary)` outranks `.button:active`; the row now names the wood button's exception. |
+| 5 | MT-143 has no 200 % text-size check, although the nav breakpoints and footer changed | low | patch | Added a 200 % / 180 × 320 step to MT-143. |
+| 6 | No test decodes `treskilt.jpg` and checks cream at 4.5:1; only the script does | medium | defer | Tests run without Pillow (not in pyproject), so the JPEG is guarded only when `prepare_images.py` runs. |
+| 7 | The 450 KB budget's NFR-7 claim (footer images do not slow the first screen) was argued, not measured | maybe-false (medium if true) | defer | CSS backgrounds on a rendered element load with the page; a throttled 4G load measurement would settle it. |
+| 8 | Wood buttons have no focus style | false | reject | The global `:focus-visible` / `:active` outline (site.css L364) covers them; cream ring on nav-green and green-dark ring on the cream sheet as before. |
+| 9 | Leaf ends are stretched vertically (44×82 slice drawn 18×44 / 18×52), against "undistorted" | maybe-false | reject | Same leaf scale as the prototype Rikke approved; a visual judgement left to her phone test MT-143. |
+| 10 | Footer with no contacts (~106px) lets the 64px top and bottom corners overlap | low | reject | Only when every contact lacks a phone digit, which the couple's data never does; the fix would add a min-height that changes the look. |
+| 11 | Other `.button` variants inside `.rsvp` would get the plaque | low | reject | No such button exists in `.rsvp`; a guard would be speculative. |
+| 12 | `recoloured()` divides by a zero spread; `max()` on an image with no opaque pixel | low | reject | Only with a flat or fully transparent replacement source; the script fails loudly then, which is acceptable. |
+| 13 | Contrast checked over flat `wood`, not over the grain or nav-green | low | reject | Text sits on the plaque's middle and the grain, both checked; the leaf ends and corners carry no text. |
+| 14 | Test assertions: budget constant compared to itself, regex-scan of front-page buttons, hover selector built by string surgery | low | reject | Brittle but correct today; rewriting them adds churn without catching a real defect. |
+| 15 | `object-position: 50% 82%` duplicated for photo and lace frame; comment cites «Front page» | low | reject | Two components with their own crops; harmless. |
+| 16 | MT-7 (reproducibility) not re-run with a new date | low | reject | The implementation notes record a clean second run; MT-7 is re-run before submission anyway. |
+| 17 | Deviations (18px ends, 0.105 cap, 40/56 %) only under Implementation Notes, not the Change Log | — | reject | Fix would edit this build's spec; the notes are dated and specific. |
 
 ## Verification
 
