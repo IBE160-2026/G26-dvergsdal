@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 from django.template.loader import render_to_string
 
-from tests.helpers import FRONT_PAGE
+from tests.helpers import FRONT_PAGE, FRONT_PAGE_CSS
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 IMG_DIR = BASE_DIR / "static" / "img"
@@ -46,13 +46,14 @@ ICONS = [
 # File name -> planned width in pixels (spec 1.4b, Code Map): twice the display
 # width, or the source width when the source is smaller.
 TARGETS = {
-    "segl.png": 148,
     "favicon-32.png": 32,
     "apple-touch-icon.png": 180,
     "brudeslor.png": 448,
-    "lilje-topp.png": 592,
-    "lilje-bunn.png": 592,
-    "blonde.png": 320,
+    "hjorne-oppe.png": 448,  # corner branches, at most half the 448px hero sheet
+    "hjorne-nede.png": 448,
+    "blomsterlinje.png": 592,  # flower line, 296px
+    "ramme-eik.png": 440,  # oak frame, 220px on the info sheets
+    "treplate.png": 128,  # the «Svar» plank, 64px
     "illustrasjon.jpg": 524,
     "oss-strand.jpg": 400,
     "oss-utsikt.jpg": 440,
@@ -180,9 +181,10 @@ def test_every_image_is_within_the_file_budget(name):
 
 
 def test_front_page_images_are_within_their_budget():
-    """NFR-7: the front page's images are at most 300 KB together (the fonts add
-    about 280 KB more on 4G)."""
-    assert sum((IMG_DIR / name).stat().st_size for name in FRONT_PAGE) <= FRONT_PAGE_BUDGET
+    """NFR-7: the front page's images, the stylesheet's plank included, are at most
+    300 KB together (the fonts add about 280 KB more on 4G)."""
+    names = FRONT_PAGE + FRONT_PAGE_CSS
+    assert sum((IMG_DIR / name).stat().st_size for name in names) <= FRONT_PAGE_BUDGET
 
 
 def test_readme_lists_every_image_and_the_command():

@@ -1,17 +1,25 @@
 """Prepare Rikke's images for the site (Story 1.4b, UX-DR4, NFR-7).
 
 Reads the approved sources in `.docs/planning-artifacts/` and writes every image
-the guest pages use to `static/img/`. Nothing is drawn here: the seal, the
-gypsophila, the lily garlands, the lace frame and the programme icons are
-Rikke's cutouts from the UX work (DESIGN.md > Shapes), and the illustration and
-photos are her own files and the venue's photos (permission: EXPERIENCE.md >
-Inspiration & Anti-patterns).
+the guest pages use to `static/img/`. Nothing is drawn here: the gypsophila, the
+corner flowers, the flower line, the oak frame, the wooden plank, the seal and
+the programme icons are Rikke's cutouts from the UX work (DESIGN.md > Shapes),
+and the illustration and photos are her own files and the venue's photos
+(permission: EXPERIENCE.md > Inspiration & Anti-patterns).
+
+The look from round two (spec-runde-to-nytt-utseende.md, 2026-12-08) replaced
+the seal on the hero, the lily garlands and the lace frame with the corner
+flowers (egne bilder 19), the flower line (20), the oak frame (21) and the
+plank behind the nav «Svar» (22), and watercolour 04 with 18 in the hero. The
+seal stays a source: the tab and home-screen icons are still made from it until
+part B of the envelope spec replaces it.
 
 It also writes the link-preview image `forhandsvisning.jpg` (Story 1.4c, FR-4,
-AD-15): a centre crop of the same watercolour at 1000 x 525 (1.91:1, at least
+AD-15): a centre crop of watercolour 04 at 1000 x 525 (1.91:1, at least
 600 x 315 so Messenger shows the large card). Every guest link shows this one
 image, so it names nobody and carries no seal, initials, date or place. No page
-loads it; only apps that build a link preview fetch it.
+loads it; only apps that build a link preview fetch it. Part C of the envelope
+spec replaces it.
 
 Rules (spec 1.4b, NFR-7: front page usable in under 3 seconds on 4G):
 - every file is at most twice its largest display width, and never upscaled;
@@ -39,7 +47,7 @@ OWN_IMAGES = PLANNING / "ux" / "egne-bilder"
 VENUE = PLANNING / "ux" / "stedet"
 OUT = ROOT / "static" / "img"
 
-PAGE_GREEN = (0x5A, 0x6C, 0x48)  # DESIGN.md colors.page-green, behind the apple-touch icon
+PAGE_GREEN = (0x5D, 0x6A, 0x54)  # DESIGN.md colors.page-green, behind the apple-touch icon
 JPEG_QUALITY = 76
 FAVICON_SIZE = 32
 TOUCH_ICON_SIZE = 180
@@ -51,12 +59,19 @@ FAVICON_BRIGHTNESS = 2.0
 # (target, source, file width): file width is twice the display width (DESIGN.md
 # components), or the source width when the source is smaller.
 CUTOUTS = [
-    ("segl.png", MOCKUPS / "segl.png", 148),  # wax seal, 74px
-    ("brudeslor.png", MOCKUPS / "brudeslor.png", 448),  # gypsophila, 224px in the hero
-    ("lilje-topp.png", MOCKUPS / "lilje-topp.png", 592),  # lily garland, 296px
-    ("lilje-bunn.png", MOCKUPS / "lilje-bunn.png", 592),
-    ("blonde.png", MOCKUPS / "blonde.png", 320),  # lace frame, 136px / 220px; source is 320
+    ("brudeslor.png", MOCKUPS / "brudeslor.png", 448),  # gypsophila, 180px in the RSVP sheet
+    # Corner flowers (egne bilder 19): half the hero sheet, at most 224px wide.
+    ("hjorne-oppe.png", MOCKUPS / "hjorne-oppe.png", 448),
+    ("hjorne-nede.png", MOCKUPS / "hjorne-nede.png", 448),
+    ("blomsterlinje.png", MOCKUPS / "blomsterlinje.png", 592),  # flower line (20), 296px
+    ("ramme-eik.png", MOCKUPS / "ramme-eik.png", 440),  # oak frame (21), 136px / 220px
 ]
+# The wooden plank behind the nav «Svar» (egne bilder 22, recoloured to the oak
+# frame): 64px wide. Only its lightest grain is pulled down, to at most
+# this relative luminance, so the cream word keeps 4.5:1 on every pixel
+# (DESIGN.md > Contrast pairs); the rest of the wood is untouched.
+PLANK = ("treplate.png", MOCKUPS / "treplate.png", 128)
+PLANK_MAX_LUMINANCE = 0.13
 ICON_NAMES = [
     "fjelltur",
     "hytte",
@@ -73,7 +88,7 @@ ICON_NAMES = [
 ]
 ICON_WIDTH = 112  # programme icons, 56px
 PHOTOS = [
-    ("illustrasjon.jpg", OWN_IMAGES / "04-Illustration.jpg", 524),  # hero illustration, 262px
+    ("illustrasjon.jpg", OWN_IMAGES / "18-Illustration.jpg", 524),  # hero watercolour, 262px
     ("oss-strand.jpg", MOCKUPS / "us1-utsnitt.jpg", 400),  # the couple, front-page topic row
     ("oss-utsikt.jpg", OWN_IMAGES / "13-Us2.jpg", 440),  # the couple, Vår historie, 220px
     ("sted-middag.jpg", VENUE / "01-Venue.jpg", 440),  # Programmet topic row and sheet
@@ -81,7 +96,8 @@ PHOTOS = [
     ("sted-kirka.jpg", VENUE / "18-Kirka.jpg", 440),  # Vielsen sheet
     ("sted-omradet.jpg", VENUE / "12-Area.jpg", 440),  # Området rundt sheet
 ]
-# Link preview (og:image, Story 1.4c, FR-4): the hero watercolour, centre-cropped.
+# Link preview (og:image, Story 1.4c, FR-4): watercolour 04, centre-cropped, until
+# part C of the envelope spec gives the preview its own image.
 PREVIEW = ("forhandsvisning.jpg", OWN_IMAGES / "04-Illustration.jpg", (1000, 525))
 
 
@@ -130,6 +146,33 @@ def centred(image: Image.Image, size: int, background: tuple[int, ...]) -> Image
     return canvas
 
 
+def _linear(channel: int) -> float:
+    """An sRGB channel (0-255) as linear light (WCAG 2.x relative luminance)."""
+    value = channel / 255
+    return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+
+
+def _srgb(linear: float) -> int:
+    """Linear light back to an sRGB channel (0-255)."""
+    value = linear * 12.92 if linear <= 0.0031308 else 1.055 * linear ** (1 / 2.4) - 0.055
+    return round(min(max(value, 0.0), 1.0) * 255)
+
+
+def darken_highlights(image: Image.Image, max_luminance: float) -> Image.Image:
+    """`image` with every pixel lighter than `max_luminance` scaled down to it, in
+    linear light so its hue stays; darker pixels and the alpha channel are kept."""
+    pixels = []
+    for red, green, blue, alpha in image.get_flattened_data():
+        luminance = 0.2126 * _linear(red) + 0.7152 * _linear(green) + 0.0722 * _linear(blue)
+        if luminance > max_luminance:
+            scale = max_luminance / luminance
+            red, green, blue = (_srgb(_linear(c) * scale) for c in (red, green, blue))
+        pixels.append((red, green, blue, alpha))
+    darkened = Image.new("RGBA", image.size)
+    darkened.putdata(pixels)
+    return darkened
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "ikoner").mkdir(exist_ok=True)
@@ -137,13 +180,16 @@ def main() -> None:
     for name, source, width in CUTOUTS:
         save_png(scaled(open_rgba(source), width), name)
 
+    name, source, width = PLANK
+    save_png(darken_highlights(scaled(open_rgba(source), width), PLANK_MAX_LUMINANCE), name)
+
     for number, icon in enumerate(ICON_NAMES, start=1):
         name = f"ikon-{number:02d}-{icon}.png"
         save_png(scaled(open_rgba(MOCKUPS / "ikoner" / name), ICON_WIDTH), f"ikoner/{name}")
 
     # Favicon from the seal (DESIGN.md > Wax seal): transparent at 32px and
     # brightened; the apple-touch icon on page-green, since iOS paints
-    # transparency black.
+    # transparency black. The seal is no longer on the page itself (round two).
     seal = open_rgba(MOCKUPS / "segl.png")
     favicon = centred(fit_square(seal, FAVICON_SIZE), FAVICON_SIZE, (0, 0, 0, 0))
     bright = ImageEnhance.Brightness(favicon.convert("RGB")).enhance(FAVICON_BRIGHTNESS)

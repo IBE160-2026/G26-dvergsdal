@@ -1,9 +1,12 @@
-# Cuts egne bilder 19 (Luftige brudeslørsgrener på krempapir) into the two hero corners,
-# hjorne-oppe-13.png and hjorne-nede-13.png. Run from .working/. Writes check images to Claude's scratchpad.
+# Cuts egne bilder 19 (19-CornerFlowers.jpg, saved from Rikke's trial
+# «Luftige brudeslørsgrener på krempapir.png», removed 2026-12-08) into the two hero
+# corners, hjorne-oppe-13.png and hjorne-nede-13.png. Run from .working/. Writes check
+# images to Claude's scratchpad. The approved pair was copied to mockups/hjorne-oppe.png
+# and mockups/hjorne-nede.png, which tools/prepare_images.py reads (spec-runde-to-nytt-utseende.md).
 import glob, numpy as np
 from PIL import Image, ImageFilter
 from scipy import ndimage as nd
-im = Image.open(glob.glob('../../../ux/egne-bilder/Luftige brudesl*')[0]).convert('RGB')
+im = Image.open(glob.glob('../../../ux/egne-bilder/19-CornerFlowers.jpg')[0]).convert('RGB')
 a = np.array(im).astype(float)
 bg = np.array([249.0, 244.0, 241.0])
 diff = np.abs(a - bg).max(2)
