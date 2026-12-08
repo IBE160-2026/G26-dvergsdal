@@ -4,7 +4,9 @@ Bilder Rikke har laget selv til bryllupsnettsida, og bilder av oss. I motsetning
 
 Bildene lå først i inspirasjonsmappa som nummer 14–24, og ble flyttet hit og fikk nye numre 2026-11-15. Det gamle nummeret står under hvert bilde, så det går an å følge dem i UX-loggen ([.memlog.md](../../ux-designs/ux-aill-handle-it-2026-11-10/.memlog.md)), som bruker de gamle numrene.
 
-Nettsida bruker utklipp av bildene, ikke filene her direkte. Utklippene ligger i [mockups/](../../ux-designs/ux-aill-handle-it-2026-11-10/mockups/) og lages med skriptene [cutout-segl-brudeslor.py](../../ux-designs/ux-aill-handle-it-2026-11-10/.working/cutout-segl-brudeslor.py) og [cutout-liljer-blonde.py](../../ux-designs/ux-aill-handle-it-2026-11-10/.working/cutout-liljer-blonde.py).
+Nettsida bruker utklipp av bildene, ikke filene her direkte. Utklippene ligger i [mockups/](../../ux-designs/ux-aill-handle-it-2026-11-10/mockups/) og lages med skriptene [cutout-segl-brudeslor.py](../../ux-designs/ux-aill-handle-it-2026-11-10/.working/cutout-segl-brudeslor.py), [cutout-liljer-blonde.py](../../ux-designs/ux-aill-handle-it-2026-11-10/.working/cutout-liljer-blonde.py) og [cutout-hjorner-brudeslor.py](../../ux-designs/ux-aill-handle-it-2026-11-10/.working/cutout-hjorner-brudeslor.py). [tools/prepare_images.py](../../../../tools/prepare_images.py) lager filene nettsida bruker fra utklippene.
+
+Rikkes prøvebilder fra runde to (PNG-filene med lange navn, som «Luftige brudeslørsgrener på krempapir.png») ble fjernet fra mappa 2026-12-08, etter at de valgte var lagret som 15–22. «Lagret fra» under hvert bilde forteller hvilken prøvefil det var.
 
 Tekstene under «Rikkes notat» er Rikkes egne ord. Resten er skrevet av Claude ut fra UX-arbeidet; ret gjerne.
 
@@ -50,7 +52,7 @@ Ta med: Kanskje?
 ## 04-Illustration.jpg
 Tidligere: 17-Illustration.jpg
 Viser: Samme motiv som 03, men lysere og kjøligere, i salviegrønt og grått.
-Brukes på nettsida: Ja. Den valgte illustrasjonen (I7), hel og 262 px bred i toppfeltet på forsida, mellom seglet og navnene. Den endelige fila må være uten signatur og tekst.
+Brukes på nettsida: Ja, som forhåndsvisning når lenken deles (`forhandsvisning.jpg`), til del C av konvoluttspecen bytter den ut. Var illustrasjonen (I7) i toppfeltet på forsida til 2026-12-08, da 18 tok over.
 
 ## 05-Illustration.jpg
 Tidligere: 18-Illustration.jpg
@@ -60,12 +62,12 @@ Brukes på nettsida: Nei. Forslag I8 til toppfeltet; 04 ble valgt.
 ## 06-Stamp.jpg
 Tidligere: 19-Stamp.jpg
 Viser: Et blankt, mørkegrønt voksegl med «R&V», på svart bakgrunn.
-Brukes på nettsida: Ja. 74 px over toppkanten på invitasjonen, og som ikon i nettleserfanen. Utklipp: `mockups/segl.png`.
+Brukes på nettsida: Ja, som ikon i nettleserfanen og på hjemskjermen. Lå 74 px over toppkanten på invitasjonen til 2026-12-08 (runde to: ikke segl på arket). Utklipp: `mockups/segl.png`.
 
 ## 07-Flowers.jpg
 Tidligere: 20-Flowers.jpg
 Viser: Brudeslør: to kvister som krysser hverandre, med grønne stilker og hvite blomster.
-Brukes på nettsida: Ja. Som skillelinje i toppfeltet (224 px) og over linja om barnefritt bryllup i svarfeltet (180 px). Utklipp: `mockups/brudeslor.png`.
+Brukes på nettsida: Ja. Over linja om barnefritt bryllup i svarfeltet (180 px) og på siden for ugyldige lenker. Var også skillelinje i toppfeltet (224 px) til 2026-12-08, da to svulmende streker tok over. Utklipp: `mockups/brudeslor.png`.
 
 ## 08-FlowersDraft.jpg
 Tidligere: 21-Flowers.jpg
@@ -75,17 +77,17 @@ Brukes på nettsida: Nei. Rutemønsteret ga ujevne kanter da bildet ble klippet 
 ## 09-FlowersTop.jpg
 Tidligere: 21-FlowersTop.jpg
 Viser: Liljer som buer med midten høyt.
-Brukes på nettsida: Ja. Over overskriften «Alt om helgen» på forsida, 296 px bred. Utklipp: `mockups/lilje-topp.png`.
+Brukes på nettsida: Nei, ikke lenger. Lå over overskriften «Alt om helgen» på forsida til 2026-12-08, da blomsterlinja 20 tok over. Utklipp: `mockups/lilje-topp.png`.
 
 ## 10-FlowersBottom.jpg
 Tidligere: 21-FlowersBottom.jpg
 Viser: Liljer som buer med midten lavt.
-Brukes på nettsida: Ja. Under det siste temaet i «Alt om helgen», 296 px bred. Utklipp: `mockups/lilje-bunn.png`.
+Brukes på nettsida: Nei, ikke lenger. Lå under det siste temaet i «Alt om helgen» til 2026-12-08, da blomsterlinja 20 tok over. Utklipp: `mockups/lilje-bunn.png`.
 
 ## 11-Frame.jpg
 Tidligere: 23-Frame.jpg (erstattet 22-Frame.jpg, som Rikke slettet)
 Viser: En tynn blonderamme på svart bakgrunn.
-Brukes på nettsida: Ja. Farget kremhvit (som arkene) rundt bildene i «Alt om helgen» (136 px) og på infosidene (220 px). Utklipp: `mockups/blonde.png`.
+Brukes på nettsida: Nei, ikke lenger. Var farget kremhvit rundt bildene i «Alt om helgen» og på infosidene til 2026-12-08, da eikerammen 21 tok over. Utklipp: `mockups/blonde.png`.
 
 ## 12-Us1.jpg
 Tidligere: 24-Us1.jpg
@@ -111,24 +113,24 @@ Brukes på nettsida: Nei. Forbilde for konvolutten, som er tegnet i kode etter d
 
 ## 17-Stamp.jpg
 Viser: Et matt, varmt bronsefarget voksegl med «R&V» i skråskrift, på svart bakgrunn.
-Brukes på nettsida: Skal erstatte seglet fra 06 overalt: på konvolutten, over invitasjonen og som ikon. Valgt 2026-12-07 etter 14 forsøk i grønt, elfenben og bronse, laget med en prompt fra Claude. Rikke syntes det gamle seglet så «litt rart» ut på den mørkegrønne konvolutten. Lagret fra «Varm gyllen bronseforsegling med R&V.png».
+Brukes på nettsida: Skal erstatte seglet fra 06 på konvolutten og som ikon (del B av konvoluttspecen). Etter runde to (2026-12-08) er det ikke segl over invitasjonen. Valgt 2026-12-07 etter 14 forsøk i grønt, elfenben og bronse, laget med en prompt fra Claude. Rikke syntes det gamle seglet så «litt rart» ut på den mørkegrønne konvolutten. Lagret fra «Varm gyllen bronseforsegling med R&V.png».
 
 ## 18-Illustration.jpg
 Viser: Klokkehuset og hovedhuset mellom furutrær, som lys akvarell som toner ut i hvitt.
-Brukes på nettsida: Skal erstatte 04 i toppfeltet på invitasjonen. Valgt 2026-12-07 blant fire nye akvareller. Lagret fra «Akvarell av klokkehus og trehus.png».
+Brukes på nettsida: Ja. Akvarellen i toppfeltet på invitasjonen, hel og 262 px bred (`illustrasjon.jpg`), siden 2026-12-08. Valgt 2026-12-07 blant fire nye akvareller. Lagret fra «Akvarell av klokkehus og trehus.png».
 
 ## 19-CornerFlowers.jpg
 Viser: To luftige grener av brudeslør på kremhvitt papir, én oppe til venstre og én nede til høyre.
-Brukes på nettsida: Skal ligge i hjørnene på invitasjonsarket, oppe til venstre og nede til høyre, litt ut over kanten og ned på det grønne. Valgt 2026-12-07 etter mange forsøk med epleblomster og brudeslør. Utklippet må gjøre blomstene lysere, ellers forsvinner de på det grønne (Rikke: «over det grønne er de nesten borte»). Lagret fra «Luftige brudeslørsgrener på krempapir.png».
+Brukes på nettsida: Ja, siden 2026-12-08. I hjørnene på invitasjonsarket, oppe til venstre og nede til høyre, litt ut over kanten og ned på det grønne; halve arket bredt på høye skjermer, litt mindre på lave, så blomstene ikke møter teksten. Utklipp: `mockups/hjorne-oppe.png` og `mockups/hjorne-nede.png`, laget med [cutout-hjorner-brudeslor.py](../../ux-designs/ux-aill-handle-it-2026-11-10/.working/cutout-hjorner-brudeslor.py). Valgt 2026-12-07 etter mange forsøk med epleblomster og brudeslør. Utklippet må gjøre blomstene lysere, ellers forsvinner de på det grønne (Rikke: «over det grønne er de nesten borte»). Lagret fra «Luftige brudeslørsgrener på krempapir.png».
 
 ## 20-FlowerLine.jpg
 Viser: En tynn, olivengrønn strek med en liten bukett brudeslør i midten, på hvit bakgrunn.
-Brukes på nettsida: Skal erstatte liljene fra 09 og 10 over og under «Alt om helgen» på forsida. Valgt 2026-12-07. På det grønne tegnes streken lys, fordi den olivengrønne streken nesten ikke synes der. Lagret fra «Minimalist olivengrønn blomsterlinje.png».
+Brukes på nettsida: Ja, siden 2026-12-08, i stedet for liljene fra 09 og 10: over og under «Alt om helgen» på forsida, 296 px. Utklipp: `mockups/blomsterlinje.png`. Valgt 2026-12-07. På det grønne tegnes streken lys, fordi den olivengrønne streken nesten ikke synes der. Lagret fra «Minimalist olivengrønn blomsterlinje.png».
 
 ## 21-PhotoFrame.png
 Viser: En kvadratisk ramme i mørk eik med utskårne blader i hjørnene, med gjennomsiktig midte.
-Brukes på nettsida: Skal erstatte blonderammen fra 11 rundt bildene på forsida og infosidene. Valgt 2026-12-07 foran en kremhvit og en mørkere, utsmykket treramme. Lagret fra «Rustikk eikeramme med bladmotiver.png», med de gjennomsiktige kantene skåret bort.
+Brukes på nettsida: Ja, siden 2026-12-08, i stedet for blonderammen fra 11: rundt bildene på forsida (136 px) og infosidene (220 px). Utklipp: `mockups/ramme-eik.png`. Valgt 2026-12-07 foran en kremhvit og en mørkere, utsmykket treramme. Lagret fra «Rustikk eikeramme med bladmotiver.png», med de gjennomsiktige kantene skåret bort.
 
 ## 22-WoodPlank.png
 Viser: En mørk treplate med utskårne blader i hjørnene, med gjennomsiktig bakgrunn.
-Brukes på nettsida: Skal være bakgrunnen på «Svar»-knappen i menyen. Fargen justeres til samme kjølige brunfarge som eikerammen i 21 (Rikke: «samme farge og tone som rammene har. altså kjøligere»). Valgt 2026-12-07. Lagret fra «Mørk treplate med utskårne blader.png», nedskalert til 760 px bredde fordi knappen er liten.
+Brukes på nettsida: Ja, siden 2026-12-08: bakgrunnen på «Svar»-knappen i menyen. Utklipp: `mockups/treplate.png`, der fargen er justert til samme kjølige brunfarge som eikerammen i 21; `tools/prepare_images.py` gjør i tillegg de lyseste årene mørkere, så den kremhvite teksten kan leses (Rikke: «samme farge og tone som rammene har. altså kjøligere»). Valgt 2026-12-07. Lagret fra «Mørk treplate med utskårne blader.png», nedskalert til 760 px bredde fordi knappen er liten.
