@@ -13,6 +13,7 @@ a browser is MT-11 to MT-14 in docs/manual-test-plan.md.
 
 import datetime
 import re
+from pathlib import Path
 
 import pytest
 from django.contrib.sessions.models import Session
@@ -387,3 +388,26 @@ def test_the_scroll_hint_sits_under_the_hero(client, seeded):
     assert 'aria-hidden="true"' in hint.group(1)
     assert page_text(hint.group(1)) == "Bla ned til resten av invitasjonen"
     assert 'id="alt-om-helgen"' in html
+
+
+def test_the_bottom_sheet_primary_buttons_are_the_wood_buttons(client, seeded):
+    """Round three: the primary buttons in the front page's bottom sheet («Svar på
+    invitasjonen», «Se eller endre svar», «Se hele svaret») are plain `.button`
+    links inside `.rsvp`, the elements the stylesheet lays the walnut plaque on
+    (`.rsvp .button:not(.button--secondary)`); the secondary button stays
+    outlined, and no other plain `.button` is on the page."""
+    html = _page(client, "test-mona0000000000000")
+    sheet = html[html.index('class="paper-sheet rsvp') :]
+    sheet = sheet[: sheet.index("</section>")]
+    assert re.search(r'<a class="button" href="[^"]+">Svar på invitasjonen</a>', sheet)
+    source = (
+        Path(__file__).resolve().parent.parent
+        / "guests"
+        / "templates"
+        / "guests"
+        / "front_page.html"
+    ).read_text(encoding="utf-8")
+    labels = re.findall(r'<a class="button" href="[^"]+">([^<]+)</a>', source)
+    assert labels == ["Se eller endre svar", "Se hele svaret", "Svar på invitasjonen"]
+    first_sheet = source.index('class="paper-sheet rsvp')
+    assert all(source.index(f">{label}</a>") > first_sheet for label in labels)

@@ -55,12 +55,12 @@ PHOTOS = {
     "vielsen": (
         "sted-kirka.jpg",
         "Strandebarm kirke, en hvit trekirke med fjell bak.",
-        "photo-frame__photo--kirka",
+        "lace-frame__photo--kirka",
     ),
     "stedet": (
         "sted-tunet.jpg",
         "Tunet på Hardingasete med de gamle husene.",
-        "photo-frame__photo--tunet",
+        "lace-frame__photo--tunet",
     ),
     "omradet": ("sted-omradet.jpg", "Fjorden og fjellene i Hardanger.", None),
 }
@@ -200,12 +200,12 @@ def test_vielsen_links_to_the_programme(practical):
 
 
 def test_practical_images_are_framed_with_alt_size_and_loading(practical):
-    """NFR-5, NFR-7, UX-DR4: the photos in the 220px oak frame (round two, R8),
+    """NFR-5, NFR-7, UX-DR4: the photos in the 220px lace frame (back in round three),
     each with alt, width and height; the Vielsen images load at once and every later
     image lazily; the page shows exactly these four files."""
     main = main_html(practical)
     sources = set(re.findall(r'<img\b[^>]*src="/static/img/([^"]+)"', main))
-    assert sources == {"sted-kirka.jpg", "sted-tunet.jpg", "sted-omradet.jpg", "ramme-eik.png"}
+    assert sources == {"sted-kirka.jpg", "sted-tunet.jpg", "sted-omradet.jpg", "blonde.png"}
     sections = {attrs["id"]: body for attrs, body in sections_of(main)}
     for part_id, body in sections.items():
         images = [tag_attrs(tag) for tag in re.findall(r"<img\b[^>]*>", body)]
@@ -213,16 +213,16 @@ def test_practical_images_are_framed_with_alt_size_and_loading(practical):
             assert images == [], part_id
             continue
         photo_file, alt, modifier = PHOTOS[part_id]
-        assert '<div class="photo-frame photo-frame--info">' in body
+        assert '<div class="lace-frame">' in body
         photo, frame = images
         assert photo["src"] == f"/static/img/{photo_file}"
         assert photo["alt"] == alt
-        assert (photo["width"], photo["height"]) == ("191", "191")
-        assert photo["class"].split() == ["photo-frame__photo"] + ([modifier] if modifier else [])
-        assert frame["src"] == "/static/img/ramme-eik.png"
-        assert frame["class"] == "photo-frame__frame"
+        assert (photo["width"], photo["height"]) == ("197", "190")
+        assert photo["class"].split() == ["lace-frame__photo"] + ([modifier] if modifier else [])
+        assert frame["src"] == "/static/img/blonde.png"
+        assert frame["class"] == "lace-frame__lace"
         assert frame["alt"] == ""
-        assert (frame["width"], frame["height"]) == ("220", "219")
+        assert (frame["width"], frame["height"]) == ("220", "213")
         for image in (photo, frame):
             expected = None if part_id == "vielsen" else "lazy"
             assert image.get("loading") == expected, (part_id, image["src"])
@@ -304,18 +304,31 @@ def test_story_text_is_the_approved_text_with_the_signature_last(story):
 
 
 def test_story_image_is_the_view_photo_in_the_frame_loaded_at_once(story):
-    """NFR-5, UX-DR4, UX-DR14: the view photo in the 220px oak frame (round two,
-    R8), with alt, width and height, loaded at once; exactly these two files."""
+    """NFR-5, UX-DR4, UX-DR14: the view photo in the 220px lace frame (back in
+    round three), with alt, width and height, loaded at once; exactly these two
+    files."""
     main = main_html(story)
     images = [tag_attrs(tag) for tag in re.findall(r"<img\b[^>]*>", main)]
     assert {image["src"] for image in images} == {
         "/static/img/oss-utsikt.jpg",
-        "/static/img/ramme-eik.png",
+        "/static/img/blonde.png",
     }
     photo, frame = images
     assert photo["alt"] == "Rikke og Valdemar med utsikt."
-    assert (photo["width"], photo["height"]) == ("191", "191")
+    assert (photo["width"], photo["height"]) == ("197", "190")
     assert frame["alt"] == ""
-    assert (frame["width"], frame["height"]) == ("220", "219")
+    assert (frame["width"], frame["height"]) == ("220", "213")
     assert all("loading" not in image for image in images)
-    assert '<div class="photo-frame photo-frame--info">' in main
+    assert '<div class="lace-frame">' in main
+
+
+def test_info_pages_use_the_lace_frame_and_never_the_oak_frame(practical, story):
+    """Round three (Rikke, 2026-12-08: «la oss gå tilbake til 11.Frame»): every
+    photo on «Praktisk» and «Vår historie» sits in the lace frame; the oak frame
+    stays on the front page only."""
+    for page, frames in ((practical, 3), (story, 1)):
+        main = main_html(page)
+        assert main.count('<div class="lace-frame">') == frames
+        assert main.count('src="/static/img/blonde.png"') == frames
+        assert "ramme-eik.png" not in main
+        assert "photo-frame" not in main
