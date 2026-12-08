@@ -199,5 +199,7 @@
 - [x] 2026-12-08 [konvolutt-og-nye-farger](893-2026-12-07-10-37-18-konvolutt-og-nye-farger.md) — Bygg del A, nytt utseende fra runde to: spec-runde-to-nytt-utseende (ready-for-dev). (løst 2026-12-08: bygd, se [runde-to-nytt-utseende](892-2026-12-08-10-21-41-runde-to-nytt-utseende.md))
 - [ ] 2026-12-08 [konvolutt-og-nye-farger](893-2026-12-07-10-37-18-konvolutt-og-nye-farger.md) — Lag spec for og bygg del B, konvoluttåpningen med nytt segl (deferred-work.md).
 - [ ] 2026-12-08 [konvolutt-og-nye-farger](893-2026-12-07-10-37-18-konvolutt-og-nye-farger.md) — Lag spec for og bygg del C, konvolutten i lenkeforhåndsvisningen; **Rikke** velger bakgrunnen.
-- [ ] 2026-12-08 [runde-to-nytt-utseende](892-2026-12-08-10-21-41-runde-to-nytt-utseende.md) — **Rikke:** se det nye utseendet på telefonen etter deploy (MT-141).
+- [x] 2026-12-08 [runde-to-nytt-utseende](892-2026-12-08-10-21-41-runde-to-nytt-utseende.md) — **Rikke:** se det nye utseendet på telefonen etter deploy (MT-141). (løst 2026-12-08: testet på telefon; tilbakemeldingene ble runde tre)
 - [x] 2026-12-08 [runde-to-nytt-utseende](892-2026-12-08-10-21-41-runde-to-nytt-utseende.md) — **Rikke:** godta eller avvis at hjørnebukettene er 34 % av arket på lave skjermer (ikke 50 % som i prototypen), så de ikke dekker «Se svaret». (løst 2026-12-08: Rikke: «ja»)
+- [ ] 2026-12-08 [runde-to-nytt-utseende](892-2026-12-08-10-21-41-runde-to-nytt-utseende.md) — Bygg runde tre: spec-runde-tre-justeringer (ready-for-dev), i en ny bmad-build-økt.
+- [ ] 2026-12-08 [runde-to-nytt-utseende](892-2026-12-08-10-21-41-runde-to-nytt-utseende.md) — Sett demoen tilbake (Mona står som svart fra forrige testrunde) når runde tre er ute.
