@@ -2,7 +2,7 @@
 title: 'Round four: smaller leaves on the wood, a darker footer sign without double corners, larger hero corners, a clean flower line'
 type: 'feature'
 created: '2026-12-08'
-status: 'in-progress'
+status: 'in-review'
 baseline_commit: 'fb9b96038795b0330ad6dd7e265fe1e190e4f353'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -37,7 +37,7 @@ context:
   - A plaque made from `treknapp.png` with the middle band of rows (37–45) stretched by 14 rows, 480 × 96.
   - The ends are drawn 15px wide.
   - The padding gives the same total width at every breakpoint as today (30px per side; 22 below 24em; 18 below 21.25em).
-- **Hero corners** are 46 % / 62 % (the «Litt større» option in `hjorneblomster.jpg`), still covering no text.
+- **Hero corners** are 46 % / 57 %, both corners, still covering no text. Rikke first chose 46 % / 62 % (the «Litt større» option in `hjorneblomster.jpg`, measured only for Mona). At 62 % the bottom corner lay under «Se svaret» for households that have answered. Shown Sigmund's hero with 62 % top / 57 % bottom against 57 % for both, she chose equal corners («Y», 2026-12-08).
 - **Flower line:**
   - `blomsterlinje.png` is made by the pipeline from 25, cropped to its opaque box.
   - The thin straight line outside the bouquet is recoloured to the current cream line colour (about `#E7E0CC`). The stems and flowers keep their colours.
@@ -76,7 +76,7 @@ context:
 
 **Execution:**
 - [x] `tools/prepare_images.py` -- nav plaque, masked 128px corners, darkened sign files, flower line from 25 with a cream line; run it twice -- every file from one reproducible source.
-- [x] `static/css/site.css` -- the nav «Svar» ends and padding, the 36px corners, the hero corners at 46 % / 62 % -- the approved look.
+- [x] `static/css/site.css` -- the nav «Svar» ends and padding, the 36px corners, the hero corners at 46 % / 57 % -- the approved look.
 - [x] `tests/` -- update the pinned values; the nav plaque is covered by the cream-contrast test; a test that `blomsterlinje.png` is 592px wide, and that the sign corners are transparent along their two outer edges.
 - [x] Docs in the Code Map -- the docs agree with the code; MT-143 is recorded and MT-144 added.
 
