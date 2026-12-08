@@ -371,7 +371,7 @@ components:
     foreground: '{colors.cream-on-green}'
     textShadow: '0 1px 2px rgba(0,0,0,.6)'
     padding: '22px 16px 26px'
-    width: 'full width on a phone; from 48em a centred sign, max 640px, margin 0 auto 40px, radius 4px, box-shadow 0 3px 8px rgba(10,14,6,.45)'
+    width: 'full width on a phone; from 48em a centred sign, max 640px, margin 0 auto 40px, no radius (it would not clip the border-image edge), box-shadow 0 3px 8px rgba(10,14,6,.45)'
     forced-colors: '1px CanvasText border, no image'
   field:
     background: '{colors.field-surface}'
@@ -455,7 +455,7 @@ The palette was chosen over six render rounds from colours sampled in the couple
 | `nav-green` | `#56634D` | The flat sticky nav bar: the measured average of the textured page, so bar and page match (R3). | Anything but the nav bar. |
 | `wood` | `#57402F` | The flat colour behind the walnut plaque on the nav «Svar» and the bottom sheet's primary button and behind the footer sign's grain, shown until they load or if they fail (R4, round three): the old plank's average, close to the new wood's (`#553D30` and `#5A4132`). | Text; any other surface. |
 | `green-dark` | `#344628` | Primary button fill (except the front page's bottom-sheet button, wood since round three), focus ring on panels, A2 attention-panel top rule and answer-progress bar fill. *(The nav «Svar» was green-dark until 2026-12-08, then the wooden plank, and since round three the walnut plaque; the footer band was green-dark until round three, now the wood sign.)* | A page background (round 6 dark page rejected). |
-| `green-dark-hover` | `#2C3A20` | Primary button hover/pressed; 10.49:1 with cream text. Too close to `green-dark` (1.18:1) to be the only tap feedback — see Focus ring. | Anything but the pressed button. |
+| `green-dark-hover` | `#2C3A20` | Primary button hover/pressed, except the front page's bottom-sheet button (wood since round three: `brightness(1.12)` on hover, the focus ring on press); 10.49:1 with cream text. Too close to `green-dark` (1.18:1) to be the only tap feedback — see Focus ring. | Anything but the pressed button. |
 | `seal` | `#344628` | The colour the seal image was made to match; used only if the seal has to be drawn without the image (e.g. a simplified favicon). Same value as `green-dark`. | — |
 | `panel-cream` | `#F3EBDB` | All content panels: a warm white, «hakket hvitere» than the earlier havre `#EBE4D5` (R5 of round two, 2026-12-07). | Large areas without texture. |
 | `ink` | `#3B372F` | All text inside panels, including the names and form hints (T2 warm grey, chosen over dark green and walnut). | Text on green. |

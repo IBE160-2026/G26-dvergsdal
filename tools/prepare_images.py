@@ -89,7 +89,7 @@ WOOD_MAX_LUMINANCE = 0.13
 CREAM = (0xF5, 0xEE, 0xDF)  # DESIGN.md colors.cream-on-green, the text on the wood
 # The walnut plaque (egne bilder 23), laid as a border-image behind the nav
 # «Svar» and the front page's primary button: only its two leaf ends are
-# sliced (62px of the 480px file each, in site.css), so they keep their shape
+# sliced (44px of the 480px file each, in site.css), so they keep their shape
 # while the middle stretches. The button is at most about 400px wide.
 BUTTON = ("treknapp.png", OWN_IMAGES / "23-WoodButton.png", 480)
 # The carved sign (egne bilder 24) behind the footer band. Its board, without
