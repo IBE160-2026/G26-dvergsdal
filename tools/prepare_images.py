@@ -78,7 +78,8 @@ FAVICON_BRIGHTNESS = 2.0
 # components), or the source width when the source is smaller.
 CUTOUTS = [
     ("brudeslor.png", MOCKUPS / "brudeslor.png", 448),  # gypsophila, 180px in the RSVP sheet
-    # Corner flowers (egne bilder 19): half the hero sheet, at most 224px wide.
+    # Corner flowers (egne bilder 19): 46 % / 57 % of the hero sheet, about 255px
+    # at most, so the 448px files are about 1.75 times the shown width.
     ("hjorne-oppe.png", MOCKUPS / "hjorne-oppe.png", 448),
     ("hjorne-nede.png", MOCKUPS / "hjorne-nede.png", 448),
     ("ramme-eik.png", MOCKUPS / "ramme-eik.png", 440),  # oak frame (21), 136px on the front page
@@ -125,8 +126,8 @@ SIGN_CORNER_SIZE = (250, 128)
 SIGN_CORNER_FADE = 0.35
 SIGN_CORNER_MOULDING = (17, 5)
 # The sign's grain, edge and corners darkened alike, as if under a 13 % layer
-# of this dark brown (round four, Rikke: «fargen er fin»). It only darkens, so
-# cream keeps its contrast.
+# of this dark brown (round four, Rikke: «fargen er fin»). check_cream_contrast
+# below is what guarantees cream keeps 4.5:1 on every saved file.
 SIGN_SHADE = ((22, 13, 6), 0.13)
 SIGN_CORNERS = {
     "treskilt-oppe-venstre.png": (0, 0),
@@ -407,9 +408,13 @@ def prepare_flower_line() -> None:
     # column with something clearly visible outside them.
     edges = [*range(line.width // 10), *range(line.width - line.width // 10, line.width)]
     rows = [y for y in range(line.height) if any(alpha[x, y] > FLOWER_LINE_SEEN for x in edges)]
+    if not rows:
+        raise SystemExit(f"{source.name}: no straight line found in the outer tenth on each side")
     top, bottom = min(rows) - FLOWER_LINE_GLOW, max(rows) + FLOWER_LINE_GLOW
     outside = (*range(top), *range(bottom + 1, line.height))
     bouquet = [x for x in range(line.width) if any(alpha[x, y] > FLOWER_LINE_SEEN for y in outside)]
+    if not bouquet:
+        raise SystemExit(f"{source.name}: no bouquet found above or below the straight line")
     straight = Image.new("L", line.size, 255)
     straight.paste(0, (min(bouquet), 0, max(bouquet) + 1, line.height))
     cream = Image.new("RGBA", line.size, (*LINE_CREAM, 255))
