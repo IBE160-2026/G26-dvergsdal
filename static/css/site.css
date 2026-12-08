@@ -726,8 +726,10 @@ a:active {
  * the names; the invites line; a swelled rule; date and place in
  * letter-spaced small capitals; a second rule; the short deadline line. The
  * gypsophila branches lie in the top-left and bottom-right corners, 46 % of
- * the sheet wide (62 % on a tall screen; larger in rounds three and four,
- * measured clear of the text at 320, 360 and 390px, short and tall) and a
+ * the sheet wide (57 % on a tall screen; larger in rounds three and four,
+ * measured clear of the text at 320, 360 and 390px, short and tall: 57 % is
+ * the largest size clear of «Svar sendt … · Se svaret» for an answered
+ * household, and Rikke chose equal corners, 2026-12-08) and a
  * little over its edge onto the green, behind the text
  * (z-index -1 puts them above the sheet's own layer, which comes first, and
  * under everything in the flow). The sheet is a size container, so the names
@@ -829,14 +831,6 @@ a:active {
   }
 
   .hero__corner {
-    width: 62%;
-  }
-
-  /* The bottom corner stops at 57 % (round four): from 58 % its petals reach
-   * under «Svar sendt … · Se svaret» for a household that has answered
-   * (alpha 6 at 390 x 844, 252 at 62 %), a longer line than Mona's
-   * «Svar innen …» in the prototype. */
-  .hero__corner--bottom {
     width: 57%;
   }
 

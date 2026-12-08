@@ -928,9 +928,10 @@ def test_hero_corners_lie_behind_the_text_and_grow_on_tall_screens():
     """Round two, R7, DESIGN.md components.hero-corner and Design Notes: the
     corner branches are absolutely placed a little past the sheet's edge, behind
     the text (z-index -1, never above it), 46 % of the sheet on short screens so
-    they stay clear of the deadline line, and 62 % from 43.75em tall (larger in
-    rounds three and four, measured clear of the text in MT-142 and MT-144; the
-    bottom one stops at 57 % there, clear of «Se svaret» for an answered household);
+    they stay clear of the deadline line, and 57 % from 43.75em tall (larger in
+    rounds three and four, measured clear of the text in MT-142 and MT-144: the
+    largest size clear of «Se svaret» for an answered household, both corners
+    alike by Rikke's choice);
     the front page clips them at the screen edge so nothing scrolls sideways."""
     css = _css()
     corner = _declarations(css, ".hero__corner")
@@ -938,8 +939,7 @@ def test_hero_corners_lie_behind_the_text_and_grow_on_tall_screens():
     assert "z-index: -1;" in corner
     assert "width: 46%;" in corner
     tall = _block(css, "@media (min-height: 43.75em)")
-    assert "width: 62%;" in _bodies(tall, ".hero__corner")
-    assert "width: 57%;" in _bodies(tall, ".hero__corner--bottom")
+    assert "width: 57%;" in _bodies(tall, ".hero__corner")
     assert "top: -18px;" in _declarations(css, ".hero__corner--top")
     assert "left: -12px;" in _declarations(css, ".hero__corner--top")
     assert "bottom: -18px;" in _declarations(css, ".hero__corner--bottom")
