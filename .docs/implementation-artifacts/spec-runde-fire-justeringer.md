@@ -101,6 +101,28 @@ context:
 
 ## Review Triage Log
 
+Three reviewers (blind hunter, edge-case hunter, verification gap) on the diff fb9b960..HEAD, 2026-12-08. Patches fixed in 4466a16.
+
+| # | Finding | Verdict | Route | Evidence |
+|---|---|---|---|---|
+| 1 | No test checks that `treknapp-nav.png` is taller than `treknapp.png`, which the smaller leaves depend on | medium | patch | A no-op `taller()` would bring back the large leaves with every test green; the test now pins 82 and 96 rows. |
+| 2 | No test checks the flower line's cream recolouring | medium | patch | Tests read only alpha; new test: the outer columns are cream and the middle is not. |
+| 3 | Nothing pins the sign's darkening | medium | patch | Round three's files (5.07:1) passed the 4.5 floor; new floor of 5.9:1 on the edge and the corners. The JPEG grain stays covered only by the script (existing deferred item from round three). |
+| 4 | `prepare_flower_line()` raised a bare ValueError on a changed source | low | patch | Now a clear SystemExit. |
+| 5 | Stale size text (README, `CUTOUTS`, `TARGETS`: «half the sheet, 224px»); epics said the edges are unchanged; the DESIGN Wood button row; the `SIGN_SHADE` comment; entry 25 in egne-bilder | low | patch | Docs now agree with 46 % / 57 %, the darkened edge and the nav plaque. |
+| 6 | MT-144 mixed the Playwright run with the phone test and gave no verdict on the flower line, sign or footer | low | patch | Verdicts added; MT-145 is the phone test, not run yet. |
+| 7 | `maal-runde-fire.py` had no usage line and crashed without an argument | low | patch | Docstring with usage and a clear message. |
+| 8 | Corners not measured with the deadline passed, at 180 × 320 or 1280 × 800 | medium | patch, then defer | Measured: everything is clear except Mona with the deadline passed at 1280 × 800 (alpha 252 under «Ring oss»). It is the same with round three's 40 % / 56 % (also 252), so it is not caused by this change. Deferred. |
+| 9 | Mona's hero ends at 578.6px with the deadline passed at 320 × 568 and 360 × 560 | medium | defer | The same before round three (753c51f); the longer deadline-passed line causes it, not the corners. Deferred. |
+| 10 | The nav leaves are stretched about 1.34× vertically, against «undistorted» | false | reject | The same geometry as `svar-blader.jpg`, which Rikke approved («ble bra!»). |
+| 11 | `taller()` stretches rows that may hold leaves | false | reject | Rows 37–45 lie between the top and bottom leaves (leaves at about 5–35 and 47–77). |
+| 12 | The nav plaque's top and bottom moulding is about 14 % thinner | low | reject | Part of the approved sample; the edge keeps its shape. |
+| 13 | The olive straight line under the bouquet is not recoloured | low | reject | Hidden among the stems and flowers in the rendered page; checked in the screenshots. |
+| 14 | Test helpers: duplicated chunk loop, filter byte above 4, non-square corner | low | reject | Correct for the committed files; hardening adds code without a real case. |
+| 15 | No test ties the flower line's `height` attribute to the file | low | reject | `height: auto` in CSS, so no distortion; a layout-shift test would be speculative. |
+| 16 | Hard-coded rows (37, 46) and a horizontal line assumed in the script | low | reject | Only a new source would break them, and the files are checked visually when Rikke replaces an image. |
+| 17 | Spec Change Log empty; reproducibility not shown | — | reject | The fix would edit this spec; the implementer reported a byte-identical second run, re-run below. |
+
 ## Verification
 
 **Commands:**

@@ -781,3 +781,12 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 - source_spec: `.docs/implementation-artifacts/spec-runde-tre-justeringer.md`
   summary: NFR-7 (front page usable in under 3 s on 4G) is argued, not measured, for the 450 KB image budget with the footer sign's six images.
   evidence: Blind-hunter review (medium, unverified). CSS backgrounds on the always-rendered footer load with the page and compete with the fonts and hero; a throttled 4G measurement recorded in the manual test plan would settle it.
+
+## From round four, 2026-12-08
+
+- source_spec: `.docs/implementation-artifacts/spec-runde-fire-justeringer.md`
+  summary: With the deadline passed, an unanswered household's hero on a PC (1280 × 800) has the bottom gypsophila corner under the end of «Svarfristen gikk ut … · Ring oss».
+  evidence: Measured in the round-four review (alpha 252 at 57 %, and the same at round three's 56 %), so the problem is older. Only after the deadline, on wide screens. A smaller bottom corner in the expired state, or the line wrapping earlier, would fix it; Rikke should see it first.
+- source_spec: `.docs/implementation-artifacts/spec-runde-fire-justeringer.md`
+  summary: With the deadline passed, an unanswered household's hero ends at 578.6px at 320 × 568 and 360 × 560, below the 552px fold budget.
+  evidence: Measured in the round-four review; the same before round three (753c51f). The longer deadline-passed line causes it.
