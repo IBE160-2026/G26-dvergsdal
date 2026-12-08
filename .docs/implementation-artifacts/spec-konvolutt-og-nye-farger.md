@@ -48,6 +48,10 @@ This is the envelope reveal that the PRD (3.3), EXPERIENCE.md (G13, *Envelope re
 
 </frozen-after-approval>
 
+## Split on 2026-12-08
+
+Rikke split this spec in three. Part A, the new look from round two, is built in [spec-runde-to-nytt-utseende.md](spec-runde-to-nytt-utseende.md). Part B, the envelope reveal, and part C, the envelope as the link preview, are in [deferred-work.md](deferred-work.md) and get their own specs. The decisions below stay the record for all three.
+
 ## Round two: what Rikke changed later on 2026-12-07
 
 After the spec above was approved, Rikke went through 44 more prototype rounds the same evening (`konvolutt-15` to `konvolutt-58-*.html`) and changed the page around the envelope. She renegotiated the intent herself, so the decisions below **replace** the ones they name. The reference for the page is now [konvolutt-58-brudeslorhjorner.html](../planning-artifacts/ux-designs/ux-aill-handle-it-2026-11-10/.working/konvolutt-58-brudeslorhjorner.html). The envelope, its animation and the cover screen are still as in `konvolutt-14-gyllen.html` and decisions 1–5 and 12.
