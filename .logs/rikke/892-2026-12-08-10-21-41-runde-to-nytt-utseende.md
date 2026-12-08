@@ -37,4 +37,4 @@ Rikke startet `/bmad-build` og valgte å fortsette den eneste aktive specen, [sp
 
 ### Åpne punkter
 - **Rikke:** se det nye utseendet på telefonen etter deploy (MT-141), både forsida før og etter svar og «Praktisk».
-- Hjørnebukettene er 34 % av arket på lave skjermer (under 43,75em), ikke 50 % som i prototypen, slik at de ikke dekker «Se svaret». **Rikke** bør se om det er greit.
+- Hjørnebukettene er 34 % av arket på lave skjermer (under 43,75em), ikke 50 % som i prototypen, slik at de ikke dekker «Se svaret». Rikke godtok dette på spørsmålet «Er det greit at hjørnebukettene er litt mindre på lave skjermer?» med «ja» (2026-12-08).

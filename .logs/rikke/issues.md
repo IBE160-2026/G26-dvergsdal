@@ -200,4 +200,4 @@
 - [ ] 2026-12-08 [konvolutt-og-nye-farger](893-2026-12-07-10-37-18-konvolutt-og-nye-farger.md) — Lag spec for og bygg del B, konvoluttåpningen med nytt segl (deferred-work.md).
 - [ ] 2026-12-08 [konvolutt-og-nye-farger](893-2026-12-07-10-37-18-konvolutt-og-nye-farger.md) — Lag spec for og bygg del C, konvolutten i lenkeforhåndsvisningen; **Rikke** velger bakgrunnen.
 - [ ] 2026-12-08 [runde-to-nytt-utseende](892-2026-12-08-10-21-41-runde-to-nytt-utseende.md) — **Rikke:** se det nye utseendet på telefonen etter deploy (MT-141).
-- [ ] 2026-12-08 [runde-to-nytt-utseende](892-2026-12-08-10-21-41-runde-to-nytt-utseende.md) — **Rikke:** godta eller avvis at hjørnebukettene er 34 % av arket på lave skjermer (ikke 50 % som i prototypen), så de ikke dekker «Se svaret».
+- [x] 2026-12-08 [runde-to-nytt-utseende](892-2026-12-08-10-21-41-runde-to-nytt-utseende.md) — **Rikke:** godta eller avvis at hjørnebukettene er 34 % av arket på lave skjermer (ikke 50 % som i prototypen), så de ikke dekker «Se svaret». (løst 2026-12-08: Rikke: «ja»)
