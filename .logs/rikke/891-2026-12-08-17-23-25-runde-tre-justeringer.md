@@ -34,3 +34,22 @@ Rikke startet `/bmad-build` og valgte å bygge den godkjente specen for runde tr
 - **Rikke:** test runde tre på telefonen etter deploy (MT-143). Se særlig om bladendene på «Svar»-knappene ser fine ut med 18px, og om navet holder seg på én linje.
 - Sett demoen tilbake (Mona står som svart fra forrige testrunde). Punktet står allerede i lista.
 - Utsatt i deferred-work: en test av kremkontrasten på `treskilt.jpg` og en måling av NFR-7 med budsjettet på 450 KB.
+
+## 2026-12-08 kl. 19:20 — Rikke
+
+### Oppgave
+«sett demoen tilbake. og er alt da klart for mobiltest?»
+
+### Plan
+- Sjekke at demoen allerede kjører runde tre, og la Rikke kjøre `seed_testdata` mot demodatabasen. Adressen er et passord, så hun kjørte kommandoene i sin egen terminal etter README.
+- Sjekke resultatet på demoen etterpå.
+
+### Resultat
+- Demoen kjørte allerede runde tre (`site.css` med treknapp og treskilt), men Mona sto som svart.
+- Første forsøk stoppet med «server closed the connection unexpectedly». Siden `seed_testdata` kjører i én transaksjon, ble ingenting lagret. Claude viste til README: bruk Neons direkte adresse uten `-pooler`, og sjekk vertsnavnet med `$env:DATABASE_URL.Split('@')[1]` før kjøring. Andre forsøk gikk gjennom.
+- Sjekket på demoen: Mona får igjen «Svar på invitasjonen», med frist torsdag 7. januar 2027 kl. 23:59.
+- Svarfristen ble **ikke** satt til 1. mars 2027. Rikke valgte å vente til tilbakestillingen rett før innlevering, siden demoen uansett skal settes tilbake da (punktet fra 2026-12-05 står åpent i `issues.md`). Fram til da stemmer ikke README helt, der det står 1. mars.
+- Demoen er klar for mobiltesten MT-143.
+
+### Åpne punkter
+- Ingen nye. Mobiltesten (MT-143) og tilbakestillingen før innlevering med frist 1. mars 2027 står allerede i lista.
