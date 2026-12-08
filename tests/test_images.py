@@ -9,6 +9,7 @@ the cutouts, the size budget, the README listing every file, `alt` on every
 
 import re
 import struct
+import zlib
 from pathlib import Path
 
 import pytest
@@ -51,13 +52,16 @@ TARGETS = {
     "brudeslor.png": 448,
     "hjorne-oppe.png": 448,  # corner branches, at most half the 448px hero sheet
     "hjorne-nede.png": 448,
-    "blomsterlinje.png": 592,  # flower line, 296px
+    "blomsterlinje.png": 592,  # flower line (egne bilder 25 since round four), 296px
     "ramme-eik.png": 440,  # oak frame, 136px on the front page
     "blonde.png": 320,  # lace frame, 220px on the info sheets (the source is 320)
-    "treknapp.png": 480,  # the walnut plaque behind «Svar» and the primary button
+    "treknapp.png": 480,  # the walnut plaque behind the bottom sheet's primary button
+    "treknapp-nav.png": 480,  # the same plaque, taller, behind the nav «Svar» (round four)
     "treskilt.jpg": 1040,  # the footer sign's grain, at most 640px wide
     "treskilt-kant.png": 228,  # the sign's moulded edge, a 7px border-image
-    "treskilt-oppe-venstre.png": 128,  # the sign's carved-leaf corners, 64px
+    # The sign's carved-leaf corners, 36px since round four; kept at 128px, the
+    # size the fade and the moulding mask are drawn at.
+    "treskilt-oppe-venstre.png": 128,
     "treskilt-oppe-hoyre.png": 128,
     "treskilt-nede-venstre.png": 128,
     "treskilt-nede-hoyre.png": 128,
@@ -193,6 +197,80 @@ def test_cream_reads_on_every_colour_of_the_wood(name):
         rgb = palette[3 * entry : 3 * entry + 3]
         shown = tuple((c * a + w * (255 - a)) / 255 for c, w in zip(rgb, wood, strict=True))
         assert (cream + 0.05) / (_luminance(shown) + 0.05) >= 4.5, (entry, shown)
+
+
+def _png_alpha_rows(name: str) -> list[list[int]]:
+    """The alpha of every pixel of an 8-bit palette PNG, row by row: the IDAT
+    data inflated and unfiltered (PNG filters 0-4), each index looked up in tRNS."""
+    data = (IMG_DIR / name).read_bytes()
+    width, height = struct.unpack(">II", data[16:24])
+    assert data[24] == 8, "8-bit"
+    assert data[25] == 3, "palette"
+    assert data[28] == 0, "not interlaced"
+    idat, alpha, index = b"", b"", len(PNG_MAGIC)
+    while index + 8 <= len(data):
+        length = struct.unpack(">I", data[index : index + 4])[0]
+        kind, payload = data[index + 4 : index + 8], data[index + 8 : index + 8 + length]
+        idat += payload if kind == b"IDAT" else b""
+        alpha = payload if kind == b"tRNS" else alpha
+        index += 12 + length
+    raw, rows, previous = zlib.decompress(idat), [], [0] * width
+    for y in range(height):
+        kind, line = raw[y * (width + 1)], list(raw[y * (width + 1) + 1 : (y + 1) * (width + 1)])
+        for x in range(width):
+            left = line[x - 1] if x else 0
+            up, up_left = previous[x], previous[x - 1] if x else 0
+            if kind == 1:
+                line[x] = (line[x] + left) & 0xFF
+            elif kind == 2:
+                line[x] = (line[x] + up) & 0xFF
+            elif kind == 3:
+                line[x] = (line[x] + (left + up) // 2) & 0xFF
+            elif kind == 4:
+                guess = left + up - up_left
+                near = min((abs(guess - left), 0, left), (abs(guess - up), 1, up))
+                near = min(near, (abs(guess - up_left), 2, up_left))
+                line[x] = (line[x] + near[2]) & 0xFF
+        rows.append([alpha[i] if i < len(alpha) else 255 for i in line])
+        previous = line
+    return rows
+
+
+SIGN_CORNERS = {
+    "treskilt-oppe-venstre.png": (0, 0),
+    "treskilt-oppe-hoyre.png": (1, 0),
+    "treskilt-nede-venstre.png": (0, 1),
+    "treskilt-nede-hoyre.png": (1, 1),
+}
+
+
+@pytest.mark.parametrize(("name", "corner"), SIGN_CORNERS.items())
+def test_sign_corners_carry_no_moulding_of_their_own(name, corner):
+    """Round four, DESIGN.md footer-band: each carved-leaf corner is transparent
+    along its two outer sides, where the board's moulding lay (the outer 17px of
+    the 128px file), so the sign's own 7px edge is the only edge; the leaves
+    inside are still there."""
+    rows = _png_alpha_rows(name)
+    size = len(rows)
+    right, bottom = corner
+    outer_x = range(size - 17, size) if right else range(17)
+    outer_y = range(size - 17, size) if bottom else range(17)
+    assert all(rows[y][x] == 0 for y in range(size) for x in outer_x)
+    assert all(rows[y][x] == 0 for y in outer_y for x in range(size))
+    inner = rows[size - 30 if bottom else 29][size - 30 if right else 29]
+    assert inner > 128, inner
+
+
+def test_flower_line_is_cut_from_rikkes_transparent_line():
+    """Round four, DESIGN.md flower-line: the flower line is made from egne
+    bilder 25, cut to its opaque box (the first and last columns and rows hold
+    something drawn) and 592px wide, twice the 296px it is shown at."""
+    rows = _png_alpha_rows("blomsterlinje.png")
+    assert len(rows[0]) == 592
+    assert any(rows[0])
+    assert any(rows[-1])
+    assert any(row[0] for row in rows)
+    assert any(row[-1] for row in rows)
 
 
 def test_apple_touch_icon_is_opaque():

@@ -658,12 +658,12 @@ def test_nav_bar_values_follow_design():
     svar = _declarations(css, ".nav-bar__svar")
     for declaration in (
         "min-height: var(--space-target-min);",
-        "padding: 0 12px;",
+        "padding: 0 15px;",
         "font-size: var(--font-size-nav-button);",
     ):
         assert declaration in svar, declaration
     narrower = _block(css, "@media (max-width: 23.9987em)")
-    assert "padding: 0 4px;" in _bodies(narrower, ".nav-bar__svar")
+    assert "padding: 0 7px;" in _bodies(narrower, ".nav-bar__svar")
     assert "treplate" not in css
 
 
@@ -672,8 +672,18 @@ def test_wood_plaque_on_the_nav_svar_and_the_bottom_sheet_primary_button():
     border-image with only its leaf ends sliced (44px of the file, 18px on the
     page), cream text with a soft shadow, no border colour, the wood colour under
     the middle as a fallback; the secondary button and the form pages' buttons
-    keep their own look; forced colours drop the image for a ButtonText border."""
+    keep their own look; forced colours drop the image for a ButtonText border.
+    Round four: the nav «Svar» has its own taller plaque with 15px ends, and its
+    padding keeps it as wide as before (15 + 15, 15 + 7 and 15 + 3px a side for
+    18 + 12, 18 + 4 and 18 + 0)."""
     css = _css()
+    nav = _declarations(css, ".nav-bar__svar")
+    assert "border-width: 0 15px;" in nav
+    assert 'border-image: url("../img/treknapp-nav.png") 0 44 fill / 0 15px stretch;' in nav
+    assert "padding: 0 15px;" in nav
+    narrower = _bodies(_block(css, "@media (max-width: 23.9987em)"), ".nav-bar__svar")
+    assert "padding: 0 7px;" in narrower
+    assert "padding: 0 3px;" in _bodies(_block(css, SMALL_PHONE_QUERY), ".nav-bar__svar")
     for selector in (".nav-bar__svar", ".rsvp .button:not(.button--secondary)"):
         wood = _bodies(css, selector)
         for declaration in (
@@ -696,17 +706,18 @@ def test_wood_plaque_on_the_nav_svar_and_the_bottom_sheet_primary_button():
 def test_footer_band_is_a_carved_wood_sign():
     """Round three, DESIGN.md footer-band: one grain surface laid once with
     `cover` (never repeated), the moulded edge as a 7px border-image, the four
-    carved-leaf corners at 64px; from 48em a centred sign at most 640px wide with
-    a soft shadow; forced colours drop the wood for a CanvasText border."""
+    carved-leaf corners at 36px (64px until round four, when their own moulding
+    went); from 48em a centred sign at most 640px wide with a soft shadow; forced
+    colours drop the wood for a CanvasText border."""
     css = _css()
     footer = _declarations(css, ".footer-band")
     for declaration in (
         "border: 7px solid transparent;",
         'border-image: url("../img/treskilt-kant.png") 14 / 7px stretch;',
-        'url("../img/treskilt-oppe-venstre.png") left top / 64px no-repeat,',
-        'url("../img/treskilt-oppe-hoyre.png") right top / 64px no-repeat,',
-        'url("../img/treskilt-nede-venstre.png") left bottom / 64px no-repeat,',
-        'url("../img/treskilt-nede-hoyre.png") right bottom / 64px no-repeat,',
+        'url("../img/treskilt-oppe-venstre.png") left top / 36px no-repeat,',
+        'url("../img/treskilt-oppe-hoyre.png") right top / 36px no-repeat,',
+        'url("../img/treskilt-nede-venstre.png") left bottom / 36px no-repeat,',
+        'url("../img/treskilt-nede-hoyre.png") right bottom / 36px no-repeat,',
         'var(--color-wood) url("../img/treskilt.jpg") center / cover no-repeat;',
         "color: var(--color-cream-on-green);",
         "text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);",
@@ -736,7 +747,7 @@ def test_small_phones_get_the_tighter_nav_and_hero_padding():
     assert "padding: 8px 10px 8px 12px;" in _bodies(small, ".nav-bar__inner")
     assert "gap: 0 8px;" in _bodies(small, ".nav-bar__words")
     assert "gap: 4px;" in _bodies(small, ".nav-bar__inner")
-    assert "padding: 0;" in _bodies(small, ".nav-bar__svar")
+    assert "padding: 0 3px;" in _bodies(small, ".nav-bar__svar")
     hero_small = "padding-inline: var(--space-hero-padding-inline-small-phone);"
     assert hero_small in _bodies(small, ".hero")
     narrow = _block(css, NARROW_QUERY)
@@ -916,17 +927,19 @@ def test_photo_frame_window_is_6_5_percent_in():
 def test_hero_corners_lie_behind_the_text_and_grow_on_tall_screens():
     """Round two, R7, DESIGN.md components.hero-corner and Design Notes: the
     corner branches are absolutely placed a little past the sheet's edge, behind
-    the text (z-index -1, never above it), 40 % of the sheet on short screens so
-    they stay clear of the deadline line, and 56 % from 43.75em tall (a little
-    larger in round three, measured clear of the text in MT-142);
+    the text (z-index -1, never above it), 46 % of the sheet on short screens so
+    they stay clear of the deadline line, and 62 % from 43.75em tall (larger in
+    rounds three and four, measured clear of the text in MT-142 and MT-144; the
+    bottom one stops at 57 % there, clear of «Se svaret» for an answered household);
     the front page clips them at the screen edge so nothing scrolls sideways."""
     css = _css()
     corner = _declarations(css, ".hero__corner")
     assert "position: absolute;" in corner
     assert "z-index: -1;" in corner
-    assert "width: 40%;" in corner
+    assert "width: 46%;" in corner
     tall = _block(css, "@media (min-height: 43.75em)")
-    assert "width: 56%;" in _bodies(tall, ".hero__corner")
+    assert "width: 62%;" in _bodies(tall, ".hero__corner")
+    assert "width: 57%;" in _bodies(tall, ".hero__corner--bottom")
     assert "top: -18px;" in _declarations(css, ".hero__corner--top")
     assert "left: -12px;" in _declarations(css, ".hero__corner--top")
     assert "bottom: -18px;" in _declarations(css, ".hero__corner--bottom")
