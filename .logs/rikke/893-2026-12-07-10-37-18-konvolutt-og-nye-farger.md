@@ -50,3 +50,26 @@ Hva KI foreslo, og hvordan Rikke styrte det:
 
 ### Åpne punkter
 - Bygg runde to i specen (R1–R11) sammen med konvoluttåpningen.
+
+## 2026-12-08 kl. 08:31 — Rikke
+
+### Oppgave
+Rikke startet `/bmad-build` for å bygge konvolutt-specen. To valg underveis, ordrett: «Bygg konvolutt-specen» og, om de løse forsøksbildene i `egne-bilder/`, «Rydd i mappa. behold det som brukes, og fjern det som ikke brukes. nummerer osv». Til oppdelingen svarte hun «Del i tre, A først», og til specen «Godkjenn og stopp».
+
+### Plan
+- Rydde `egne-bilder/` før byggingen, og jobbe i en egen worktree (`AI'll handle it-konvolutt`, grenen `feature/konvolutt-og-nye-farger`).
+- bmad-build steg 1–2: undersøke koden og skrive en spec som oppfyller «Ready for Development».
+- Spec for del A: [spec-runde-to-nytt-utseende](../../.docs/implementation-artifacts/spec-runde-to-nytt-utseende.md).
+
+### Resultat
+- **Bildemappa:** 56 forsøksbilder uten nummer flyttet til papirkurven (ikke slettet for godt, de var aldri i git). Alle valgte bilder fantes allerede som 15–22, og specen sa at forsøkene skulle holdes utenfor git. To av dem var Rikkes lange akvareller, forkastet som sidebakgrunn (R1). Igjen står 01–22 uten hull og `egne-bilder.md`.
+- **KI-forslag, godtatt:** KI så at specen egentlig rommer tre leveranser og over 1600 tokens, og foreslo å dele den: A (nytt utseende fra runde to), B (konvoluttåpningen og nytt segl) og C (konvolutten i lenkeforhåndsvisningen). Rikke valgte å bygge A først. B og C står i `deferred-work.md`, og den opprinnelige specen har fått en lapp om delingen (commit `635eaa6`).
+- **Spec for del A** skrevet og godkjent, status `ready-for-dev` (commit `4b62289`). Beslutninger KI tok selv og skrev ned der: den andre streken står over svarlinja i alle tre tilstander; `.lace-frame` får nytt navn, `.photo-frame`; de godkjente utklippene fra `.working/` flyttes til `mockups/`; de ubrukte `segl.png`, `lilje-*` og `blonde.png` fjernes fra `static/img/`.
+- **Funn:** Kremfarget tekst på treplaten bak «Svar» har bare 2,5:1 på de lyseste flekkene. Specen sier at bare de lyseste flekkene dempes, så kontrasten blir minst 4,5:1. Alle de andre nye fargeparene er regnet ut og holder (for eksempel 4,97:1 krem på `#5D6A54` og 9,99:1 blekk på `#F3EBDB`).
+- **Funn:** `cutout-hjorner-brudeslor.py` leste et av forsøksbildene som ble fjernet. Specen peker det om til `19-CornerFlowers.jpg`.
+- Ingen kode i nettsiden er endret ennå.
+
+### Åpne punkter
+- Bygg del A: [spec-runde-to-nytt-utseende](../../.docs/implementation-artifacts/spec-runde-to-nytt-utseende.md) (ny bmad-build-økt).
+- Lag spec for og bygg del B, konvoluttåpningen med nytt segl (deferred-work.md).
+- Lag spec for og bygg del C, konvolutten i lenkeforhåndsvisningen (deferred-work.md). **Rikke** velger bakgrunnen der.
