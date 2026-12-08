@@ -312,7 +312,7 @@ Kjør aldri `seed_testdata` med adressen til den ekte databasen. Kommandoen stop
 │   ├── css/style-sample.css  Oppsettet for stilprøven /stil/, lastes bare der
 │   ├── js/                   Små skript som gjør sidene bedre, men ikke er nødvendige (alt virker uten JavaScript): totalsummen mens gjesten velger, «Sender …», «Kopier», varsel når man forlater skjemaet, og bekreftelser i admin
 │   ├── fonts/                Imperial Script og EB Garamond som WOFF2, med lisens og README
-│   └── img/                  Rikkes bilder (blomster, eikeramme, treplate, illustrasjon, foto, ikoner), med README
+│   └── img/                  Rikkes bilder (blomster, eikeramme, blonderamme, treknapp, treskilt, illustrasjon, foto, ikoner), med README
 ├── tests/                    pytest-testene, én fil per område (for eksempel test_admin_payments.py, test_consent_withdrawal.py og test_guest_moves.py). test_expected_results.py sjekker tallene mot fasiten, og test_architecture_imports.py passer på at modulene ikke importerer hverandre på tvers
 ├── tools/                    Hjelpeskript for utviklere: prepare_images.py lager bildene i static/img/
 ├── docs/                     Referansestoff: sensorveiledningen og manuell testplan

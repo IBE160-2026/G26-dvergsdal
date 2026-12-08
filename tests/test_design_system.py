@@ -464,9 +464,9 @@ def test_paper_sheet_draws_everything_on_a_layer_behind_the_content():
     """UX-DR3, DESIGN.md components.paper-sheet: cream, 5px corners, the sheet
     texture and the edge-b3 filter sit on `::before` behind the content; the
     sheet itself is never filtered, so text and focus rings stay sharp. The only
-    other filters are the photo frame's drop shadow (DESIGN.md > Elevation &
-    Depth), which holds no text, and the «Svar» plank's hover, which lightens the
-    wood and its cream word together (round two, R4, R8)."""
+    other filters are the photo and lace frames' drop shadows (DESIGN.md >
+    Elevation & Depth), which hold no text, and the wood plaque's drop shadow,
+    whose hover lightens the wood and its cream word together (round three)."""
     css = _css()
     sheet = _declarations(css, ".paper-sheet")
     assert "position: relative;" in sheet
@@ -491,10 +491,15 @@ def test_paper_sheet_draws_everything_on_a_layer_behind_the_content():
         match = filter_declaration.search(body)
         assert match, f"{rule} has a *-filter but no filter: {body}"
         filtered[rule] = match.group(1)
+    wood = ".nav-bar__svar,\n.rsvp .button:not(.button--secondary)"
     assert filtered == {
         ".paper-sheet::before": "url(#edge-b3)",
-        ".nav-bar__svar:hover": "brightness(1.12)",
+        wood: "drop-shadow(0 2px 3px rgba(10, 14, 6, 0.35))",
+        wood.replace(",", ":hover,") + ":hover": (
+            "drop-shadow(0 2px 3px rgba(10, 14, 6, 0.35)) brightness(1.12)"
+        ),
         ".photo-frame__frame": "drop-shadow(0 2px 3px rgba(10, 14, 6, 0.4))",
+        ".lace-frame__lace": "drop-shadow(0 1px 1.5px rgba(10, 14, 6, 0.35))",
     }
 
 
@@ -628,9 +633,9 @@ def test_cream_hairlines_share_one_property_equal_to_the_token():
 def test_nav_bar_values_follow_design():
     """UX-DR6, UX-DR11, DESIGN.md components.nav-bar, nav-words, nav-svar: flat
     nav-green, 64px, padding 8/12/8/16, the cream hairline, above the content;
-    words 20px apart and at least 44px tall; «Svar» the wooden plank over the
-    flat wood colour, cream with a soft shadow and no border, at least 64 x 44;
-    the current page's word underlined 2px (round two, R3, R4, decision 9)."""
+    words 20px apart and at least 44px tall; «Svar» on the walnut plaque
+    (round three, see the next test), at least 44px tall; the current page's
+    word underlined 2px (round two, R3, decision 9)."""
     css = _css()
     bar = _declarations(css, ".nav-bar")
     for declaration in (
@@ -652,16 +657,73 @@ def test_nav_bar_values_follow_design():
     assert "text-decoration-thickness: 2px;" in current
     svar = _declarations(css, ".nav-bar__svar")
     for declaration in (
-        'background: var(--color-wood) url("../img/treplate.png") center / 100% 100% no-repeat;',
-        "border: 0;",
-        "color: var(--color-cream-on-green);",
-        "text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);",
-        "min-width: 64px;",
         "min-height: var(--space-target-min);",
-        "padding: 0 16px;",
+        "padding: 0 12px;",
         "font-size: var(--font-size-nav-button);",
     ):
         assert declaration in svar, declaration
+    narrower = _block(css, "@media (max-width: 23.9987em)")
+    assert "padding: 0 4px;" in _bodies(narrower, ".nav-bar__svar")
+    assert "treplate" not in css
+
+
+def test_wood_plaque_on_the_nav_svar_and_the_bottom_sheet_primary_button():
+    """Round three, DESIGN.md nav-svar and wood-button: the walnut plaque is a
+    border-image with only its leaf ends sliced (44px of the file, 18px on the
+    page), cream text with a soft shadow, no border colour, the wood colour under
+    the middle as a fallback; the secondary button and the form pages' buttons
+    keep their own look; forced colours drop the image for a ButtonText border."""
+    css = _css()
+    for selector in (".nav-bar__svar", ".rsvp .button:not(.button--secondary)"):
+        wood = _bodies(css, selector)
+        for declaration in (
+            "border: solid transparent;",
+            "border-width: 0 18px;",
+            'border-image: url("../img/treknapp.png") 0 44 fill / 0 18px stretch;',
+            "background: var(--color-wood) padding-box;",
+            "color: var(--color-cream-on-green);",
+            "text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);",
+        ):
+            assert declaration in wood, (selector, declaration)
+        forced = _bodies(_block(css, FORCED_COLORS_QUERY), selector)
+        assert "border: 1px solid ButtonText;" in forced, selector
+        assert "border-image: none;" in forced, selector
+    assert "treknapp" not in _bodies(css, ".button")
+    assert "treknapp" not in _bodies(css, ".button--secondary")
+    assert "background-color: var(--color-green-dark);" in _bodies(css, ".button")
+
+
+def test_footer_band_is_a_carved_wood_sign():
+    """Round three, DESIGN.md footer-band: one grain surface laid once with
+    `cover` (never repeated), the moulded edge as a 7px border-image, the four
+    carved-leaf corners at 64px; from 48em a centred sign at most 640px wide with
+    a soft shadow; forced colours drop the wood for a CanvasText border."""
+    css = _css()
+    footer = _declarations(css, ".footer-band")
+    for declaration in (
+        "border: 7px solid transparent;",
+        'border-image: url("../img/treskilt-kant.png") 14 / 7px stretch;',
+        'url("../img/treskilt-oppe-venstre.png") left top / 64px no-repeat,',
+        'url("../img/treskilt-oppe-hoyre.png") right top / 64px no-repeat,',
+        'url("../img/treskilt-nede-venstre.png") left bottom / 64px no-repeat,',
+        'url("../img/treskilt-nede-hoyre.png") right bottom / 64px no-repeat,',
+        'var(--color-wood) url("../img/treskilt.jpg") center / cover no-repeat;',
+        "color: var(--color-cream-on-green);",
+        "text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);",
+    ):
+        assert declaration in footer, declaration
+    assert "repeat-x" not in footer
+    assert "repeat-y" not in footer
+    wide = _block(css, "@media (min-width: 48em) {\n  .footer-band")
+    for declaration in ("max-width: 640px;", "margin: 0 auto 40px;"):
+        assert declaration in _bodies(wide, ".footer-band"), declaration
+    forced = _bodies(_block(css, FORCED_COLORS_QUERY), ".footer-band")
+    for declaration in (
+        "border: 1px solid CanvasText;",
+        "border-image: none;",
+        "background-image: none;",
+    ):
+        assert declaration in forced, declaration
 
 
 def test_small_phones_get_the_tighter_nav_and_hero_padding():
@@ -673,8 +735,8 @@ def test_small_phones_get_the_tighter_nav_and_hero_padding():
     small = _block(css, SMALL_PHONE_QUERY)
     assert "padding: 8px 10px 8px 12px;" in _bodies(small, ".nav-bar__inner")
     assert "gap: 0 8px;" in _bodies(small, ".nav-bar__words")
-    assert "min-width: 56px;" in _bodies(small, ".nav-bar__svar")
-    assert "padding: 0 12px;" in _bodies(small, ".nav-bar__svar")
+    assert "gap: 4px;" in _bodies(small, ".nav-bar__inner")
+    assert "padding: 0;" in _bodies(small, ".nav-bar__svar")
     hero_small = "padding-inline: var(--space-hero-padding-inline-small-phone);"
     assert hero_small in _bodies(small, ".hero")
     narrow = _block(css, NARROW_QUERY)
@@ -822,17 +884,22 @@ def test_info_sheet_values_follow_design():
     assert "padding-left: 22px;" in _declarations(css, ".info-sheet ul")
 
 
-def test_photo_frame_is_220px_on_the_info_and_story_sheets():
-    """UX-DR9, DESIGN.md photo-frame.widthOnInfoSheet: 220px, centred, 6px above
-    and 14px below on an info sheet, 4px and 16px on the story sheet; the
-    church photo is shifted right as in the approved mockup."""
+def test_lace_frame_is_220px_on_the_info_and_story_sheets():
+    """UX-DR9, DESIGN.md lace-frame (back in round three): 220px, centred, 6px
+    above and 14px below on an info sheet, 4px and 16px on the story sheet; the
+    photo fills the lace's window as before round two (d9e035a); the church
+    photo is shifted right as in the approved mockup."""
     css = _css()
-    assert DESIGN["components"]["photo-frame"]["widthOnInfoSheet"].startswith("220px")
-    frame = _declarations(css, ".photo-frame--info")
-    assert "width: 220px;" in frame
-    assert "margin: 6px auto 14px;" in frame
-    assert "margin: 4px auto 16px;" in _declarations(css, ".story-sheet .photo-frame--info")
-    assert "object-position: 76% 50%;" in _declarations(css, ".photo-frame__photo--kirka")
+    assert DESIGN["components"]["lace-frame"]["width"].startswith("220px")
+    frame = _declarations(css, ".lace-frame")
+    for declaration in ("width: 220px;", "margin: 6px auto 14px;", "aspect-ratio: 932 / 901;"):
+        assert declaration in frame, declaration
+    photo = _declarations(css, ".lace-frame__photo")
+    for declaration in ("top: 5.3%;", "left: 5.2%;", "width: 89.6%;", "height: 89.4%;"):
+        assert declaration in photo, declaration
+    assert "margin: 4px auto 16px;" in _declarations(css, ".story-sheet .lace-frame")
+    assert "object-position: 76% 50%;" in _declarations(css, ".lace-frame__photo--kirka")
+    assert "photo-frame--info" not in css
 
 
 def test_photo_frame_window_is_6_5_percent_in():
@@ -844,22 +911,22 @@ def test_photo_frame_window_is_6_5_percent_in():
     photo = _declarations(css, ".photo-frame__photo")
     for declaration in ("top: 6.5%;", "left: 6.5%;", "width: 87%;", "height: 87%;"):
         assert declaration in photo, declaration
-    assert "lace-frame" not in css
 
 
 def test_hero_corners_lie_behind_the_text_and_grow_on_tall_screens():
     """Round two, R7, DESIGN.md components.hero-corner and Design Notes: the
     corner branches are absolutely placed a little past the sheet's edge, behind
-    the text (z-index -1, never above it), 34 % of the sheet on short screens so
-    they stay clear of the deadline line, and half the sheet from 43.75em tall;
+    the text (z-index -1, never above it), 40 % of the sheet on short screens so
+    they stay clear of the deadline line, and 56 % from 43.75em tall (a little
+    larger in round three, measured clear of the text in MT-142);
     the front page clips them at the screen edge so nothing scrolls sideways."""
     css = _css()
     corner = _declarations(css, ".hero__corner")
     assert "position: absolute;" in corner
     assert "z-index: -1;" in corner
-    assert "width: 34%;" in corner
+    assert "width: 40%;" in corner
     tall = _block(css, "@media (min-height: 43.75em)")
-    assert "width: 50%;" in _bodies(tall, ".hero__corner")
+    assert "width: 56%;" in _bodies(tall, ".hero__corner")
     assert "top: -18px;" in _declarations(css, ".hero__corner--top")
     assert "left: -12px;" in _declarations(css, ".hero__corner--top")
     assert "bottom: -18px;" in _declarations(css, ".hero__corner--bottom")

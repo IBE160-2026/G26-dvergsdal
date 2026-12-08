@@ -772,3 +772,12 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 - source_spec: `.docs/implementation-artifacts/spec-konvolutt-og-nye-farger.md`
   summary: The green envelope as the link preview (part C, decision 12): render the closed envelope with the seal at 1000 × 525 as the new `og:image`, after Rikke has picked the background from rendered options.
   evidence: Split off on 2026-12-08 with part B. It reuses the envelope SVG from part B, and its background is an open choice for Rikke.
+
+## From round three, 2026-12-08
+
+- source_spec: `.docs/implementation-artifacts/spec-runde-tre-justeringer.md`
+  summary: No automated test checks cream contrast on the footer grain `static/img/treskilt.jpg` (4.65:1, the tightest pair); only `tools/prepare_images.py` decodes it and checks.
+  evidence: Verification-gap review (medium). Tests run without Pillow, so a re-exported or hand-edited JPEG with lighter grain would pass every test. A test with Pillow as a dev dependency, or a pinned hash of the file, would close it.
+- source_spec: `.docs/implementation-artifacts/spec-runde-tre-justeringer.md`
+  summary: NFR-7 (front page usable in under 3 s on 4G) is argued, not measured, for the 450 KB image budget with the footer sign's six images.
+  evidence: Blind-hunter review (medium, unverified). CSS backgrounds on the always-rendered footer load with the page and compete with the fonts and hero; a throttled 4G measurement recorded in the manual test plan would settle it.

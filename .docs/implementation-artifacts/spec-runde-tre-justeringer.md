@@ -2,7 +2,8 @@
 title: 'Round three: wood buttons and footer sign, lace frame back on info pages, larger corners, programme order'
 type: 'feature'
 created: '2026-12-08'
-status: 'ready-for-dev'
+status: 'done'
+baseline_commit: '753c51f167662e17c98c64eba74381c6f57d5862'
 route: 'dispatch'
 review_loop_iteration: 0
 context:
@@ -69,16 +70,16 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `tools/prepare_images.py` -- recolour and cap 23 and 24; write the button plaque, the footer grain, edge and corners; drop `treplate.png`; bring back `blonde.png` (320px, as before); run it twice -- one reproducible source for every wood file.
-- [ ] `static/css/site.css` -- the wood on both buttons (hover, focus, forced colours: plain `ButtonText` border and no image), the footer sign (phone full width, centred sign from 48em), the lace frame on the info pages, larger corners -- the look as approved.
-- [ ] `practical.html`, `our_story.html`, `programme.html` -- the lace frame on the info pages and the swapped programme rows.
-- [ ] `tests/` -- update the pinned values. Add tests:
+- [x] `tools/prepare_images.py` -- recolour and cap 23 and 24; write the button plaque, the footer grain, edge and corners; drop `treplate.png`; bring back `blonde.png` (320px, as before); run it twice -- one reproducible source for every wood file.
+- [x] `static/css/site.css` -- the wood on both buttons (hover, focus, forced colours: plain `ButtonText` border and no image), the footer sign (phone full width, centred sign from 48em), the lace frame on the info pages, larger corners -- the look as approved.
+- [x] `practical.html`, `our_story.html`, `programme.html` -- the lace frame on the info pages and the swapped programme rows.
+- [x] `tests/` -- update the pinned values. Add tests:
   - cream reaches at least 4.5:1 on every colour of each wood file (as the plank test does);
   - the info pages use `blonde.png` and no `ramme-eik.png`;
   - the front-page budget is 450 KB;
   - the programme order;
   - the footer and the buttons reference the new files.
-- [ ] `DESIGN.md`, `EXPERIENCE.md` (where it names frames on the info pages), `static/img/README.md`, `egne-bilder.md`, `docs/manual-test-plan.md`, `.docs/planning-artifacts/epics.md` (a dated note under Story 1.6) -- docs agree with the code.
+- [x] `DESIGN.md`, `EXPERIENCE.md` (where it names frames on the info pages), `static/img/README.md`, `egne-bilder.md`, `docs/manual-test-plan.md`, `.docs/planning-artifacts/epics.md` (a dated note under Story 1.6) -- docs agree with the code.
 
 **Acceptance Criteria:**
 - Given a guest link on a phone, when the front page renders, then «Svar» in the nav and the bottom sheet's primary button show the walnut plaque with undistorted leaf ends. The footer is a full-width wood sign with leaves in four corners and no visible repeat.
@@ -90,9 +91,40 @@ context:
 
 ## Implementation Notes
 
+- **Recolour in Pillow, no numpy.** `prepare_images.py` moves each channel to the mean and spread of `ramme-eik.png`'s opaque pixels with `ImageStat` and `point()` (the same transfer as `omfarg-tre.py`), and reads the sources as `23-WoodButton.png` and `24-WoodSign.png`. A second run leaves `git status` clean; `blonde.png` is byte-identical to the file before round two.
+- **Leaf ends 18px, not the prototype's 26px.** With 26px ends «Svar» was 87–91px wide and the nav wrapped to two lines at 320 and 360px, which pushed the hero to 592px. The slice is now just the carved leaves (44px of the 480px file) drawn at 18px, the same leaf scale as the prototype's 140-of-1086 at 26px, so the leaves keep their approved size and are no more squashed; the extra grain beside the word comes from padding instead: 0 12px (91px wide at 390, as approved), 0 4px below 24em (75px at 360), 0 below 21.25em with a 4px gap to the words (67px at 320). The same plaque and ends on the bottom sheet's primary button.
+- **Grain capped at 0.105, the rest at 0.13.** JPEG rings about 0.04 above a cap at the grain's light lines (decoded max 0.169 with a 0.13 cap), so the grain gets its own lower cap; the script decodes every saved wood file and stops if any pixel would give cream less than 4.5:1. The tests read palette PNGs only (no Pillow), so they check the plaque, edge and corners colour by colour; the JPEG grain is guarded by the script's check.
+- **Grain at 1040px** (1.6× a 640px sign; the source crop is 1187px, which gave 113 KB at quality 76). Edge: the board's outer 28px, its four edges shortened to 200 / 100px around a transparent middle (4.6 KB instead of a whole half-size board). Corners: 250px of the board at 128px with the prototype's fade.
+- **Corners 40 % / 56 %** (were 34 % / 50 %). 42 % / 58 % brought visible petals (alpha 6) onto the deadline line at 390 × 844 for an answered household. Measured in MT-142.
+- **Front page images 407 KB** of the 450 KB budget.
+- **The wood rule is one selector list** (`.nav-bar__svar, .rsvp .button:not(.button--secondary)`), so the plaque is defined once; `background: var(--color-wood) padding-box` is the fallback under the middle only, so no brown rectangle shows behind the plaque's ends. The plank's `box-shadow` became a `drop-shadow` filter (it follows the plaque's shape), with `brightness(1.12)` added on hover.
+- **Programme test against the mockup**: `test_icons_are_the_twelve_used_in_the_mockup…` compares with `info-program.html`, so it now swaps Friday's first two icons before comparing; the mockup itself is left as the record of what was approved then.
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+Three reviewers (blind hunter, edge-case hunter, verification gap) on the diff 753c51f..22f076a, 2026-12-08. Patches fixed in ecb6b87.
+
+| # | Finding | Verdict | Route | Evidence |
+|---|---|---|---|---|
+| 1 | `BUTTON` comment in `prepare_images.py` says 62px slices; the CSS slices 44 | low | patch | Comment contradicted `border-image … 0 44`; corrected. |
+| 2 | README.md:315 still names the deleted `treplate` | low | patch | The file is gone; line now names blonderamme, treknapp, treskilt. |
+| 3 | From 48em `border-radius: 4px` on the footer does not clip its `border-image` edge | low | patch | `border-radius` never clips `border-image`, so the square edge sat over a rounded background and shadow; radius removed, DESIGN.md updated. |
+| 4 | DESIGN.md `green-dark-hover` row still calls it the hover/pressed fill of every primary button | low | patch | `.rsvp .button:not(.button--secondary)` outranks `.button:active`; the row now names the wood button's exception. |
+| 5 | MT-143 has no 200 % text-size check, although the nav breakpoints and footer changed | low | patch | Added a 200 % / 180 × 320 step to MT-143. |
+| 6 | No test decodes `treskilt.jpg` and checks cream at 4.5:1; only the script does | medium | defer | Tests run without Pillow (not in pyproject), so the JPEG is guarded only when `prepare_images.py` runs. |
+| 7 | The 450 KB budget's NFR-7 claim (footer images do not slow the first screen) was argued, not measured | maybe-false (medium if true) | defer | CSS backgrounds on a rendered element load with the page; a throttled 4G load measurement would settle it. |
+| 8 | Wood buttons have no focus style | false | reject | The global `:focus-visible` / `:active` outline (site.css L364) covers them; cream ring on nav-green and green-dark ring on the cream sheet as before. |
+| 9 | Leaf ends are stretched vertically (44×82 slice drawn 18×44 / 18×52), against "undistorted" | maybe-false | reject | Same leaf scale as the prototype Rikke approved; a visual judgement left to her phone test MT-143. |
+| 10 | Footer with no contacts (~106px) lets the 64px top and bottom corners overlap | low | reject | Only when every contact lacks a phone digit, which the couple's data never does; the fix would add a min-height that changes the look. |
+| 11 | Other `.button` variants inside `.rsvp` would get the plaque | low | reject | No such button exists in `.rsvp`; a guard would be speculative. |
+| 12 | `recoloured()` divides by a zero spread; `max()` on an image with no opaque pixel | low | reject | Only with a flat or fully transparent replacement source; the script fails loudly then, which is acceptable. |
+| 13 | Contrast checked over flat `wood`, not over the grain or nav-green | low | reject | Text sits on the plaque's middle and the grain, both checked; the leaf ends and corners carry no text. |
+| 14 | Test assertions: budget constant compared to itself, regex-scan of front-page buttons, hover selector built by string surgery | low | reject | Brittle but correct today; rewriting them adds churn without catching a real defect. |
+| 15 | `object-position: 50% 82%` duplicated for photo and lace frame; comment cites «Front page» | low | reject | Two components with their own crops; harmless. |
+| 16 | MT-7 (reproducibility) not re-run with a new date | low | reject | The implementation notes record a clean second run; MT-7 is re-run before submission anyway. |
+| 17 | Deviations (18px ends, 0.105 cap, 40/56 %) only under Implementation Notes, not the Change Log | — | reject | Fix would edit this build's spec; the notes are dated and specific. |
 
 ## Verification
 

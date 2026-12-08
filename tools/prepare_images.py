@@ -2,17 +2,26 @@
 
 Reads the approved sources in `.docs/planning-artifacts/` and writes every image
 the guest pages use to `static/img/`. Nothing is drawn here: the gypsophila, the
-corner flowers, the flower line, the oak frame, the wooden plank, the seal and
-the programme icons are Rikke's cutouts from the UX work (DESIGN.md > Shapes),
-and the illustration and photos are her own files and the venue's photos
-(permission: EXPERIENCE.md > Inspiration & Anti-patterns).
+corner flowers, the flower line, the oak and lace frames, the seal and the
+programme icons are Rikke's cutouts from the UX work (DESIGN.md > Shapes), the
+walnut plaque and the carved sign are her own images, and the illustration and
+photos are her own files and the venue's photos (permission: EXPERIENCE.md >
+Inspiration & Anti-patterns). The wood is cut and recoloured here, never painted.
 
 The look from round two (spec-runde-to-nytt-utseende.md, 2026-12-08) replaced
 the seal on the hero, the lily garlands and the lace frame with the corner
 flowers (egne bilder 19), the flower line (20), the oak frame (21) and the
-plank behind the nav «Svar» (22), and watercolour 04 with 18 in the hero. The
+plank behind the nav «Svar» (22, gone again in round three), and watercolour
+04 with 18 in the hero. The
 seal stays a source: the tab and home-screen icons are still made from it until
 part B of the envelope spec replaces it.
+
+Round three (spec-runde-tre-justeringer.md, 2026-12-08) brought the lace frame
+(11) back on the info pages, put the walnut plaque (23) behind the nav «Svar»
+and the front page's primary button in place of the plank, and made the
+footer band a carved sign (24). Both wood sources are recoloured here to the
+oak frame's colour and tone, and their lightest grain is capped so cream text
+keeps 4.5:1 on every pixel.
 
 It also writes the link-preview image `forhandsvisning.jpg` (Story 1.4c, FR-4,
 AD-15): a centre crop of watercolour 04 at 1000 x 525 (1.91:1, at least
@@ -36,9 +45,11 @@ Pillow is only needed for this script, never by the app, so it is not a
 project dependency. `static/img/README.md` lists each file with its source.
 """
 
+from functools import cache
+from math import hypot
 from pathlib import Path
 
-from PIL import Image, ImageEnhance, ImageOps
+from PIL import Image, ImageEnhance, ImageOps, ImageStat
 
 ROOT = Path(__file__).resolve().parent.parent
 PLANNING = ROOT / ".docs" / "planning-artifacts"
@@ -64,14 +75,47 @@ CUTOUTS = [
     ("hjorne-oppe.png", MOCKUPS / "hjorne-oppe.png", 448),
     ("hjorne-nede.png", MOCKUPS / "hjorne-nede.png", 448),
     ("blomsterlinje.png", MOCKUPS / "blomsterlinje.png", 592),  # flower line (20), 296px
-    ("ramme-eik.png", MOCKUPS / "ramme-eik.png", 440),  # oak frame (21), 136px / 220px
+    ("ramme-eik.png", MOCKUPS / "ramme-eik.png", 440),  # oak frame (21), 136px on the front page
+    ("blonde.png", MOCKUPS / "blonde.png", 320),  # lace frame (11), 220px on the info pages
 ]
-# The wooden plank behind the nav «Svar» (egne bilder 22, recoloured to the oak
-# frame): 64px wide. Only its lightest grain is pulled down, to at most
-# this relative luminance, so the cream word keeps 4.5:1 on every pixel
-# (DESIGN.md > Contrast pairs); the rest of the wood is untouched.
-PLANK = ("treplate.png", MOCKUPS / "treplate.png", 128)
-PLANK_MAX_LUMINANCE = 0.13
+
+# Wood (round three). The oak frame sets the colour: each wood source is moved,
+# channel by channel, to the mean and spread of the frame's opaque pixels
+# (DESIGN.md > Colors, «no gold»). Then every pixel lighter than this relative
+# luminance is scaled down to it, so cream text keeps 4.5:1 on all of the wood
+# (DESIGN.md > Contrast pairs); the rest of the grain is untouched.
+WOOD_REFERENCE = MOCKUPS / "ramme-eik.png"
+WOOD_MAX_LUMINANCE = 0.13
+CREAM = (0xF5, 0xEE, 0xDF)  # DESIGN.md colors.cream-on-green, the text on the wood
+# The walnut plaque (egne bilder 23), laid as a border-image behind the nav
+# «Svar» and the front page's primary button: only its two leaf ends are
+# sliced (44px of the 480px file each, in site.css), so they keep their shape
+# while the middle stretches. The button is at most about 400px wide.
+BUTTON = ("treknapp.png", OWN_IMAGES / "23-WoodButton.png", 480)
+# The carved sign (egne bilder 24) behind the footer band. Its board, without
+# the transparent margin, is x 23-1749 and y 29-839 of the source.
+SIGN_SOURCE = OWN_IMAGES / "24-WoodSign.png"
+SIGN_BOARD = (23, 29, 1750, 840)
+# The grain: the board without its moulded edge and carved leaves, laid once
+# with `background-size: cover` on a sign at most 640px wide. JPEG, since a
+# palette PNG of grain would pass 100 KB; JPEG rings up to about 0.04 above the
+# cap at the grain's light lines, so the grain gets a lower cap of its own.
+SIGN_GRAIN = ("treskilt.jpg", (270, 60), 1040)
+GRAIN_MAX_LUMINANCE = 0.105
+# The moulded edge, 28px deep in the source, as a border-image 7px wide: the
+# four corners and the four edges, the edges shortened (they stretch anyway)
+# around a transparent middle.
+SIGN_EDGE = ("treskilt-kant.png", 28, 14, (200, 100))
+# The four carved-leaf corners, 250px of the board, 64px on the page, fading
+# into the grain from 65 % of the way out from the corner.
+SIGN_CORNER_SIZE = (250, 128)
+SIGN_CORNER_FADE = 0.35
+SIGN_CORNERS = {
+    "treskilt-oppe-venstre.png": (0, 0),
+    "treskilt-oppe-hoyre.png": (1, 0),
+    "treskilt-nede-venstre.png": (0, 1),
+    "treskilt-nede-hoyre.png": (1, 1),
+}
 ICON_NAMES = [
     "fjelltur",
     "hytte",
@@ -146,6 +190,7 @@ def centred(image: Image.Image, size: int, background: tuple[int, ...]) -> Image
     return canvas
 
 
+@cache
 def _linear(channel: int) -> float:
     """An sRGB channel (0-255) as linear light (WCAG 2.x relative luminance)."""
     value = channel / 255
@@ -173,6 +218,124 @@ def darken_highlights(image: Image.Image, max_luminance: float) -> Image.Image:
     return darkened
 
 
+def luminance(red: int, green: int, blue: int) -> float:
+    """WCAG 2.x relative luminance of an sRGB colour."""
+    return 0.2126 * _linear(red) + 0.7152 * _linear(green) + 0.0722 * _linear(blue)
+
+
+def capped(image: Image.Image, max_luminance: float = WOOD_MAX_LUMINANCE) -> Image.Image:
+    """Wood with its lightest grain capped at `max_luminance`, in the mode it came in."""
+    return darken_highlights(image.convert("RGBA"), max_luminance).convert(image.mode)
+
+
+def opaque(image: Image.Image, threshold: int = 250) -> Image.Image:
+    """A mask of the pixels of `image` whose alpha is above `threshold`."""
+    return image.getchannel("A").point(lambda alpha: 255 if alpha > threshold else 0)
+
+
+def channel_stats(image: Image.Image, mask: Image.Image | None = None) -> list[tuple[float, float]]:
+    """The mean and standard deviation of each RGB channel (under `mask`, if given)."""
+    stat = ImageStat.Stat(image.convert("RGB"), mask)
+    return list(zip(stat.mean, stat.stddev, strict=True))
+
+
+def recoloured(
+    image: Image.Image, source: list[tuple[float, float]], target: list[tuple[float, float]]
+) -> Image.Image:
+    """`image` with each RGB channel moved from the `source` mean and spread to the
+    `target` ones (a per-channel colour transfer); the alpha channel is kept."""
+    bands = list(image.split())
+    for index, ((mean, spread), (new_mean, new_spread)) in enumerate(
+        zip(source, target, strict=True)
+    ):
+        scale = new_spread / spread
+        bands[index] = bands[index].point(
+            lambda value, m=mean, s=scale, n=new_mean: round(min(max((value - m) * s + n, 0), 255))
+        )
+    return Image.merge(image.mode, bands)
+
+
+def sign_edge(wood: Image.Image) -> Image.Image:
+    """The sign's moulded edge for `border-image`: the four corners and the four
+    edges of `wood`, SIGN_EDGE's depth deep, around a transparent middle."""
+    _name, depth, out, (length_x, length_y) = SIGN_EDGE
+    width, height = wood.size
+    edge = Image.new("RGBA", (2 * out + length_x, 2 * out + length_y), (0, 0, 0, 0))
+    pieces = [
+        ((0, 0, depth, depth), (out, out), (0, 0)),
+        ((width - depth, 0, width, depth), (out, out), (out + length_x, 0)),
+        ((0, height - depth, depth, height), (out, out), (0, out + length_y)),
+        (
+            (width - depth, height - depth, width, height),
+            (out, out),
+            (out + length_x, out + length_y),
+        ),
+        ((depth, 0, width - depth, depth), (length_x, out), (out, 0)),
+        ((depth, height - depth, width - depth, height), (length_x, out), (out, out + length_y)),
+        ((0, depth, depth, height - depth), (out, length_y), (0, out)),
+        ((width - depth, depth, width, height - depth), (out, length_y), (out + length_x, out)),
+    ]
+    for box, size, position in pieces:
+        piece = wood.crop(box).resize(size, Image.Resampling.LANCZOS)
+        edge.paste(piece.convert("RGBA"), position)
+    return capped(edge)
+
+
+def sign_corner(wood: Image.Image, right: int, bottom: int) -> Image.Image:
+    """One carved-leaf corner of `wood`, solid at the corner and fading out
+    towards the grain (SIGN_CORNER_FADE)."""
+    size, out = SIGN_CORNER_SIZE
+    left = wood.width - size if right else 0
+    top = wood.height - size if bottom else 0
+    corner = wood.crop((left, top, left + size, top + size))
+    corner = capped(corner.resize((out, out), Image.Resampling.LANCZOS).convert("RGBA"))
+    corner_x, corner_y = (out - 1) * right, (out - 1) * bottom
+    alpha = Image.new("L", (out, out))
+    fade = [
+        (1 - hypot(x - corner_x, y - corner_y) / out) / SIGN_CORNER_FADE
+        for y in range(out)
+        for x in range(out)
+    ]
+    alpha.putdata([round(min(max(value, 0), 1) * 255) for value in fade])
+    corner.putalpha(alpha)
+    return corner
+
+
+def check_cream_contrast(name: str) -> None:
+    """Stop if a saved wood file has a pixel cream would not reach 4.5:1 on (a JPEG
+    may ring above the cap, and a palette may shift a colour)."""
+    limit = (luminance(*CREAM) + 0.05) / 4.5 - 0.05
+    with Image.open(OUT / name) as saved:
+        pixels = saved.convert("RGBA").get_flattened_data()
+        lightest = max(luminance(*pixel[:3]) for pixel in pixels if pixel[3])
+    if lightest > limit:
+        raise SystemExit(f"{name}: lightest pixel {lightest:.4f}, cream needs at most {limit:.4f}")
+
+
+def prepare_wood() -> None:
+    """The walnut button plaque and the footer sign, in the oak frame's colour."""
+    frame = open_rgba(WOOD_REFERENCE)
+    oak = channel_stats(frame, opaque(frame))
+
+    name, source, width = BUTTON
+    plaque = open_rgba(source)
+    plaque = plaque.crop(opaque(plaque, 128).getbbox())
+    stats = channel_stats(plaque, opaque(plaque))
+    save_png(capped(recoloured(scaled(plaque, width), stats, oak)), name)
+
+    board = Image.open(SIGN_SOURCE).convert("RGB").crop(SIGN_BOARD)
+    wood = recoloured(board, channel_stats(board), oak)
+
+    name, (margin_x, margin_y), width = SIGN_GRAIN
+    grain = wood.crop((margin_x, margin_y, wood.width - margin_x, wood.height - margin_y))
+    save_jpeg(capped(scaled(grain, width), GRAIN_MAX_LUMINANCE), name)
+    save_png(sign_edge(wood), SIGN_EDGE[0])
+    for name, (right, bottom) in SIGN_CORNERS.items():
+        save_png(sign_corner(wood, right, bottom), name)
+    for name in (BUTTON[0], SIGN_GRAIN[0], SIGN_EDGE[0], *SIGN_CORNERS):
+        check_cream_contrast(name)
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "ikoner").mkdir(exist_ok=True)
@@ -180,8 +343,7 @@ def main() -> None:
     for name, source, width in CUTOUTS:
         save_png(scaled(open_rgba(source), width), name)
 
-    name, source, width = PLANK
-    save_png(darken_highlights(scaled(open_rgba(source), width), PLANK_MAX_LUMINANCE), name)
+    prepare_wood()
 
     for number, icon in enumerate(ICON_NAMES, start=1):
         name = f"ikon-{number:02d}-{icon}.png"

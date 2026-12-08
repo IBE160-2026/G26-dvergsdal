@@ -35,9 +35,19 @@ FRONT_PAGE = (
     "sted-tunet.jpg",
     "oss-strand.jpg",
 )
-# The image the stylesheet loads on every guest page with a nav bar: the wooden
-# plank behind «Svar». It counts towards the front page's budget as well.
-FRONT_PAGE_CSS = ("treplate.png",)
+# The images the stylesheet loads on every guest page (round three): the walnut
+# plaque behind «Svar» and the front page's primary button, and the footer
+# sign's grain, edge and four corners. They count towards the front page's
+# budget as well.
+FRONT_PAGE_CSS = (
+    "treknapp.png",
+    "treskilt.jpg",
+    "treskilt-kant.png",
+    "treskilt-oppe-venstre.png",
+    "treskilt-oppe-hoyre.png",
+    "treskilt-nede-venstre.png",
+    "treskilt-nede-hoyre.png",
+)
 
 # FR-5, Story 1.8: what an impersonal page (G1 and the error pages without a
 # valid link) may never hold: the year, the place, the seal, the couple's

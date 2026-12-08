@@ -640,24 +640,41 @@ a:active {
   flex: none;
   align-items: center;
   justify-content: center;
-  min-width: 64px;
   min-height: var(--space-target-min);
-  padding: 0 16px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--color-wood) url("../img/treplate.png") center / 100% 100% no-repeat;
-  box-shadow: 0 2px 4px rgba(10, 14, 6, 0.35);
-  color: var(--color-cream-on-green);
+  padding: 0 12px;
   font-size: var(--font-size-nav-button);
   line-height: var(--line-height-nav-button);
   text-decoration: none;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 
-/* Hover lightens the wood and the word together by 1.12 (cream on the lightest
- * hovered pixel 4.91:1, DESIGN.md > Contrast pairs). */
-.nav-bar__svar:hover {
-  filter: brightness(1.12);
+/* ---------- Wood plaque (round three; DESIGN.md › Nav "Svar" button, Wood button) ----------
+ * The walnut plaque (egne bilder 23, recoloured to the oak frame, its lightest
+ * grain capped) behind the nav «Svar» and the primary button in the front
+ * page's bottom sheet («Svar på invitasjonen», «Se eller endre svar», «Se hele
+ * svaret»). It is a border-image with only the two carved-leaf ends sliced
+ * (44px of the 480px file, 18px on the page: the leaves at the scale Rikke
+ * approved in the prototype), so the leaves keep their shape and only the
+ * middle stretches. Cream text with a soft shadow, no border.
+ * The wood colour under the middle is the fallback if the image fails. The
+ * secondary button and the form pages' buttons keep their own look.
+ * Hover lightens the wood and the word together by 1.12 (cream on the
+ * lightest hovered pixel 4.93:1, at rest 5.09:1; DESIGN.md > Contrast pairs). */
+
+.nav-bar__svar,
+.rsvp .button:not(.button--secondary) {
+  border: solid transparent;
+  border-width: 0 18px;
+  border-radius: 0;
+  border-image: url("../img/treknapp.png") 0 44 fill / 0 18px stretch;
+  background: var(--color-wood) padding-box;
+  color: var(--color-cream-on-green);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  filter: drop-shadow(0 2px 3px rgba(10, 14, 6, 0.35));
+}
+
+.nav-bar__svar:hover,
+.rsvp .button:not(.button--secondary):hover {
+  filter: drop-shadow(0 2px 3px rgba(10, 14, 6, 0.35)) brightness(1.12);
 }
 
 /* ---------- Sticky nav bar and scroll padding (UX-DR6, NFR-5, WCAG 2.4.11) ----------
@@ -699,8 +716,10 @@ a:active {
  * no seal; the whole watercolour pulled up 12px with 4px below; «Kjære …»;
  * the names; the invites line; a swelled rule; date and place in
  * letter-spaced small capitals; a second rule; the short deadline line. The
- * gypsophila branches lie in the top-left and bottom-right corners, half the
- * sheet wide and a little over its edge onto the green, behind the text
+ * gypsophila branches lie in the top-left and bottom-right corners, 40 % of
+ * the sheet wide (56 % on a tall screen; a little larger since round three,
+ * measured clear of the text at 320, 360 and 390px, short and tall) and a
+ * little over its edge onto the green, behind the text
  * (z-index -1 puts them above the sheet's own layer, which comes first, and
  * under everything in the flow). The sheet is a size container, so the names
  * stack on three lines where one line does not fit: 274px at 48px is 13.7em
@@ -717,7 +736,7 @@ a:active {
 .hero__corner {
   position: absolute;
   z-index: -1;
-  width: 34%;
+  width: 40%;
   height: auto;
   pointer-events: none;
 }
@@ -801,7 +820,7 @@ a:active {
   }
 
   .hero__corner {
-    width: 50%;
+    width: 56%;
   }
 
   .hero__illustration {
@@ -938,7 +957,8 @@ a:active {
 /* ---------- Photo frame (UX-DR9; DESIGN.md › Photo frame) ----------
  * Rikke's oak frame with carved leaves (egne bilder 21, round two, R8) over a
  * square-cut photo that fills its window, 6.5 % in from each side, with a
- * soft drop shadow so the frame lifts off the green or the sheet. */
+ * soft drop shadow so the frame lifts off the green. On the front page only;
+ * the info pages have the lace frame (below, round three). */
 
 .photo-frame {
   position: relative;
@@ -962,12 +982,6 @@ a:active {
   object-position: 50% 82%;
 }
 
-/* The church photo is shifted right so the church fills the window
- * (mockups/info-praktisk.html, Story 1.6). */
-.photo-frame__photo--kirka {
-  object-position: 76% 50%;
-}
-
 .photo-frame__frame {
   position: absolute;
   inset: 0;
@@ -976,11 +990,47 @@ a:active {
   filter: drop-shadow(0 2px 3px rgba(10, 14, 6, 0.4));
 }
 
-/* On an info sheet the frame is 220px, centred at the top of the sheet body
- * (DESIGN.md photo-frame.widthOnInfoSheet; Story 1.6, UX-DR12, UX-DR14). */
-.photo-frame--info {
+/* ---------- Lace frame (UX-DR9; DESIGN.md › Lace frame) ----------
+ * The info pages («Praktisk» and «Vår historie») keep the cream lace frame
+ * from before round two (egne bilder 11; Rikke, 2026-12-08: «la oss gå
+ * tilbake til 11.Frame»): Rikke's lace in panel-cream over a square-cut photo
+ * that fills its window, with a soft drop shadow so it lifts off the sheet.
+ * 220px, centred at the top of the sheet body (Story 1.6, UX-DR12, UX-DR14). */
+
+.lace-frame {
+  position: relative;
   width: 220px;
+  max-width: 100%;
   margin: 6px auto 14px;
+  aspect-ratio: 932 / 901;
+}
+
+.lace-frame__photo {
+  position: absolute;
+  top: 5.3%;
+  left: 5.2%;
+  width: 89.6%;
+  height: 89.4%;
+  object-fit: cover;
+}
+
+/* The farmyard photo is shifted down so the buildings show (DESIGN.md › Front page). */
+.lace-frame__photo--tunet {
+  object-position: 50% 82%;
+}
+
+/* The church photo is shifted right so the church fills the window
+ * (mockups/info-praktisk.html, Story 1.6). */
+.lace-frame__photo--kirka {
+  object-position: 76% 50%;
+}
+
+.lace-frame__lace {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 1px 1.5px rgba(10, 14, 6, 0.35));
 }
 
 /* ---------- RSVP sheet (FR-41, UX-DR7; DESIGN.md › RSVP sheet) ----------
@@ -1036,6 +1086,12 @@ a:active {
 
 .rsvp .button {
   margin-top: var(--space-4);
+}
+
+/* The wood plaque (above) on the bottom sheet's primary button: the 18px
+ * leaf ends take most of the side padding. */
+.rsvp .button:not(.button--secondary) {
+  padding: 8px;
 }
 
 #svar:focus {
@@ -1532,15 +1588,36 @@ a:active {
 }
 
 /* ---------- Footer band (FR-6, UX-DR12; DESIGN.md › Footer band) ----------
- * Full-bleed green-dark, cream text, each phone number on its own row of at
- * least 44px. */
+ * A carved wood sign (egne bilder 24, recoloured to the oak frame, its
+ * lightest grain capped), cream text with a soft shadow, each phone number on
+ * its own row of at least 44px. Three layers: one whole grain surface without
+ * leaves, laid once with `cover` (never repeated); the sign's moulded edge as
+ * a 7px border-image; and the four carved-leaf corners, 64px, fading into the
+ * grain. Full width on a phone; from 48em a centred sign, 640px at most, with
+ * a soft shadow and the green around it (round three). */
 
 .footer-band {
   padding: 22px 16px 26px;
-  background-color: var(--color-green-dark);
+  border: 7px solid transparent;
+  border-image: url("../img/treskilt-kant.png") 14 / 7px stretch;
+  background:
+    url("../img/treskilt-oppe-venstre.png") left top / 64px no-repeat,
+    url("../img/treskilt-oppe-hoyre.png") right top / 64px no-repeat,
+    url("../img/treskilt-nede-venstre.png") left bottom / 64px no-repeat,
+    url("../img/treskilt-nede-hoyre.png") right bottom / 64px no-repeat,
+    var(--color-wood) url("../img/treskilt.jpg") center / cover no-repeat;
   color: var(--color-cream-on-green);
   line-height: 1.4;
   text-align: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+@media (min-width: 48em) {
+  .footer-band {
+    max-width: 640px;
+    margin: 0 auto 40px;
+    box-shadow: 0 3px 8px rgba(10, 14, 6, 0.45);
+  }
 }
 
 .footer-band p {
@@ -1729,7 +1806,7 @@ button.guest-privacy-link:hover {
 
 /* ---------- Story sheet (UX-DR14; DESIGN.md › Story sheet) ----------
  * Vår historie: one paper sheet without its own heading, the photo in the
- * 220px oak frame, chapters each opened by an italic time · place line in
+ * 220px lace frame, chapters each opened by an italic time · place line in
  * body size, an italic centred closing line and the names as a signature in
  * Imperial Script. The closing line and the signature are named with the
  * sheet's class as well, so they win over the chapter paragraphs' margin. */
@@ -1739,7 +1816,7 @@ button.guest-privacy-link:hover {
   padding: 22px 22px 18px;
 }
 
-.story-sheet .photo-frame--info {
+.story-sheet .lace-frame {
   margin: 4px auto 16px;
 }
 
@@ -1899,6 +1976,14 @@ button.guest-privacy-link:hover {
   margin: 0 0 4px;
 }
 
+/* Below 24em (384px) «Svar» keeps less grain beside the word, so the three
+ * nav words, 20px apart, and the plaque still fit one line at 360px. */
+@media (max-width: 23.9987em) {
+  .nav-bar__svar {
+    padding: 0 4px;
+  }
+}
+
 /* ---------- Narrow widths (UX-DR30, NFR-5) ----------
  * Gutters from DESIGN.md › Grid and gutters. Every breakpoint is in em, so it
  * follows a larger default text size (DESIGN.md › Narrow widths, DW-29); the
@@ -1926,6 +2011,7 @@ button.guest-privacy-link:hover {
   }
 
   .nav-bar__inner {
+    gap: 4px;
     padding: 8px 10px 8px 12px;
   }
 
@@ -1934,8 +2020,7 @@ button.guest-privacy-link:hover {
   }
 
   .nav-bar__svar {
-    min-width: 56px;
-    padding: 0 12px;
+    padding: 0;
   }
 
   .hero {
@@ -2616,14 +2701,27 @@ dialog.settings-confirm::backdrop {
   }
 
   /* Story 1.5: the illustration is shown as it is, not blended into the
-   * sheet, and the nav bar keeps a visible lower edge. Round two: the system
-   * colours replace the wood behind «Svar», so it gets a border instead. */
+   * sheet, and the nav bar keeps a visible lower edge. Round three: the wood
+   * plaque is dropped, so «Svar» and the bottom sheet's primary button get a
+   * plain ButtonText border instead, and the footer sign a CanvasText one. */
   .hero__illustration {
     mix-blend-mode: normal;
   }
 
-  .nav-bar__svar {
+  .nav-bar__svar,
+  .rsvp .button:not(.button--secondary) {
     border: 1px solid ButtonText;
+    border-image: none;
+    padding-inline: 12px;
+  }
+
+  .rsvp .button:not(.button--secondary) {
+    border-width: 2px;
+  }
+
+  .footer-band {
+    border: 1px solid CanvasText;
+    border-image: none;
     background-image: none;
   }
 

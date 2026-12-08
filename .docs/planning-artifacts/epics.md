@@ -277,6 +277,7 @@ So that the invitation feels real, and a stranger with a wrong link learns nothi
 **Then** there is no horizontal scroll, the gutters follow DESIGN.md › Layout & Spacing, and the check is recorded in the manual test plan (UX-DR5, UX-DR53)
 
 *(Changed 2026-12-08, round two ([spec-runde-to-nytt-utseende.md](../implementation-artifacts/spec-runde-to-nytt-utseende.md)): the seal, lily garlands and lace frame are no longer on the site, and `illustrasjon.jpg` is made from watercolour 18 instead of 04 (04 stays as the link preview). In their place `static/img/` holds the gypsophila corners, the flower line, the oak frame and the wooden plank. The favicon is still made from the seal. The page is `#5D6A54` with a fibre tile and the sheets `#F3EBDB`. The ACs above are kept as written.)*
+*(Changed 2026-12-08, round three ([spec-runde-tre-justeringer.md](../implementation-artifacts/spec-runde-tre-justeringer.md)): `blonde.png` is back (the info pages), the plank `treplate.png` is gone, and `tools/prepare_images.py` makes the walnut plaque `treknapp.png` (egne bilder 23) and the footer sign `treskilt*.{jpg,png}` (24), recoloured to the oak frame with their lightest grain capped. The front page's image budget is 450 KB instead of 300 KB (Rikke's choice, so the sign stays sharp on a PC).)*
 
 ### Story 1.4c: Guest pages stay private: headers, link previews and logs
 
@@ -350,6 +351,7 @@ So that I understand the invitation without scrolling and always see where to an
 **Then** it is usable in under 3 seconds, and the measurement is recorded in the manual test plan (NFR-7)
 
 *(Changed 2026-12-08, round two ([spec-runde-to-nytt-utseende.md](../implementation-artifacts/spec-runde-to-nytt-utseende.md)): the hero has no seal; a swelled rule replaces the gypsophila under the invites line, and a second one stands above the deadline line in every state; gypsophila branches lie in the top-left and bottom-right corners, behind the text; the illustration is watercolour 18. «Alt om helgen» has the light flower line above and below instead of the lily garlands, and the topic pictures sit in the oak frame instead of the lace frame. The nav bar is flat `nav-green` and «Svar» is the wooden plank. The hero still ends above the fold at 360 × 560 and 320 × 568 (552px). The ACs above are kept as written.)*
+*(Changed 2026-12-08, round three ([spec-runde-tre-justeringer.md](../implementation-artifacts/spec-runde-tre-justeringer.md)): «Svar» in the nav and the primary button in the bottom sheet are the walnut plaque, the footer band is a carved wood sign (full width on a phone, a centred 640px sign from 48em), and the corner branches are 40 % / 56 % of the sheet instead of 34 % / 50 %. The hero still ends at 552px at 360 × 560 and 320 × 568.)*
 
 ### Story 1.6: Practical information and Our story pages
 
@@ -380,6 +382,7 @@ So that I know what to expect from the weekend before I answer.
 **Then** «← Tilbake til invitasjonen» at the top and the button at the bottom both return to the front page (FR-11)
 
 *(Changed 2026-12-08, round two ([spec-runde-to-nytt-utseende.md](../implementation-artifacts/spec-runde-to-nytt-utseende.md)): the photos on these pages sit in the oak frame instead of the lace frame. The ACs above are kept as written.)*
+*(Changed 2026-12-08, round three ([spec-runde-tre-justeringer.md](../implementation-artifacts/spec-runde-tre-justeringer.md)): back to the lace frame on both pages, as the ACs above say. Rikke liked neither a plain photo with rounded corners and a shadow nor a cream paper edge, tried two gypsophila wreaths, then chose: «la oss gå tilbake til 11.Frame og si oss fornøyde med det». The front page keeps the oak frames.)*
 
 ### Story 1.7: The programme page
 
@@ -403,6 +406,8 @@ So that I can decide which days to come before I answer.
 **Given** a layout narrower than about 260px
 **When** the page renders
 **Then** the timeline becomes one-sided, with every event to the right of the line, and there is no horizontal scroll
+
+*(Changed 2026-12-08, round three ([spec-runde-tre-justeringer.md](../implementation-artifacts/spec-runde-tre-justeringer.md)): on Friday «Hyttene er klare» comes before «Fjelltur» (Rikke). «Fjellturen er for dem som kommer tidlig» in «Godt å vite» stays. EXPERIENCE.md has the new order.)*
 
 ### Story 1.8: Error pages that still show how to reach the couple
 

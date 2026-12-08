@@ -201,5 +201,7 @@
 - [ ] 2026-12-08 [konvolutt-og-nye-farger](893-2026-12-07-10-37-18-konvolutt-og-nye-farger.md) — Lag spec for og bygg del C, konvolutten i lenkeforhåndsvisningen; **Rikke** velger bakgrunnen.
 - [x] 2026-12-08 [runde-to-nytt-utseende](892-2026-12-08-10-21-41-runde-to-nytt-utseende.md) — **Rikke:** se det nye utseendet på telefonen etter deploy (MT-141). (løst 2026-12-08: testet på telefon; tilbakemeldingene ble runde tre)
 - [x] 2026-12-08 [runde-to-nytt-utseende](892-2026-12-08-10-21-41-runde-to-nytt-utseende.md) — **Rikke:** godta eller avvis at hjørnebukettene er 34 % av arket på lave skjermer (ikke 50 % som i prototypen), så de ikke dekker «Se svaret». (løst 2026-12-08: Rikke: «ja»)
-- [ ] 2026-12-08 [runde-to-nytt-utseende](892-2026-12-08-10-21-41-runde-to-nytt-utseende.md) — Bygg runde tre: spec-runde-tre-justeringer (ready-for-dev), i en ny bmad-build-økt.
+- [x] 2026-12-08 [runde-to-nytt-utseende](892-2026-12-08-10-21-41-runde-to-nytt-utseende.md) — Bygg runde tre: spec-runde-tre-justeringer (ready-for-dev), i en ny bmad-build-økt. (løst 2026-12-08: bygget i [runde-tre-justeringer](891-2026-12-08-17-23-25-runde-tre-justeringer.md))
 - [ ] 2026-12-08 [runde-to-nytt-utseende](892-2026-12-08-10-21-41-runde-to-nytt-utseende.md) — Sett demoen tilbake (Mona står som svart fra forrige testrunde) når runde tre er ute.
+- [ ] 2026-12-08 [runde-tre-justeringer](891-2026-12-08-17-23-25-runde-tre-justeringer.md) — **Rikke:** test runde tre på telefon etter deploy (MT-143): bladendene på «Svar»-knappene (18px) og at navet holder seg på én linje.
+- [ ] 2026-12-08 [runde-tre-justeringer](891-2026-12-08-17-23-25-runde-tre-justeringer.md) — Utsatt: test av kremkontrast på treskilt.jpg, og måling av NFR-7 med 450 KB bildebudsjett (deferred-work).

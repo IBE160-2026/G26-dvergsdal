@@ -52,8 +52,15 @@ TARGETS = {
     "hjorne-oppe.png": 448,  # corner branches, at most half the 448px hero sheet
     "hjorne-nede.png": 448,
     "blomsterlinje.png": 592,  # flower line, 296px
-    "ramme-eik.png": 440,  # oak frame, 220px on the info sheets
-    "treplate.png": 128,  # the «Svar» plank, 64px
+    "ramme-eik.png": 440,  # oak frame, 136px on the front page
+    "blonde.png": 320,  # lace frame, 220px on the info sheets (the source is 320)
+    "treknapp.png": 480,  # the walnut plaque behind «Svar» and the primary button
+    "treskilt.jpg": 1040,  # the footer sign's grain, at most 640px wide
+    "treskilt-kant.png": 228,  # the sign's moulded edge, a 7px border-image
+    "treskilt-oppe-venstre.png": 128,  # the sign's carved-leaf corners, 64px
+    "treskilt-oppe-hoyre.png": 128,
+    "treskilt-nede-venstre.png": 128,
+    "treskilt-nede-hoyre.png": 128,
     "illustrasjon.jpg": 524,
     "oss-strand.jpg": 400,
     "oss-utsikt.jpg": 440,
@@ -65,7 +72,9 @@ TARGETS = {
 } | {f"ikoner/ikon-{number:02d}-{name}.png": 112 for number, name in enumerate(ICONS, start=1)}
 
 FILE_BUDGET = 100 * 1024
-FRONT_PAGE_BUDGET = 300 * 1024
+# Raised from 300 KB in round three so the footer sign stays sharp on a PC (Rikke,
+# 2026-12-08); the sign sits at the bottom of the page, so NFR-7 still holds.
+FRONT_PAGE_BUDGET = 450 * 1024
 
 
 def _jpeg_segments(data: bytes) -> list[tuple[int, bytes]]:
@@ -161,12 +170,20 @@ def _luminance(rgb: tuple[float, ...]) -> float:
     return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
 
 
-def test_cream_reads_on_every_colour_of_the_plank():
-    """Round two, R4, DESIGN.md > Contrast pairs: «Svar» is cream (#F5EEDF) on the
-    plank, so every visible palette entry of treplate.png, laid over its fallback
-    wood (#57402F) as the stylesheet does, gives cream at least 4.5:1. Fails if
-    prepare_images.py stops darkening the plank's lightest grain."""
-    chunks = _png_chunks((IMG_DIR / "treplate.png").read_bytes())
+# The wood the cream text stands on (round three). The grain, treskilt.jpg, is
+# JPEG, which these tests cannot decode without Pillow; prepare_images.py
+# decodes it after saving and stops if any pixel is too light for cream.
+WOOD_PNGS = [name for name in FRONT_PAGE_CSS if name.endswith(".png")]
+
+
+@pytest.mark.parametrize("name", WOOD_PNGS)
+def test_cream_reads_on_every_colour_of_the_wood(name):
+    """Round three, DESIGN.md > Contrast pairs: the nav «Svar», the primary button
+    and the footer text are cream (#F5EEDF) on the wood, so every visible palette
+    entry of each wood file, laid over the fallback wood (#57402F) as the
+    stylesheet does, gives cream at least 4.5:1. Fails if prepare_images.py stops
+    capping the wood's lightest grain."""
+    chunks = _png_chunks((IMG_DIR / name).read_bytes())
     palette, alpha = chunks[b"PLTE"], chunks.get(b"tRNS", b"")
     cream, wood = _luminance((0xF5, 0xEE, 0xDF)), (0x57, 0x40, 0x2F)
     for entry in range(len(palette) // 3):
@@ -206,8 +223,10 @@ def test_every_image_is_within_the_file_budget(name):
 
 
 def test_front_page_images_are_within_their_budget():
-    """NFR-7: the front page's images, the stylesheet's plank included, are at most
-    300 KB together (the fonts add about 280 KB more on 4G)."""
+    """NFR-7: the front page's images, the stylesheet's wood included, are at most
+    450 KB together (the fonts add about 280 KB more on 4G; round three raised it
+    from 300 KB for the footer sign, which is loaded last, at the bottom)."""
+    assert FRONT_PAGE_BUDGET == 450 * 1024
     names = FRONT_PAGE + FRONT_PAGE_CSS
     assert sum((IMG_DIR / name).stat().st_size for name in names) <= FRONT_PAGE_BUDGET
 

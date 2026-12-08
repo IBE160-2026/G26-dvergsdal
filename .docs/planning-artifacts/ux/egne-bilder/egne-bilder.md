@@ -87,7 +87,7 @@ Brukes på nettsida: Nei, ikke lenger. Lå under det siste temaet i «Alt om hel
 ## 11-Frame.jpg
 Tidligere: 23-Frame.jpg (erstattet 22-Frame.jpg, som Rikke slettet)
 Viser: En tynn blonderamme på svart bakgrunn.
-Brukes på nettsida: Nei, ikke lenger. Var farget kremhvit rundt bildene i «Alt om helgen» og på infosidene til 2026-12-08, da eikerammen 21 tok over. Utklipp: `mockups/blonde.png`.
+Brukes på nettsida: Ja, igjen. Farget kremhvit rundt bildene på «Praktisk» og «Vår historie» (220 px). Var også rundt bildene i «Alt om helgen» til 2026-12-08, da eikerammen 21 tok over begge steder. Samme dag (runde tre) kom blonderammen tilbake på infosidene: Rikke likte verken et bilde med runde hjørner og skygge eller en kremfarget papirkant, prøvde to kranser av brudeslør, og valgte så: «la oss gå tilbake til 11.Frame og si oss fornøyde med det». Utklipp: `mockups/blonde.png`.
 
 ## 12-Us1.jpg
 Tidligere: 24-Us1.jpg
@@ -97,7 +97,7 @@ Brukes på nettsida: Ja. Ved «Vår historie» i «Alt om helgen» på invitasjo
 ## 13-Us2.jpg
 Tidligere: 24-Us2.jpg
 Viser: Rikke og Valdemar med utsikt.
-Brukes på nettsida: Ja. Øverst på «Vår historie»-sida (het «Om oss» til 2026-11-15), i blonderamme (220 px). Ble først prøvd ved «Vår historie» på invitasjonen, der bildet fra stranda (12) ble valgt.
+Brukes på nettsida: Ja. Øverst på «Vår historie»-sida (het «Om oss» til 2026-11-15), i blonderamme (220 px; eikerammen en del av 2026-12-08). Ble først prøvd ved «Vår historie» på invitasjonen, der bildet fra stranda (12) ble valgt.
 
 ## 14-Icons.jpg
 Viser: Tolv små strektegninger på svart bakgrunn, i et rutenett med fire kolonner og tre rader: fjell med sti, hytte, rebus (ark med spørsmålstegn og blyant), tallerken med kniv og gaffel, stamp med damp, kaffekopp, yoga, veteranbil, giftringer, piknikkurv, to champagneglass og koffert.
@@ -129,8 +129,16 @@ Brukes på nettsida: Ja, siden 2026-12-08, i stedet for liljene fra 09 og 10: ov
 
 ## 21-PhotoFrame.png
 Viser: En kvadratisk ramme i mørk eik med utskårne blader i hjørnene, med gjennomsiktig midte.
-Brukes på nettsida: Ja, siden 2026-12-08, i stedet for blonderammen fra 11: rundt bildene på forsida (136 px) og infosidene (220 px). Utklipp: `mockups/ramme-eik.png`. Valgt 2026-12-07 foran en kremhvit og en mørkere, utsmykket treramme. Lagret fra «Rustikk eikeramme med bladmotiver.png», med de gjennomsiktige kantene skåret bort.
+Brukes på nettsida: Ja, siden 2026-12-08, i stedet for blonderammen fra 11: rundt bildene på forsida (136 px). Var også på infosidene (220 px) til runde tre samme dag, da blonderammen kom tilbake der. Fargen og tonen på treknappen (23) og treskiltet (24) er hentet herfra. Utklipp: `mockups/ramme-eik.png`. Valgt 2026-12-07 foran en kremhvit og en mørkere, utsmykket treramme. Lagret fra «Rustikk eikeramme med bladmotiver.png», med de gjennomsiktige kantene skåret bort.
 
 ## 22-WoodPlank.png
 Viser: En mørk treplate med utskårne blader i hjørnene, med gjennomsiktig bakgrunn.
-Brukes på nettsida: Ja, siden 2026-12-08: bakgrunnen på «Svar»-knappen i menyen. Utklipp: `mockups/treplate.png`, der fargen er justert til samme kjølige brunfarge som eikerammen i 21; `tools/prepare_images.py` gjør i tillegg de lyseste årene mørkere, så den kremhvite teksten kan leses (Rikke: «samme farge og tone som rammene har. altså kjøligere»). Valgt 2026-12-07. Lagret fra «Mørk treplate med utskårne blader.png», nedskalert til 760 px bredde fordi knappen er liten.
+Brukes på nettsida: Nei, ikke lenger. Var bakgrunnen på «Svar»-knappen i menyen 2026-12-08, til runde tre samme dag, da valnøttplaketten 23 tok over (Rikke ville ha mer tre, like fint som treskiltet 24). Utklipp: `mockups/treplate.png`, der fargen er justert til samme kjølige brunfarge som eikerammen i 21; `tools/prepare_images.py` gjør i tillegg de lyseste årene mørkere, så den kremhvite teksten kan leses (Rikke: «samme farge og tone som rammene har. altså kjøligere»). Valgt 2026-12-07. Lagret fra «Mørk treplate med utskårne blader.png», nedskalert til 760 px bredde fordi knappen er liten.
+
+## 23-WoodButton.png
+Viser: En lang, mørk valnøttplakett med utskårne blader i alle fire hjørner, med gjennomsiktig bakgrunn.
+Brukes på nettsida: Ja, siden 2026-12-08 (runde tre): bak «Svar» i menyen og hovedknappen i svarfeltet på forsida («Svar på invitasjonen», «Se eller endre svar», «Se hele svaret»), i stedet for treplata fra 22. `tools/prepare_images.py` lager `static/img/treknapp.png` direkte fra denne fila: skjærer bort den gjennomsiktige kanten, farger treverket likt eikerammen i 21 (snitt og spredning per fargekanal) og demper de lyseste årene så den kremhvite teksten har minst 4,5:1. På siden skjæres bare endene med bladene ut, så bare midten strekkes. Valgt i prototypen 2026-12-08 ([.working/runde-tre/](../../ux-designs/ux-aill-handle-it-2026-11-10/.working/runde-tre/)). Lagret fra «Mørk valnøttplakett med bladutskjæringer.png».
+
+## 24-WoodSign.png
+Viser: En stor, mørk treplakett med en smal kantlist og utskårne blader i alle fire hjørner.
+Brukes på nettsida: Ja, siden 2026-12-08 (runde tre): bunnfeltet på alle gjestesidene, i full bredde på mobil og som et skilt midt på siden (høyst 640 px) på PC. `tools/prepare_images.py` skjærer ut plata (x 23–1749, y 29–839), farger den likt eikerammen i 21 og lager fire filer: treverket uten blader og kant (`treskilt.jpg`, lagt én gang, aldri gjentatt), kantlista (`treskilt-kant.png`) og de fire bladhjørnene (`treskilt-oppe-venstre.png` osv.), som glir over i treverket. De lyseste årene dempes så den kremhvite teksten har minst 4,5:1 på hver piksel. Valgt i prototypen 2026-12-08. Lagret fra «Detaljert utskåret treplakett med bladmotiver.png».
