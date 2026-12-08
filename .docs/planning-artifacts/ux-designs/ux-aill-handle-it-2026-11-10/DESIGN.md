@@ -463,7 +463,7 @@ The palette was chosen over six render rounds from colours sampled in the couple
 
 ### Contrast pairs (WCAG 2.x, all text ≥ 4.5:1 — NFR-5)
 
-*(Re-measured 2026-12-08 for round two: `page-green` `#5D6A54`, `nav-green` `#56634D`, `panel-cream` `#F3EBDB` and the wooden plank. Flat pairs by the WCAG formula; the textures and the plank from the built page and image, see Elevation & Depth. The «Svar» button's cream border is gone with the green-dark button, so its 4.95:1 row is gone too.)*
+*(Re-measured 2026-12-08 for round two: `page-green` `#5D6A54`, `nav-green` `#56634D`, `panel-cream` `#F3EBDB` and the wooden plank. Flat pairs by the WCAG formula; the textures and the plank from the built page and image, see Elevation & Depth. The «Svar» button's cream border is gone with the green-dark button, so its 4.95:1 row is replaced by the plank against `nav-green` row.)*
 
 | Pair | Ratio | Use |
 |---|---|---|
@@ -476,6 +476,8 @@ The palette was chosen over six render rounds from colours sampled in the couple
 | `cream-on-green` on the green paper texture | **5.13:1** at the single lightest pixel (5.26:1 averaged over 3 × 3 px) | Cream text on the textured page: the lead-in, the details heading, topic titles and text, the outlined buttons, and on info pages the title, the back link and the jump links. The rule of 19px or more on the texture stands. Measured in Edge (see Elevation & Depth) |
 | `cream-on-green` on the «Svar» plank | **5.07:1** at the single lightest pixel (8.36:1 on average) | The nav «Svar»: the plank's lightest grain is pulled down to at most luminance 0.13 in `tools/prepare_images.py`, so every pixel passes; the soft text shadow adds to it |
 | `cream-on-green` on `wood` | 8.34:1 | The nav «Svar» before the plank image loads |
+| `cream-on-green` on the hovered plank | **4.91:1** at the single lightest pixel | Hover brightens the wood and the word together (`filter: brightness(1.12)`); measured from `treplate.png`'s palette laid over `wood`, both colours brightened by 1.12 |
+| The «Svar» plank against `nav-green` | 1.51:1 on average (`wood` against `nav-green` also 1.51:1) | Not a boundary that has to pass: the button is identified by its label «Svar» and the shadow under the wood, and has no border by Rikke's choice (round two, R4). WCAG 1.4.11 asks for 3:1 only where a visual boundary is what identifies a control, so no boundary is needed. Under forced colours the button gets a 1px `ButtonText` border |
 | `cream-on-green` on `green-dark` | 8.86:1 | Buttons, footer |
 | `cream-on-green` on `green-dark-hover` | 10.49:1 | Pressed button |
 | `error` on `panel-cream` / `field-surface` | 7.09 / 7.52:1 | Error text, destructive button |
