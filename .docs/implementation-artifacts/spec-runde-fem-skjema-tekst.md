@@ -108,12 +108,12 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] Includes for the programme, Hardingasete and privacy text; the pages unchanged in output.
-- [ ] The dialog markup, the script and CSS; the no-JS fallbacks.
-- [ ] Days, overnight and allergy steps -- the wording and buttons above; the consent version bump.
-- [ ] `step.html` and `site.css` -- «Se over svarene» and the wood plaque on the forward buttons.
-- [ ] Tests -- the new texts, the deg/dere question, the dialogs present with the shared content, the fallbacks (link `href`/`target`, the privacy submit), «Se over svarene» only on the last step, the plaque rule scoped, the consent hash and version.
-- [ ] Docs in the Code Map, and the MT row.
+- [x] Includes for the programme, Hardingasete and privacy text; the pages unchanged in output.
+- [x] The dialog markup, the script and CSS; the no-JS fallbacks.
+- [x] Days, overnight and allergy steps -- the wording and buttons above; the consent version bump.
+- [x] `step.html` and `site.css` -- «Se over svarene» and the wood plaque on the forward buttons.
+- [x] Tests -- the new texts, the deg/dere question, the dialogs present with the shared content, the fallbacks (link `href`/`target`, the privacy submit), «Se over svarene» only on the last step, the plaque rule scoped, the consent hash and version.
+- [x] Docs in the Code Map, and the MT row.
 
 **Acceptance Criteria:**
 - Given the days step with JavaScript, when «Se programmet» is pressed, then the programme opens in a pop-up, and «Lukk», Esc or a tap outside closes it, with focus back on the button.
@@ -124,6 +124,14 @@ context:
 - Given `uv run pytest`, ruff and djlint, when run, then all pass.
 
 ## Implementation Notes
+
+2026-12-09, Claude (dev):
+- Includes: `guests/templates/guests/includes/` (programme-days, programme-early, practical-hardingasete, privacy-sections), each taking `in_dialog` to drop the `paper-sheet` class; the privacy include leaves out the withdrawal UI in the pop-up. The three pages render the same as before (compared whitespace-normalised).
+- Pop-ups: `rsvp/includes/info-dialogs.html` + `info-dialog.html`, outside `#rsvp-form` (no nested forms), guest mount only (they need the code); `static/js/rsvp-info-dialog.js` loads from `step.html` only on steps with a pop-up. «Lukk» comes first in the markup and floats right of the heading, so it gets focus on open; the body is a focusable labelled region so the keyboard can scroll it.
+- `Step.question_to_one` + `heading(to_one)` for du/dere (UX-DR51 `speaks_to_one`); `continue_label` is «Se over svarene» when `next_step` is None.
+- Removed as dead after the change: `Day.summary`, `ROOMS_TEXT`, the `day_list`/`rooms_text` field context, the `.day-list` CSS. `pay_note` stays for the meals step.
+- Consent: version 2026-12-09, hash `c131baff…`.
+- Found in the Playwright run (MT-149) and fixed: at 180 × 320 the heading «Praktisk informasjon» pushed the pop-up wider than the screen and the paper sheet slid off the text when focus went to ×. Fixed with `overflow: clip`, the floated ×, and the narrow gutter/padding and body-size heading below 16.25em.
 
 ## Spec Change Log
 

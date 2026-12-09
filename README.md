@@ -123,11 +123,13 @@ uv run manage.py create_admin <brukernavn> --role helper
 Fyll inn testdata og start serveren (se [Testdata](#testdata)), åpne en testlenke, for eksempel <http://127.0.0.1:8000/test-sigmund0000000000/>, og trykk «Svar på invitasjonen» nederst i svarfeltet. Skjemaet åpnes på `/<kode>/svar/`. «Bytt» (i husstander med flere enn én person) endrer hvem som svarer. Skjemaet har opptil seks steg og en oppsummering; et steg som ikke gjelder noen i husstanden, hoppes over, og «Steg n av m» teller bare stegene som gjelder:
 
 1. «Hvem kommer?» (story 2.1): «Kommer» eller «Kommer ikke» for hver person. Kommer ingen, går «Fortsett» rett til «Se over svaret».
-2. «Er alle som kommer, med hele helgen?» (story 2.2): med «Nei» velger hver person dagene sine, og dagene må komme etter hverandre.
-3. «Hvem skal overnatte på Hardingasete?» (story 2.3): hytte hele helgen for dem som er med mer enn én dag. Hoppes over når ingen kan overnatte.
+2. «Er alle som kommer, med hele helgen?» (story 2.2): med «Nei» velger hver person dagene sine, og dagene må komme etter hverandre. «Se programmet» viser programmet i et vindu over skjemaet (runde fem 2a).
+3. «Skal du bo på Hardingasete?», eller «Skal dere …» når flere er invitert (story 2.3, runde fem 2a): et rom hele helgen for dem som er med mer enn én dag. «Praktisk informasjon om Hardingasete» viser teksten fra «Praktisk» i et vindu. Hoppes over når ingen kan overnatte.
 4. «Hvilke måltider skal vi bestille?» (story 2.3): bare måltidene hver person kan få ut fra dagene sine, og hoppes over når ingen kan få et måltid. Steg 3 og 4 viser «Totalt for husstanden», alltid regnet ut på serveren; med JavaScript oppdateres summen mens gjesten velger, via `POST /<kode>/svar/sum/?steg=<steg>`, som ikke lagrer noe.
-5. «Allergier og matbehov» (valgfritt, story 2.4 og 2.6b): opplysningene lagres bare når gjesten svarer «Ja» til samtykket, og den som svarer for andre, må bekrefte at de er enige.
+5. «Allergier og matbehov» (valgfritt, story 2.4 og 2.6b): opplysningene lagres bare når gjesten svarer «Ja» til samtykket, og den som svarer for andre, må bekrefte at de er enige. «Les mer om personvern» viser personvernteksten i et vindu.
 6. «Hvem blir med på fjellturen fredag?» (story 2.5): hoppes over når ingen er med fredag.
+
+På det siste steget før oppsummeringen heter «Fortsett» «Se over svarene». Vinduene lukkes med «Lukk» (×), Esc eller et trykk utenfor. Uten JavaScript åpner de to første knappene siden i en ny fane, og «Les mer om personvern» tar vare på steget og går til personvernsiden.
 
 «Se over svaret» (story 2.5) viser hele svaret før det sendes, med «Endre» for hvert steg. «Send svaret» (story 2.6a) lagrer det én gang, også om knappen trykkes to ganger (story 2.6c), og fører til kvitteringen «Svaret er sendt» (story 2.7). Skal husstanden betale noe, viser «Slik betaler du» beløpet, Vipps-nummeret og kontonummeret; «Kopier»-knappene vises bare med JavaScript i en sikker sammenheng (https eller localhost). Etter svaret viser invitasjonen statusen i stedet for svarfeltet (story 2.8).
 
@@ -295,7 +297,7 @@ Kjør aldri `seed_testdata` med adressen til den ekte databasen. Kommandoen stop
 │   ├── services/             Den eneste koden som skriver til databasen: svar, samtykke, betalinger og betalingsrapporter, husstander, flytting, fjerning, nye lenker, innstillinger og innloggingsgrenser (rate_limits.py)
 │   ├── rsvp/                 Svarskjemaet, brukt av både gjester og brudeparet: stegene, skjemaene, utkastet i informasjonskapselen, konflikter mellom svar (conflict.py), tilbaketrekking av samtykke (withdrawal.py) og oppsummeringen på «Se over svaret»
 │   │   ├── views/            Visningene, delt i felles kode, stegene, sendingen og tilbudet om å fortsette et utkast
-│   │   └── templates/rsvp/   Malene for et steg, «Se over svaret», kvitteringen «Svaret er sendt» (sent.html), «Slik betaler du» (pay.html) og delene (hvem som svarer, feiloppsummeringen, includes/pay-row.html med én betalingsrad)
+│   │   └── templates/rsvp/   Malene for et steg, «Se over svaret», kvitteringen «Svaret er sendt» (sent.html), «Slik betaler du» (pay.html) og delene (hvem som svarer, feiloppsummeringen, includes/pay-row.html med én betalingsrad, includes/info-dialogs.html med vinduene for programmet, Hardingasete og personvern)
 │   ├── templatetags/         Malfilteret `kroner`, som skriver alle beløp likt (1 450 kr)
 │   ├── selectors.py          Lesespørringer for visningene
 │   ├── actors.py             Hvem som handler: gjest, admin, system eller operatøren som kjører create_admin
@@ -305,7 +307,8 @@ Kjør aldri `seed_testdata` med adressen til den ekte databasen. Kommandoen stop
 │   ├── templates/wedding/    Grunnmalen (base.html), felles deler som varselet, lenkeforhåndsvisningen og bunnfeltet, og robots.txt
 │   └── migrations/           Databasemigrasjoner
 ├── guests/                   Gjestesidene: forsiden og infosidene under /<kode>/, status, kvittering og betaling (status_views.py), personvernsiden (privacy.py), siden for ugyldige lenker og stilprøven /stil/
-│   └── templates/guests/errors/  Feilsidene for 404, 500, 400 og CSRF, med rammen error_page.html ved siden av (story 1.8); siden for utløpt svarfrist, rsvp_closed.html, ligger ved siden av errors/ (story 2.1)
+│   ├── templates/guests/errors/  Feilsidene for 404, 500, 400 og CSRF, med rammen error_page.html ved siden av (story 1.8); siden for utløpt svarfrist, rsvp_closed.html, ligger ved siden av errors/ (story 2.1)
+│   └── templates/guests/includes/  Tekstdeler som både sidene og vinduene i svarskjemaet viser: programmets dager og arket for å komme tidligere, «Hardingasete og hyttene» og personvernteksten (runde fem 2a)
 ├── dashboard/                Sidene for brudeparet og hjelperne under /admin/: innlogging, Oversikt med «Trenger oppfølging», tellesidene, Gjester med søk og husstandssider, allergilisten, Betalinger og Innstillinger, og brudeparets egne feilsider. Én modul per område (for eksempel payments.py, attention.py, household_edit.py, moves.py, removals.py, link_rotation.py og login_limits.py)
 ├── static/                   CSS, JavaScript, fonter og bilder, alt fra egen server
 │   ├── css/site.css          Stilarket: alle fargene, avstandene og skriftstørrelsene fra DESIGN.md
