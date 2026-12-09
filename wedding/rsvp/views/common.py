@@ -10,7 +10,7 @@ checks the deadline and loads the members, then calls `handle_step`.
 Step 1 «Hvem kommer?» (FR-12, FR-13, FR-14, FR-22, Story 2.1) and step 2
 «Er alle som kommer, med hele helgen?» (FR-14, FR-70, Story 2.2) are built
 here. Step 2 is one address: after «Nei» it shows a day group per coming
-person at `#velg-dager`. Step 3 «Hvem skal overnatte på Hardingasete?» and
+person at `#velg-dager`. Step 3 «Skal du/dere bo på Hardingasete?» and
 step 4 «Hvilke måltider skal vi bestille?» (FR-15, FR-16, FR-32, FR-33,
 FR-70, FR-73, Story 2.3) show their prices first and the household total
 from `household_total` (AD-12, NFR-2); `render_total` answers the running
@@ -112,6 +112,7 @@ from wedding.rules.form_steps import (
     previous_step,
     step_position,
 )
+from wedding.rules.households import speaks_to_one
 from wedding.rules.money import household_total
 from wedding.selectors import sent_answer, submitted
 from wedding.services.answers import send_answer
@@ -124,6 +125,13 @@ from wedding.services.exceptions import (
 )
 
 STEP_TEMPLATE = "rsvp/step.html"
+# UX-DR18: the forward button's label; round five 2a (Rikke, 2026-12-09): on the
+# last step before the check page it says where it goes.
+CONTINUE = "Fortsett"
+CONTINUE_TO_CHECK = "Se over svarene"
+# Round five 2a: the steps with a pop-up (rsvp/includes/info-dialogs.html): the
+# programme, Praktisk's Hardingasete part and the privacy text.
+INFO_DIALOG_STEPS = frozenset({"days", "overnight", "allergies"})
 OFFER_TEMPLATE = "rsvp/draft_offer.html"
 # FR-78, UX-DR26 (Story 2.9): the Draft offer's two answers.
 RESUME = "resume"
@@ -364,11 +372,14 @@ def _render_step(
 ) -> HttpResponse:
     """FR-12, FR-14, FR-22, FR-33, UX-DR16, UX-DR18, UX-DR19: one step's page.
 
-    The question from the registry as the `h1`, the progress line, the
+    The question from the registry as the `h1` (in the «du» form for a
+    household of one where the step has one, UX-DR51), the progress line, the
     respondent line and «Tilbake». `fields` is the step's own context
     (`who_fields`, `days_fields`, `overnight_fields`, `meals_fields`,
     `allergy_fields`, `hike_fields`), shown through the registry's
-    `fields_template`; with fields, the page also has «Fortsett». `errors`
+    `fields_template`; with fields, the page also has «Fortsett», which reads
+    «Se over svarene» on the last step before the check page (`continue_label`,
+    round five 2a). `errors`
     are the error summary's links. `total`, on the paid steps, is the
     household total from `household_total`, shown with the running total's
     address.
@@ -376,6 +387,7 @@ def _render_step(
     number, count = step_position(steps, key)
     step = STEPS[key]
     previous = previous_step(steps, key)
+    info_dialog = _has_info_dialog(key, fields, page_context)
     context = (
         page_context
         | (fields or {})
@@ -385,7 +397,12 @@ def _render_step(
             "fields_template": step.fields_template if fields is not None else "",
             "total": total,
             "total_url": mount.total_url(key) if total is not None else "",
-            "heading": step.question,
+            "heading": step.heading(speaks_to_one(len(members))),
+            # Never on step 1: ticking «Kommer» there leads on to the days.
+            "continue_label": CONTINUE_TO_CHECK
+            if key != "who" and next_step(steps, key) is None
+            else CONTINUE,
+            "info_dialog": info_dialog,
             "progress": f"Steg {number} av {count}: {step.name}",
             "respondent_id": respondent,
             "respondent_name": "Rikke og Valdemar"
@@ -400,3 +417,15 @@ def _render_step(
         }
     )
     return render(request, STEP_TEMPLATE, context, status=status)
+
+
+def _has_info_dialog(key: str, fields: dict | None, page_context: dict) -> bool:
+    """Round five 2a: whether the step gets its pop-up (rsvp/includes/info-dialogs.html).
+
+    Only on the guest mount (`code`: the pop-ups' fallback links need it) and only
+    when the step's button is rendered: the privacy button needs `privacy_step_url`,
+    which the CSRF-failure page has not got.
+    """
+    if fields is None or "code" not in page_context or key not in INFO_DIALOG_STEPS:
+        return False
+    return key != "allergies" or bool(page_context.get("privacy_step_url"))

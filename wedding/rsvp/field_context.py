@@ -3,6 +3,7 @@
 from wedding.rsvp.draft import Draft
 from wedding.rsvp.forms import (
     ATTENDANCE_CHOICES,
+    FREE_NOTE,
     GROUPS_FIELD,
     GROUPS_SHOWN,
     NO,
@@ -113,7 +114,6 @@ def days_fields(
         if error:
             errors.append({"target": boxes[0]["id"], "text": DaysForm.day_summary_text(name)})
     fields = {
-        "day_list": list(DAYS.values()),
         "whole_field": WHOLE_FIELD,
         "whole_value": "" if whole is None else (YES if whole else NO),
         "whole_choices": WHOLE_CHOICES,
@@ -162,10 +162,10 @@ def overnight_fields(
         "price_label": OvernightForm.PRICE_LABEL,
         "price_unit": OvernightForm.PRICE_UNIT,
         "cabin_price": prices[CABIN],
-        "pay_note": pay_note([prices[CABIN]]),
         "choices": OvernightForm.choices(prices[CABIN]),
-        "rooms_text": OvernightForm.ROOMS_TEXT,
         "elsewhere_text": OvernightForm.ELSEWHERE_TEXT,
+        # FR-32: Rikke struck only the paying sentence; a free room still says so.
+        "free_note": "" if prices[CABIN] else FREE_NOTE,
         "groups": groups,
     }
     return fields, errors

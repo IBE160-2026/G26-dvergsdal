@@ -40,7 +40,7 @@ def test_couple_opens_the_prefilled_form_without_a_respondent_switch(seeded_with
     assert "Jeg er <strong>Rikke og Valdemar</strong>" in main
     assert "Bytt" not in main
     assert f'name="revisjon" value="{household.revision}"' in main
-    assert 'name="action" value="continue"' in main
+    assert re.search(r'<button\b[^>]*name="action"[^>]*value="continue"', main)
 
 
 def test_the_couple_form_stays_open_after_the_guest_deadline(seeded_with_answers):

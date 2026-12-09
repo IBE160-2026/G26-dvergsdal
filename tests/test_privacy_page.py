@@ -109,8 +109,12 @@ def test_consent_button_saves_a_draft_and_opens_privacy_without_validating(
     html = client.get(step).content.decode()
     target_models = (Allergy, Consent, HouseholdAnswer, Submission)
     before = [model.objects.count() for model in target_models]
+    # Round five 2a: «Les mer om personvern» opens the privacy pop-up with
+    # JavaScript; without it, it is still this submit (AD-1).
     assert re.search(
-        r'<button\b[^>]*name="action"[^>]*value="privacy"[^>]*>\s*Personvern\s*</button>', html
+        r'<button\b(?=[^>]*name="action")(?=[^>]*value="privacy")(?=[^>]*formnovalidate)'
+        r'(?=[^>]*data-info-dialog="info-personvern")[^>]*>\s*Les mer om personvern\s*</button>',
+        html,
     )
 
     response = client.post(
@@ -146,7 +150,9 @@ FOOTER_BUTTON = re.compile(
     r'<button\b(?=[^>]*form="rsvp-form")(?=[^>]*name="action")(?=[^>]*value="privacy")'
     r"(?=[^>]*formnovalidate)[^>]*>Personvern</button>"
 )
-KEPT_LINE = "Det du skriver her, blir tatt vare på når du trykker «Fortsett» eller «Personvern»."
+# Round five 2a (Rikke, 2026-12-09): the line about when the step is kept left the
+# allergy step with the rest of the long text.
+KEPT_LINE = "Det du skriver her, blir tatt vare på"
 
 
 def _form_url(slug=""):
@@ -207,7 +213,7 @@ def test_footer_privacy_from_allergies_keeps_an_unfinished_note(client, seeded):
     step = _form_url("allergier")
     html = client.get(step).content.decode()
     assert FOOTER_BUTTON.search(_footer(html))
-    assert KEPT_LINE in page_text(main_html(html))
+    assert KEPT_LINE not in page_text(main_html(html))
 
     response = client.post(step, {"action": "privacy", f"note_{bestemor}": "Tål ikke selleri"})
 

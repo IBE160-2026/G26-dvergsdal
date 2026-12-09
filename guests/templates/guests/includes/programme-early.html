@@ -1,0 +1,16 @@
+{% comment %}
+The «komme tidligere» sheet (round five; FR-9, DESIGN.md › Early sheet): a
+<details>, closed until the guest opens it. One source for the text: the
+programme page shows it as a paper sheet on the green, and the RSVP form's
+programme pop-up (rsvp/includes/info-dialogs.html, round five 2a) shows it
+inside its own sheet (`in_dialog`, no paper sheet of its own).
+{% endcomment %}
+<details class="{% if not in_dialog %}paper-sheet {% endif %}early-sheet">
+    <summary>For de som ønsker å komme tidligere</summary>
+    <p>
+        Torsdag 25. mai er en nasjonal helligdag. Vi vet at noen derfor tar seg fri fra jobb 26. mai og ønsker å komme tidligere til Hardanger. <strong>Dette er ikke noe vi forventer.</strong>
+    </p>
+    <p>
+        For de som ønsker dette, kan vi hjelpe med å finne overnatting torsdag til fredag. Formiddagen fredag 26. mai tenker vi å gå en fjelltur, og alle som vil, er hjertelig velkommen til å bli med!
+    </p>
+</details>

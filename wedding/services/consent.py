@@ -20,7 +20,8 @@ from wedding.models import Allergy, Consent, Guest, Household, Submission
 from wedding.services.changes import mark_changed
 from wedding.services.exceptions import NotAllowed, ServiceError
 
-CONSENT_TEXT_VERSION = "2026-11-23"
+# Round five 2a (2026-12-09): Rikke's shorter text; it was "2026-11-23".
+CONSENT_TEXT_VERSION = "2026-12-09"
 
 
 @transaction.atomic

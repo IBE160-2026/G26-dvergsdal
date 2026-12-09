@@ -39,8 +39,8 @@ CONSENT_TEMPLATE = (
 # AD-18: the consent text's version and the sha256 of its template. A change to
 # the text fails this pair until both the version and the hash are updated.
 CONSENT_PAIR = (
-    "2026-11-23",
-    "efe8bd2e02e77e91ce4a116f165c10730924a7d9cee2787d8af8fa92b819f0ef",
+    "2026-12-09",
+    "c131baff8c2cd5366352266085adfa1967cd6ac3de993f114711b19753425234",
 )
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("local_env")]
@@ -114,14 +114,19 @@ def test_the_page_without_javascript(client, seeded):
     assert "Steg 5 av 6: Allergier og matbehov" in text
     assert "Dette er valgfritt." in text
     assert html.count('id="samtykke-tekst"') == 1
-    for phrase in (
-        "bare for at kjøkkenet skal lage mat dere tåler",
-        "Rikke og Valdemar, toastmaster og forloverne kan se dem.",
-        "sendes til kjøkkenet på Hardingasete",
-        "trekke samtykket tilbake når som helst med den samme lenken",
-        "Dere kan sende svaret også uten å samtykke.",
-    ):
-        assert text.count(phrase) == 1, phrase
+    # Round five 2a (Rikke, 2026-12-09): her shorter text, three sentences; the
+    # rest is on the privacy page, which the button under it opens as a pop-up.
+    start = html.index('id="samtykke-tekst"')
+    consent = page_text(html[start : html.index("</div>", start)].split(">", 1)[1])
+    assert consent == (
+        "Informasjon om allergier og matbehov er for at kjøkkenet skal kunne tilpasse maten. "
+        "Vi ber om samtykke for hver enkelt person. "
+        "Samtykket kan trekkes tilbake når som helst."
+    )
+    button = html.index('data-info-dialog="info-personvern"')
+    assert start < button < html.index('class="form-group allergy-group"')
+    assert "Les mer om personvern" in text
+    assert "Det du skriver her, blir tatt vare på" not in text
     groups = _person_groups(html)
     assert len(groups) == 2
     for guest_id, name, group in (
@@ -193,6 +198,7 @@ def test_the_allergy_step_uses_explicit_navigation_to_save(client, seeded):
     html = client.get(_url(SIGMUND, "allergier")).content.decode()
     assert re.findall(r'<script[^>]+src="([^"]+)"', html) == [
         "/static/js/rsvp-leave.js",
+        "/static/js/rsvp-info-dialog.js",
         "/static/js/rsvp-allergies.js",
     ]
     assert "data-rsvp-autosave" not in html
@@ -543,7 +549,9 @@ def test_csrf_failure_keeps_what_was_posted(seeded):
     assert checked_radios(html)[f"consent_{bestemor}"] == "yes"
     assert ticked_boxes(html) == [f"allergy_none_{bestemor}", f"allergies_{bestemor}_lactose"]
     assert f">{'x' * 201}</textarea>" in html
+    # The leave warning's only: without the privacy button there is no pop-up.
     assert html.count("<script") == 1
+    assert "info-personvern" not in html
 
 
 def test_a_format_3_draft_is_deleted(client, seeded):

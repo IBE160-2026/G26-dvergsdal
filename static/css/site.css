@@ -656,7 +656,10 @@ a:active {
  * approved in the prototype), so the leaves keep their shape and only the
  * middle stretches. Cream text with a soft shadow, no border.
  * The wood colour under the middle is the fallback if the image fails. The
- * secondary button and the form pages' buttons keep their own look.
+ * secondary buttons keep their own look. Round five 2a (Rikke, 2026-12-09):
+ * the form steps' «Fortsett» and «Se over svarene» are wood too
+ * (`.button--wood`, only on the form sheet); «Send svaret» and the dialogs'
+ * buttons stay dark green.
  * Hover lightens the wood and the word together by 1.12 (cream on the
  * lightest hovered pixel 4.93:1, at rest 5.09:1; DESIGN.md > Contrast pairs).
  * The nav «Svar» has its own, taller plaque (round four): the same plaque with
@@ -665,7 +668,8 @@ a:active {
  * at every width (30px a side: 15px of leaves and 15px of grain). */
 
 .nav-bar__svar,
-.rsvp .button:not(.button--secondary) {
+.rsvp .button:not(.button--secondary),
+.form-sheet .button--wood {
   border: solid transparent;
   border-width: 0 18px;
   border-radius: 0;
@@ -682,7 +686,8 @@ a:active {
 }
 
 .nav-bar__svar:hover,
-.rsvp .button:not(.button--secondary):hover {
+.rsvp .button:not(.button--secondary):hover,
+.form-sheet .button--wood:hover {
   filter: drop-shadow(0 2px 3px rgba(10, 14, 6, 0.35)) brightness(1.12);
 }
 
@@ -1099,9 +1104,10 @@ a:active {
   margin-top: var(--space-4);
 }
 
-/* The wood plaque (above) on the bottom sheet's primary button: the 18px
- * leaf ends take most of the side padding. */
-.rsvp .button:not(.button--secondary) {
+/* The wood plaque (above) on the bottom sheet's primary button and the form
+ * steps' forward button: the 18px leaf ends take most of the side padding. */
+.rsvp .button:not(.button--secondary),
+.form-sheet .button--wood {
   padding: 8px;
 }
 
@@ -1303,20 +1309,10 @@ a:active {
   margin-top: var(--space-6);
 }
 
-/* Story 2.2 (FR-14, FR-70; DESIGN.md › Form step): step 2's three days, each
- * with its date in bold and what happens, as a plain list in body text that
- * wraps inside the sheet; and the heading over the day groups after «Nei».
- * The day checkboxes reuse .choice (26px, accent-color, row of at least
- * 44px). No breakpoint of its own. */
-
-.day-list {
-  margin: var(--space-3) 0 0;
-  padding-left: 22px;
-}
-
-.day-list li + li {
-  margin-top: var(--space-1);
-}
+/* Story 2.2 (FR-14, FR-70; DESIGN.md › Form step): the heading over the day
+ * groups after «Nei» on step 2. The day checkboxes reuse .choice (26px,
+ * accent-color, row of at least 44px). No breakpoint of its own. (The list of
+ * the three days left the step in round five 2a, for «Se programmet».) */
 
 .day-groups__heading {
   margin-top: var(--space-6);
@@ -2785,13 +2781,15 @@ dialog.settings-confirm::backdrop {
   }
 
   .nav-bar__svar,
-  .rsvp .button:not(.button--secondary) {
+  .rsvp .button:not(.button--secondary),
+  .form-sheet .button--wood {
     border: 1px solid ButtonText;
     border-image: none;
     padding-inline: 12px;
   }
 
-  .rsvp .button:not(.button--secondary) {
+  .rsvp .button:not(.button--secondary),
+  .form-sheet .button--wood {
     border-width: 2px;
   }
 

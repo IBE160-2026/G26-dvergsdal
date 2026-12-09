@@ -224,6 +224,9 @@ def _rsvp(request: HttpRequest, code: str, step: str | None) -> HttpResponse:
     context = _guest_context(actor, settings, answered=answer is not None)
     context["privacy_step_url"] = reverse("guests:privacy", args=[actor.guest.code])
     context["exit_url"] = reverse("guests:front_page", args=[actor.guest.code])
+    if step == "days":
+        # Round five 2a: the days step's programme pop-up shows the meal prices.
+        context["programme_prices"] = programme_prices(settings)
     past_deadline = is_past_deadline(settings.rsvp_deadline, timezone.now())
     mount = _guest_mount(actor.guest.code)
     if past_deadline:
@@ -376,6 +379,10 @@ def _rsvp_after_csrf_failure(request: HttpRequest) -> HttpResponse | None:
     if is_past_deadline(settings.rsvp_deadline, timezone.now()):
         # AD-11: after the deadline every step address shows the closed page.
         return render(request, RSVP_CLOSED, _guest_context(actor, settings))
+    page_context = _guest_context(actor, settings)
+    if step == "days":
+        # Round five 2a: the programme pop-up's meal prices, as in `_rsvp`.
+        page_context["programme_prices"] = programme_prices(settings)
     return render_after_csrf_failure(
         request,
         actor=actor,
@@ -383,7 +390,7 @@ def _rsvp_after_csrf_failure(request: HttpRequest) -> HttpResponse | None:
         members=household_members(actor.household),
         step=step,
         prices=form_prices(settings),
-        page_context=_guest_context(actor, settings),
+        page_context=page_context,
     )
 
 

@@ -100,9 +100,10 @@ def _arild_revealed(client) -> None:
 
 
 def test_open(client, seeded, django_assert_num_queries):
-    """FR-14, FR-70, UX-DR19: «Steg 2 av 6: Dager», the question as `h1`, the three
-    days with dates and what happens, «Ja»/«Nei» with nothing chosen, no day
-    checkbox yet, in four SELECTs (Story 2.8 adds the answer check)."""
+    """FR-14, FR-70, UX-DR19: «Steg 2 av 6: Dager», the question as `h1`, «Se
+    programmet» instead of the list of days (round five 2a), «Ja»/«Nei» with
+    nothing chosen, no day checkbox yet, in five SELECTs (Story 2.8 adds the
+    answer check)."""
     _arild_to_step_2(client)
     with django_assert_num_queries(5):
         response = client.get(_url(ARILD, "dager"))
@@ -112,13 +113,9 @@ def test_open(client, seeded, django_assert_num_queries):
     assert '<h1 id="sporsmal">Er alle som kommer, med hele helgen?</h1>' in html
     assert _progress(html) == "Steg 2 av 6: Dager"
     text = page_text(html)
-    for line in (
-        "Fredag 26. mai : Fjelltur, middag og rebus",
-        "Lørdag 27. mai : Bryllupsdagen: vielse, lunsj og fest",
-        "Søndag 28. mai : Frokost og hjemreise",
-    ):
-        assert line in text
-    assert "<strong>Fredag 26. mai</strong>" in html
+    assert "Fjelltur, middag og rebus" not in text
+    assert "<strong>Fredag 26. mai</strong>" not in html
+    assert "Se programmet" in text
     assert re.search(r'<fieldset class="form-group"\s+aria-labelledby="sporsmal"', html)
     assert "Ja, alle er med fra fredag til søndag" in text
     assert "Nei, velg dager for hver person" in text
@@ -137,7 +134,7 @@ def test_the_page_follows_the_order(client, seeded):
         "<h1",
         'class="form-progress"',
         'class="respondent"',
-        'class="day-list"',
+        'data-info-dialog="info-programmet"',
         'id="whole_yes"',
         'id="whole_no"',
         'value="continue">Fortsett</button>',
@@ -461,9 +458,13 @@ def test_the_flow_writes_nothing_and_is_never_cached(client, seeded, monkeypatch
         assert all(statement.lstrip().upper().startswith("SELECT") for statement in sql)
         assert "private" in response["Cache-Control"]
         assert "no-store" in response["Cache-Control"]
-        # Story 2.3: only the paid steps load the running total's script.
-        scripts = 1 if path.endswith("/overnatting/") else 0
-        assert response.content.decode().count("<script") == scripts + int(status == 200)
+        # Story 2.3: only the paid steps load the running total's script; every
+        # page also has the leave warning's, and these two (round five 2a) the
+        # pop-ups'.
+        scripts = 2 if path.endswith("/overnatting/") else 1
+        assert response.content.decode().count("<script") == scripts * int(status == 200) + int(
+            status == 200
+        )
         assert "sessionid" not in response.cookies
         assert "messages" not in response.cookies
     assert row_counts() == before

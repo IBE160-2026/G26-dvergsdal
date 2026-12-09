@@ -482,7 +482,7 @@ def test_the_respondent_consents(deadline):
     assert (consent.guest_id, consent.event, consent.at) == (sigmund, Consent.GIVEN, LAST_SECOND)
     assert (consent.given_by_id, consent.given_by_name) == (sigmund, "Sigmund")
     assert consent.given_by_user is None
-    assert consent.text_version == CONSENT_TEXT_VERSION == "2026-11-23"
+    assert consent.text_version == CONSENT_TEXT_VERSION == "2026-12-09"
 
 
 def test_another_member_consents_when_confirmed(deadline):

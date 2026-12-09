@@ -612,6 +612,8 @@ So that the kitchen can make safe food, and nothing is stored about our health w
 **When** a test measures the cookie
 **Then** it fits in 4 KB (AD-8)
 
+*(Changed 2026-12-09, round five, part 2a ([spec-runde-fem-skjema-tekst.md](../implementation-artifacts/spec-runde-fem-skjema-tekst.md))): Rikke shortened the step: the consent text is three sentences (what it is for, consent per person, withdraw any time; version 2026-12-09), with «Les mer om personvern» under it opening the privacy text as a pop-up. The overnight step (Story 2.3) asks «Skal du/dere bo på Hardingasete?», says «Rommene bookes» and «Pris for overnatting hele helgen», and has no pay note; the meals step keeps it. On the last step before the check page «Fortsett» reads «Se over svarene», and the forward buttons are the walnut plaque. The day choices, Thursday and the hike step are part 2b, in `deferred-work.md`.)*
+
 ### Story 2.5: The Friday hike and the check page
 
 As bestefar Sigmund,
@@ -1558,6 +1560,8 @@ So that I don't lose my place or think I have answered when I haven't.
 **And** the manual test plan records the warning on iOS Safari and in Messenger's in-app browser
 
 *Implementation notes (2026-11-29, Story 7.3):* The invitation exit opens a dialog and preserves the draft on confirmation. Ordinary refresh remains unprompted. The browser API does not reliably distinguish tab closure from a toolbar reload, so no native close prompt is registered. Edge was verified and the iOS Safari and Messenger checks remain open.
+
+*(Changed 2026-12-09, round five, part 2a ([spec-runde-fem-skjema-tekst.md](../implementation-artifacts/spec-runde-fem-skjema-tekst.md))): Rikke wanted «pop up vindu som kan krysses ut igjen». «Les mer om hyttene» became the button «Praktisk informasjon om Hardingasete», which opens Praktisk's «Hardingasete og hyttene» as a modal pop-up on the step; the days step got «Se programmet» (the programme) and the allergy step «Les mer om personvern» (the privacy text). The guest still never leaves the form (FR-19): «Lukk», Esc and a tap outside close the pop-up, focus goes back to the button, and the text is the pages' own includes. Without JavaScript the first two open the page in a new tab, and «Les mer om personvern» keeps the step and opens the privacy page, as «Personvern» did.)*
 
 ### Story 7.4: The full text of the programme and practical information
 

@@ -1,0 +1,29 @@
+{% comment %}
+One pop-up of info-dialogs.html: `dialog_id`, its heading `title`, and the
+page include(s) it shows, `early` (optional) and `content`, with
+`in_dialog`. «Lukk» comes first, so it floats right of the heading and gets
+focus when the pop-up opens. The body is a labelled region that takes focus,
+so the keyboard can scroll it.
+{% endcomment %}
+<dialog class="guest-dialog paper-sheet info-dialog"
+        id="{{ dialog_id }}"
+        aria-labelledby="{{ dialog_id }}-tittel">
+    <div class="info-dialog__head">
+        <button class="info-dialog__close"
+                type="button"
+                aria-label="Lukk"
+                data-info-dialog-close>
+            <span aria-hidden="true">×</span>
+        </button>
+        <h2 id="{{ dialog_id }}-tittel">{{ title }}</h2>
+    </div>
+    <div class="info-dialog__body"
+         tabindex="0"
+         role="region"
+         aria-labelledby="{{ dialog_id }}-tittel">
+        {% if early %}
+            {% include early with in_dialog=True section_h="h3" sub_h="h4" %}
+        {% endif %}
+        {% include content with in_dialog=True section_h="h3" sub_h="h4" %}
+    </div>
+</dialog>

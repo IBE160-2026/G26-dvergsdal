@@ -97,7 +97,13 @@ def test_registry_has_every_step_with_its_slug_and_name():
     # name as the question.
     assert STEPS["who"].question == "Hvem kommer?"
     assert STEPS["days"].question == "Er alle som kommer, med hele helgen?"
-    assert STEPS["overnight"].question == "Hvem skal overnatte på Hardingasete?"
+    # Round five 2a (Rikke, 2026-12-09): «Skal du/dere bo på Hardingasete?», «du»
+    # for a household of one (UX-DR51); the other steps have one form only.
+    assert STEPS["overnight"].question == "Skal dere bo på Hardingasete?"
+    assert STEPS["overnight"].heading(to_one=True) == "Skal du bo på Hardingasete?"
+    assert STEPS["overnight"].heading(to_one=False) == "Skal dere bo på Hardingasete?"
+    others = [step for key, step in STEPS.items() if key != "overnight"]
+    assert all(step.heading(to_one=True) == step.question for step in others)
     assert STEPS["meals"].question == "Hvilke måltider skal vi bestille?"
     assert STEPS["allergies"].question == STEPS["allergies"].name
     assert STEPS["hike"].question == "Hvem blir med på fjellturen fredag?"
@@ -213,4 +219,3 @@ def test_registry_has_each_day_with_its_date():
         "Lørdag 27. mai",
         "Søndag 28. mai",
     ]
-    assert all(day.summary for day in DAYS.values())

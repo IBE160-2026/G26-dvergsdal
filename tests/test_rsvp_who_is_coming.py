@@ -573,7 +573,7 @@ def test_csrf_failure_on_a_frame_before_step_2_is_the_generic_page(seeded):
     assert response.status_code == 403
     html = response.content.decode()
     assert '<h1 class="private-invitation__heading">Skjemaet ble ikke sendt</h1>' in html
-    assert "Hvem skal overnatte" not in html
+    assert "bo på Hardingasete" not in html
 
 
 @pytest.mark.parametrize(
@@ -685,7 +685,9 @@ def test_the_whole_flow_writes_nothing_and_uses_no_session(client, seeded, monke
         assert "private" in response["Cache-Control"]
         assert "no-store" in response["Cache-Control"]
         scripts = re.findall(r'<script[^>]+src="([^"]+)"', response.content.decode())
-        assert scripts == (["/static/js/rsvp-leave.js"] if status == 200 else [])
+        # Round five 2a: step 2 also loads the programme pop-up's script.
+        popup = ["/static/js/rsvp-info-dialog.js"] if path.startswith(DAYS) else []
+        assert scripts == (["/static/js/rsvp-leave.js", *popup] if status == 200 else [])
         assert "sessionid" not in response.cookies
         assert "messages" not in response.cookies
     assert "Jeg er Sigmund" in page_text(response.content.decode())
@@ -733,17 +735,20 @@ def test_no_name_or_date_is_written_in_the_templates():
 
 def test_every_day_name_and_date_is_the_programme_s():
     """FR-14, FR-70, AD-17: the dates live once in the form's `DAYS`; each day's name
-    and date are also the programme page's, so the two cannot drift apart."""
+    and date are also the programme's day sheets' (an include since round five 2a),
+    so the two cannot drift apart."""
     programme = (
         Path(__file__).resolve().parent.parent
         / "guests"
         / "templates"
         / "guests"
-        / "programme.html"
+        / "includes"
+        / "programme-days.html"
     ).read_text(encoding="utf-8")
     for day in DAYS_REGISTRY.values():
         assert re.search(
-            rf'<h2 id="[a-z]+-overskrift">{day.name}</h2>\s*'
+            # The heading's level is a variable (h2 on the page, h3 in the pop-up).
+            rf'id="[a-z]+-overskrift">{day.name}</[^>]+>\s*'
             rf'<p class="programme-day__date">\s*{re.escape(day.date)}',
             programme,
         ), day.label

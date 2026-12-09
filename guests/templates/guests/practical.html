@@ -9,7 +9,8 @@ read it. Then one paper sheet per part, each a `section` that takes focus from
 its jump link (tabindex="-1") and is labelled by its `h2`. The text lives here
 in the template (AD-17). Unknown details remain clearly marked in square
 brackets. The map action searches for the known venue name without including a
-guest link or an unverified address.
+guest link or an unverified address. «Hardingasete og hyttene» is an include
+(round five 2a), so the RSVP form's Hardingasete pop-up shows the same text.
 {% endcomment %}
 {% block title %}Praktisk informasjon – Invitasjon{% endblock title %}
 {% block info_title %}Praktisk informasjon{% endblock info_title %}
@@ -70,40 +71,7 @@ guest link or an unverified address.
             Kom gjerne [antall minutter] før. Resten av helgen står i <a href="{% url 'guests:programme' code %}">programmet</a>.
         </p>
     </section>
-    <section class="paper-sheet info-sheet"
-             id="stedet"
-             tabindex="-1"
-             aria-labelledby="stedet-overskrift">
-        <h2 id="stedet-overskrift">Hardingasete og hyttene</h2>
-        <div class="lace-frame">
-            <img class="lace-frame__photo lace-frame__photo--tunet"
-                 src="{% static 'img/sted-tunet.jpg' %}"
-                 alt="Tunet på Hardingasete med de gamle husene."
-                 width="197"
-                 height="190"
-                 loading="lazy">
-            <img class="lace-frame__lace"
-                 src="{% static 'img/blonde.png' %}"
-                 alt=""
-                 width="220"
-                 height="213"
-                 loading="lazy">
-        </div>
-        <p>Vi skal feire bryllupet på Hardingasete, et gammelt gårdstun i Hardanger.</p>
-        <p>
-            Hardingasete tilbyr overnatting til alle som ønsker det for hele bryllupshelgen. Vi skal selv bo her, og synes det er koselig om dere vil bo på tunet med oss.
-        </p>
-        <p>
-            Dere leier da et rom på en av hyttene for hele helgen, fra fredag til søndag. Sengetøy og håndklær er inkludert.
-        </p>
-        <h3>Vil dere bo et annet sted?</h3>
-        <p>
-            Dere kan også bo et annet sted, for eksempel på et hotell i nærheten. Svar da «Nei» på overnatting i svarskjemaet.
-        </p>
-        <p>
-            For mer informasjon om Hardingasete, se deres <a href="https://www.hardingasete.no/" rel="noreferrer">nettside</a> og <a href="https://www.instagram.com/hardingasete/" rel="noreferrer">Instagram</a>.
-        </p>
-    </section>
+    {% include "guests/includes/practical-hardingasete.html" %}
     <section class="paper-sheet info-sheet"
              id="komme-dit"
              tabindex="-1"

@@ -1,0 +1,20 @@
+{% comment %}
+The RSVP form's pop-ups (round five 2a, Rikke asked for a pop-up the guest
+can close again; DESIGN.md › Dialog, EXPERIENCE.md › Info pop-up). One
+per step that has one, on the guest mount only (step.html, after the form, so
+the pop-up holds no nested form): the programme on the days step, Praktisk's
+«Hardingasete og hyttene» on the overnight step and the privacy text on the
+allergy step. Each is a modal paper sheet with its heading and «Lukk» (an ×)
+at the top and its content in a body that scrolls on its own. The text is the
+pages' own includes (`in_dialog`: no paper sheets of their own, and no
+withdrawal buttons), so there is one source per text. rsvp-info-dialog.js
+opens each from the button with its `data-info-dialog`; without JavaScript
+the pop-ups never open and the buttons go to the pages (AD-1).
+{% endcomment %}
+{% if key == "days" %}
+    {% include "rsvp/includes/info-dialog.html" with dialog_id="info-programmet" title="Programmet" content="guests/includes/programme-days.html" early="guests/includes/programme-early.html" prices=programme_prices %}
+{% elif key == "overnight" %}
+    {% include "rsvp/includes/info-dialog.html" with dialog_id="info-hardingasete" title="Praktisk informasjon" content="guests/includes/practical-hardingasete.html" %}
+{% elif key == "allergies" %}
+    {% include "rsvp/includes/info-dialog.html" with dialog_id="info-personvern" title="Personvern" content="guests/includes/privacy-sections.html" %}
+{% endif %}
