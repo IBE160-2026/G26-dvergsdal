@@ -747,7 +747,8 @@ def test_every_day_name_and_date_is_the_programme_s():
     ).read_text(encoding="utf-8")
     for day in DAYS_REGISTRY.values():
         assert re.search(
-            rf'<h2 id="[a-z]+-overskrift">{day.name}</h2>\s*'
+            # The heading's level is a variable (h2 on the page, h3 in the pop-up).
+            rf'id="[a-z]+-overskrift">{day.name}</[^>]+>\s*'
             rf'<p class="programme-day__date">\s*{re.escape(day.date)}',
             programme,
         ), day.label

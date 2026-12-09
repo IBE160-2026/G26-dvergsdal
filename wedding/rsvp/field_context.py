@@ -3,6 +3,7 @@
 from wedding.rsvp.draft import Draft
 from wedding.rsvp.forms import (
     ATTENDANCE_CHOICES,
+    FREE_NOTE,
     GROUPS_FIELD,
     GROUPS_SHOWN,
     NO,
@@ -163,6 +164,8 @@ def overnight_fields(
         "cabin_price": prices[CABIN],
         "choices": OvernightForm.choices(prices[CABIN]),
         "elsewhere_text": OvernightForm.ELSEWHERE_TEXT,
+        # FR-32: Rikke struck only the paying sentence; a free room still says so.
+        "free_note": "" if prices[CABIN] else FREE_NOTE,
         "groups": groups,
     }
     return fields, errors

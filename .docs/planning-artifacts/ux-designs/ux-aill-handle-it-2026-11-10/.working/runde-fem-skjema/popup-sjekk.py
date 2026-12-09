@@ -72,9 +72,7 @@ def dialog_open(pg, dialog_id):
 
 
 def focused_is_opener(pg, dialog_id):
-    return pg.evaluate(
-        f"document.activeElement?.dataset?.infoDialog === '{dialog_id}'"
-    )
+    return pg.evaluate(f"document.activeElement?.dataset?.infoDialog === '{dialog_id}'")
 
 
 def try_popup(pg, slug, dialog_id, label, size):
@@ -95,7 +93,10 @@ def try_popup(pg, slug, dialog_id, label, size):
             body = pg.locator(f"#{dialog_id} .info-dialog__body")
             scrolls = body.evaluate("b => b.scrollHeight > b.clientHeight")
             box = pg.locator(f"#{dialog_id}").bounding_box()
-            check(box["height"] <= size[1], f"{tag}: pop-up {box['height']:.0f} px fits the screen; body scrolls: {scrolls}")
+            check(
+                box["height"] <= size[1],
+                f"{tag}: pop-up {box['height']:.0f} px fits the screen; body scrolls: {scrolls}",
+            )
             # Nothing inside is wider than the pop-up, so the sheet never slides away.
             fits = pg.evaluate(
                 f"""(() => {{
@@ -160,7 +161,10 @@ with sync_playwright() as p:
     check(heading(pg) == "Skal dere bo på Hardingasete?", f"heading: {heading(pg)}")
     forward = pg.locator("button[value=continue]:visible")
     check(forward.inner_text() == "Fortsett", "overnight: «Fortsett»")
-    check("treknapp" in forward.evaluate("b => getComputedStyle(b).borderImageSource"), "overnight: wood")
+    check(
+        "treknapp" in forward.evaluate("b => getComputedStyle(b).borderImageSource"),
+        "overnight: wood",
+    )
     forward.screenshot(path=f"{OUT}/fortsett.png")
     for slug, dialog_id, _ in POPUPS:
         walk_to(pg, slug)

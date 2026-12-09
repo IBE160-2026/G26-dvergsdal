@@ -3,9 +3,13 @@
 Start the local server on port 8765 after `uv run manage.py seed_testdata`, then:
     uvx --with playwright python -I allergitekst.py <out-dir>
 Walks Mona's form to «Allergier og matbehov» and screenshots the top of the
-sheet as it is (N) and with the shorter text (K).
+sheet as it is (N) and with the shorter text (K). The K text was Claude's
+first draft; Rikke replaced it with her own wording, the three sentences now
+in rsvp/includes/consent_text.html.
 """
+
 import sys
+
 from playwright.sync_api import sync_playwright
 
 BASE = "http://127.0.0.1:8765/test-mona0000000000000/svar/"
@@ -25,7 +29,9 @@ def walk(pg):
     for _ in range(6):
         if "Allergier" in pg.locator("h1").inner_text():
             return
-        for name in pg.evaluate("[...new Set([...document.querySelectorAll('input[type=radio]')].map(i => i.name))]"):
+        for name in pg.evaluate(
+            "[...new Set([...document.querySelectorAll('input[type=radio]')].map(i => i.name))]"
+        ):
             pg.locator(f"input[name='{name}']").first.check()
         pg.locator("button[value=continue]:visible").click()
         pg.wait_for_load_state("networkidle")
@@ -41,7 +47,13 @@ with sync_playwright() as p:
             pg.evaluate(SHORT)
         pg.evaluate("document.fonts.ready")
         top = pg.evaluate("document.querySelector('h1').getBoundingClientRect().top + scrollY - 16")
-        end = pg.evaluate("document.querySelector('fieldset.allergy-group legend').getBoundingClientRect().bottom + scrollY + 12")
-        pg.screenshot(path=f"{OUT}/{key}.png", clip={"x": 0, "y": top, "width": 390, "height": end - top}, full_page=True)
+        end = pg.evaluate(
+            "document.querySelector('fieldset.allergy-group legend').getBoundingClientRect().bottom + scrollY + 12"
+        )
+        pg.screenshot(
+            path=f"{OUT}/{key}.png",
+            clip={"x": 0, "y": top, "width": 390, "height": end - top},
+            full_page=True,
+        )
         pg.close()
     b.close()

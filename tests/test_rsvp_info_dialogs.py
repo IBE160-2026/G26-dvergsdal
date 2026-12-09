@@ -12,9 +12,10 @@ import re
 from pathlib import Path
 
 import pytest
+from django.test import Client
 
 from tests.helpers import log_in_as, main_html, page_text, tag_attrs
-from wedding.models import Guest, Household
+from wedding.models import Guest, Household, Settings
 
 SIGMUND = "test-sigmund0000000000"
 SYNNE = "test-synne000000000000"  # one invited, «deg»
@@ -66,13 +67,27 @@ def _opener(html: str, dialog_id: str) -> dict[str, str]:
     return tag_attrs(tag)
 
 
+def _opener_html(html: str, dialog_id: str) -> str:
+    """The opener link from its tag to `</a>`."""
+    start = html.index(f'data-info-dialog="{dialog_id}"')
+    start = html.rindex("<a", 0, start)
+    return html[start : html.index("</a>", start)]
+
+
+def _assert_new_tab_hint(html: str, dialog_id: str) -> None:
+    """Without JavaScript the link opens a new tab, and says so to screen readers."""
+    assert '<span class="visually-hidden" data-new-tab> (åpnes i ny fane)</span>' in _opener_html(
+        html, dialog_id
+    )
+
+
 def _include(name: str) -> str:
     return (ROOT / "guests" / "templates" / "guests" / "includes" / name).read_text("utf-8")
 
 
 def _assert_dialog_frame(html: str, dialog_id: str, title: str) -> str:
     """The pop-up pattern: a modal paper sheet after the form, its heading and an
-    close button named «Lukk» at the top, a body that scrolls and takes focus, no form inside."""
+    cross button named «Lukk» at the top, a body that scrolls and takes focus, no form inside."""
     dialog = _dialog(html, dialog_id)
     attrs = tag_attrs(re.match(r"<dialog\b[^>]*>", dialog).group(0))
     assert attrs["class"] == "guest-dialog paper-sheet info-dialog"
@@ -101,12 +116,16 @@ def test_the_days_step_opens_the_programme_in_a_pop_up(client, seeded):
     assert opener["rel"] == "noopener"
     assert "button--secondary" in opener["class"]
     assert "Se programmet" in page_text(main_html(html))
+    _assert_new_tab_hint(html, "info-programmet")
     dialog = _assert_dialog_frame(html, "info-programmet", "Programmet")
     text = page_text(dialog)
     assert "For de som ønsker å komme tidligere" in text
     assert "Dette er ikke noe vi forventer." in text
+    # The parts' headings are one level below the pop-up's h2.
     for day in ("Fredag", "Lørdag", "Søndag"):
-        assert f'-overskrift">{day}</h2>' in dialog
+        assert f'-overskrift">{day}</h3>' in dialog
+    assert dialog.count("<h2") == 1
+    assert dialog.count("<h4>Godt å vite</h4>") == 3
     assert "Badstue, stamp og mingling" in text
     assert "Middagen betales selv: 340 kr." in text
     # In the pop-up the parts have no paper sheet of their own.
@@ -120,11 +139,32 @@ def test_the_overnight_step_opens_hardingasete_in_a_pop_up(client, seeded):
     assert opener["href"] == f"/{SIGMUND}/praktisk/#stedet"
     assert (opener["target"], opener["rel"]) == ("_blank", "noopener")
     assert "Praktisk informasjon om Hardingasete" in page_text(main_html(html))
+    _assert_new_tab_hint(html, "info-hardingasete")
     dialog = _assert_dialog_frame(html, "info-hardingasete", "Praktisk informasjon")
     text = page_text(dialog)
-    assert "Hardingasete og hyttene" in text
+    assert '-overskrift">Hardingasete og hyttene</h3>' in dialog
+    assert "<h4>Vil dere bo et annet sted?</h4>" in dialog
     assert "Vi skal feire bryllupet på Hardingasete, et gammelt gårdstun i Hardanger." in text
     assert "Sengetøy og håndklær er inkludert." in text
+    # The step says it already, so the pop-up leaves out the «Nei» line.
+    assert "Svar da «Nei» på overnatting i svarskjemaet." not in text
+    # Outside links open a new tab, so the form stays.
+    for link in re.findall(r'<a href="https://[^"]*"[^>]*>', dialog):
+        assert (tag_attrs(link)["target"], tag_attrs(link)["rel"]) == (
+            "_blank",
+            "noopener noreferrer",
+        )
+    assert len(re.findall(r'<a href="https://', dialog)) == 2
+
+
+def test_the_pages_keep_their_own_headings_and_lines(client, seeded):
+    """Outside the pop-ups the includes render as before."""
+    html = client.get(f"/{SIGMUND}/praktisk/").content.decode()
+    assert '<h2 id="stedet-overskrift">Hardingasete og hyttene</h2>' in html
+    assert "Svar da «Nei» på overnatting i svarskjemaet." in page_text(html)
+    assert '<a href="https://www.hardingasete.no/" rel="noreferrer">' in html
+    html = client.get(f"/{SIGMUND}/personvern/").content.decode()
+    assert '<h2 id="sletting-overskrift">Når det slettes</h2>' in html
 
 
 def test_the_allergy_step_opens_the_privacy_text_in_a_pop_up(client, seeded):
@@ -147,6 +187,29 @@ def test_the_allergy_step_opens_the_privacy_text_in_a_pop_up(client, seeded):
         assert heading in text
     assert "Trekk samtykket for" not in text
     assert "Ingen allergiopplysninger lagret." not in text
+    # The pop-up covers the page's bottom, so the contact line points elsewhere.
+    assert "nederst på siden" not in text
+    datatilsynet = re.search(r'<a href="https://www.datatilsynet.no[^>]*>', dialog).group(0)
+    assert tag_attrs(datatilsynet)["target"] == "_blank"
+
+
+def test_the_csrf_failure_page_has_the_programme_prices_and_no_lone_privacy_pop_up(seeded):
+    """The CSRF-failure page renders the steps too: the programme pop-up shows the
+    meal prices, and the allergy step, which has no privacy button there, no pop-up."""
+    client = Client()
+    _to_overnight(client, SIGMUND)
+    client.handler.enforce_csrf_checks = True
+    response = client.post(_url(SIGMUND, "dager"), {"whole": "yes"})
+    assert response.status_code == 403
+    text = page_text(_dialog(response.content.decode(), "info-programmet"))
+    assert "Middagen betales selv: 340 kr." in text
+
+
+def test_the_programme_pop_up_says_who_covers_a_free_meal(client, seeded):
+    Settings.objects.update(price_friday_dinner=0)
+    _to_overnight(client, SIGMUND)
+    text = page_text(_dialog(_get(client, SIGMUND, "dager"), "info-programmet"))
+    assert "Middagen betales selv" not in text
 
 
 @pytest.mark.parametrize(
@@ -225,6 +288,14 @@ def test_only_the_last_step_before_the_check_page_says_se_over_svarene(client, s
     html = _get(client, SIGMUND, "fjelltur")
     assert _forward(html) == "Se over svarene"
     assert '<button type="submit" hidden>Se over svarene</button>' in html
+
+
+def test_the_who_step_never_says_se_over_svarene(client, seeded):
+    """With nobody coming the who step is the last before the check page, but
+    ticking «Kommer» there leads on to the days."""
+    ids = _ids(SIGMUND)
+    client.post(_url(SIGMUND), {f"attendance_{guest_id}": "no" for guest_id in ids})
+    assert _forward(_get(client, SIGMUND)) == "Fortsett"
 
 
 def test_without_friday_the_allergy_step_says_se_over_svarene(client, seeded):

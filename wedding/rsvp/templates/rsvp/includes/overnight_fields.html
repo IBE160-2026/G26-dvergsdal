@@ -4,7 +4,8 @@ Step 3's fields (Story 2.3; FR-16, FR-22, FR-32, FR-70, UX-DR16; DESIGN.md ›
 Form step, EXPERIENCE.md › Microcopy). First why the room is paid for the
 whole weekend and the price per person (left out when it is 0), before any
 choice. Round five 2a (Rikke): no pay note on this step (the
-meals step keeps it), and on the guest mount the secondary «Praktisk
+meals step keeps it) unless the room is free, when FREE_NOTE says the couple
+covers it (FR-32), and on the guest mount the secondary «Praktisk
 informasjon om Hardingasete» opens Praktisk's «Hardingasete og hyttene» as a
 pop-up (rsvp/includes/info-dialogs.html, rsvp-info-dialog.js); without
 JavaScript it is a link that opens that part of the page in a new tab. A
@@ -20,6 +21,8 @@ allow a stay, the line says why (FR-70). The texts come from OvernightForm.
     <p class="form-price">
         {{ price_label }}: <b>{{ cabin_price|kroner }}</b> {{ price_unit }}
     </p>
+{% elif free_note %}
+    <p class="form-note">{{ free_note }}</p>
 {% endif %}
 {% if code %}
     <p class="form-note">

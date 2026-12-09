@@ -549,8 +549,9 @@ def test_csrf_failure_keeps_what_was_posted(seeded):
     assert checked_radios(html)[f"consent_{bestemor}"] == "yes"
     assert ticked_boxes(html) == [f"allergy_none_{bestemor}", f"allergies_{bestemor}_lactose"]
     assert f">{'x' * 201}</textarea>" in html
-    # The leave warning's and (round five 2a) the privacy pop-up's scripts.
-    assert html.count("<script") == 2
+    # The leave warning's only: without the privacy button there is no pop-up.
+    assert html.count("<script") == 1
+    assert "info-personvern" not in html
 
 
 def test_a_format_3_draft_is_deleted(client, seeded):

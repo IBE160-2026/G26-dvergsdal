@@ -321,7 +321,8 @@ def test_a_price_of_zero(client, seeded):
     text = page_text(html)
     assert "fra fredag 26. mai til søndag 28. mai." in text
     assert "Begge nettene betales" not in text
-    assert "Dette dekker vi" not in text
+    # Round five 2a: only the paying sentence went; a free room still says so.
+    assert "Dette dekker vi, i tillegg til lunsj og middag på bryllupsdagen." in text
     assert "hver gjest betaler selv" not in text
 
 

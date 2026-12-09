@@ -387,6 +387,7 @@ def _render_step(
     number, count = step_position(steps, key)
     step = STEPS[key]
     previous = previous_step(steps, key)
+    info_dialog = _has_info_dialog(key, fields, page_context)
     context = (
         page_context
         | (fields or {})
@@ -397,12 +398,11 @@ def _render_step(
             "total": total,
             "total_url": mount.total_url(key) if total is not None else "",
             "heading": step.heading(speaks_to_one(len(members))),
-            "continue_label": CONTINUE_TO_CHECK if next_step(steps, key) is None else CONTINUE,
-            # Round five 2a: the steps with a pop-up, on the guest mount (`code`), whose
-            # pages the pop-ups show and whose links need the code.
-            "info_dialog": fields is not None
-            and "code" in page_context
-            and key in INFO_DIALOG_STEPS,
+            # Never on step 1: ticking «Kommer» there leads on to the days.
+            "continue_label": CONTINUE_TO_CHECK
+            if key != "who" and next_step(steps, key) is None
+            else CONTINUE,
+            "info_dialog": info_dialog,
             "progress": f"Steg {number} av {count}: {step.name}",
             "respondent_id": respondent,
             "respondent_name": "Rikke og Valdemar"
@@ -417,3 +417,15 @@ def _render_step(
         }
     )
     return render(request, STEP_TEMPLATE, context, status=status)
+
+
+def _has_info_dialog(key: str, fields: dict | None, page_context: dict) -> bool:
+    """Round five 2a: whether the step gets its pop-up (rsvp/includes/info-dialogs.html).
+
+    Only on the guest mount (`code`: the pop-ups' fallback links need it) and only
+    when the step's button is rendered: the privacy button needs `privacy_step_url`,
+    which the CSRF-failure page has not got.
+    """
+    if fields is None or "code" not in page_context or key not in INFO_DIALOG_STEPS:
+        return False
+    return key != "allergies" or bool(page_context.get("privacy_step_url"))

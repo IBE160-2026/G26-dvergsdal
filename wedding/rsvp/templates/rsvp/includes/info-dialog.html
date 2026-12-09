@@ -22,8 +22,8 @@ so the keyboard can scroll it.
          role="region"
          aria-labelledby="{{ dialog_id }}-tittel">
         {% if early %}
-            {% include early with in_dialog=True %}
+            {% include early with in_dialog=True section_h="h3" sub_h="h4" %}
         {% endif %}
-        {% include content with in_dialog=True %}
+        {% include content with in_dialog=True section_h="h3" sub_h="h4" %}
     </div>
 </dialog>

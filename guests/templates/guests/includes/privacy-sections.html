@@ -4,13 +4,16 @@ mockups/privacy-1.html). One source for the text: the page shows them as
 paper sheets, and the RSVP form's privacy pop-up on the allergy step
 (rsvp/includes/info-dialogs.html, round five 2a) inside its own sheet
 (`in_dialog`: no paper sheet of their own, and without the withdrawal
-buttons and their confirmation, which post to the privacy page).
+buttons and their confirmation, which post to the privacy page). In the pop-up (`in_dialog`) the headings are one level down
+(`section_h`, `sub_h` from rsvp/includes/info-dialog.html) under the pop-up's own h2;
+Datatilsynet's link opens in a new tab so the form stays, and the contact
+line points to the invitation, as the pop-up covers the page's bottom.
 {% endcomment %}
 <section class="{% if not in_dialog %}paper-sheet {% endif %}info-sheet"
          id="hva-vi-lagrer"
          tabindex="-1"
          aria-labelledby="lagring-overskrift">
-    <h2 id="lagring-overskrift">Hva vi lagrer, og hvorfor</h2>
+    <{{ section_h|default:"h2" }} id="lagring-overskrift">Hva vi lagrer, og hvorfor</{{ section_h|default:"h2" }}>
     <ul>
         <li><strong>Invitasjon og kontakt.</strong> Navn, hvem som hører til husstanden og hver persons lenke brukes til å invitere dere. Brudeparet legger inn telefonnummer og e-post hvis de er kjent, slik at vi kan følge dere opp.</li>
         <li><strong>Bryllupssvaret.</strong> Hvem som kommer, dager, hytte, måltider og fjelltur brukes til å planlegge helgen og gi stedet antall.</li>
@@ -36,7 +39,7 @@ buttons and their confirmation, which post to the privacy page).
          id="hvem-som-ser-det"
          tabindex="-1"
          aria-labelledby="tilgang-overskrift">
-    <h2 id="tilgang-overskrift">Hvem som ser det</h2>
+    <{{ section_h|default:"h2" }} id="tilgang-overskrift">Hvem som ser det</{{ section_h|default:"h2" }}>
     {% if code %}
         <p>Rikke og Valdemar har felles ansvar for opplysningene.</p>
     {% else %}
@@ -56,30 +59,30 @@ buttons and their confirmation, which post to the privacy page).
          id="sletting"
          tabindex="-1"
          aria-labelledby="sletting-overskrift">
-    <h2 id="sletting-overskrift">Når det slettes</h2>
+    <{{ section_h|default:"h2" }} id="sletting-overskrift">Når det slettes</{{ section_h|default:"h2" }}>
     <p>Vi sletter gjesteopplysningene innen 31. august 2028. Det gjelder også kopier vi har delt, som allergilisten til kjøkkenet. Sikkerhetskopier beholdes i høyst 30 dager.</p>
 </section>
 <section class="{% if not in_dialog %}paper-sheet {% endif %}info-sheet"
          id="rettighetene-dine"
          tabindex="-1"
          aria-labelledby="rettigheter-overskrift">
-    <h2 id="rettigheter-overskrift">Rettighetene dine</h2>
+    <{{ section_h|default:"h2" }} id="rettigheter-overskrift">Rettighetene dine</{{ section_h|default:"h2" }}>
     <p>Du kan be om å få se opplysningene vi har om deg. Du kan også be om å få dem rettet eller slettet, be oss begrense bruken eller protestere mot den.</p>
     <p>
         {% if contacts %}
-            Send en melding til et av numrene nederst på siden hvis du vil bruke rettighetene dine eller har spørsmål.
+            Send en melding til et av numrene nederst på {% if in_dialog %}invitasjonen{% else %}siden{% endif %} hvis du vil bruke rettighetene dine eller har spørsmål.
         {% else %}
             Ta kontakt med brudeparet direkte hvis du vil bruke rettighetene dine eller har spørsmål.
         {% endif %}
     </p>
     <p>Du kan <a href="https://www.datatilsynet.no/om-datatilsynet/kontakt-oss/klage-til-datatilsynet/"
-                 rel="noreferrer">klage til Datatilsynet</a> hvis du mener at vi behandler opplysningene dine i strid med personvernreglene.</p>
+                 {% if in_dialog %}target="_blank" rel="noopener noreferrer"{% else %}rel="noreferrer"{% endif %}>klage til Datatilsynet{% if in_dialog %}<span class="visually-hidden"> (åpnes i ny fane)</span>{% endif %}</a> hvis du mener at vi behandler opplysningene dine i strid med personvernreglene.</p>
 </section>
 <section class="{% if not in_dialog %}paper-sheet {% endif %}info-sheet"
          id="trekke-samtykket"
          tabindex="-1"
          aria-labelledby="samtykke-overskrift">
-    <h2 id="samtykke-overskrift">Trekke samtykket</h2>
+    <{{ section_h|default:"h2" }} id="samtykke-overskrift">Trekke samtykket</{{ section_h|default:"h2" }}>
     <p>Du kan trekke samtykket til allergiopplysninger når som helst, også etter svarfristen. Ta kontakt med brudeparet, så sletter vi allergiopplysningene. Har kjøkkenet allerede fått dem, ber vi kjøkkenet om å slette dem også.</p>
     {% if in_dialog %}
     {% elif withdrawal_confirm %}

@@ -212,12 +212,10 @@ def test_first_unfinished_skips_steps_that_do_not_apply():
 
 
 def test_registry_has_each_day_with_its_date():
-    """FR-14, FR-70: one entry per day key, with weekday, date and label. Round
-    five 2a: no summary of what happens; step 2 opens the programme instead."""
+    """FR-14, FR-70: one entry per day key, with weekday, date and label."""
     assert tuple(DAYS) == DAY_KEYS
     assert [day.label for day in DAYS.values()] == [
         "Fredag 26. mai",
         "Lørdag 27. mai",
         "Søndag 28. mai",
     ]
-    assert not hasattr(next(iter(DAYS.values())), "summary")

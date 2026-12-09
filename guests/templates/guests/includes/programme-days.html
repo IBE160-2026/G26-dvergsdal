@@ -7,12 +7,14 @@ pop-up (rsvp/includes/info-dialogs.html, round five 2a) as parts of its own
 sheet (`in_dialog`, no paper sheet of their own). The meal prices are
 `prices` from `programme_prices`, written with the `kroner` filter (FR-32,
 AD-12); a price of 0 means the couple covers the meal (DW-14).
+In the pop-up (`in_dialog`) the headings are one level down
+(`section_h`, `sub_h` from rsvp/includes/info-dialog.html) under the pop-up's own h2.
 {% endcomment %}
 <section class="{% if not in_dialog %}paper-sheet {% endif %}info-sheet programme-day"
          id="fredag"
          tabindex="-1"
          aria-labelledby="fredag-overskrift">
-    <h2 id="fredag-overskrift">Fredag</h2>
+    <{{ section_h|default:"h2" }} id="fredag-overskrift">Fredag</{{ section_h|default:"h2" }}>
     <p class="programme-day__date">26. mai</p>
     <ol class="programme-timeline">
         <li>
@@ -44,7 +46,7 @@ AD-12); a price of 0 means the couple covers the meal (DW-14).
         </li>
     </ol>
     <div class="good-to-know">
-        <h3>Godt å vite</h3>
+        <{{ sub_h|default:"h3" }}>Godt å vite</{{ sub_h|default:"h3" }}>
         <ul>
             <li>
                 {% if prices.friday_dinner %}
@@ -61,7 +63,7 @@ AD-12); a price of 0 means the couple covers the meal (DW-14).
          id="lordag"
          tabindex="-1"
          aria-labelledby="lordag-overskrift">
-    <h2 id="lordag-overskrift">Lørdag</h2>
+    <{{ section_h|default:"h2" }} id="lordag-overskrift">Lørdag</{{ section_h|default:"h2" }}>
     <p class="programme-day__date">
         27. mai <span aria-hidden="true">·</span> bryllupsdagen
     </p>
@@ -128,7 +130,7 @@ AD-12); a price of 0 means the couple covers the meal (DW-14).
         </li>
     </ol>
     <div class="good-to-know">
-        <h3>Godt å vite</h3>
+        <{{ sub_h|default:"h3" }}>Godt å vite</{{ sub_h|default:"h3" }}>
         <ul>
             <li>Yogaen holdes av vår venn Einar, som er stiv som en stokk, så her kan alle møte opp akkurat som de er. Ta med treningstøy.</li>
             <li>
@@ -152,7 +154,7 @@ AD-12); a price of 0 means the couple covers the meal (DW-14).
          id="sondag"
          tabindex="-1"
          aria-labelledby="sondag-overskrift">
-    <h2 id="sondag-overskrift">Søndag</h2>
+    <{{ section_h|default:"h2" }} id="sondag-overskrift">Søndag</{{ section_h|default:"h2" }}>
     <p class="programme-day__date">28. mai</p>
     <ol class="programme-timeline">
         <li>
@@ -177,7 +179,7 @@ AD-12); a price of 0 means the couple covers the meal (DW-14).
         </li>
     </ol>
     <div class="good-to-know">
-        <h3>Godt å vite</h3>
+        <{{ sub_h|default:"h3" }}>Godt å vite</{{ sub_h|default:"h3" }}>
         <ul>
             <li>
                 {% if prices.sunday_breakfast %}

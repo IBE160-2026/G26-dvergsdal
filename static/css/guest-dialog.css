@@ -58,9 +58,12 @@ dialog.info-dialog[open] {
   flex: none;
 }
 
+/* The pop-up's title is larger than its sections' headings (h3, one level down). */
 .info-dialog__head h2 {
   min-width: 0;
   margin: 0;
+  font-size: var(--font-size-heading-section);
+  line-height: var(--line-height-heading-card);
   padding-top: 6px;
   overflow-wrap: break-word;
 }
@@ -104,10 +107,24 @@ dialog.info-dialog[open] {
   margin-top: 0;
 }
 
+/* The included sections' headings, one level down in the pop-up: the h3 looks
+ * like the page's sheet heading, the h4 («Godt å vite», «Vil dere bo et annet
+ * sted?») like the page's sub-heading. */
 .info-dialog .info-sheet > h3 {
+  margin: 0 0 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(var(--rgb-ink), 0.35);
+  font-size: var(--font-size-heading-card);
+  line-height: var(--line-height-heading-card);
+  font-style: italic;
+}
+
+.info-dialog .info-sheet h4 {
   margin: 0 0 4px;
   font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
   font-style: italic;
+  font-weight: 400;
 }
 
 .info-dialog .early-sheet {
@@ -115,7 +132,8 @@ dialog.info-dialog[open] {
 }
 
 /* 200 % zoom on a phone (180 CSS px, DESIGN.md › Narrow widths): the narrow
- * gutter and padding, as on the form sheet, and the heading in body size. */
+ * gutter and padding, as on the form sheet, the title in body size and the
+ * sections' headings smaller still. */
 @media (max-width: 16.2487em) {
   dialog.info-dialog {
     width: calc(100% - 2 * var(--space-gutter-narrow));
@@ -124,6 +142,10 @@ dialog.info-dialog[open] {
 
   .info-dialog__head h2 {
     font-size: var(--font-size-body);
+  }
+
+  .info-dialog .info-sheet > h3 {
+    font-size: var(--font-size-small);
   }
 }
 

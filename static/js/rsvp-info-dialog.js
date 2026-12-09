@@ -23,6 +23,8 @@
     }
 
     opener.addEventListener("click", (event) => {
+      // Ctrl/Cmd/Shift-click or a middle click keeps the link's own new tab.
+      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       dialog.showModal();
     });
