@@ -172,10 +172,17 @@ def test_each_sheet_holds_the_approved_text(practical, part_id, heading):
     assert body.startswith(heading)
     assert "[?" not in body
     if part_id == "stedet":
-        assert "Sengetøy og håndklær er med" in body
-        assert "Rommene blir ikke vasket underveis" in body
-        # Family user test 2026-12-06: who shares a room, and staying elsewhere.
-        assert "rom bare med dem dere bor sammen med til vanlig" in body
+        # Rikke's text, round five (2026-12-09), replaced the earlier paragraphs.
+        assert body.startswith(
+            "Hardingasete og hyttene Vi skal feire bryllupet på Hardingasete, et gammelt "
+            "gårdstun i Hardanger."
+        )
+        assert "Hardingasete tilbyr overnatting til alle som ønsker det" in body
+        assert "Dere leier da et rom på en av hyttene for hele helgen" in body
+        assert "Sengetøy og håndklær er inkludert." in body
+        for gone in ("Rommene blir ikke vasket", "bor sammen med til vanlig", "stamper og badstue"):
+            assert gone not in body
+        # Family user test 2026-12-06: staying elsewhere.
         assert "<h3>Vil dere bo et annet sted?</h3>" in sections[part_id]
         assert (
             "Dere kan også bo et annet sted, for eksempel på et hotell i nærheten. Svar da "
@@ -189,7 +196,7 @@ def test_facts_use_strong_not_b(practical):
     """FR-10, DESIGN.md > Info sheet: the facts' labels are `strong`."""
     main = main_html(practical)
     assert "<b>" not in main
-    for label in ("Lørdag 27. mai kl. [tid]", "Adresse:", "Lørdag:", "Fredag og søndag:"):
+    for label in ("Lørdag 27. mai kl. 14.00", "Adresse:", "Lørdag:", "Fredag og søndag:"):
         assert f"<strong>{label}</strong>" in main, label
 
 
@@ -249,7 +256,6 @@ def test_unknown_practical_facts_are_visible_placeholders(practical):
     """The user-approved exception permits only clear, unconfirmed tokens."""
     text = page_text(main_html(practical))
     for placeholder in (
-        "[tid]",
         "[adresse]",
         "[antall minutter]",
         "[transport til og fra kirka]",
@@ -332,3 +338,13 @@ def test_info_pages_use_the_lace_frame_and_never_the_oak_frame(practical, story)
         assert main.count('src="/static/img/blonde.png"') == frames
         assert "ramme-eik.png" not in main
         assert "photo-frame" not in main
+
+
+def test_hardingasete_links_to_its_website_and_instagram(practical):
+    """Round five (Rikke, 2026-12-09): the venue's own site and Instagram, without referrer."""
+    sections = {attrs["id"]: body for attrs, body in sections_of(main_html(practical))}
+    links = re.findall(r"<a [^>]*>", sections["stedet"])
+    hrefs = {tag_attrs(tag)["href"]: tag_attrs(tag) for tag in links}
+    for url in ("https://www.hardingasete.no/", "https://www.instagram.com/hardingasete/"):
+        assert url in hrefs, url
+        assert hrefs[url].get("rel") == "noreferrer"

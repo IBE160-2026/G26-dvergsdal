@@ -46,10 +46,10 @@ GUEST_PATHS = (
     "svar/betal/",
 )
 
-# The approved placeholders, also listed in the PRD changelog (2026-12-04).
+# The approved placeholders, also listed in the PRD changelog (2026-12-04). Round
+# five (2026-12-09) filled in the programme's times and the wedding's time.
 APPROVED = {
     "historie/": {"[stilling]"},
-    "program/": {"[tid]", "[turmål og møtested]"},
     "praktisk/": {
         "[adresse]",
         "[antall minutter]",
@@ -58,7 +58,6 @@ APPROVED = {
         "[kollektivtransport og eventuell skyss]",
         "[parkeringsinformasjon]",
         "[rute]",
-        "[tid]",
         "[transport til og fra kirka]",
         "[turmål]",
         "[veibeskrivelse]",
@@ -79,7 +78,6 @@ GUEST_TEMPLATE_DIRS = (
 )
 APPROVED_TEMPLATES = {
     "our_story.html": APPROVED["historie/"],
-    "programme.html": APPROVED["program/"],
     "practical.html": APPROVED["praktisk/"],
 }
 

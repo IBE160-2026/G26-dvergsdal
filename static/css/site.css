@@ -1887,6 +1887,67 @@ button.guest-privacy-link:hover {
   text-align: center;
 }
 
+/* The «komme tidligere» sheet (round five, Rikke's choice A of 2026-12-09;
+ * DESIGN.md › Early sheet): a small paper sheet between the voluntary line and
+ * Friday, a <details> that is closed until the guest opens it, so no script.
+ * The italic summary is at least 48px tall with a thin chevron on the right,
+ * drawn from two borders in currentColor. The chevron does not move; it only
+ * turns to point up when the sheet is open. The browser's own marker is
+ * hidden, as on .respondent__switch. Open, a hairline under the summary, then
+ * the text. The 8px above and below the summary hold its focus ring (3px at
+ * 3px offset) on the sheet, where the dark green ring has contrast, rather
+ * than on the green page. */
+.early-sheet {
+  margin-top: 20px;
+  padding: 8px 22px;
+}
+
+.early-sheet > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 0;
+  list-style: none;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  font-style: italic;
+  cursor: pointer;
+}
+
+.early-sheet > summary::-webkit-details-marker {
+  display: none;
+}
+
+.early-sheet > summary::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-right: 4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-3px) rotate(45deg);
+}
+
+.early-sheet[open] > summary {
+  margin-bottom: 10px;
+  border-bottom: 1px solid rgba(var(--rgb-ink), 0.35);
+}
+
+.early-sheet[open] > summary::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+
+.early-sheet p {
+  margin: 0 0 10px;
+}
+
+.early-sheet strong {
+  font-weight: var(--font-weight-label);
+}
+
 .programme-day .programme-day__date {
   margin: -4px 0 6px;
   font-style: italic;
@@ -2063,6 +2124,7 @@ button.guest-privacy-link:hover {
   .hero,
   .rsvp,
   .info-sheet,
+  .early-sheet,
   .story-sheet {
     padding-inline: var(--space-gutter-narrow);
   }
@@ -2751,6 +2813,12 @@ dialog.settings-confirm::backdrop {
   .programme-day .programme-timeline li::after {
     forced-color-adjust: none;
     background: CanvasText;
+  }
+
+  /* Round five: the «komme tidligere» sheet's chevron is two borders, drawn
+   * in the system text colour so it shows on any contrast theme. */
+  .early-sheet > summary::after {
+    border-color: CanvasText;
   }
 
   /* Rikke's choice of 2026-11-21 (DESIGN.md › programme-icon, DW-27): the dark

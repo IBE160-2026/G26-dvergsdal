@@ -569,6 +569,33 @@ def test_forced_colours_give_the_sheet_a_border_and_drop_the_texture():
     assert "filter: none;" in _bodies(forced, ".paper-sheet::before")
 
 
+def test_early_sheet_summary_is_a_large_still_target_with_a_chevron():
+    """Round five, DESIGN.md early-sheet: the «komme tidligere» summary is at
+    least 48px tall with the browser marker hidden, its chevron is two borders
+    in currentColor that only turns when the sheet is open (no transition or
+    animation), and under forced colours the chevron is CanvasText."""
+    css = _css()
+    outside = _without_block(css, FORCED_COLORS_QUERY)
+    summary = _bodies(outside, ".early-sheet > summary")
+    assert "min-height: 48px;" in summary
+    assert "list-style: none;" in summary
+    assert "font-style: italic;" in summary
+    assert "display: none;" in _bodies(outside, ".early-sheet > summary::-webkit-details-marker")
+    chevron = _bodies(outside, ".early-sheet > summary::after")
+    assert "border-right: 2px solid currentColor;" in chevron
+    assert "rotate(45deg)" in chevron
+    assert "rotate(-135deg)" in _bodies(outside, ".early-sheet[open] > summary::after")
+    early = "".join(
+        body
+        for rule, body in _rules(css)
+        if any("early-sheet" in part for part in _selector_parts(rule))
+    )
+    assert "transition" not in early
+    assert "animation" not in early
+    forced = _block(css, FORCED_COLORS_QUERY)
+    assert "border-color: CanvasText;" in _bodies(forced, ".early-sheet > summary::after")
+
+
 def test_column_gutters_narrow_with_the_tokens():
     """UX-DR30, NFR-5, DESIGN.md > Grid and gutters: one centred column of at most
     content-max with the gutter; 16.25 to 21.25em (260 to 340px at the default text

@@ -3,8 +3,9 @@
 {% comment %}
 Programmet (Story 1.7; FR-9, FR-11, AD-17, UX-DR13; DESIGN.md › Info pages,
 Programme timeline, Programme icon, «Godt å vite», Voluntary line; approved in
-mockups/info-program.html). Unknown event times are explicit text placeholders;
-the best-known periods for cabin readiness and checkout stay visible. Meal
+mockups/info-program.html). The times are Rikke's (round five, 2026-12-09:
+spec-runde-fem-innhold.md); the hike and the rebus left the programme, and the
+«komme tidligere» sheet above Friday tells about Thursday and the hike. Meal
 prices come from settings through the shared `kroner` filter (FR-32, AD-12); a
 price of 0 means the couple covers the meal (Rikke 2026-11-21, DW-14).
 {% endcomment %}
@@ -25,6 +26,15 @@ price of 0 means the couple covers the meal (Rikke 2026-11-21, DW-14).
         </ul>
     </nav>
     <p class="voluntary-line">Alt i programmet er frivillig. Bli med på det dere har lyst til.</p>
+    <details class="paper-sheet early-sheet">
+        <summary>For de som ønsker å komme tidligere</summary>
+        <p>
+            Torsdag 25. mai er en nasjonal helligdag. Vi vet at noen derfor tar seg fri fra jobb 26. mai og ønsker å komme tidligere til Hardanger. <strong>Dette er ikke noe vi forventer.</strong>
+        </p>
+        <p>
+            For de som ønsker dette, kan vi hjelpe med å finne overnatting torsdag til fredag. Formiddagen fredag 26. mai tenker vi å gå en fjelltur, og alle som vil, er hjertelig velkommen til å bli med!
+        </p>
+    </details>
     <section class="paper-sheet info-sheet programme-day"
              id="fredag"
              tabindex="-1"
@@ -38,17 +48,8 @@ price of 0 means the couple covers the meal (Rikke 2026-11-21, DW-14).
                      alt=""
                      width="56"
                      height="56">
-                <span class="programme-timeline__time">Ettermiddag</span>
+                <span class="programme-timeline__time">12.00</span>
                 <span class="programme-timeline__name">Hyttene er klare</span>
-            </li>
-            <li>
-                <img class="programme-timeline__icon"
-                     src="{% static 'img/ikoner/ikon-01-fjelltur.png' %}"
-                     alt=""
-                     width="56"
-                     height="56">
-                <span class="programme-timeline__time">[tid]</span>
-                <span class="programme-timeline__name">Fjelltur</span>
             </li>
             <li>
                 <img class="programme-timeline__icon"
@@ -56,17 +57,8 @@ price of 0 means the couple covers the meal (Rikke 2026-11-21, DW-14).
                      alt=""
                      width="56"
                      height="56">
-                <span class="programme-timeline__time">[tid]</span>
+                <span class="programme-timeline__time">18.00–21.00</span>
                 <span class="programme-timeline__name">Middag</span>
-            </li>
-            <li>
-                <img class="programme-timeline__icon"
-                     src="{% static 'img/ikoner/ikon-03-rebus.png' %}"
-                     alt=""
-                     width="56"
-                     height="56">
-                <span class="programme-timeline__time">[tid]</span>
-                <span class="programme-timeline__name">Rebus</span>
             </li>
             <li>
                 <img class="programme-timeline__icon"
@@ -74,14 +66,13 @@ price of 0 means the couple covers the meal (Rikke 2026-11-21, DW-14).
                      alt=""
                      width="56"
                      height="56">
-                <span class="programme-timeline__time">[tid]</span>
+                <span class="programme-timeline__time">20.00–22.00</span>
                 <span class="programme-timeline__name">Badstue, stamp og mingling</span>
             </li>
         </ol>
         <div class="good-to-know">
             <h3>Godt å vite</h3>
             <ul>
-                <li>Fjellturen er for dem som kommer tidlig. Ruten og møtestedet er [turmål og møtested]. Meld dere på i svarskjemaet, og ta med gode sko.</li>
                 <li>
                     {% if prices.friday_dinner %}
                         <strong>Middagen betales selv:</strong> {{ prices.friday_dinner|kroner }}.
@@ -109,7 +100,7 @@ price of 0 means the couple covers the meal (Rikke 2026-11-21, DW-14).
                      width="56"
                      height="56"
                      loading="lazy">
-                <span class="programme-timeline__time">[tid]</span>
+                <span class="programme-timeline__time">08.30–09.00</span>
                 <span class="programme-timeline__name">Yoga for amatører</span>
             </li>
             <li>
@@ -119,7 +110,7 @@ price of 0 means the couple covers the meal (Rikke 2026-11-21, DW-14).
                      width="56"
                      height="56"
                      loading="lazy">
-                <span class="programme-timeline__time">[tid]</span>
+                <span class="programme-timeline__time">09.30–11.00</span>
                 <span class="programme-timeline__name">Frokost</span>
             </li>
             <li>
@@ -129,7 +120,7 @@ price of 0 means the couple covers the meal (Rikke 2026-11-21, DW-14).
                      width="56"
                      height="56"
                      loading="lazy">
-                <span class="programme-timeline__time">[tid]</span>
+                <span class="programme-timeline__time">13.15</span>
                 <span class="programme-timeline__name">Vi drar til kirka</span>
             </li>
             <li>
@@ -139,7 +130,7 @@ price of 0 means the couple covers the meal (Rikke 2026-11-21, DW-14).
                      width="56"
                      height="56"
                      loading="lazy">
-                <span class="programme-timeline__time">[tid]</span>
+                <span class="programme-timeline__time">14.00</span>
                 <span class="programme-timeline__name">Vielsen</span>
             </li>
             <li>
@@ -149,8 +140,8 @@ price of 0 means the couple covers the meal (Rikke 2026-11-21, DW-14).
                      width="56"
                      height="56"
                      loading="lazy">
-                <span class="programme-timeline__time">[tid]</span>
-                <span class="programme-timeline__name">Lunsj utenfor kirka</span>
+                <span class="programme-timeline__time">Etter vielsen</span>
+                <span class="programme-timeline__name">Lunsj og cider utenfor kirka</span>
             </li>
             <li>
                 <img class="programme-timeline__icon"
@@ -159,7 +150,7 @@ price of 0 means the couple covers the meal (Rikke 2026-11-21, DW-14).
                      width="56"
                      height="56"
                      loading="lazy">
-                <span class="programme-timeline__time">[tid]</span>
+                <span class="programme-timeline__time">Fra 16.30</span>
                 <span class="programme-timeline__name">Middag og fest</span>
             </li>
         </ol>
@@ -198,7 +189,7 @@ price of 0 means the couple covers the meal (Rikke 2026-11-21, DW-14).
                      width="56"
                      height="56"
                      loading="lazy">
-                <span class="programme-timeline__time">[tid]</span>
+                <span class="programme-timeline__time">08.00–10.00</span>
                 <span class="programme-timeline__name">Frokost</span>
             </li>
             <li>
@@ -208,7 +199,7 @@ price of 0 means the couple covers the meal (Rikke 2026-11-21, DW-14).
                      width="56"
                      height="56"
                      loading="lazy">
-                <span class="programme-timeline__time">Formiddag</span>
+                <span class="programme-timeline__time">13.00</span>
                 <span class="programme-timeline__name">Hyttene skal være tomme</span>
             </li>
         </ol>

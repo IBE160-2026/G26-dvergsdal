@@ -790,3 +790,12 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 - source_spec: `.docs/implementation-artifacts/spec-runde-fire-justeringer.md`
   summary: With the deadline passed, an unanswered household's hero ends at 578.6px at 320 × 568 and 360 × 560, below the 552px fold budget.
   evidence: Measured in the round-four review; the same before round three (753c51f). The longer deadline-passed line causes it.
+
+## From round five, 2026-12-09
+
+- source_spec: none
+  summary: Round five, part 2, the RSVP form: «Hvilke dager skal dere være med?» with three choices (whole weekend / whole weekend and coming earlier / pick days per person, shown at once and including Thursday), programme, Hardingasete and privacy as pop-ups, «Skal du/dere bo på Hardingasete?», «Rommene bookes», «Pris for overnatting hele helgen», the price sentence removed, less text under allergies, the Friday-hike step removed, «Se over svarene» on the last step, and wood plaques on «Fortsett».
+  evidence: Rikke chose on 2026-12-09 to split her round-five message in two. Part 2 changes the data model (Thursday, the hike field), the dashboard counts and the exports, so it gets its own spec after part 1 (flower line, programme, the «komme tidligere» sheet, the Hardingasete text). Her wording is quoted verbatim in `.logs/rikke/` for round five.
+- source_spec: `.docs/implementation-artifacts/spec-runde-fem-innhold.md`
+  summary: Until part 2 ships, the RSVP form describes the old Friday: the day choice reads «Fjelltur, middag og rebus» (`wedding/rsvp/steps.py:112`), and the hike step says «Fjellturen er fredag, for dem som kommer tidlig» (`wedding/rsvp/forms.py:484`). The programme no longer has a rebus, and its «komme tidligere» sheet does not say to sign up for the hike in the form.
+  evidence: Edge-case and verification-gap reviews of round five part 1 (2026-12-09). Part 2 removes the hike step and rewrites the day question, so the day label and the hike text go there, and so does the EXPERIENCE.md Programme timeline row «the hike is chosen in the RSVP form».

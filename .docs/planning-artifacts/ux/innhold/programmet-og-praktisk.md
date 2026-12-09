@@ -14,19 +14,24 @@ Endelig tekst for sidene *Programmet* (FR-9) og *Praktisk informasjon* (FR-10), 
 
 Linja øverst (avgjort 2026-11-15): «Alt i programmet er frivillig. Bli med på det dere har lyst til.»
 
+### For de som ønsker å komme tidligere
+
+Et lite ark mellom linja øverst og fredag, lukket til gjesten åpner det (Rikke, 2026-12-09, runde fem):
+
+Torsdag 25. mai er en nasjonal helligdag. Vi vet at noen derfor tar seg fri fra jobb 26. mai og ønsker å komme tidligere til Hardanger. **Dette er ikke noe vi forventer.**
+
+For de som ønsker dette, kan vi hjelpe med å finne overnatting torsdag til fredag. Formiddagen fredag 26. mai tenker vi å gå en fjelltur, og alle som vil, er hjertelig velkommen til å bli med!
+
 ### Fredag 26. mai
 
 | Tid | Hendelse |
 |---|---|
-| [tid] | Fjelltur |
-| Ettermiddag | Hyttene er klare (Hardingasete: «fredag ettermiddag») |
-| [tid] | Middag |
-| [tid] | Rebus |
-| [tid] | Badstue, stamp og mingling |
+| 12.00 | Hyttene er klare |
+| 18.00–21.00 | Middag |
+| 20.00–22.00 | Badstue, stamp og mingling |
 
 **Godt å vite**
 
-- Fjellturen er for dem som kommer tidlig. Ruten og møtestedet er [turmål og møtested]. Ta med gode sko.
 - Middagen betales selv: {pris for fredagsmiddag} kr.
 - Badstue og stamp er for den som vil. Ta med badetøy.
 
@@ -34,12 +39,12 @@ Linja øverst (avgjort 2026-11-15): «Alt i programmet er frivillig. Bli med på
 
 | Tid | Hendelse |
 |---|---|
-| [tid] | Yoga for amatører |
-| [tid] | Frokost |
-| [tid] | Vi drar til kirka |
-| [tid] | Vielsen |
-| [tid] | Lunsj utenfor kirka |
-| [tid] | Middag og fest |
+| 08.30–09.00 | Yoga for amatører |
+| 09.30–11.00 | Frokost |
+| 13.15 | Vi drar til kirka |
+| 14.00 | Vielsen |
+| Etter vielsen | Lunsj og cider utenfor kirka |
+| Fra 16.30 | Middag og fest |
 
 **Godt å vite**
 
@@ -52,8 +57,8 @@ Linja øverst (avgjort 2026-11-15): «Alt i programmet er frivillig. Bli med på
 
 | Tid | Hendelse |
 |---|---|
-| [tid] | Frokost |
-| Formiddag | Hyttene skal være tomme (Hardingasete: «søndag formiddag») |
+| 08.00–10.00 | Frokost |
+| 13.00 | Hyttene skal være tomme |
 
 **Godt å vite**
 
@@ -63,7 +68,7 @@ Linja øverst (avgjort 2026-11-15): «Alt i programmet er frivillig. Bli med på
 
 ### Vielsen
 
-Lørdag 27. mai kl. [tid]
+Lørdag 27. mai kl. 14.00
 Strandebarm kirke, [adresse]
 
 Vi gifter oss i Strandebarm kirke, [antall minutter] fra tunet. [transport til og fra kirka]
@@ -72,15 +77,17 @@ Kom gjerne [antall minutter] før. Resten av helgen står i programmet.
 
 ### Hardingasete og hyttene
 
-Hardingasete er et gammelt gårdstun i Hardanger. Her skal vi feire, spise og bo hele helgen.
+Vi skal feire bryllupet på Hardingasete, et gammelt gårdstun i Hardanger.
 
-Hyttene ligger rundt tunet. Dere leier en seng for hele helgen, fra fredag til søndag. Sengetøy og håndklær er med, men rommene blir ikke vasket underveis. (Hardingasete, Q1) Prisen for hytta står i svarskjemaet.
+Hardingasete tilbyr overnatting til alle som ønsker det for hele bryllupshelgen. Vi skal selv bo her, og synes det er koselig om dere vil bo på tunet med oss.
 
-Dere får senger på rom bare med dem dere bor sammen med til vanlig, ikke med andre gjester. (Rikke, brukertest 2026-12-06)
+Dere leier da et rom på en av hyttene for hele helgen, fra fredag til søndag. Sengetøy og håndklær er inkludert.
 
-Det er stamper og badstue på tunet, som alle kan bruke.
+*(Rikkes tekst, runde fem 2026-12-09; erstattet avsnittene om hyttene, vask, romdeling og stamp. «tilbyr bo» rettet til «tilbyr overnatting».)*
 
 **Vil dere bo et annet sted?** Dere kan også bo et annet sted, for eksempel på et hotell i nærheten. Svar da «Nei» på overnatting i svarskjemaet. (Rikke, brukertest 2026-12-06)
+
+For mer informasjon om Hardingasete, se deres [nettside](https://www.hardingasete.no/) og [Instagram](https://www.instagram.com/hardingasete/). (Rikke, runde fem 2026-12-09)
 
 ### Hvordan komme seg dit
 
@@ -125,3 +132,4 @@ Rundt Hardingasete er det fjord, frukthager og fjell. Kommer dere tidlig, er det
 |---|---|
 | 2026-11-20 | Utkast laget av Claude fra planleggingsdokumentene, med hullene markert. Prisene hentes fra innstillingene (FR-64) i stedet for å skrives inn i teksten, så programmet og svarskjemaet ikke kan vise ulike priser. |
 | 2026-11-29 | Rikke ba om at manglende tider og steder står synlig som `[tid]`-lignende plassholdere. Tidene som kun fantes i mockupen, ble derfor ikke behandlet som fakta. Hardingasetes bekreftede «fredag ettermiddag» og «søndag formiddag» beholdes. |
+| 2026-12-09 | Runde fem, del 1 ([spec](../../../implementation-artifacts/spec-runde-fem-innhold.md)): Rikkes tider i programmet, skrevet med punktum og tankestrek, og vielsen kl. 14.00. Fjellturen og rebusen er tatt ut av programmet, og fjellturen står i stedet i arket «For de som ønsker å komme tidligere». Lunsjen heter «Lunsj og cider utenfor kirka». Rikkes tider fra 2026-12-09 (hyttene klare kl. 12.00, tomme kl. 13.00) erstatter Hardingasetes perioder «fredag ettermiddag» og «søndag formiddag» fra 2026-11-29. Rikkes nye tekst om Hardingasete og hyttene (2026-12-09) erstatter den gamle, så setningen om romdeling fra brukertesten 2026-12-06 og «Prisen for hytta står i svarskjemaet» er tatt ut. |

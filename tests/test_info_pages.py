@@ -71,7 +71,9 @@ def test_info_page_frame(
     assert 'href="tel:+4700000101"' in html
     assert "<script" not in html
     if path == "praktisk/":
-        assert_loads_only_own_host(html, allowed_hosts=("www.google.com",))
+        # Map link (Story 1.6) and the venue's own site and Instagram (round five, Rikke).
+        venue = ("www.google.com", "www.hardingasete.no", "www.instagram.com")
+        assert_loads_only_own_host(html, allowed_hosts=venue)
     else:
         assert_loads_only_own_host(html)
 
