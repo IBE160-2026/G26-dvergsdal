@@ -104,7 +104,7 @@ context:
 - [x] Rename `.docs/planning-artifacts/ux/egne-bilder/Hvit baby’s-breath blomsterlinje.png` to `26-FlowerLineWhite.png` (`git mv` after adding); update `egne-bilder.md`. Keep 25 as history.
 - [x] `tools/prepare_images.py` -- the white flower line; run twice; `git status` clean after the second run.
 - [x] `programme.html` and `site.css` -- the times, the removals, the sheet.
-- [ ] `practical.html` -- the new Hardingasete text and the Vielsen time. *(Vielsen done; the Hardingasete text is not: see Implementation Notes.)*
+- [x] `practical.html` -- the new Hardingasete text and the Vielsen time.
 - [x] The mockup and the tests -- as in the Code Map.
 - [x] Docs in the Code Map.
 
@@ -118,7 +118,7 @@ context:
 
 ## Implementation Notes
 
-- **The Hardingasete text is not built.** The spec names the change (Rikke's text, «Hardingasete tilbyr overnatting til alle…», links to hardingasete.no and Instagram, the cleaning, room-sharing and sauna sentences gone) but does not quote her text, and it is not in the repo (`.logs/rikke/` has no round-five log yet, and `ux/innhold/programmet-og-praktisk.md` still has the old text). Rather than invent her words, the `#stedet` paragraphs are unchanged. Needed: her paragraph(s) verbatim; then `practical.html`, a test for the two links with `rel="noreferrer"`, `programmet-og-praktisk.md` and the epics note for Story 1.6.
+- **The Hardingasete text was added after the subagent.** The spec named the change but did not quote Rikke's text, so the implementation subagent left `#stedet` unchanged rather than invent it. The orchestrating session had her message (2026-12-09) and added it: three paragraphs, the kept «Vil dere bo et annet sted?», and a closing line «For mer informasjon om Hardingasete, se deres nettside og Instagram» with the two links (`rel="noreferrer"`). Fixes: «tilbyr bo» → «tilbyr overnatting», «hardingasete» capitalised. The test now pins the new sentences and that the old ones are gone, and a new test checks both links. `programmet-og-praktisk.md` and the Story 1.6 note in epics.md follow.
 - **Flower line haze is alpha 1–8, not 1–2.** 26 has specks of alpha 3–8 well outside the drawing (57 005 pixels from row 176 to 484); with the round-four threshold of 2 the box was 2076 × 309 and its outer rows were empty after scaling, so «crop to the opaque box» failed. At 8 (about 3 %, unseen on the green) the box is 2045 × 266 and the file is 592 × 77; the template's `height` went from 40 to 39. The script runs byte-identical twice.
 - **«Near-white» test.** The drawing has soft grey shading inside the flowers (about 6 % of the drawn pixels have a channel below 200), so the test asks that every pixel with alpha above 128 is untinted (channels within 12 of each other; the round-four cream had a spread of 27), that at least 90 % are near-white and that the mean is at least 230 (measured 237.8).
 - **Sheet padding 8px 22px, not 0 22px as in the prototype.** With no vertical padding the summary's 3px focus ring at 3px offset lay on the green page above and below the sheet, where the dark green ring has little contrast. 8px keeps it on the sheet, clear of the wavy edge; the closed sheet is 16px taller than in `tidlig-ark.jpg`. The mockup and DESIGN.md › early-sheet say the same.

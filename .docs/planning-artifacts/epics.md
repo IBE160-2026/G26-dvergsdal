@@ -386,7 +386,7 @@ So that I know what to expect from the weekend before I answer.
 
 *(Changed 2026-12-08, round two ([spec-runde-to-nytt-utseende.md](../implementation-artifacts/spec-runde-to-nytt-utseende.md)): the photos on these pages sit in the oak frame instead of the lace frame. The ACs above are kept as written.)*
 *(Changed 2026-12-08, round three ([spec-runde-tre-justeringer.md](../implementation-artifacts/spec-runde-tre-justeringer.md)): back to the lace frame on both pages, as the ACs above say. Rikke liked neither a plain photo with rounded corners and a shadow nor a cream paper edge, tried two gypsophila wreaths, then chose: «la oss gå tilbake til 11.Frame og si oss fornøyde med det». The front page keeps the oak frames.)*
-*(Changed 2026-12-09, round five, part 1 ([spec-runde-fem-innhold.md](../implementation-artifacts/spec-runde-fem-innhold.md))): on «Praktisk informasjon» the wedding is «Lørdag 27. mai kl. 14.00».)*
+*(Changed 2026-12-09, round five, part 1 ([spec-runde-fem-innhold.md](../implementation-artifacts/spec-runde-fem-innhold.md))): on «Praktisk informasjon» the wedding is «Lørdag 27. mai kl. 14.00», and «Hardingasete og hyttene» is Rikke's own text (we celebrate and stay there; a room in one of the cabins for the whole weekend, bedding and towels included), with links to the venue's website and Instagram. The paragraphs on cleaning, room sharing and the hot tubs went.)*
 
 ### Story 1.7: The programme page
 

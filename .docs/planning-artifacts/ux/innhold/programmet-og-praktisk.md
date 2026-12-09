@@ -77,15 +77,17 @@ Kom gjerne [antall minutter] før. Resten av helgen står i programmet.
 
 ### Hardingasete og hyttene
 
-Hardingasete er et gammelt gårdstun i Hardanger. Her skal vi feire, spise og bo hele helgen.
+Vi skal feire bryllupet på Hardingasete, et gammelt gårdstun i Hardanger.
 
-Hyttene ligger rundt tunet. Dere leier en seng for hele helgen, fra fredag til søndag. Sengetøy og håndklær er med, men rommene blir ikke vasket underveis. (Hardingasete, Q1) Prisen for hytta står i svarskjemaet.
+Hardingasete tilbyr overnatting til alle som ønsker det for hele bryllupshelgen. Vi skal selv bo her, og synes det er koselig om dere vil bo på tunet med oss.
 
-Dere får senger på rom bare med dem dere bor sammen med til vanlig, ikke med andre gjester. (Rikke, brukertest 2026-12-06)
+Dere leier da et rom på en av hyttene for hele helgen, fra fredag til søndag. Sengetøy og håndklær er inkludert.
 
-Det er stamper og badstue på tunet, som alle kan bruke.
+*(Rikkes tekst, runde fem 2026-12-09; erstattet avsnittene om hyttene, vask, romdeling og stamp. «tilbyr bo» rettet til «tilbyr overnatting».)*
 
 **Vil dere bo et annet sted?** Dere kan også bo et annet sted, for eksempel på et hotell i nærheten. Svar da «Nei» på overnatting i svarskjemaet. (Rikke, brukertest 2026-12-06)
+
+For mer informasjon om Hardingasete, se deres [nettside](https://www.hardingasete.no/) og [Instagram](https://www.instagram.com/hardingasete/). (Rikke, runde fem 2026-12-09)
 
 ### Hvordan komme seg dit
 
