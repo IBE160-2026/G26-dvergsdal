@@ -189,7 +189,7 @@ def test_facts_use_strong_not_b(practical):
     """FR-10, DESIGN.md > Info sheet: the facts' labels are `strong`."""
     main = main_html(practical)
     assert "<b>" not in main
-    for label in ("Lørdag 27. mai kl. [tid]", "Adresse:", "Lørdag:", "Fredag og søndag:"):
+    for label in ("Lørdag 27. mai kl. 14.00", "Adresse:", "Lørdag:", "Fredag og søndag:"):
         assert f"<strong>{label}</strong>" in main, label
 
 
@@ -249,7 +249,6 @@ def test_unknown_practical_facts_are_visible_placeholders(practical):
     """The user-approved exception permits only clear, unconfirmed tokens."""
     text = page_text(main_html(practical))
     for placeholder in (
-        "[tid]",
         "[adresse]",
         "[antall minutter]",
         "[transport til og fra kirka]",
