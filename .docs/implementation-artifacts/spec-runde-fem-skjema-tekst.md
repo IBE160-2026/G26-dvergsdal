@@ -2,7 +2,7 @@
 title: 'Round five, part 2a: the RSVP form''s texts and look: pop-ups for the programme, Hardingasete and privacy, new wording, wood «Fortsett»'
 type: 'feature'
 created: '2026-12-09'
-status: 'in-progress'
+status: 'done'
 baseline_commit: 'ac9e4d38aaefaa1f2f6466dc6c872afb3070b6ea'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -136,6 +136,30 @@ context:
 ## Spec Change Log
 
 ## Review Triage Log
+
+Three reviewers (blind hunter, edge-case hunter, verification gap) on the diff ac9e4d3..22006f9, 2026-12-09. Patches sent back to the implementation subagent and fixed in af60a4c; MT-149's Playwright script re-run afterwards, all checks passed.
+
+| # | Finding | Verdict | Route | Evidence |
+|---|---|---|---|---|
+| 1 | On the CSRF-failure render the programme pop-up gets no `programme_prices` and says «dekker vi» for paid meals | medium | patch | `guests/views.py` CSRF path builds `page_context` without the prices; the prices are now computed where the dialog renders. |
+| 2 | External links inside the pop-ups (Datatilsynet, hardingasete.no, Instagram) leave the form; the allergy step is not autosaved | medium | patch | Open in a new tab when `in_dialog`. |
+| 3 | «Se over svarene» on the who step when a draft says nobody comes | low | patch | `form_steps` gives `("who",)`, so the next step is the check page until «Kommer» is ticked; never on the who step. |
+| 4 | Modifier clicks on the link openers open the pop-up instead of a new tab | low | patch | Skip when a modifier or a non-left button. |
+| 5 | Privacy text in the pop-up says «numrene nederst på siden» | low | patch | The bottom of the page is behind the modal. |
+| 6 | The Hardingasete pop-up repeats «Svar da «Nei» …» next to the step's own line | low | patch | Left out `in_dialog`. |
+| 7 | Dialog title and included section headings at the same level and the same style | medium | patch | Headings one level down `in_dialog`; the title larger. |
+| 8 | At cabin price 0 the overnight step no longer says the couple covers it | low | patch | Rikke struck the paying sentence only; `FREE_NOTE` shown at price 0. |
+| 9 | PRD FR-19 and the EXPERIENCE.md Consent block row still describe in-place read-more and recipients in the step text | low | patch | Rewritten to the pop-ups and Rikke's text. |
+| 10 | The privacy dialog and script load on the CSRF path with no opener | low | patch | Only with the opener. |
+| 11 | The hidden «(åpnes i ny fane)» on the no-JS links is untested; a dead-code assertion; a typo | low | patch | Test added, assertion and typo fixed. |
+| 12 | `allergitekst.py` unformatted, and its «K» text is not what shipped | low | patch | Formatted; the docstring says Rikke replaced the draft. |
+| 13 | The room-sharing sentence from the family user test (2026-12-06) is no longer anywhere on the site | low | reject | Rikke replaced the Hardingasete text herself in part 1 and asked for the «Les mer om hyttene» drop-down to become the practical-info pop-up; one reading. Raised with her in the summary. |
+| 14 | No automated test runs `rsvp-info-dialog.js` | medium | defer | No JavaScript test runner; MT-149's script checks it. In `deferred-work.md`. |
+| 15 | A double click can open and at once close the pop-up via the backdrop | low | reject | Unlikely on a button; a fix adds timing code. |
+| 16 | The couple's form says «Skal du bo …» for a one-person household | low | reject | The couple fills in on the guest's behalf, and the other questions use the guest's voice too. |
+| 17 | `programme_prices` computed for every RSVP request | low | patch | Folded into #1. |
+| 18 | The script-count assertions are hard to read | low | reject | Correct as written; a refactor of test style. |
+| 19 | The spec's review logs are empty and the status is in review | false | reject | The review was running; this log follows. |
 
 ## Verification
 
