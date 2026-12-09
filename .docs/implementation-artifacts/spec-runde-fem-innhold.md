@@ -2,7 +2,7 @@
 title: 'Round five, part 1: an all-white flower line, the real programme times, a «komme tidligere» sheet and the new Hardingasete text'
 type: 'feature'
 created: '2026-12-09'
-status: 'in-progress'
+status: 'done'
 baseline_commit: '34b960f036549a9a50cf39920e47a91779516211'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -130,6 +130,25 @@ context:
 ## Spec Change Log
 
 ## Review Triage Log
+
+Three reviewers (blind hunter, edge-case hunter, verification gap) on the diff 34b960f..HEAD, 2026-12-09. Patches sent back to the implementation subagent.
+
+| # | Finding | Verdict | Route | Evidence |
+|---|---|---|---|---|
+| 1 | `egne-bilder.md` entry 26 says haze alpha 1–2; the code uses 8 (all three reviewers) | low | patch | `FLOWER_LINE_HAZE = 8`; README, DESIGN.md and this spec say 8. |
+| 2 | The RSVP form still says «Fjelltur, middag og rebus» on Friday and asks about the hike; the sheet does not say how to sign up (edge case, verification gap, blind) | medium | defer | `steps.py:112`, `forms.py:484`. The intent keeps the form out of part 1 («No change to the RSVP form»); part 2 rewrites both. Recorded in `deferred-work.md`. |
+| 3 | The content doc does not say Rikke's 12.00 / 13.00 replace the cabin periods Hardingasete confirmed | low | patch | Changelog row 2026-11-29 kept the periods; the new row needs the source. |
+| 4 | FR-9 still says everyone sees the hike, now behind a closed sheet | low | patch | The PRD sentence contradicts the closed sheet. |
+| 5 | The room-sharing sentence (user test 2026-12-06) and «Prisen for hytta står i svarskjemaet» dropped without a note | low | patch | Rikke replaced the whole text; a changelog note says so. |
+| 6 | MT-145 still open, expecting a cream line | low | patch | Marked replaced by MT-146. |
+| 7 | MT-146 misses the links, the keyboard and 180 × 320; no record of the Playwright run or the 450 KB budget | low | patch | Rows added, budget measured. |
+| 8 | The mockup intro still says the times are placeholders | low | patch | `info-program.html` ~L458. |
+| 9 | The link test fails with a bare KeyError | low | patch | `assert url in hrefs` first. |
+| 10 | Redundant `"open" not in attrs` after an exact attrs check | low | patch | Deleted. |
+| 11 | The round-five session log cited by `deferred-work.md` does not exist yet | false | reject | It is written at the end of the session (CLAUDE.md, sesjonslogg), before the PR. |
+| 12 | The spec is still in review with empty logs | false | reject | The review was running; this log and the status follow. |
+| 13 | `height="39"` could drift from the file; no test ties them | low | reject | `.details__divider` has `height: auto`, so no distortion; same rejection as round four #15. |
+| 14 | `skjermbilder.py` lacks an argv check and does not report the Tab count; no 180 × 320 focus-ring screenshot | low | reject | A one-off prototype script under `.working/`; the keyboard and widths are now in the MT row. |
 
 ## Verification
 
