@@ -1,9 +1,9 @@
 ---
 name: "AI'll handle it"
-description: "Rikke & Valdemar's wedding invitation as a website: warm white paper sheets with soft hand-made edges on a fibre-textured green page, gypsophila branches in the invitation's corners, a light flower line around «Alt om helgen», pictures in carved oak frames on the front page and cream lace frames on the info pages, walnut-plaque buttons, a carved wood sign as the footer, a script name line and printed-invitation body text. Light only."
+description: "Rikke & Valdemar's wedding invitation as a website: warm white paper sheets with soft hand-made edges on a fibre-textured green page, gypsophila branches in the invitation's corners, a white flower line around «Alt om helgen», pictures in carved oak frames on the front page and cream lace frames on the info pages, walnut-plaque buttons, a carved wood sign as the footer, a script name line and printed-invitation body text. Light only."
 status: final
 created: 2026-11-10
-updated: 2026-12-08
+updated: 2026-12-09
 colors:
   page-green: '#5D6A54'
   nav-green: '#56634D'
@@ -244,7 +244,7 @@ components:
     width: '180px in the RSVP sheet and on the no-valid-link and error pages'
     blend: 'none (white petals must stay white)'
   flower-line:
-    image: 'ux/egne-bilder/25-FlowerLine.png (Rikke, transparent PNG: a thin line with a small gypsophila bouquet), cut to its opaque box; the straight line outside the bouquet recoloured to #E7E0CC for the green, stems and flowers as they are (egne bilder 20 until round four)'
+    image: 'ux/egne-bilder/26-FlowerLineWhite.png (Rikke, transparent PNG: a thin line with a small gypsophila bouquet, all white), its faint haze (alpha up to 8) dropped and cut to its opaque box, colours kept (round five; 25 with a cream line in round four, 20 before that)'
     width: 296px
     spacing: '8px below the top line; 14px above the bottom line'
     blend: 'none'
@@ -300,6 +300,15 @@ components:
     foreground: '{colors.cream-on-green}'
     typography: '{typography.body}, italic, centred'
     margin: '6px 10px 0, under the jump links'
+  early-sheet:
+    sheet: '{components.paper-sheet}'
+    foreground: '{colors.ink}'
+    element: 'details, closed by default; no script'
+    margin: '20px above, between the voluntary line and Friday'
+    padding: '8px 22px, so the focus ring of the summary lies on the sheet, not on the green (the narrow gutter below 16.25em)'
+    summary: '{typography.small}, italic; min height 48px, padding 10px 0; the browser marker hidden'
+    chevron: 'thin, 9px, two 2px borders in currentColor, on the right; still, points down closed and up open (no transition); CanvasText under forced colors'
+    open: '1px rgba(59,55,47,.35) hairline under the summary, 10px below it, then {typography.body} paragraphs 10px apart; strong at 600'
   info-page-title:
     foreground: '{colors.cream-on-green}'
     typography: '{typography.heading-page}, italic, centred'
@@ -614,6 +623,8 @@ At 360px the page is about 3 530px (six screens) with placeholder text; the jump
 
 At 360px the page is about 2 930px with placeholder times.
 
+*(Changed 2026-12-09, round five ([spec](../../../implementation-artifacts/spec-runde-fem-innhold.md)): Rikke's times replace the placeholders, the hike and the rebus left Friday, and between the voluntary line and Friday sits the **«komme tidligere» sheet** (`early-sheet`), Rikke's choice A in [.working/runde-fem/tidlig-ark.jpg](.working/runde-fem/tidlig-ark.jpg) over a centred summary with a small triangle (B).)*
+
 *Vår historie* (called *Om oss* until Rikke renamed it on 2026-11-15) is approved in [mockups/info-om-oss.html](mockups/info-om-oss.html) (memlog, 2026-11-15; rounds in `.working/info-om-oss-1.html` and `-2.html`). Same frame, with «Vår historie» as the page title and current nav word, and no jump links. **One story sheet** without its own heading (the page title already says «Vår historie»): the couple's view photo ([egne-bilder/13-Us2.jpg](../../ux/egne-bilder/13-Us2.jpg)) in the oak frame, then the couple's own text ([ux/innhold/Vår historie.docx](../../ux/innhold/V%C3%A5r%20historie.docx)) in chapters, each opened by an italic line with time and place (*Sensommeren 2021 · Trondheim* … *Våren 2027 · Oslo*), then the last sentence as an italic centred closing line and «Rikke & Valdemar» as a signature. One photo only: the beach photo stays on the invitation (Rikke). At 360px the page is about 3 780px; it is read by choice, so no jump links.
 
 ### Form, check page and receipt
@@ -681,7 +692,7 @@ The organic shapes come from Rikke's own images, not from code:
 - The **seal**: an uneven, hand-pressed wax disc with *R & V*, glossy dark green ([06-Stamp.jpg](../../ux/egne-bilder/06-Stamp.jpg), cut out to [mockups/segl.png](mockups/segl.png)). Since round two only the source of the tab and home-screen icons.
 - The **gypsophila divider**: two crossing sprigs with green stems and white flowers ([07-Flowers.jpg](../../ux/egne-bilder/07-Flowers.jpg), cut out to [mockups/brudeslor.png](mockups/brudeslor.png)).
 - The **corner branches**: airy gypsophila branches, petals lightened so they show on the green ([19-CornerFlowers.jpg](../../ux/egne-bilder/19-CornerFlowers.jpg), cut into [mockups/hjorne-oppe.png](mockups/hjorne-oppe.png) and [mockups/hjorne-nede.png](mockups/hjorne-nede.png)).
-- The **flower line**: a thin line with a small gypsophila bouquet, drawn light because the olive line disappears on the green (since round four Rikke's transparent [25-FlowerLine.png](../../ux/egne-bilder/25-FlowerLine.png), cut and recoloured in `tools/prepare_images.py`; before that [20-FlowerLine.jpg](../../ux/egne-bilder/20-FlowerLine.jpg), cut out to [mockups/blomsterlinje.png](mockups/blomsterlinje.png), whose white petals on white came out hollow).
+- The **flower line**: a thin line with a small gypsophila bouquet, all white since round five (Rikke's [26-FlowerLineWhite.png](../../ux/egne-bilder/26-FlowerLineWhite.png), cut in `tools/prepare_images.py` with its colours kept; in round four her transparent [25-FlowerLine.png](../../ux/egne-bilder/25-FlowerLine.png) with the olive line recoloured cream, since it disappeared on the green; before that [20-FlowerLine.jpg](../../ux/egne-bilder/20-FlowerLine.jpg), cut out to [mockups/blomsterlinje.png](mockups/blomsterlinje.png), whose white petals on white came out hollow).
 - The **photo frame**: a square frame of dark oak with carved leaves in the corners ([21-PhotoFrame.png](../../ux/egne-bilder/21-PhotoFrame.png), as [mockups/ramme-eik.png](mockups/ramme-eik.png)). Pictures inside it are square-cut, never oval and never faded into the green (rejected in rounds 1–2).
 - The **lace frame** on the info pages: Rikke's thin lace ([11-Frame.jpg](../../ux/egne-bilder/11-Frame.jpg)), in cream, as [mockups/blonde.png](mockups/blonde.png) (round three).
 - The **walnut plaque** behind the nav «Svar» and the bottom sheet's primary button ([23-WoodButton.png](../../ux/egne-bilder/23-WoodButton.png)), and the **carved sign** behind the footer ([24-WoodSign.png](../../ux/egne-bilder/24-WoodSign.png)), both recoloured to the oak frame's colour and tone (same mean and spread per channel; Rikke: «samme farge og tone som rammene … kjøligere»). Rikke: they should look as good as the footer sign. *(Round three, 2026-12-08: they replace the plank [22-WoodPlank.png](../../ux/egne-bilder/22-WoodPlank.png), which is no longer used.)*
@@ -708,7 +719,7 @@ Frontmatter key in brackets where one exists.
 | **Wax seal** [`wax-seal`] | Rikke's seal image, the source of the favicon (32px) and the home-screen icon (180px, on `page-green`). *(Changed 2026-12-06, Rikke, family user test 2026-12-06: the 32px tab icon is twice as bright as the seal, since the dark green was hard to see in a tab.)* *(Changed 2026-12-08, round two R6: the seal is no longer on the hero sheet; it was 74px wide with its top 36px above the sheet's top edge. Part B of the envelope spec puts the new bronze seal on the envelope and in the icons.)* |
 | **Hero illustration** [`hero-illustration`] | [Rikke's watercolour 18](../../ux/egne-bilder/18-Illustration.jpg) (the bell house and main house among pines, a light watercolour fading into white), **shown whole** at 262px wide, pulled up 12px (its top is empty sky), `mix-blend-mode: darken` so its paper melts into the cream (`normal` under forced colours). Final file has no signature or text and ships with the app. *(Changed 2026-12-08: watercolour 18 replaces [04](../../ux/egne-bilder/04-Illustration.jpg), chosen 2026-12-07 among four new watercolours (decision 11). The link preview stays on 04 until part C.)* Alternatives I5–I8: [mockups/illustration-3.html](mockups/illustration-3.html) (I7 chosen). The 150px cropped band in front-page-2.html is superseded (Rikke: "kuttet for mye"). |
 | **Flower divider** [`flower-divider`] | Rikke's gypsophila image, 180px above the child-free line in the RSVP sheet and the status block, and on the no-valid-link and error pages. Decorative (`alt=""`), no blend mode. *(It was also 224px in the hero until 2026-12-08, when the swelled rules took its place; round two R10 kept it on the RSVP sheet after lilies 08, an apple-blossom branch and a gypsophila row were tried.)* |
-| **Flower line** [`flower-line`] | Rikke's thin line with a small gypsophila bouquet, drawn light for the green, 296px wide: above the details heading and below the last topic row (the same image twice). Decorative (`alt=""`). With the gypsophila in the hero corners and the RSVP sheet, the only flowers on the page. *(Changed 2026-12-08, round two R9: it replaces the lily garlands 09/10; apple-blossom arcs and two gypsophila rows were tried. Round four, 2026-12-08: made from Rikke's transparent [25-FlowerLine.png](../../ux/egne-bilder/25-FlowerLine.png) instead of 20, whose white flowers on white came out hollow when cut out; the straight line is recoloured to the old light cream.)* |
+| **Flower line** [`flower-line`] | Rikke's thin line with a small gypsophila bouquet, all white, 296px wide: above the details heading and below the last topic row (the same image twice). Decorative (`alt=""`). With the gypsophila in the hero corners and the RSVP sheet, the only flowers on the page. *(Changed 2026-12-08, round two R9: it replaces the lily garlands 09/10; apple-blossom arcs and two gypsophila rows were tried. Round four, 2026-12-08: made from Rikke's transparent [25-FlowerLine.png](../../ux/egne-bilder/25-FlowerLine.png) instead of 20, whose white flowers on white came out hollow when cut out; the straight line is recoloured to the old light cream. Round five, 2026-12-09: made from Rikke's all-white [26-FlowerLineWhite.png](../../ux/egne-bilder/26-FlowerLineWhite.png), flowers, stems and line, with no recolouring.)* |
 | **Lead-in** [`lead-in`] | One italic line on the textured green, 24px, e.g. «Vi gleder oss til å feire med dere». |
 | **Details section** [`details-section`] | «Alt om helgen» directly on the textured green, no sheet: top flower line, `heading-section` *italic* centred with a 1px cream hairline under it, the topic rows, bottom flower line. Rendered in [mockups/front-page-3.html](mockups/front-page-3.html); the rounds that led here are in `.working/finer-details-1.html` to `-10.html`. |
 | **Topic row** [`topic-row`] | Picture in the oak frame left (136px), text right: `topic-title`, one line of `body` *italic*, then «Les mer» as an outlined button on green. Only «Les mer»; directions and other links live inside the topic's page. Pictures can carry information: `alt` describes them when they do, and is empty when the title says it all **[ASSUMPTION]**. |
@@ -723,6 +734,7 @@ Frontmatter key in brackets where one exists.
 | **«Godt å vite»** [`good-to-know`] | At the foot of each day sheet, after a faint hairline: italic «Godt å vite», then a bulleted list of what costs money («**Frokosten betales selv:** [x] kr.»), what to bring and who covers what. |
 | **Story sheet** [`story-sheet`] | *Vår historie*: one paper sheet without its own heading (the page title says it), a photo in the lace frame (220px), chapters each opened by an italic time · place line, an italic centred closing sentence, and the names as a signature in Imperial Script 40px. Rendered in [mockups/info-om-oss.html](mockups/info-om-oss.html). |
 | **Voluntary line** [`voluntary-line`] | One italic cream line under the jump links on Programmet: «Alt i programmet er frivillig. Bli med på det dere har lyst til.» |
+| **«Komme tidligere» sheet** [`early-sheet`] | A small paper sheet between the voluntary line and Friday on Programmet: a `<details>` whose `summary` reads *«For de som ønsker å komme tidligere»* in italic (`small`), with a thin still chevron on the right that points up when open. Closed by default. Open, a hairline under the summary, then Rikke's two paragraphs about Thursday 25 May and the Friday hike, with «**Dette er ikke noe vi forventer.**» in bold. The summary is at least 48px tall with the focus ring; no script, no animation. *(Added 2026-12-09, round five: Rikke chose A, the chevron on the right, in [.working/runde-fem/tidlig-ark.jpg](.working/runde-fem/tidlig-ark.jpg).)* |
 | **Outlined button on green** [`button-on-green`] | Transparent, 1.5px `cream-on-green` border and text, 4px radius, ≥ 44px tall, `button-small` 19px. Hover/pressed: border 3px; focus ring `focus-on-green`. On a cream sheet the same shape is drawn in `ink` («Åpne veibeskrivelse i kart»). |
 | **RSVP sheet** [`rsvp-panel`] | Paper sheet after «Alt om helgen»: `heading-card` "Svar på invitasjonen", small gypsophila divider, «Barnefritt bryllup» (Rikke removed the rest of the proposed line), the full deadline «Svar innen tirsdag 4. januar 2028 kl. 23:59», primary button. When an unsent draft exists, a warning notice sits above the button. |
 | **Primary button** [`button-primary`] | Full panel width, 52px, cream text on dark green, 2px transparent border (visible outline in forced colours). Only on paper sheets and admin panels — the nav "Svar" is the one exception. **One distinct primary action per screen; repeats of the same action are allowed** (nav "Svar" and RSVP button). Busy: keeps its colours, label becomes "Sender …". |

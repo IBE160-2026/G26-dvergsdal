@@ -354,6 +354,7 @@ So that I understand the invitation without scrolling and always see where to an
 *(Changed 2026-12-08, round three ([spec-runde-tre-justeringer.md](../implementation-artifacts/spec-runde-tre-justeringer.md)): «Svar» in the nav and the primary button in the bottom sheet are the walnut plaque, the footer band is a carved wood sign (full width on a phone, a centred 640px sign from 48em), and the corner branches are 40 % / 56 % of the sheet instead of 34 % / 50 %. The hero still ends at 552px at 360 × 560 and 320 × 568.)*
 
 *(Changed 2026-12-08, round four ([spec-runde-fire-justeringer.md](../implementation-artifacts/spec-runde-fire-justeringer.md)), after Rikke's phone test MT-143: «Svar» in the nav has a taller copy of the plaque (`treknapp-nav.png`), so its leaves are smaller at the same size; the footer sign's corners are 36px and carry no moulding of their own, so each corner shows one edge, and the sign is a little darker; the corner branches are 46 % / 57 % of the sheet (both corners; 62 % on tall screens put petals under «Se svaret» for answered households, and Rikke chose equal corners); and the flower line around «Alt om helgen» is made from Rikke's transparent egne bilder 25, since the cutout of 20 had hollow petals. The moulded edges of the sign and the buttons keep their shape (the sign's edge is darkened with the sign), and the bottom sheet's primary button is unchanged.)*
+*(Changed 2026-12-09, round five, part 1 ([spec-runde-fem-innhold.md](../implementation-artifacts/spec-runde-fem-innhold.md))): the flower line around «Alt om helgen» is made from Rikke's all-white egne bilder 26, flowers, stems and line, with no recolouring.)*
 
 ### Story 1.6: Practical information and Our story pages
 
@@ -385,6 +386,7 @@ So that I know what to expect from the weekend before I answer.
 
 *(Changed 2026-12-08, round two ([spec-runde-to-nytt-utseende.md](../implementation-artifacts/spec-runde-to-nytt-utseende.md)): the photos on these pages sit in the oak frame instead of the lace frame. The ACs above are kept as written.)*
 *(Changed 2026-12-08, round three ([spec-runde-tre-justeringer.md](../implementation-artifacts/spec-runde-tre-justeringer.md)): back to the lace frame on both pages, as the ACs above say. Rikke liked neither a plain photo with rounded corners and a shadow nor a cream paper edge, tried two gypsophila wreaths, then chose: «la oss gå tilbake til 11.Frame og si oss fornøyde med det». The front page keeps the oak frames.)*
+*(Changed 2026-12-09, round five, part 1 ([spec-runde-fem-innhold.md](../implementation-artifacts/spec-runde-fem-innhold.md))): on «Praktisk informasjon» the wedding is «Lørdag 27. mai kl. 14.00».)*
 
 ### Story 1.7: The programme page
 
@@ -410,6 +412,7 @@ So that I can decide which days to come before I answer.
 **Then** the timeline becomes one-sided, with every event to the right of the line, and there is no horizontal scroll
 
 *(Changed 2026-12-08, round three ([spec-runde-tre-justeringer.md](../implementation-artifacts/spec-runde-tre-justeringer.md)): on Friday «Hyttene er klare» comes before «Fjelltur» (Rikke). «Fjellturen er for dem som kommer tidlig» in «Godt å vite» stays. EXPERIENCE.md has the new order.)*
+*(Changed 2026-12-09, round five, part 1 ([spec-runde-fem-innhold.md](../implementation-artifacts/spec-runde-fem-innhold.md))): the programme has Rikke's times, written with a full stop and an en dash («18.00–21.00»), as plain text rather than `<time>` elements, since some are words («Etter vielsen»). The hike and the rebus left Friday, and «Fjellturen er for dem som kommer tidlig» left «Godt å vite»; Saturday's lunch is «Lunsj og cider utenfor kirka». Between the voluntary line and Friday a closed `<details>` paper sheet, «For de som ønsker å komme tidligere», tells about Thursday 25 May and the Friday hike (Rikke chose A, 2026-12-09). The ACs above are kept as written; EXPERIENCE.md, DESIGN.md › early-sheet and FR-9 have the new content. Whether the RSVP form still asks about the hike is part 2 (`deferred-work.md`).)*
 
 ### Story 1.8: Error pages that still show how to reach the couple
 
