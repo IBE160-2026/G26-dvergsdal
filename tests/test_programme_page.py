@@ -393,7 +393,6 @@ def test_early_sheet_sits_closed_between_the_voluntary_line_and_friday(programme
     assert len(sheets) == 1
     attrs, body = sheets[0]
     assert attrs == ' class="paper-sheet early-sheet"'
-    assert "open" not in attrs
     start = main.index("<details")
     assert main.index('class="voluntary-line"') < start < main.index('id="fredag"')
     assert main.index("</details>") < main.index("<section")

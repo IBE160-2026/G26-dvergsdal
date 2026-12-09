@@ -346,4 +346,5 @@ def test_hardingasete_links_to_its_website_and_instagram(practical):
     links = re.findall(r"<a [^>]*>", sections["stedet"])
     hrefs = {tag_attrs(tag)["href"]: tag_attrs(tag) for tag in links}
     for url in ("https://www.hardingasete.no/", "https://www.instagram.com/hardingasete/"):
-        assert hrefs[url]["rel"] == "noreferrer"
+        assert url in hrefs, url
+        assert hrefs[url].get("rel") == "noreferrer"
