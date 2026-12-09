@@ -1894,10 +1894,12 @@ button.guest-privacy-link:hover {
  * drawn from two borders in currentColor. The chevron does not move; it only
  * turns to point up when the sheet is open. The browser's own marker is
  * hidden, as on .respondent__switch. Open, a hairline under the summary, then
- * the text. */
+ * the text. The 8px above and below the summary hold its focus ring (3px at
+ * 3px offset) on the sheet, where the dark green ring has contrast, rather
+ * than on the green page. */
 .early-sheet {
   margin-top: 20px;
-  padding: 0 22px;
+  padding: 8px 22px;
 }
 
 .early-sheet > summary {
