@@ -101,12 +101,12 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] Rename `.docs/planning-artifacts/ux/egne-bilder/Hvit baby’s-breath blomsterlinje.png` to `26-FlowerLineWhite.png` (`git mv` after adding); update `egne-bilder.md`. Keep 25 as history.
-- [ ] `tools/prepare_images.py` -- the white flower line; run twice; `git status` clean after the second run.
-- [ ] `programme.html` and `site.css` -- the times, the removals, the sheet.
-- [ ] `practical.html` -- the new Hardingasete text and the Vielsen time.
-- [ ] The mockup and the tests -- as in the Code Map.
-- [ ] Docs in the Code Map.
+- [x] Rename `.docs/planning-artifacts/ux/egne-bilder/Hvit baby’s-breath blomsterlinje.png` to `26-FlowerLineWhite.png` (`git mv` after adding); update `egne-bilder.md`. Keep 25 as history.
+- [x] `tools/prepare_images.py` -- the white flower line; run twice; `git status` clean after the second run.
+- [x] `programme.html` and `site.css` -- the times, the removals, the sheet.
+- [ ] `practical.html` -- the new Hardingasete text and the Vielsen time. *(Vielsen done; the Hardingasete text is not: see Implementation Notes.)*
+- [x] The mockup and the tests -- as in the Code Map.
+- [x] Docs in the Code Map.
 
 **Acceptance Criteria:**
 - Given the programme on a phone, when it loads, then the sheet is closed above «Fredag» with a still chevron. Tapping it opens the text, and tapping again closes it.
@@ -117,6 +117,15 @@ context:
 - Given `uv run pytest`, ruff and djlint, when run, then all pass.
 
 ## Implementation Notes
+
+- **The Hardingasete text is not built.** The spec names the change (Rikke's text, «Hardingasete tilbyr overnatting til alle…», links to hardingasete.no and Instagram, the cleaning, room-sharing and sauna sentences gone) but does not quote her text, and it is not in the repo (`.logs/rikke/` has no round-five log yet, and `ux/innhold/programmet-og-praktisk.md` still has the old text). Rather than invent her words, the `#stedet` paragraphs are unchanged. Needed: her paragraph(s) verbatim; then `practical.html`, a test for the two links with `rel="noreferrer"`, `programmet-og-praktisk.md` and the epics note for Story 1.6.
+- **Flower line haze is alpha 1–8, not 1–2.** 26 has specks of alpha 3–8 well outside the drawing (57 005 pixels from row 176 to 484); with the round-four threshold of 2 the box was 2076 × 309 and its outer rows were empty after scaling, so «crop to the opaque box» failed. At 8 (about 3 %, unseen on the green) the box is 2045 × 266 and the file is 592 × 77; the template's `height` went from 40 to 39. The script runs byte-identical twice.
+- **«Near-white» test.** The drawing has soft grey shading inside the flowers (about 6 % of the drawn pixels have a channel below 200), so the test asks that every pixel with alpha above 128 is untinted (channels within 12 of each other; the round-four cream had a spread of 27), that at least 90 % are near-white and that the mean is at least 230 (measured 237.8).
+- **Sheet padding 8px 22px, not 0 22px as in the prototype.** With no vertical padding the summary's 3px focus ring at 3px offset lay on the green page above and below the sheet, where the dark green ring has little contrast. 8px keeps it on the sheet, clear of the wavy edge; the closed sheet is 16px taller than in `tidlig-ark.jpg`. The mockup and DESIGN.md › early-sheet say the same.
+- **Times are plain text** in the existing `span`, as before; EXPERIENCE.md said `<time>`, which the build had not used since Story 7.4, so the row now says plain text. The test accepts a time as `HH.MM`, `HH.MM–HH.MM`, «Fra HH.MM» or «Etter vielsen».
+- **Placeholders.** «[tid]» and «[turmål og møtested]» are gone from the programme, and «[tid]» from Praktisk, so they left `APPROVED` in `test_guest_page_placeholders.py` (the test requires every approved token to still be present); the PRD changelog has a row.
+- **Not changed:** `flower-divider` in DESIGN.md is the RSVP gypsophila; the flower line is `flower-line`, which is what was updated. The hike and rebus icon files stay (part 2). The RSVP hike step, the dashboard and the privacy text are untouched.
+- **Screenshots** at 390 × 844, 320 × 568 and 180 × 320 (`.working/runde-fem/resultat.jpg`, script `skjermbilder.py`): document width equals the viewport on the programme (sheet closed and open), Praktisk and the front page; the summary is 48px tall at 390 and 72px where it wraps; a click opens and a second click closes the sheet; Tab reaches the summary and Enter opens it; under forced colours the chevron is drawn.
 
 ## Spec Change Log
 
