@@ -5,9 +5,10 @@ FR-13, FR-14, FR-22: step 1 asks, for each household member, «Kommer» or
 coming is there the whole weekend, «Ja» or «Nei», and after «Nei» which days
 each coming person comes (FR-14, FR-70). Step 3 asks each coming person
 «Ja» or «Nei» to a cabin for the whole weekend, and step 4 which paid meals
-each wants, both with their prices and why guests pay (FR-15, FR-16, FR-32,
-FR-70, FR-73, Story 2.3). The server validates every POST; a
-missing or forged value is an error on that group. The templates write the
+each wants, both with their prices, and step 4 why guests pay (FR-15, FR-16,
+FR-32, FR-70, FR-73, Story 2.3; step 3's pay note was struck in round five
+2a). The server validates every POST; a missing or forged value is an error
+on that group. The templates write the
 inputs themselves, so the markup follows DESIGN.md's choice control and error
 line exactly; the forms validate, say what was posted, and hold each step's
 choice labels, error lines and error-summary texts. The texts of steps 2 to
@@ -49,7 +50,8 @@ GROUPS_SHOWN = "shown"
 # FR-32: the en dash between a choice and its price, as on the mockup.
 DASH = "\N{EN DASH}"
 
-# FR-32: why guests pay, on steps 3 and 4 (avgjort av Claude 2026-11-23).
+# FR-32: why guests pay, on step 4 (avgjort av Claude 2026-11-23; step 3 had it too
+# until round five 2a, when Rikke struck it there).
 PAY_NOTE = (
     "Dette er Hardingasetes priser, og hver gjest betaler selv. "
     "Lunsj og middag på bryllupsdagen dekker vi."
@@ -235,7 +237,7 @@ class DaysForm(forms.Form):
 
 
 class OvernightForm(forms.Form):
-    """FR-16, FR-22, FR-32, FR-70: step 3, «Hvem skal overnatte på Hardingasete?».
+    """FR-16, FR-22, FR-32, FR-70: step 3, «Skal du/dere bo på Hardingasete?».
 
     `overnight_<id>` is «yes» or «no» for each coming member; `coming` is
     them as (id, name). Whether a person can stay is the rule
@@ -244,15 +246,12 @@ class OvernightForm(forms.Form):
     the step's texts.
     """
 
-    PRICE_LABEL = "Hytte hele helgen"
+    # Round five 2a (Rikke, 2026-12-09): «Hytte hele helgen» became this.
+    PRICE_LABEL = "Pris for overnatting hele helgen"
     PRICE_UNIT = "per person"
     # Rikke's wording after the family user test (2026-12-06): «hytte» alone was vague.
     YES_LABEL = "Ja, en seng på en av hyttene hele helgen"
     NO_LABEL = "Nei"
-    ROOMS_TEXT = (
-        "Dere får senger på rom bare med dem dere bor sammen med til vanlig, "
-        "ikke med andre gjester."
-    )
     ELSEWHERE_TEXT = (
         "Dere kan også bo et annet sted, for eksempel på et hotell i nærheten. Velg da «Nei» her."
     )
@@ -263,14 +262,15 @@ class OvernightForm(forms.Form):
 
     @staticmethod
     def lead(price: int) -> str:
-        """FR-16, FR-70: why the cabin is paid for both nights, with the dates from `DAYS`.
+        """FR-16, FR-70: why the room is paid for both nights, with the dates from `DAYS`.
 
-        DW-43: at price 0 the couple covers the cabin; the pay note says so, and the lead
-        says nothing about paying.
+        DW-43: at price 0 the couple covers the room, and the lead says nothing about
+        paying. Round five 2a (Rikke, 2026-12-09): «Hyttene er leid» became «Rommene
+        bookes».
         """
         first, last = DAYS[DAY_KEYS[0]], DAYS[DAY_KEYS[-1]]
         rented = (
-            f"Hyttene er leid for hele helgen, fra {first.name.lower()} {first.date} til "
+            f"Rommene bookes for hele helgen, fra {first.name.lower()} {first.date} til "
             f"{last.name.lower()} {last.date}."
         )
         if not price:

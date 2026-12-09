@@ -1,10 +1,14 @@
 {% load money %}
 {% comment %}
 Step 3's fields (Story 2.3; FR-16, FR-22, FR-32, FR-70, UX-DR16; DESIGN.md ›
-Form step, EXPERIENCE.md › Microcopy). First why the cabin is paid for the
-whole weekend, the price per person (left out when it is 0) and why guests
-pay, all before any choice; «Les mer om hyttene» says who shares a room, and
-a line says guests may stay elsewhere (Rikke, family user test). Then one
+Form step, EXPERIENCE.md › Microcopy). First why the room is paid for the
+whole weekend and the price per person (left out when it is 0), before any
+choice. Round five 2a (Rikke): no pay note on this step (the
+meals step keeps it), and on the guest mount the secondary «Praktisk
+informasjon om Hardingasete» opens Praktisk's «Hardingasete og hyttene» as a
+pop-up (rsvp/includes/info-dialogs.html, rsvp-info-dialog.js); without
+JavaScript it is a link that opens that part of the page in a new tab. A
+line says guests may stay elsewhere (Rikke, family user test). Then one
 fieldset per coming person, the name as the legend, with «Ja, en seng på en
 av hyttene hele helgen – <price>» and «Nei», nothing chosen
 until the guest chooses. Errors follow step 1: the error line under the
@@ -17,12 +21,15 @@ allow a stay, the line says why (FR-70). The texts come from OvernightForm.
         {{ price_label }}: <b>{{ cabin_price|kroner }}</b> {{ price_unit }}
     </p>
 {% endif %}
-<p class="form-note">{{ pay_note }}</p>
-<details>
-    <summary>Les mer om hyttene</summary>
-    <p>Hyttene ligger rundt tunet. En seng bestilles for hele helgen, fra fredag til søndag.</p>
-    <p>{{ rooms_text }}</p>
-</details>
+{% if code %}
+    <p class="form-note">
+        <a class="button button--secondary"
+           href="{% url 'guests:practical' code %}#stedet"
+           target="_blank"
+           rel="noopener"
+           data-info-dialog="info-hardingasete">Praktisk informasjon om Hardingasete<span class="visually-hidden" data-new-tab> (åpnes i ny fane)</span></a>
+    </p>
+{% endif %}
 <p class="form-note">{{ elsewhere_text }}</p>
 {% for group in groups %}
     <fieldset class="form-group"

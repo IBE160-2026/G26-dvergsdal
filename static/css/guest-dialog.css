@@ -29,3 +29,107 @@ dialog.guest-dialog::backdrop {
     background: Canvas;
   }
 }
+
+/* Round five 2a (Rikke, 2026-12-09; DESIGN.md › Dialog): the RSVP form's
+ * pop-ups for the programme, Hardingasete and privacy. The heading and «Lukk»
+ * stay at the top while the body scrolls on its own, so the paper sheet on
+ * ::before always fills the dialog (a scrolling dialog would scroll its sheet
+ * away). Closed, a dialog keeps the browser's display: none. The body's 6px
+ * padding, taken back by its margin, keeps focus rings inside its clip. The
+ * pages' sections come without paper sheets of their own: a hairline heading
+ * per part, 20px apart. */
+dialog.info-dialog {
+  width: min(34rem, calc(100% - 2rem));
+}
+
+/* clip, not only hidden: a hidden box can still be scrolled sideways by focus,
+ * which would slide the sheet on ::before away from the text. */
+dialog.info-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  overflow: clip;
+}
+
+/* «Lukk» floats right of the heading, so on a narrow screen a word that has
+ * no room beside it moves below it instead of breaking. */
+.info-dialog__head {
+  display: flow-root;
+  flex: none;
+}
+
+.info-dialog__head h2 {
+  min-width: 0;
+  margin: 0;
+  padding-top: 6px;
+  overflow-wrap: break-word;
+}
+
+.info-dialog__close {
+  display: inline-flex;
+  float: right;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-target-min);
+  height: var(--space-target-min);
+  margin: 0 0 0 var(--space-2);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.info-dialog__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: var(--space-2) -6px 0;
+  padding: 0 6px 6px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.info-dialog .info-sheet,
+.info-dialog .early-sheet {
+  margin-top: 20px;
+  padding: 0;
+}
+
+.info-dialog__body > :first-child {
+  margin-top: 0;
+}
+
+.info-dialog .info-sheet > h3 {
+  margin: 0 0 4px;
+  font-size: var(--font-size-body);
+  font-style: italic;
+}
+
+.info-dialog .early-sheet {
+  border-bottom: 1px solid rgba(var(--rgb-ink), 0.35);
+}
+
+/* 200 % zoom on a phone (180 CSS px, DESIGN.md › Narrow widths): the narrow
+ * gutter and padding, as on the form sheet, and the heading in body size. */
+@media (max-width: 16.2487em) {
+  dialog.info-dialog {
+    width: calc(100% - 2 * var(--space-gutter-narrow));
+    padding: var(--space-2);
+  }
+
+  .info-dialog__head h2 {
+    font-size: var(--font-size-body);
+  }
+}
+
+@media (forced-colors: active) {
+  .info-dialog__close {
+    border: 1px solid ButtonText;
+    color: ButtonText;
+  }
+}

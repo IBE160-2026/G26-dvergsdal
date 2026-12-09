@@ -491,7 +491,7 @@ def test_paper_sheet_draws_everything_on_a_layer_behind_the_content():
         match = filter_declaration.search(body)
         assert match, f"{rule} has a *-filter but no filter: {body}"
         filtered[rule] = match.group(1)
-    wood = ".nav-bar__svar,\n.rsvp .button:not(.button--secondary)"
+    wood = ".nav-bar__svar,\n.rsvp .button:not(.button--secondary),\n.form-sheet .button--wood"
     assert filtered == {
         ".paper-sheet::before": "url(#edge-b3)",
         wood: "drop-shadow(0 2px 3px rgba(10, 14, 6, 0.35))",
@@ -698,9 +698,10 @@ def test_wood_plaque_on_the_nav_svar_and_the_bottom_sheet_primary_button():
     """Round three, DESIGN.md nav-svar and wood-button: the walnut plaque is a
     border-image with only its leaf ends sliced (44px of the file, 18px on the
     page), cream text with a soft shadow, no border colour, the wood colour under
-    the middle as a fallback; the secondary button and the form pages' buttons
-    keep their own look; forced colours drop the image for a ButtonText border.
-    Round four: the nav «Svar» has its own taller plaque with 15px ends, and its
+    the middle as a fallback; the secondary button keeps its own look; forced
+    colours drop the image for a ButtonText border. Round five 2a: the form
+    steps' forward button («Fortsett», «Se over svarene») is wood too. Round
+    four: the nav «Svar» has its own taller plaque with 15px ends, and its
     padding keeps it as wide as before (15 + 15, 15 + 7 and 15 + 3px a side for
     18 + 12, 18 + 4 and 18 + 0)."""
     css = _css()
@@ -711,7 +712,13 @@ def test_wood_plaque_on_the_nav_svar_and_the_bottom_sheet_primary_button():
     narrower = _bodies(_block(css, "@media (max-width: 23.9987em)"), ".nav-bar__svar")
     assert "padding: 0 7px;" in narrower
     assert "padding: 0 3px;" in _bodies(_block(css, SMALL_PHONE_QUERY), ".nav-bar__svar")
-    for selector in (".nav-bar__svar", ".rsvp .button:not(.button--secondary)"):
+    # Round five 2a: the form steps' «Fortsett» and «Se over svarene» too, scoped
+    # to the form sheet, so `.button` itself stays dark green.
+    for selector in (
+        ".nav-bar__svar",
+        ".rsvp .button:not(.button--secondary)",
+        ".form-sheet .button--wood",
+    ):
         wood = _bodies(css, selector)
         for declaration in (
             "border: solid transparent;",

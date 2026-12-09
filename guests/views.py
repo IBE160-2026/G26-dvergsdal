@@ -224,6 +224,8 @@ def _rsvp(request: HttpRequest, code: str, step: str | None) -> HttpResponse:
     context = _guest_context(actor, settings, answered=answer is not None)
     context["privacy_step_url"] = reverse("guests:privacy", args=[actor.guest.code])
     context["exit_url"] = reverse("guests:front_page", args=[actor.guest.code])
+    # Round five 2a: the days step's programme pop-up shows the programme's prices.
+    context["programme_prices"] = programme_prices(settings)
     past_deadline = is_past_deadline(settings.rsvp_deadline, timezone.now())
     mount = _guest_mount(actor.guest.code)
     if past_deadline:

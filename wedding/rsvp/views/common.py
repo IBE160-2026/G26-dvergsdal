@@ -10,7 +10,7 @@ checks the deadline and loads the members, then calls `handle_step`.
 Step 1 «Hvem kommer?» (FR-12, FR-13, FR-14, FR-22, Story 2.1) and step 2
 «Er alle som kommer, med hele helgen?» (FR-14, FR-70, Story 2.2) are built
 here. Step 2 is one address: after «Nei» it shows a day group per coming
-person at `#velg-dager`. Step 3 «Hvem skal overnatte på Hardingasete?» and
+person at `#velg-dager`. Step 3 «Skal du/dere bo på Hardingasete?» and
 step 4 «Hvilke måltider skal vi bestille?» (FR-15, FR-16, FR-32, FR-33,
 FR-70, FR-73, Story 2.3) show their prices first and the household total
 from `household_total` (AD-12, NFR-2); `render_total` answers the running
@@ -112,6 +112,7 @@ from wedding.rules.form_steps import (
     previous_step,
     step_position,
 )
+from wedding.rules.households import speaks_to_one
 from wedding.rules.money import household_total
 from wedding.selectors import sent_answer, submitted
 from wedding.services.answers import send_answer
@@ -124,6 +125,13 @@ from wedding.services.exceptions import (
 )
 
 STEP_TEMPLATE = "rsvp/step.html"
+# UX-DR18: the forward button's label; round five 2a (Rikke, 2026-12-09): on the
+# last step before the check page it says where it goes.
+CONTINUE = "Fortsett"
+CONTINUE_TO_CHECK = "Se over svarene"
+# Round five 2a: the steps with a pop-up (rsvp/includes/info-dialogs.html): the
+# programme, Praktisk's Hardingasete part and the privacy text.
+INFO_DIALOG_STEPS = frozenset({"days", "overnight", "allergies"})
 OFFER_TEMPLATE = "rsvp/draft_offer.html"
 # FR-78, UX-DR26 (Story 2.9): the Draft offer's two answers.
 RESUME = "resume"
@@ -364,11 +372,14 @@ def _render_step(
 ) -> HttpResponse:
     """FR-12, FR-14, FR-22, FR-33, UX-DR16, UX-DR18, UX-DR19: one step's page.
 
-    The question from the registry as the `h1`, the progress line, the
+    The question from the registry as the `h1` (in the «du» form for a
+    household of one where the step has one, UX-DR51), the progress line, the
     respondent line and «Tilbake». `fields` is the step's own context
     (`who_fields`, `days_fields`, `overnight_fields`, `meals_fields`,
     `allergy_fields`, `hike_fields`), shown through the registry's
-    `fields_template`; with fields, the page also has «Fortsett». `errors`
+    `fields_template`; with fields, the page also has «Fortsett», which reads
+    «Se over svarene» on the last step before the check page (`continue_label`,
+    round five 2a). `errors`
     are the error summary's links. `total`, on the paid steps, is the
     household total from `household_total`, shown with the running total's
     address.
@@ -385,7 +396,13 @@ def _render_step(
             "fields_template": step.fields_template if fields is not None else "",
             "total": total,
             "total_url": mount.total_url(key) if total is not None else "",
-            "heading": step.question,
+            "heading": step.heading(speaks_to_one(len(members))),
+            "continue_label": CONTINUE_TO_CHECK if next_step(steps, key) is None else CONTINUE,
+            # Round five 2a: the steps with a pop-up, on the guest mount (`code`), whose
+            # pages the pop-ups show and whose links need the code.
+            "info_dialog": fields is not None
+            and "code" in page_context
+            and key in INFO_DIALOG_STEPS,
             "progress": f"Steg {number} av {count}: {step.name}",
             "respondent_id": respondent,
             "respondent_name": "Rikke og Valdemar"

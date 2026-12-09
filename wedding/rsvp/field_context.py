@@ -113,7 +113,6 @@ def days_fields(
         if error:
             errors.append({"target": boxes[0]["id"], "text": DaysForm.day_summary_text(name)})
     fields = {
-        "day_list": list(DAYS.values()),
         "whole_field": WHOLE_FIELD,
         "whole_value": "" if whole is None else (YES if whole else NO),
         "whole_choices": WHOLE_CHOICES,
@@ -162,9 +161,7 @@ def overnight_fields(
         "price_label": OvernightForm.PRICE_LABEL,
         "price_unit": OvernightForm.PRICE_UNIT,
         "cabin_price": prices[CABIN],
-        "pay_note": pay_note([prices[CABIN]]),
         "choices": OvernightForm.choices(prices[CABIN]),
-        "rooms_text": OvernightForm.ROOMS_TEXT,
         "elsewhere_text": OvernightForm.ELSEWHERE_TEXT,
         "groups": groups,
     }

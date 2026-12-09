@@ -1,8 +1,9 @@
 {% comment %}
 Step 2's fields (Story 2.2; FR-14, FR-22, FR-70, UX-DR16, UX-DR19; DESIGN.md ›
-Form step, EXPERIENCE.md › Microcopy). First the three days with their date
-and what happens, from the step registry's `DAYS` (no date is template text).
-Then «Ja»/«Nei», a fieldset named by the `h1` question through
+Form step, EXPERIENCE.md › Microcopy). On the guest mount, first the
+secondary «Se programmet» (round five 2a), which opens the programme pop-up
+(rsvp/includes/info-dialogs.html, rsvp-info-dialog.js); without JavaScript it
+is a link that opens the programme page in a new tab. Then «Ja»/«Nei», a fieldset named by the `h1` question through
 `aria-labelledby`, with nothing chosen until the guest chooses. After «Nei»
 the same address shows «Velg dagene for hver person» at `#velg-dager` and one
 fieldset per coming person, the name as the legend, with a checkbox per day,
@@ -12,13 +13,15 @@ Errors follow step 1: the error line under the legend (at the top of the
 «Ja»/«Nei» group, which has no legend), `aria-describedby` and
 `aria-invalid`. No script.
 {% endcomment %}
-<ul class="day-list">
-    {% for day in day_list %}
-        <li>
-            <strong>{{ day.label }}</strong>: {{ day.summary }}
-        </li>
-    {% endfor %}
-</ul>
+{% if code %}
+    <p class="form-note">
+        <a class="button button--secondary"
+           href="{% url 'guests:programme' code %}"
+           target="_blank"
+           rel="noopener"
+           data-info-dialog="info-programmet">Se programmet<span class="visually-hidden" data-new-tab> (åpnes i ny fane)</span></a>
+    </p>
+{% endif %}
 <fieldset class="form-group"
           aria-labelledby="sporsmal"
           {% if whole_error %}aria-describedby="{{ whole_field }}_error"{% endif %}>

@@ -131,35 +131,30 @@ def test_open_overnight(client, seeded, django_assert_num_queries):
         response = client.get(_url(SIGMUND, "overnatting"))
     html = response.content.decode()
     text = page_text(html)
-    assert '<h1 id="sporsmal">Hvem skal overnatte på Hardingasete?</h1>' in html
+    # Round five 2a (Rikke, 2026-12-09): «Skal dere bo …?» for a household of two,
+    # «Rommene bookes», «Pris for overnatting hele helgen», and no pay note here.
+    assert '<h1 id="sporsmal">Skal dere bo på Hardingasete?</h1>' in html
     assert '<p class="form-progress">Steg 3 av 6: Overnatting</p>' in html
     assert [_legend(group) for group in _groups(html)] == ["Sigmund", "bestemor"]
-    assert f"Hytte hele helgen: <b>1{NBSP}500{NBSP}kr</b> per person" in html
+    assert f"Pris for overnatting hele helgen: <b>1{NBSP}500{NBSP}kr</b> per person" in html
     assert (
-        "Hyttene er leid for hele helgen, fra fredag 26. mai til søndag 28. mai. Begge nettene "
+        "Rommene bookes for hele helgen, fra fredag 26. mai til søndag 28. mai. Begge nettene "
         "betales, også for den som bare sover der én natt." in text
     )
-    assert (
-        "Dette er Hardingasetes priser, og hver gjest betaler selv. Lunsj og middag på "
-        "bryllupsdagen dekker vi." in text
-    )
+    assert "Hardingasetes priser" not in text
+    assert "Dette dekker vi" not in text
     assert f"Ja, en seng på en av hyttene hele helgen {DASH} 1 500 kr" in text
-    assert re.search(r"<details>\s*<summary>Les mer om hyttene</summary>", html)
-    # Family user test 2026-12-06: who shares a room, and that guests may stay elsewhere.
-    start = html.index("<summary>Les mer om hyttene</summary>")
-    details = html[start : html.index("</details>", start)]
-    assert (
-        "Dere får senger på rom bare med dem dere bor sammen med til vanlig, ikke med andre "
-        "gjester." in page_text(details)
-    )
+    assert "Les mer om hyttene" not in html
+    # The button to the Hardingasete pop-up replaces «Les mer om hyttene»; the
+    # line that guests may stay elsewhere stays (family user test 2026-12-06).
+    button = html.index('data-info-dialog="info-hardingasete"')
     assert (
         "Dere kan også bo et annet sted, for eksempel på et hotell i nærheten. Velg da «Nei» her."
         in text
     )
-    assert html.index("</details>", start) < html.index("Dere kan også bo")
-    assert html.index("Dere kan også bo") < html.index("<legend>Sigmund</legend>")
+    assert button < html.index("Dere kan også bo") < html.index("<legend>Sigmund</legend>")
     assert _total(html) == "0 kr"
-    assert html.count("<script") == 2
+    assert html.count("<script") == 3
     assert re.search(r'<script src="/static/js/rsvp-total\.js" defer></script>', html)
     assert '<p class="visually-hidden" role="status" id="total-status"></p>' in html
     assert f'data-total-url="{_url(SIGMUND, "sum")}?steg=overnatting"' in html
@@ -326,7 +321,7 @@ def test_a_price_of_zero(client, seeded):
     text = page_text(html)
     assert "fra fredag 26. mai til søndag 28. mai." in text
     assert "Begge nettene betales" not in text
-    assert "Dette dekker vi, i tillegg til lunsj og middag på bryllupsdagen." in text
+    assert "Dette dekker vi" not in text
     assert "hver gjest betaler selv" not in text
 
 
@@ -513,6 +508,7 @@ def test_the_flow_writes_nothing_and_is_never_cached(client, seeded):
     `household_total` of the draft."""
     sigmund, bestemor = _ids(SIGMUND)
     over, meals = _url(SIGMUND, "overnatting"), _url(SIGMUND, "maltider")
+    days = _url(SIGMUND, "dager")
     before = row_counts()
     requests = [
         ("get", _url(SIGMUND), {}, 200, None),
@@ -547,7 +543,12 @@ def test_the_flow_writes_nothing_and_is_never_cached(client, seeded):
         html = response.content.decode()
         paid = method == "get" and path.split("?")[0] in (over, meals)
         allergies = method == "get" and path == _url(SIGMUND, "allergier")
-        assert html.count("<script") == int(method == "get") + int(paid or allergies), path
+        # The leave warning's script on every page, and (round five 2a) the
+        # pop-ups' on the days, overnight and allergy steps.
+        popup = method == "get" and path.split("?")[0] in (days, over, _url(SIGMUND, "allergier"))
+        assert html.count("<script") == int(method == "get") + int(paid or allergies) + int(
+            popup
+        ), path
         if total is not None:
             assert _total(html) == total, path
             assert f"{total.replace(' ', NBSP)}</strong>" in html

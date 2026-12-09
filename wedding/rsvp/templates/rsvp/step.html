@@ -9,6 +9,13 @@ error summary when there is one (both focused on load with `autofocus`, so no
 script is needed), the question from the step registry as the `h1`, the
 progress line, the respondent line with «Bytt», the step's own fields, the
 running total on the paid steps and the actions: «Fortsett» above «Tilbake».
+Round five 2a: on the last step before the check page «Fortsett» reads «Se
+over svarene» (`continue_label`), and both are the walnut plaque
+(`button--wood`, as «Svar på invitasjonen»). On the guest mount the days,
+overnight and allergy steps have a pop-up with the programme, Praktisk's
+Hardingasete part or the privacy text (info-dialogs.html, `info_dialog`),
+outside the form so it holds no nested form; rsvp-info-dialog.js, loaded only
+there, opens it.
 Each step's fields are the include the step registry names
 (`fields_template`, wedding/rsvp/steps.py); the `h1` always has the id
 `sporsmal`, which names step 2's «Ja»/«Nei» group. Step 5's FR-28 warning sits at
@@ -45,6 +52,9 @@ and swaps in the fragment; without JavaScript the next page shows the total.
     {% if exit_url %}
         {% include "rsvp/includes/leave-assets.html" only %}
     {% endif %}
+    {% if info_dialog %}
+        <script src="{% static 'js/rsvp-info-dialog.js' %}" defer></script>
+    {% endif %}
     {% if total is not None %}
         <script src="{% static 'js/rsvp-total.js' %}" defer></script>
     {% elif key == "allergies" and has_fields %}
@@ -72,7 +82,7 @@ and swaps in the fragment; without JavaScript the next page shows the total.
                 {% include "rsvp/includes/error_summary.html" %}
             {% endif %}
             {% if has_fields %}
-                <button type="submit" hidden>Fortsett</button>
+                <button type="submit" hidden>{{ continue_label }}</button>
             {% endif %}
             {% include "rsvp/includes/last-changed.html" %}
             <h1 id="sporsmal">{{ heading }}</h1>
@@ -87,7 +97,10 @@ and swaps in the fragment; without JavaScript the next page shows the total.
             {% endif %}
             <div class="form-actions">
                 {% if has_fields %}
-                    <button class="button" type="submit" name="action" value="continue">Fortsett</button>
+                    <button class="button button--wood"
+                            type="submit"
+                            name="action"
+                            value="continue">{{ continue_label }}</button>
                 {% endif %}
                 {% if not exit_url %}
                     <a class="button button--secondary" href="{{ back_url }}">Tilbake</a>
@@ -109,6 +122,9 @@ and swaps in the fragment; without JavaScript the next page shows the total.
     </main>
     {% if exit_url %}
         {% include "rsvp/includes/leave.html" %}
+    {% endif %}
+    {% if info_dialog %}
+        {% include "rsvp/includes/info-dialogs.html" %}
     {% endif %}
     {% include "wedding/components/footer-band.html" with privacy_via_form=True %}
 {% endblock content %}

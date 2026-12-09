@@ -14,8 +14,11 @@ checkbox. rsvp-allergies.js makes «Ingen …» exclusive with the categories
 and hides the or-line and categories (`data-allergy-categories`) while «Ingen …»
 is ticked (DW-101, Rikke's choice); without it everything shows and the
 server's conflict error keeps them apart. The texts come from
-AllergiesForm. On the guest mount a plain line says when the answers are kept:
-this step is never autosaved, because it holds health data (Story 7.3).
+AllergiesForm. On the guest mount the secondary «Les mer om personvern» under
+the consent text opens the privacy pop-up (round five 2a,
+rsvp/includes/info-dialogs.html, rsvp-info-dialog.js); without JavaScript it
+is the `action=privacy` submit, which saves the step and goes to the privacy
+page. This step is never autosaved, because it holds health data (Story 7.3).
 {% endcomment %}
 {% if warning %}
     {% include "wedding/components/notice.html" with variant="warning" text=warning only %}
@@ -28,9 +31,9 @@ this step is never autosaved, because it holds health data (Story 7.3).
                 type="submit"
                 name="action"
                 value="privacy"
-                formnovalidate>Personvern</button>
+                formnovalidate
+                data-info-dialog="info-personvern">Les mer om personvern</button>
     </p>
-    <p class="form-note">Det du skriver her, blir tatt vare på når du trykker «Fortsett» eller «Personvern».</p>
 {% endif %}
 {% for group in groups %}
     <fieldset class="form-group allergy-group"

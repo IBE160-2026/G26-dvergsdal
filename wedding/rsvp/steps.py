@@ -12,9 +12,9 @@ override mount comes in Story 4.4. The running total on the paid steps is
 posted to `<base>/sum/?steg=<slug>` (AD-7, Story 2.3).
 
 FR-14, FR-70, AD-17 (Story 2.2): `DAYS` names each day key from
-`wedding.rules.days.DAY_KEYS` with its weekday, its date and what happens that
-day. It is the only place the form holds the dates; a test ties them to the
-programme page (guests/templates/guests/programme.html).
+`wedding.rules.days.DAY_KEYS` with its weekday and its date. It is the only
+place the form holds the dates; a test ties them to the programme's day
+sheets (guests/templates/guests/includes/programme-days.html).
 
 FR-15, FR-73 (Story 2.3): `MEALS` names each paid meal key from
 `wedding.rules.days.MEAL_KEYS`, as the meal checkboxes on step 4 show it.
@@ -35,7 +35,9 @@ from wedding.rules.days import HIKE_LABELS
 class Step:
     """One step: its key, address slug, name in the progress line, question and fields.
 
-    `fields_template` is the include with the step's fields.
+    `fields_template` is the include with the step's fields. `question_to_one`,
+    when set, is the question for a household of one, which the invitation
+    calls «deg» (UX-DR51, `speaks_to_one`); `question` is then the «dere» form.
     """
 
     key: str
@@ -43,14 +45,19 @@ class Step:
     name: str
     question: str
     fields_template: str
+    question_to_one: str = ""
+
+    def heading(self, to_one: bool) -> str:
+        """UX-DR51: the step's `h1`, in the «du» form for a household of one when it has one."""
+        return self.question_to_one if to_one and self.question_to_one else self.question
 
 
 STEPS = {
     step.key: step
     for step in (
         Step("who", "", "Hvem kommer", "Hvem kommer?", "rsvp/includes/who_fields.html"),
-        # The questions of steps 2 to 4 are avgjort av Claude 2026-11-23
-        # (EXPERIENCE.md, Microcopy); «Hvem …?» and «Hvilke …?» need no du/dere.
+        # The questions of steps 2 and 4 are avgjort av Claude 2026-11-23
+        # (EXPERIENCE.md, Microcopy); «Hvilke …?» needs no du/dere.
         Step(
             "days",
             "dager",
@@ -58,12 +65,15 @@ STEPS = {
             "Er alle som kommer, med hele helgen?",
             "rsvp/includes/days_fields.html",
         ),
+        # Round five 2a (Rikke, 2026-12-09): «Skal du/dere bo på Hardingasete?»
+        # replaced «Hvem skal overnatte på Hardingasete?».
         Step(
             "overnight",
             "overnatting",
             "Overnatting",
-            "Hvem skal overnatte på Hardingasete?",
+            "Skal dere bo på Hardingasete?",
             "rsvp/includes/overnight_fields.html",
+            question_to_one="Skal du bo på Hardingasete?",
         ),
         Step(
             "meals",
@@ -92,26 +102,26 @@ STEPS = {
 
 @dataclass(frozen=True)
 class Day:
-    """FR-14, FR-70: one day of the weekend: its key, weekday, date and what happens."""
+    """FR-14, FR-70: one day of the weekend: its key, weekday and date."""
 
     key: str
     name: str
     date: str
-    summary: str
 
     @property
     def label(self) -> str:
-        """FR-14: «Fredag 26. mai», the day's checkbox label and its line in the list."""
+        """FR-14: «Fredag 26. mai», the day's checkbox label."""
         return f"{self.name} {self.date}"
 
 
-# The summaries are proposals (EXPERIENCE.md, Microcopy).
+# Round five 2a: what happens each day is no longer listed on step 2; the
+# «Se programmet» pop-up shows the programme itself.
 DAYS = {
     day.key: day
     for day in (
-        Day("fri", "Fredag", "26. mai", "Fjelltur, middag og rebus"),
-        Day("sat", "Lørdag", "27. mai", "Bryllupsdagen: vielse, lunsj og fest"),
-        Day("sun", "Søndag", "28. mai", "Frokost og hjemreise"),
+        Day("fri", "Fredag", "26. mai"),
+        Day("sat", "Lørdag", "27. mai"),
+        Day("sun", "Søndag", "28. mai"),
     )
 }
 
