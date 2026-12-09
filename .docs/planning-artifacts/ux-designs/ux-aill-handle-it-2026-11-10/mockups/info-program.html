@@ -89,6 +89,15 @@ section[id] { scroll-margin-top: 76px; }
 .good h3 { margin: 0 0 4px; font-weight: normal; font-style: italic; font-size: 20px; }
 .part-body .good ul { margin: 0; padding-left: 20px; }
 .good li { margin: 0 0 4px; }
+/* Runde fem (2026-12-09, Rikkes valg A): et lite ark for dem som vil komme tidligere, lukket til gjesten åpner det */
+.early { margin-top: 20px; padding: 0 22px; }
+.early > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 10px 0; list-style: none; font-style: italic; font-size: 18px; cursor: pointer; }
+.early > summary::-webkit-details-marker { display: none; }
+.early > summary::after { content: ""; flex: none; width: 9px; height: 9px; margin-right: 4px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-3px) rotate(45deg); }
+.early[open] > summary { margin-bottom: 10px; border-bottom: 1px solid rgba(59,55,47,.35); }
+.early[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+.early p { margin: 0 0 10px; }
+.early b { font-weight: 600; }
 .footer { background: var(--d); color: var(--t); padding: 22px 16px 26px; font-size: 20px; line-height: 1.4; text-align: center; }
 .footer p { margin: 0; }
 .footer a { color: inherit; text-underline-offset: 4px; display: flex; align-items: center; justify-content: center; min-height: 44px; }
@@ -126,6 +135,7 @@ section[id] { scroll-margin-top: 76px; }
 <div class="intro">
   <h1>Programmet, godkjent 2026-11-15</h1>
   <p>Yoga før frokost på lørdag, og drikken forklart med dine ord i «Godt å vite» under lørdag: ikke åpen bar, men drikke til maten og litt ekstra, og cider fra Hardanger til lunsjen. Klokkeslettene og prisene er plassholdere.</p>
+  <p>Runde fem (2026-12-09): Rikkes klokkeslett, uten fjelltur og rebus, og et lite ark over fredag for dem som vil komme tidligere (valg A i .working/runde-fem/tidlig-ark.jpg).</p>
   <p>Alle tekstene er plassholdere, så se på formen, ikke ordene. De stiplede strekene viser hvor hver skjerm slutter på en vanlig mobil.</p>
 </div>
 
@@ -137,13 +147,14 @@ section[id] { scroll-margin-top: 76px; }
     <h1 class="page-h">Programmet</h1>
     <nav class="toc1" aria-label="Hopp til"><ul><li><a href="#fredag">Fredag</a></li><li><a href="#lordag">Lørdag</a></li><li><a href="#sondag">Søndag</a></li></ul></nav>
     <p class="voluntary">Alt i programmet er frivillig. Bli med på det dere har lyst til.</p>
+    <details class="sheet early"><summary>For de som ønsker å komme tidligere</summary><p>Torsdag 25. mai er en nasjonal helligdag. Vi vet at noen derfor tar seg fri fra jobb 26. mai og ønsker å komme tidligere til Hardanger. <b>Dette er ikke noe vi forventer.</b></p><p>For de som ønsker dette, kan vi hjelpe med å finne overnatting torsdag til fredag. Formiddagen fredag 26. mai tenker vi å gå en fjelltur, og alle som vil, er hjertelig velkommen til å bli med!</p></details>
 
     <section class="PART" id="fredag">
       <h2 class="part">Fredag</h2>
       <div class="part-body">
         <p class="day-date">26. mai</p>
-        <ol class="tl"><li><img class="icon" src="ikoner/ikon-01-fjelltur.png" alt=""><span class="time">10:00</span><span class="what">Fjelltur</span></li><li><img class="icon" src="ikoner/ikon-02-hytte.png" alt=""><span class="time">15:00</span><span class="what">Hyttene er klare</span></li><li><img class="icon" src="ikoner/ikon-04-middag.png" alt=""><span class="time">17:00</span><span class="what">Middag</span></li><li><img class="icon" src="ikoner/ikon-03-rebus.png" alt=""><span class="time">19:00</span><span class="what">Rebus</span></li><li><img class="icon" src="ikoner/ikon-05-stamp.png" alt=""><span class="time">21:00</span><span class="what">Badstue, stamp og mingling</span></li></ol>
-        <div class="good"><h3>Godt å vite</h3><ul><li>Fjellturen er for dem som kommer tidlig. Meld dere på i svarskjemaet, og ta med gode sko.</li><li><b>Middagen betales selv:</b> [x] kr.</li><li>Badstue og stamp er for den som vil. Ta med badetøy.</li></ul></div>
+        <ol class="tl"><li><img class="icon" src="ikoner/ikon-02-hytte.png" alt=""><span class="time">12.00</span><span class="what">Hyttene er klare</span></li><li><img class="icon" src="ikoner/ikon-04-middag.png" alt=""><span class="time">18.00–21.00</span><span class="what">Middag</span></li><li><img class="icon" src="ikoner/ikon-05-stamp.png" alt=""><span class="time">20.00–22.00</span><span class="what">Badstue, stamp og mingling</span></li></ol>
+        <div class="good"><h3>Godt å vite</h3><ul><li><b>Middagen betales selv:</b> [x] kr.</li><li>Badstue og stamp er for den som vil. Ta med badetøy.</li></ul></div>
       </div>
     </section>
 
@@ -151,7 +162,7 @@ section[id] { scroll-margin-top: 76px; }
       <h2 class="part">Lørdag</h2>
       <div class="part-body">
         <p class="day-date">27. mai · bryllupsdagen</p>
-        <ol class="tl"><li><img class="icon" src="ikoner/ikon-07-yoga.png" alt=""><span class="time">08:00</span><span class="what">Yoga</span></li><li><img class="icon" src="ikoner/ikon-06-frokost.png" alt=""><span class="time">09:00</span><span class="what">Frokost</span></li><li><img class="icon" src="ikoner/ikon-08-bil.png" alt=""><span class="time">13:30</span><span class="what">Vi drar til kirka</span></li><li><img class="icon" src="ikoner/ikon-09-ringer.png" alt=""><span class="time">14:00</span><span class="what">Vielsen</span></li><li><img class="icon" src="ikoner/ikon-10-lunsj.png" alt=""><span class="time">16:00</span><span class="what">Lunsj utenfor kirka</span></li><li><img class="icon" src="ikoner/ikon-11-fest.png" alt=""><span class="time">19:00</span><span class="what">Middag og fest</span></li></ol>
+        <ol class="tl"><li><img class="icon" src="ikoner/ikon-07-yoga.png" alt=""><span class="time">08.30–09.00</span><span class="what">Yoga for amatører</span></li><li><img class="icon" src="ikoner/ikon-06-frokost.png" alt=""><span class="time">09.30–11.00</span><span class="what">Frokost</span></li><li><img class="icon" src="ikoner/ikon-08-bil.png" alt=""><span class="time">13.15</span><span class="what">Vi drar til kirka</span></li><li><img class="icon" src="ikoner/ikon-09-ringer.png" alt=""><span class="time">14.00</span><span class="what">Vielsen</span></li><li><img class="icon" src="ikoner/ikon-10-lunsj.png" alt=""><span class="time">Etter vielsen</span><span class="what">Lunsj og cider utenfor kirka</span></li><li><img class="icon" src="ikoner/ikon-11-fest.png" alt=""><span class="time">Fra 16.30</span><span class="what">Middag og fest</span></li></ol>
         <div class="good"><h3>Godt å vite</h3><ul><li>Yoga er for den som vil. Ta med treningstøy.</li><li><b>Frokosten betales selv:</b> [x] kr.</li><li>Vielsen er i Strandebarm kirke, og lunsjen er utenfor kirka. Til lunsjen serverer vi cider fra Hardanger.</li><li>Lunsj og middag dekker vi. Det blir dessverre ikke åpen bar, men vi dekker drikke til maten og litt ekstra.</li></ul></div>
       </div>
     </section>
@@ -160,7 +171,7 @@ section[id] { scroll-margin-top: 76px; }
       <h2 class="part">Søndag</h2>
       <div class="part-body">
         <p class="day-date">28. mai</p>
-        <ol class="tl"><li><img class="icon" src="ikoner/ikon-06-frokost.png" alt=""><span class="time">09:00</span><span class="what">Frokost</span></li><li><img class="icon" src="ikoner/ikon-12-avreise.png" alt=""><span class="time">12:00</span><span class="what">Hyttene skal være tomme</span></li></ol>
+        <ol class="tl"><li><img class="icon" src="ikoner/ikon-06-frokost.png" alt=""><span class="time">08.00–10.00</span><span class="what">Frokost</span></li><li><img class="icon" src="ikoner/ikon-12-avreise.png" alt=""><span class="time">13.00</span><span class="what">Hyttene skal være tomme</span></li></ol>
         <div class="good"><h3>Godt å vite</h3><ul><li><b>Frokosten betales selv:</b> [x] kr.</li></ul></div>
       </div>
     </section>
@@ -180,7 +191,7 @@ section[id] { scroll-margin-top: 76px; }
 
 <div class="note">
   <p><b>Ikonene</b> er dine egne (egne-bilder/14-Icons.jpg), klippet ut og farget i samme mørke farge som teksten. De er pynt, så skjermlesere hopper over dem; klokkeslettet og navnet sier hva som skjer.</p>
-  <p><b>Det som koster penger</b> står fortsatt i ord («betales selv» og prisen), og alle ser alle hendelsene, også fjellturen (PRD FR-9).</p>
+  <p><b>Det som koster penger</b> står fortsatt i ord («betales selv» og prisen), og alle ser alle hendelsene (PRD FR-9). Fjellturen står i arket for dem som kommer tidligere, ikke i programmet (runde fem).</p>
 </div>
 
 <script>

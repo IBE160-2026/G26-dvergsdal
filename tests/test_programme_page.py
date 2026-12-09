@@ -47,33 +47,44 @@ DAYS = [
     ("lordag", "Lørdag", "27. mai · bryllupsdagen"),
     ("sondag", "Søndag", "28. mai"),
 ]
-# Each day's events as (placeholder time, name, icon), info-program.html:145,154,163.
-# Round three (2026-12-08): on Friday «Hyttene er klare» comes before «Fjelltur».
+# Each day's events as (time, name, icon), info-program.html. Round five
+# (Rikke, 2026-12-09): her times, Norwegian style with a full stop and an en
+# dash; the hike and the rebus left the programme, and «Lunsj utenfor kirka»
+# became «Lunsj og cider utenfor kirka».
+DASH = "\N{EN DASH}"
 EVENTS = {
     "fredag": [
-        ("Ettermiddag", "Hyttene er klare", "ikon-02-hytte.png"),
-        ("[tid]", "Fjelltur", "ikon-01-fjelltur.png"),
-        ("[tid]", "Middag", "ikon-04-middag.png"),
-        ("[tid]", "Rebus", "ikon-03-rebus.png"),
-        ("[tid]", "Badstue, stamp og mingling", "ikon-05-stamp.png"),
+        ("12.00", "Hyttene er klare", "ikon-02-hytte.png"),
+        (f"18.00{DASH}21.00", "Middag", "ikon-04-middag.png"),
+        (f"20.00{DASH}22.00", "Badstue, stamp og mingling", "ikon-05-stamp.png"),
     ],
     "lordag": [
-        ("[tid]", "Yoga for amatører", "ikon-07-yoga.png"),
-        ("[tid]", "Frokost", "ikon-06-frokost.png"),
-        ("[tid]", "Vi drar til kirka", "ikon-08-bil.png"),
-        ("[tid]", "Vielsen", "ikon-09-ringer.png"),
-        ("[tid]", "Lunsj utenfor kirka", "ikon-10-lunsj.png"),
-        ("[tid]", "Middag og fest", "ikon-11-fest.png"),
+        (f"08.30{DASH}09.00", "Yoga for amatører", "ikon-07-yoga.png"),
+        (f"09.30{DASH}11.00", "Frokost", "ikon-06-frokost.png"),
+        ("13.15", "Vi drar til kirka", "ikon-08-bil.png"),
+        ("14.00", "Vielsen", "ikon-09-ringer.png"),
+        ("Etter vielsen", "Lunsj og cider utenfor kirka", "ikon-10-lunsj.png"),
+        ("Fra 16.30", "Middag og fest", "ikon-11-fest.png"),
     ],
     "sondag": [
-        ("[tid]", "Frokost", "ikon-06-frokost.png"),
-        ("Formiddag", "Hyttene skal være tomme", "ikon-12-avreise.png"),
+        (f"08.00{DASH}10.00", "Frokost", "ikon-06-frokost.png"),
+        ("13.00", "Hyttene skal være tomme", "ikon-12-avreise.png"),
     ],
 }
+# A programme time: a clock time, a range with an en dash, or Rikke's words.
+TIME = re.compile(rf"(Fra )?\d\d\.\d\d({DASH}\d\d\.\d\d)?|Etter vielsen")
 # The seed's meal prices (wedding/fixtures/seed.toml), one «[x]» per day.
 SEED_PRICES = {"fredag": 340, "lordag": 260, "sondag": 260}
 JUMP_DOT = '<span class="jump-links__dot" aria-hidden="true">·</span>'
 VOLUNTARY = "Alt i programmet er frivillig. Bli med på det dere har lyst til."
+EARLY_SUMMARY = "For de som ønsker å komme tidligere"
+EARLY_TEXT = [
+    "Torsdag 25. mai er en nasjonal helligdag. Vi vet at noen derfor tar seg fri fra jobb "
+    "26. mai og ønsker å komme tidligere til Hardanger. Dette er ikke noe vi forventer.",
+    "For de som ønsker dette, kan vi hjelpe med å finne overnatting torsdag til fredag. "
+    "Formiddagen fredag 26. mai tenker vi å gå en fjelltur, og alle som vil, er hjertelig "
+    "velkommen til å bli med!",
+]
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("local_env")]
 
@@ -206,8 +217,8 @@ def test_three_day_sheets_in_order_each_a_focusable_jump_target(programme):
 
 @pytest.mark.parametrize("day_id", EVENTS)
 def test_each_day_lists_its_events_with_icon_time_and_name(programme, day_id):
-    """FR-9, UX-DR13: events stay ordered and use honest text markers until
-    the couple confirms the schedule; unknown values are not invalid `<time>`s."""
+    """FR-9, UX-DR13: events stay ordered with Rikke's times (round five), written
+    Norwegian style as plain text, not as `<time>` elements."""
     events = _events(_days(programme)[day_id])
     assert [(time, name) for _, _, time, name in events] == [
         (time, name) for time, name, _ in EVENTS[day_id]
@@ -218,22 +229,20 @@ def test_each_day_lists_its_events_with_icon_time_and_name(programme, day_id):
         assert image["alt"] == ""
         assert (image["width"], image["height"]) == ("56", "56")
         assert time_attrs == {"class": "programme-timeline__time"}
-        assert time in {"[tid]", "Ettermiddag", "Formiddag"}
+        assert TIME.fullmatch(time), time
 
 
-def test_icons_are_the_twelve_used_in_the_mockup_friday_eager_the_rest_lazy(programme):
-    """NFR-7, UX-DR4, UX-DR13: the page shows exactly the twelve icons (breakfast
-    twice), the mockup's for each event; Friday's load at once, so the first
-    screen has them, and Saturday's and Sunday's lazily."""
+def test_icons_are_the_ten_used_in_the_mockup_friday_eager_the_rest_lazy(programme):
+    """NFR-7, UX-DR4, UX-DR13: the page shows exactly the ten icons (breakfast
+    twice; the hike and the rebus left in round five), the mockup's for each
+    event; Friday's load at once, so the first screen has them, and Saturday's
+    and Sunday's lazily."""
     main = main_html(programme)
     sources = re.findall(r'<img\b[^>]*src="/static/img/([^"]+)"', main)
-    assert len(sources) == 13
+    assert len(sources) == 11
     assert set(sources) == {f"ikoner/{icon}" for day in EVENTS.values() for _, _, icon in day}
-    assert len(set(sources)) == 12
+    assert len(set(sources)) == 10
     mockup_icons = re.findall(r'<img class="icon" src="ikoner/([^"]+)"', MOCKUP)
-    # Round three (2026-12-08): Friday's first two events swapped places since the mockup.
-    assert mockup_icons[:2] == ["ikon-01-fjelltur.png", "ikon-02-hytte.png"]
-    mockup_icons[:2] = reversed(mockup_icons[:2])
     assert [source.removeprefix("ikoner/") for source in sources] == mockup_icons
     for day_id, body in _days(programme).items():
         for image, _, _, _ in _events(body):
@@ -256,12 +265,13 @@ def test_good_to_know_closes_each_day_after_the_timeline(programme, day_id):
 
 @pytest.mark.parametrize("day_id", EVENTS)
 def test_each_day_holds_the_approved_text_with_the_seed_price(programme, day_id):
-    """FR-9, AD-17: known copy is present, times stay explicit and prices use settings."""
+    """FR-9, AD-17: known copy is present, no placeholder is left and prices use
+    settings. Round five: the hike is gone from Friday's sheet, and nothing on a
+    day sheet mentions it."""
     body = page_text(_days(programme)[day_id])
-    assert "[tid]" in body
-    assert "[?" not in body
+    assert "[" not in body
+    assert "fjelltur" not in body.lower()
     if day_id == "fredag":
-        assert "Fjellturen er for dem som kommer tidlig" in body
         assert f"Middagen betales selv: {SEED_PRICES[day_id]} kr." in body
         assert "Badstue og stamp er for den som vil" in body
     elif day_id == "lordag":
@@ -321,9 +331,10 @@ def test_template_holds_no_price_and_no_sign_up():
     """FR-9, FR-32, AD-12: every «kr» in the template follows a price from the
     settings (`}}`), no «[x]» placeholder and no form are left, so the
     programme is information only and cannot show a price of its own. Besides
-    the placeholder times, the three dates, the icons' 56px size, the sheets'
-    tabindex and the `h2`/`h3` tag names, no digit stands in the template, so
-    a price written as «340 kroner» or «340,-» fails too."""
+    Rikke's programme times (round five), the three dates and the «komme
+    tidligere» sheet's 25. mai, the icons' 56px size, the sheets' tabindex and
+    the `h2`/`h3` tag names, no digit stands in the template, so a price
+    written as «340 kroner» or «340,-» fails too."""
     source = TEMPLATE.read_text(encoding="utf-8")
     # Story 2.3: every price goes through the shared `kroner` filter.
     assert not re.search(r"\bkr\b", re.sub(r"{%.*?%}|{{.*?}}", "", source, flags=re.DOTALL))
@@ -331,9 +342,14 @@ def test_template_holds_no_price_and_no_sign_up():
         assert source.count(f"{{{{ {price}|kroner }}}}.") == 1, price
     text = re.sub(r"{% comment %}.*?{% endcomment %}", "", source, flags=re.DOTALL)
     text = re.sub(r"{%.*?%}|{{.*?}}", "", text, flags=re.DOTALL)
-    text = text.replace(">[tid]</span>", "")
+    text = re.sub(
+        r'<span class="programme-timeline__time">([^<]*)</span>',
+        lambda match: "" if TIME.fullmatch(match.group(1)) else match.group(0),
+        text,
+    )
     text = re.sub(r"</?h[23]\b", "", text)
-    for allowed in ("26. mai", "27. mai", "28. mai", 'width="56"', 'height="56"', 'tabindex="-1"'):
+    allowed_text = ("26. mai", "27. mai", "28. mai", "25. mai", 'width="56"', 'height="56"')
+    for allowed in (*allowed_text, 'tabindex="-1"'):
         text = text.replace(allowed, "")
     assert re.findall(r"\d", text) == []
     assert "[x]" not in source
@@ -366,9 +382,30 @@ def test_a_price_of_a_thousand_or_more_has_no_break_spaces(
     assert "betales selv:</strong> 1\N{NO-BREAK SPACE}450\N{NO-BREAK SPACE}kr." in html
 
 
-def test_friday_opens_with_the_cabins_before_the_mountain_walk(programme):
-    """Round three (Rikke, 2026-12-08): on Friday «Hyttene er klare» comes before
-    «Fjelltur»; the walk is still described for those who come early."""
-    friday = _days(programme)["fredag"]
-    assert friday.index("Hyttene er klare") < friday.index("Fjelltur")
-    assert "Fjellturen er for dem som kommer tidlig" in friday
+def test_early_sheet_sits_closed_between_the_voluntary_line_and_friday(programme):
+    """Round five (Rikke's choice A, 2026-12-09; DESIGN.md early-sheet): a
+    `<details>` paper sheet, closed by default, after the voluntary line and
+    before #fredag, outside the day sheets; its summary is the italic line,
+    then Rikke's two paragraphs, with «Dette er ikke noe vi forventer.» in
+    `strong`. The mockup holds the same sheet and text."""
+    main = main_html(programme)
+    sheets = re.findall(r"<details\b([^>]*)>(.*?)</details>", main, re.DOTALL)
+    assert len(sheets) == 1
+    attrs, body = sheets[0]
+    assert attrs == ' class="paper-sheet early-sheet"'
+    assert "open" not in attrs
+    start = main.index("<details")
+    assert main.index('class="voluntary-line"') < start < main.index('id="fredag"')
+    assert main.index("</details>") < main.index("<section")
+    summary = re.findall(r"<summary>(.*?)</summary>", body, re.DOTALL)
+    assert [page_text(text) for text in summary] == [EARLY_SUMMARY]
+    paragraphs = re.findall(r"<p>(.*?)</p>", body, re.DOTALL)
+    assert [page_text(text) for text in paragraphs] == EARLY_TEXT
+    assert "<strong>Dette er ikke noe vi forventer.</strong>" in body
+    mockup = re.search(r'<details class="sheet early">(.*?)</details>', MOCKUP, re.DOTALL)
+    assert page_text(re.search(r"<summary>(.*?)</summary>", mockup.group(1)).group(1)) == (
+        EARLY_SUMMARY
+    )
+    assert [page_text(text) for text in re.findall(r"<p>(.*?)</p>", mockup.group(1))] == (
+        EARLY_TEXT
+    )
