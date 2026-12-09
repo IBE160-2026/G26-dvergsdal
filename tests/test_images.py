@@ -54,7 +54,7 @@ TARGETS = {
     # the 448px files are about 1.75 times the shown width.
     "hjorne-oppe.png": 448,
     "hjorne-nede.png": 448,
-    "blomsterlinje.png": 592,  # flower line (egne bilder 25 since round four), 296px
+    "blomsterlinje.png": 592,  # flower line (egne bilder 26 since round five), 296px
     "ramme-eik.png": 440,  # oak frame, 136px on the front page
     "blonde.png": 320,  # lace frame, 220px on the info sheets (the source is 320)
     "treknapp.png": 480,  # the walnut plaque behind the bottom sheet's primary button
@@ -273,8 +273,8 @@ def test_sign_corners_carry_no_moulding_of_their_own(name, corner):
 
 
 def test_flower_line_is_cut_from_rikkes_transparent_line():
-    """Round four, DESIGN.md flower-line: the flower line is made from egne
-    bilder 25, cut to its opaque box (the first and last columns and rows hold
+    """Round four and five, DESIGN.md flower-line: the flower line is made from
+    egne bilder 26, cut to its opaque box (the first and last columns and rows hold
     something drawn) and 592px wide, twice the 296px it is shown at."""
     rows = _png_alpha_rows("blomsterlinje.png")
     assert len(rows[0]) == 592
@@ -292,20 +292,19 @@ def test_nav_plaque_is_taller_than_the_button_plaque():
         assert struct.unpack(">I", (IMG_DIR / name).read_bytes()[20:24])[0] == height, name
 
 
-def test_flower_line_is_cream_outside_the_bouquet():
-    """Round four, DESIGN.md flower-line: the straight line in the outer tenth on
-    each side is recoloured to the light line cream (#E7E0CC), so it shows on the
-    green; the bouquet in the middle keeps its own colours."""
+def test_flower_line_is_white():
+    """Round five, DESIGN.md flower-line: the flower line is white as Rikke drew
+    it (egne bilder 26), flowers, stems and line, with no recolouring. The clearly
+    drawn pixels are grey-white with no tint (the cream of round four had a
+    spread of 27 between its channels), and nearly all of them are near-white;
+    only the soft grey shading inside the flowers is darker."""
     rows = _png_rgba_rows("blomsterlinje.png")
-    width = len(rows[0])
-    outer = [*range(width // 10), *range(width - width // 10, width)]
-    line = [row[x] for row in rows for x in outer if row[x][3] > 32]
-    assert line
-    for pixel in line:
-        assert all(abs(c - t) <= 8 for c, t in zip(pixel[:3], (231, 224, 204), strict=True)), pixel
-    middle = [row[x] for row in rows for x in range(width // 3, 2 * width // 3) if row[x][3] > 32]
-    cream = (231, 224, 204)
-    assert any(max(abs(c - t) for c, t in zip(p[:3], cream, strict=True)) > 30 for p in middle)
+    drawn = [pixel for row in rows for pixel in row if pixel[3] > 128]
+    assert drawn
+    assert all(max(pixel[:3]) - min(pixel[:3]) <= 12 for pixel in drawn)
+    near_white = [pixel for pixel in drawn if min(pixel[:3]) >= 200]
+    assert len(near_white) >= 0.9 * len(drawn), (len(near_white), len(drawn))
+    assert sum(sum(pixel[:3]) / 3 for pixel in drawn) / len(drawn) >= 230
 
 
 SHADED_SIGN_PNGS = ["treskilt-kant.png", *SIGN_CORNERS]

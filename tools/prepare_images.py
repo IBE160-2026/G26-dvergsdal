@@ -30,6 +30,10 @@ darkened the sign a little; and made the flower line from Rikke's transparent
 flower line (25) instead of the cutout of 20, whose white flowers on white came
 out hollow.
 
+Round five (spec-runde-fem-innhold.md, 2026-12-09) made the flower line from
+Rikke's all-white flower line (26) instead of 25. It is white as she drew it,
+so the cream recolouring of 25's straight line went.
+
 It also writes the link-preview image `forhandsvisning.jpg` (Story 1.4c, FR-4,
 AD-15): a centre crop of watercolour 04 at 1000 x 525 (1.91:1, at least
 600 x 315 so Messenger shows the large card). Every guest link shows this one
@@ -135,16 +139,14 @@ SIGN_CORNERS = {
     "treskilt-nede-venstre.png": (0, 1),
     "treskilt-nede-hoyre.png": (1, 1),
 }
-# The flower line (egne bilder 25, Rikke's transparent PNG, round four): cut to
-# its opaque box, 296px on the page. The faint haze of alpha 1-2 around it is
-# dropped first. The thin straight line outside the bouquet is olive in the
-# source and nearly invisible on the green, so it becomes the light line
-# colour of the old cutout; the stems and flowers keep their own colours.
-FLOWER_LINE = ("blomsterlinje.png", OWN_IMAGES / "25-FlowerLine.png", 592)
-FLOWER_LINE_HAZE = 2
-FLOWER_LINE_SEEN = 32  # alpha above which a pixel counts as drawn
-FLOWER_LINE_GLOW = 3  # rows of soft glow above and below the straight line
-LINE_CREAM = (0xE7, 0xE0, 0xCC)
+# The flower line (egne bilder 26, Rikke's all-white transparent PNG, round
+# five): the faint haze around it is dropped, then it is cut to its opaque box,
+# 592 x 77 for 296px on the page. 26's haze reaches alpha 8 (about 3 %, unseen
+# on the green), not 2 as in 25: with 2, specks of alpha 3 widened the box and
+# its outer rows came out empty after scaling. Its colours are kept: it is
+# white as drawn.
+FLOWER_LINE = ("blomsterlinje.png", OWN_IMAGES / "26-FlowerLineWhite.png", 592)
+FLOWER_LINE_HAZE = 8
 ICON_NAMES = [
     "fjelltur",
     "hytte",
@@ -397,29 +399,14 @@ def prepare_wood() -> None:
 
 
 def prepare_flower_line() -> None:
-    """The flower line from Rikke's transparent PNG, its straight line made light."""
+    """The flower line from Rikke's transparent PNG, without its faint haze."""
     name, source, width = FLOWER_LINE
     line = open_rgba(source)
     line.putalpha(line.getchannel("A").point(lambda a: 0 if a <= FLOWER_LINE_HAZE else a))
-    line = line.crop(line.getchannel("A").getbbox())
-    alpha = line.getchannel("A").load()
-    # The straight line's rows, from the outermost tenth on each side, where
-    # nothing else is drawn, widened by its faint glow; the bouquet is every
-    # column with something clearly visible outside them.
-    edges = [*range(line.width // 10), *range(line.width - line.width // 10, line.width)]
-    rows = [y for y in range(line.height) if any(alpha[x, y] > FLOWER_LINE_SEEN for x in edges)]
-    if not rows:
-        raise SystemExit(f"{source.name}: no straight line found in the outer tenth on each side")
-    top, bottom = min(rows) - FLOWER_LINE_GLOW, max(rows) + FLOWER_LINE_GLOW
-    outside = (*range(top), *range(bottom + 1, line.height))
-    bouquet = [x for x in range(line.width) if any(alpha[x, y] > FLOWER_LINE_SEEN for y in outside)]
-    if not bouquet:
-        raise SystemExit(f"{source.name}: no bouquet found above or below the straight line")
-    straight = Image.new("L", line.size, 255)
-    straight.paste(0, (min(bouquet), 0, max(bouquet) + 1, line.height))
-    cream = Image.new("RGBA", line.size, (*LINE_CREAM, 255))
-    cream.putalpha(line.getchannel("A"))
-    save_png(scaled(Image.composite(cream, line, straight), width), name)
+    box = line.getchannel("A").getbbox()
+    if box is None:
+        raise SystemExit(f"{source.name}: nothing drawn above alpha {FLOWER_LINE_HAZE}")
+    save_png(scaled(line.crop(box), width), name)
 
 
 def main() -> None:
