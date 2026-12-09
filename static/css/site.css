@@ -641,7 +641,7 @@ a:active {
   align-items: center;
   justify-content: center;
   min-height: var(--space-target-min);
-  padding: 0 12px;
+  padding: 0 15px;
   font-size: var(--font-size-nav-button);
   line-height: var(--line-height-nav-button);
   text-decoration: none;
@@ -658,7 +658,11 @@ a:active {
  * The wood colour under the middle is the fallback if the image fails. The
  * secondary button and the form pages' buttons keep their own look.
  * Hover lightens the wood and the word together by 1.12 (cream on the
- * lightest hovered pixel 4.93:1, at rest 5.09:1; DESIGN.md > Contrast pairs). */
+ * lightest hovered pixel 4.93:1, at rest 5.09:1; DESIGN.md > Contrast pairs).
+ * The nav «Svar» has its own, taller plaque (round four): the same plaque with
+ * its middle rows stretched, its ends drawn 15px wide, so at the same height
+ * the leaves come out smaller. Its padding keeps the button as wide as before
+ * at every width (30px a side: 15px of leaves and 15px of grain). */
 
 .nav-bar__svar,
 .rsvp .button:not(.button--secondary) {
@@ -670,6 +674,11 @@ a:active {
   color: var(--color-cream-on-green);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
   filter: drop-shadow(0 2px 3px rgba(10, 14, 6, 0.35));
+}
+
+.nav-bar__svar {
+  border-width: 0 15px;
+  border-image: url("../img/treknapp-nav.png") 0 44 fill / 0 15px stretch;
 }
 
 .nav-bar__svar:hover,
@@ -716,9 +725,11 @@ a:active {
  * no seal; the whole watercolour pulled up 12px with 4px below; «Kjære …»;
  * the names; the invites line; a swelled rule; date and place in
  * letter-spaced small capitals; a second rule; the short deadline line. The
- * gypsophila branches lie in the top-left and bottom-right corners, 40 % of
- * the sheet wide (56 % on a tall screen; a little larger since round three,
- * measured clear of the text at 320, 360 and 390px, short and tall) and a
+ * gypsophila branches lie in the top-left and bottom-right corners, 46 % of
+ * the sheet wide (57 % on a tall screen; larger in rounds three and four,
+ * measured clear of the text at 320, 360 and 390px, short and tall: 57 % is
+ * the largest size clear of «Svar sendt … · Se svaret» for an answered
+ * household, and Rikke chose equal corners, 2026-12-08) and a
  * little over its edge onto the green, behind the text
  * (z-index -1 puts them above the sheet's own layer, which comes first, and
  * under everything in the flow). The sheet is a size container, so the names
@@ -736,7 +747,7 @@ a:active {
 .hero__corner {
   position: absolute;
   z-index: -1;
-  width: 40%;
+  width: 46%;
   height: auto;
   pointer-events: none;
 }
@@ -820,7 +831,7 @@ a:active {
   }
 
   .hero__corner {
-    width: 56%;
+    width: 57%;
   }
 
   .hero__illustration {
@@ -1592,19 +1603,22 @@ a:active {
  * lightest grain capped), cream text with a soft shadow, each phone number on
  * its own row of at least 44px. Three layers: one whole grain surface without
  * leaves, laid once with `cover` (never repeated); the sign's moulded edge as
- * a 7px border-image; and the four carved-leaf corners, 64px, fading into the
+ * a 7px border-image; and the four carved-leaf corners, 36px, fading into the
  * grain. Full width on a phone; from 48em a centred sign, 640px at most, with
- * a soft shadow and the green around it (round three). */
+ * a soft shadow and the green around it (round three). Round four: the corners
+ * went from 64px to 36px and carry no moulding of their own, so the edge is
+ * the sign's only edge, and the grain, edge and corners are a little darker
+ * (prepare_images.py). */
 
 .footer-band {
   padding: 22px 16px 26px;
   border: 7px solid transparent;
   border-image: url("../img/treskilt-kant.png") 14 / 7px stretch;
   background:
-    url("../img/treskilt-oppe-venstre.png") left top / 64px no-repeat,
-    url("../img/treskilt-oppe-hoyre.png") right top / 64px no-repeat,
-    url("../img/treskilt-nede-venstre.png") left bottom / 64px no-repeat,
-    url("../img/treskilt-nede-hoyre.png") right bottom / 64px no-repeat,
+    url("../img/treskilt-oppe-venstre.png") left top / 36px no-repeat,
+    url("../img/treskilt-oppe-hoyre.png") right top / 36px no-repeat,
+    url("../img/treskilt-nede-venstre.png") left bottom / 36px no-repeat,
+    url("../img/treskilt-nede-hoyre.png") right bottom / 36px no-repeat,
     var(--color-wood) url("../img/treskilt.jpg") center / cover no-repeat;
   color: var(--color-cream-on-green);
   line-height: 1.4;
@@ -1980,7 +1994,7 @@ button.guest-privacy-link:hover {
  * nav words, 20px apart, and the plaque still fit one line at 360px. */
 @media (max-width: 23.9987em) {
   .nav-bar__svar {
-    padding: 0 4px;
+    padding: 0 7px;
   }
 }
 
@@ -2020,7 +2034,7 @@ button.guest-privacy-link:hover {
   }
 
   .nav-bar__svar {
-    padding: 0;
+    padding: 0 3px;
   }
 
   .hero {

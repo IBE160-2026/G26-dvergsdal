@@ -125,7 +125,7 @@ Brukes på nettsida: Ja, siden 2026-12-08. I hjørnene på invitasjonsarket, opp
 
 ## 20-FlowerLine.jpg
 Viser: En tynn, olivengrønn strek med en liten bukett brudeslør i midten, på hvit bakgrunn.
-Brukes på nettsida: Ja, siden 2026-12-08, i stedet for liljene fra 09 og 10: over og under «Alt om helgen» på forsida, 296 px. Utklipp: `mockups/blomsterlinje.png`. Valgt 2026-12-07. På det grønne tegnes streken lys, fordi den olivengrønne streken nesten ikke synes der. Lagret fra «Minimalist olivengrønn blomsterlinje.png».
+Brukes på nettsida: Nei, ikke lenger. Lå over og under «Alt om helgen» på forsida (296 px) fra 2026-12-08, i stedet for liljene fra 09 og 10, til runde fire samme dag, da 25 tok over: hvite blomster på hvit bakgrunn lot seg ikke klippe ut rent, så kronbladene ble hule. Utklipp: `mockups/blomsterlinje.png`. Valgt 2026-12-07. På det grønne tegnes streken lys, fordi den olivengrønne streken nesten ikke synes der. Lagret fra «Minimalist olivengrønn blomsterlinje.png».
 
 ## 21-PhotoFrame.png
 Viser: En kvadratisk ramme i mørk eik med utskårne blader i hjørnene, med gjennomsiktig midte.
@@ -142,3 +142,7 @@ Brukes på nettsida: Ja, siden 2026-12-08 (runde tre): bak «Svar» i menyen og 
 ## 24-WoodSign.png
 Viser: En stor, mørk treplakett med en smal kantlist og utskårne blader i alle fire hjørner.
 Brukes på nettsida: Ja, siden 2026-12-08 (runde tre): bunnfeltet på alle gjestesidene, i full bredde på mobil og som et skilt midt på siden (høyst 640 px) på PC. `tools/prepare_images.py` skjærer ut plata (x 23–1749, y 29–839), farger den likt eikerammen i 21 og lager fire filer: treverket uten blader og kant (`treskilt.jpg`, lagt én gang, aldri gjentatt), kantlista (`treskilt-kant.png`) og de fire bladhjørnene (`treskilt-oppe-venstre.png` osv.), som glir over i treverket. De lyseste årene dempes så den kremhvite teksten har minst 4,5:1 på hver piksel. Valgt i prototypen 2026-12-08. Lagret fra «Detaljert utskåret treplakett med bladmotiver.png».
+
+## 25-FlowerLine.png
+Viser: Den samme tynne, olivengrønne streken med en liten bukett brudeslør i midten, men med gjennomsiktig bakgrunn.
+Brukes på nettsida: Ja, siden 2026-12-08 (runde fire): over og under «Alt om helgen» på forsida, 296 px, i stedet for 20. Rikke laget den som gjennomsiktig PNG fordi utklippet av 20 ga hule kronblader. `tools/prepare_images.py` lager `static/img/blomsterlinje.png` direkte fra denne fila: skjærer den til det synlige og farger den rette streken utenfor buketten lys krem (`#E7E0CC`), som før, fordi den olivengrønne nesten ikke synes på det grønne. Stilkene og blomstene beholder fargene. Prøvene ligger i [.working/runde-fire/](../../ux-designs/ux-aill-handle-it-2026-11-10/.working/runde-fire/). Valgt 2026-12-08. Lagret fra «Dekorativ blomsterdekorasjon med brudeslør.png».

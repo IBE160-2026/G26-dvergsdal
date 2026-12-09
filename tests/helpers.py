@@ -36,11 +36,12 @@ FRONT_PAGE = (
     "oss-strand.jpg",
 )
 # The images the stylesheet loads on every guest page (round three): the walnut
-# plaque behind «Svar» and the front page's primary button, and the footer
-# sign's grain, edge and four corners. They count towards the front page's
-# budget as well.
+# plaque behind the front page's primary button and its taller copy behind the
+# nav «Svar» (round four), and the footer sign's grain, edge and four corners.
+# They count towards the front page's budget as well.
 FRONT_PAGE_CSS = (
     "treknapp.png",
+    "treknapp-nav.png",
     "treskilt.jpg",
     "treskilt-kant.png",
     "treskilt-oppe-venstre.png",

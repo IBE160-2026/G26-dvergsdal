@@ -23,6 +23,13 @@ footer band a carved sign (24). Both wood sources are recoloured here to the
 oak frame's colour and tone, and their lightest grain is capped so cream text
 keeps 4.5:1 on every pixel.
 
+Round four (spec-runde-fire-justeringer.md, 2026-12-08) gave the nav «Svar» a
+taller plaque, so its leaves come out smaller at the same height; took the
+moulding off the sign's corners, so the sign's own edge is the only edge, and
+darkened the sign a little; and made the flower line from Rikke's transparent
+flower line (25) instead of the cutout of 20, whose white flowers on white came
+out hollow.
+
 It also writes the link-preview image `forhandsvisning.jpg` (Story 1.4c, FR-4,
 AD-15): a centre crop of watercolour 04 at 1000 x 525 (1.91:1, at least
 600 x 315 so Messenger shows the large card). Every guest link shows this one
@@ -71,10 +78,10 @@ FAVICON_BRIGHTNESS = 2.0
 # components), or the source width when the source is smaller.
 CUTOUTS = [
     ("brudeslor.png", MOCKUPS / "brudeslor.png", 448),  # gypsophila, 180px in the RSVP sheet
-    # Corner flowers (egne bilder 19): half the hero sheet, at most 224px wide.
+    # Corner flowers (egne bilder 19): 46 % / 57 % of the hero sheet, about 255px
+    # at most, so the 448px files are about 1.75 times the shown width.
     ("hjorne-oppe.png", MOCKUPS / "hjorne-oppe.png", 448),
     ("hjorne-nede.png", MOCKUPS / "hjorne-nede.png", 448),
-    ("blomsterlinje.png", MOCKUPS / "blomsterlinje.png", 592),  # flower line (20), 296px
     ("ramme-eik.png", MOCKUPS / "ramme-eik.png", 440),  # oak frame (21), 136px on the front page
     ("blonde.png", MOCKUPS / "blonde.png", 320),  # lace frame (11), 220px on the info pages
 ]
@@ -92,6 +99,10 @@ CREAM = (0xF5, 0xEE, 0xDF)  # DESIGN.md colors.cream-on-green, the text on the w
 # sliced (44px of the 480px file each, in site.css), so they keep their shape
 # while the middle stretches. The button is at most about 400px wide.
 BUTTON = ("treknapp.png", OWN_IMAGES / "23-WoodButton.png", 480)
+# The nav «Svar» (round four): the same plaque with its middle band of rows
+# (37-45 of the 82) stretched by 14 rows, 480 x 96. At the same button height
+# the leaf ends, drawn 15px wide, come out smaller (Rikke: «ble bra!»).
+NAV_BUTTON = ("treknapp-nav.png", (37, 46), 14)
 # The carved sign (egne bilder 24) behind the footer band. Its board, without
 # the transparent margin, is x 23-1749 and y 29-839 of the source.
 SIGN_SOURCE = OWN_IMAGES / "24-WoodSign.png"
@@ -106,16 +117,34 @@ GRAIN_MAX_LUMINANCE = 0.105
 # four corners and the four edges, the edges shortened (they stretch anyway)
 # around a transparent middle.
 SIGN_EDGE = ("treskilt-kant.png", 28, 14, (200, 100))
-# The four carved-leaf corners, 250px of the board, 64px on the page, fading
-# into the grain from 65 % of the way out from the corner.
+# The four carved-leaf corners, 250px of the board at 128px, 36px on the page
+# since round four (64px before), fading into the grain from 65 % of the way
+# out from the corner. The outer 17px along the corner's two outer sides, where
+# the board's moulding lies, fade out over 5px, so each corner carries only the
+# carved leaves and the sign's own 7px edge is the only edge (round four).
 SIGN_CORNER_SIZE = (250, 128)
 SIGN_CORNER_FADE = 0.35
+SIGN_CORNER_MOULDING = (17, 5)
+# The sign's grain, edge and corners darkened alike, as if under a 13 % layer
+# of this dark brown (round four, Rikke: «fargen er fin»). check_cream_contrast
+# below is what guarantees cream keeps 4.5:1 on every saved file.
+SIGN_SHADE = ((22, 13, 6), 0.13)
 SIGN_CORNERS = {
     "treskilt-oppe-venstre.png": (0, 0),
     "treskilt-oppe-hoyre.png": (1, 0),
     "treskilt-nede-venstre.png": (0, 1),
     "treskilt-nede-hoyre.png": (1, 1),
 }
+# The flower line (egne bilder 25, Rikke's transparent PNG, round four): cut to
+# its opaque box, 296px on the page. The faint haze of alpha 1-2 around it is
+# dropped first. The thin straight line outside the bouquet is olive in the
+# source and nearly invisible on the green, so it becomes the light line
+# colour of the old cutout; the stems and flowers keep their own colours.
+FLOWER_LINE = ("blomsterlinje.png", OWN_IMAGES / "25-FlowerLine.png", 592)
+FLOWER_LINE_HAZE = 2
+FLOWER_LINE_SEEN = 32  # alpha above which a pixel counts as drawn
+FLOWER_LINE_GLOW = 3  # rows of soft glow above and below the straight line
+LINE_CREAM = (0xE7, 0xE0, 0xCC)
 ICON_NAMES = [
     "fjelltur",
     "hytte",
@@ -255,6 +284,31 @@ def recoloured(
     return Image.merge(image.mode, bands)
 
 
+def shaded(image: Image.Image) -> Image.Image:
+    """`image` under SIGN_SHADE's thin dark layer; the alpha channel is kept."""
+    (red, green, blue), share = SIGN_SHADE
+    bands = list(image.split())
+    for index, colour in enumerate((red, green, blue)):
+        bands[index] = bands[index].point(
+            lambda value, c=colour: round(value * (1 - share) + c * share)
+        )
+    return Image.merge(image.mode, bands)
+
+
+def taller(image: Image.Image, rows: tuple[int, int], extra: int) -> Image.Image:
+    """`image` with the band of `rows` (start, end) stretched by `extra` rows; the
+    rows above and below it are kept as they are."""
+    start, end = rows
+    width, height = image.size
+    band = image.crop((0, start, width, end)).convert("RGBa")
+    band = band.resize((width, end - start + extra), Image.Resampling.LANCZOS).convert("RGBA")
+    out = Image.new("RGBA", (width, height + extra))
+    out.paste(image.crop((0, 0, width, start)), (0, 0))
+    out.paste(band, (0, start))
+    out.paste(image.crop((0, end, width, height)), (0, end + extra))
+    return out
+
+
 def sign_edge(wood: Image.Image) -> Image.Image:
     """The sign's moulded edge for `border-image`: the four corners and the four
     edges of `wood`, SIGN_EDGE's depth deep, around a transparent middle."""
@@ -278,25 +332,28 @@ def sign_edge(wood: Image.Image) -> Image.Image:
     for box, size, position in pieces:
         piece = wood.crop(box).resize(size, Image.Resampling.LANCZOS)
         edge.paste(piece.convert("RGBA"), position)
-    return capped(edge)
+    return shaded(capped(edge))
 
 
 def sign_corner(wood: Image.Image, right: int, bottom: int) -> Image.Image:
     """One carved-leaf corner of `wood`, solid at the corner and fading out
-    towards the grain (SIGN_CORNER_FADE)."""
+    towards the grain (SIGN_CORNER_FADE), with no moulding along its two outer
+    sides (SIGN_CORNER_MOULDING)."""
     size, out = SIGN_CORNER_SIZE
+    moulding, ramp = SIGN_CORNER_MOULDING
     left = wood.width - size if right else 0
     top = wood.height - size if bottom else 0
     corner = wood.crop((left, top, left + size, top + size))
-    corner = capped(corner.resize((out, out), Image.Resampling.LANCZOS).convert("RGBA"))
+    corner = shaded(capped(corner.resize((out, out), Image.Resampling.LANCZOS).convert("RGBA")))
     corner_x, corner_y = (out - 1) * right, (out - 1) * bottom
+
+    def opacity(x: int, y: int) -> float:
+        fade = (1 - hypot(x - corner_x, y - corner_y) / out) / SIGN_CORNER_FADE
+        inside = (min(abs(x - corner_x), abs(y - corner_y)) - moulding) / ramp
+        return min(max(fade, 0), 1) * min(max(inside, 0), 1)
+
     alpha = Image.new("L", (out, out))
-    fade = [
-        (1 - hypot(x - corner_x, y - corner_y) / out) / SIGN_CORNER_FADE
-        for y in range(out)
-        for x in range(out)
-    ]
-    alpha.putdata([round(min(max(value, 0), 1) * 255) for value in fade])
+    alpha.putdata([round(opacity(x, y) * 255) for y in range(out) for x in range(out)])
     corner.putalpha(alpha)
     return corner
 
@@ -321,19 +378,48 @@ def prepare_wood() -> None:
     plaque = open_rgba(source)
     plaque = plaque.crop(opaque(plaque, 128).getbbox())
     stats = channel_stats(plaque, opaque(plaque))
-    save_png(capped(recoloured(scaled(plaque, width), stats, oak)), name)
+    plaque = capped(recoloured(scaled(plaque, width), stats, oak))
+    save_png(plaque, name)
+    nav_name, rows, extra = NAV_BUTTON
+    save_png(capped(taller(plaque, rows, extra)), nav_name)
 
     board = Image.open(SIGN_SOURCE).convert("RGB").crop(SIGN_BOARD)
     wood = recoloured(board, channel_stats(board), oak)
 
     name, (margin_x, margin_y), width = SIGN_GRAIN
     grain = wood.crop((margin_x, margin_y, wood.width - margin_x, wood.height - margin_y))
-    save_jpeg(capped(scaled(grain, width), GRAIN_MAX_LUMINANCE), name)
+    save_jpeg(shaded(capped(scaled(grain, width), GRAIN_MAX_LUMINANCE)), name)
     save_png(sign_edge(wood), SIGN_EDGE[0])
     for name, (right, bottom) in SIGN_CORNERS.items():
         save_png(sign_corner(wood, right, bottom), name)
-    for name in (BUTTON[0], SIGN_GRAIN[0], SIGN_EDGE[0], *SIGN_CORNERS):
+    for name in (BUTTON[0], NAV_BUTTON[0], SIGN_GRAIN[0], SIGN_EDGE[0], *SIGN_CORNERS):
         check_cream_contrast(name)
+
+
+def prepare_flower_line() -> None:
+    """The flower line from Rikke's transparent PNG, its straight line made light."""
+    name, source, width = FLOWER_LINE
+    line = open_rgba(source)
+    line.putalpha(line.getchannel("A").point(lambda a: 0 if a <= FLOWER_LINE_HAZE else a))
+    line = line.crop(line.getchannel("A").getbbox())
+    alpha = line.getchannel("A").load()
+    # The straight line's rows, from the outermost tenth on each side, where
+    # nothing else is drawn, widened by its faint glow; the bouquet is every
+    # column with something clearly visible outside them.
+    edges = [*range(line.width // 10), *range(line.width - line.width // 10, line.width)]
+    rows = [y for y in range(line.height) if any(alpha[x, y] > FLOWER_LINE_SEEN for x in edges)]
+    if not rows:
+        raise SystemExit(f"{source.name}: no straight line found in the outer tenth on each side")
+    top, bottom = min(rows) - FLOWER_LINE_GLOW, max(rows) + FLOWER_LINE_GLOW
+    outside = (*range(top), *range(bottom + 1, line.height))
+    bouquet = [x for x in range(line.width) if any(alpha[x, y] > FLOWER_LINE_SEEN for y in outside)]
+    if not bouquet:
+        raise SystemExit(f"{source.name}: no bouquet found above or below the straight line")
+    straight = Image.new("L", line.size, 255)
+    straight.paste(0, (min(bouquet), 0, max(bouquet) + 1, line.height))
+    cream = Image.new("RGBA", line.size, (*LINE_CREAM, 255))
+    cream.putalpha(line.getchannel("A"))
+    save_png(scaled(Image.composite(cream, line, straight), width), name)
 
 
 def main() -> None:
@@ -344,6 +430,7 @@ def main() -> None:
         save_png(scaled(open_rgba(source), width), name)
 
     prepare_wood()
+    prepare_flower_line()
 
     for number, icon in enumerate(ICON_NAMES, start=1):
         name = f"ikon-{number:02d}-{icon}.png"
