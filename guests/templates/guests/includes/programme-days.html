@@ -1,0 +1,192 @@
+{% load static money %}
+{% comment %}
+The programme's three day sheets (Story 1.7; FR-9, UX-DR13; DESIGN.md ›
+Programme timeline, Programme icon, «Godt å vite»). One source for the text:
+the programme page shows them as paper sheets, and the RSVP form's programme
+pop-up (rsvp/includes/info-dialogs.html, round five 2a) as parts of its own
+sheet (`in_dialog`, no paper sheet of their own). The meal prices are
+`prices` from `programme_prices`, written with the `kroner` filter (FR-32,
+AD-12); a price of 0 means the couple covers the meal (DW-14).
+{% endcomment %}
+<section class="{% if not in_dialog %}paper-sheet {% endif %}info-sheet programme-day"
+         id="fredag"
+         tabindex="-1"
+         aria-labelledby="fredag-overskrift">
+    <h2 id="fredag-overskrift">Fredag</h2>
+    <p class="programme-day__date">26. mai</p>
+    <ol class="programme-timeline">
+        <li>
+            <img class="programme-timeline__icon"
+                 src="{% static 'img/ikoner/ikon-02-hytte.png' %}"
+                 alt=""
+                 width="56"
+                 height="56">
+            <span class="programme-timeline__time">12.00</span>
+            <span class="programme-timeline__name">Hyttene er klare</span>
+        </li>
+        <li>
+            <img class="programme-timeline__icon"
+                 src="{% static 'img/ikoner/ikon-04-middag.png' %}"
+                 alt=""
+                 width="56"
+                 height="56">
+            <span class="programme-timeline__time">18.00–21.00</span>
+            <span class="programme-timeline__name">Middag</span>
+        </li>
+        <li>
+            <img class="programme-timeline__icon"
+                 src="{% static 'img/ikoner/ikon-05-stamp.png' %}"
+                 alt=""
+                 width="56"
+                 height="56">
+            <span class="programme-timeline__time">20.00–22.00</span>
+            <span class="programme-timeline__name">Badstue, stamp og mingling</span>
+        </li>
+    </ol>
+    <div class="good-to-know">
+        <h3>Godt å vite</h3>
+        <ul>
+            <li>
+                {% if prices.friday_dinner %}
+                    <strong>Middagen betales selv:</strong> {{ prices.friday_dinner|kroner }}.
+                {% else %}
+                    <strong>Middagen dekker vi.</strong>
+                {% endif %}
+            </li>
+            <li>Badstue og stamp er for den som vil. Ta med badetøy.</li>
+        </ul>
+    </div>
+</section>
+<section class="{% if not in_dialog %}paper-sheet {% endif %}info-sheet programme-day"
+         id="lordag"
+         tabindex="-1"
+         aria-labelledby="lordag-overskrift">
+    <h2 id="lordag-overskrift">Lørdag</h2>
+    <p class="programme-day__date">
+        27. mai <span aria-hidden="true">·</span> bryllupsdagen
+    </p>
+    <ol class="programme-timeline">
+        <li>
+            <img class="programme-timeline__icon"
+                 src="{% static 'img/ikoner/ikon-07-yoga.png' %}"
+                 alt=""
+                 width="56"
+                 height="56"
+                 loading="lazy">
+            <span class="programme-timeline__time">08.30–09.00</span>
+            <span class="programme-timeline__name">Yoga for amatører</span>
+        </li>
+        <li>
+            <img class="programme-timeline__icon"
+                 src="{% static 'img/ikoner/ikon-06-frokost.png' %}"
+                 alt=""
+                 width="56"
+                 height="56"
+                 loading="lazy">
+            <span class="programme-timeline__time">09.30–11.00</span>
+            <span class="programme-timeline__name">Frokost</span>
+        </li>
+        <li>
+            <img class="programme-timeline__icon"
+                 src="{% static 'img/ikoner/ikon-08-bil.png' %}"
+                 alt=""
+                 width="56"
+                 height="56"
+                 loading="lazy">
+            <span class="programme-timeline__time">13.15</span>
+            <span class="programme-timeline__name">Vi drar til kirka</span>
+        </li>
+        <li>
+            <img class="programme-timeline__icon"
+                 src="{% static 'img/ikoner/ikon-09-ringer.png' %}"
+                 alt=""
+                 width="56"
+                 height="56"
+                 loading="lazy">
+            <span class="programme-timeline__time">14.00</span>
+            <span class="programme-timeline__name">Vielsen</span>
+        </li>
+        <li>
+            <img class="programme-timeline__icon"
+                 src="{% static 'img/ikoner/ikon-10-lunsj.png' %}"
+                 alt=""
+                 width="56"
+                 height="56"
+                 loading="lazy">
+            <span class="programme-timeline__time">Etter vielsen</span>
+            <span class="programme-timeline__name">Lunsj og cider utenfor kirka</span>
+        </li>
+        <li>
+            <img class="programme-timeline__icon"
+                 src="{% static 'img/ikoner/ikon-11-fest.png' %}"
+                 alt=""
+                 width="56"
+                 height="56"
+                 loading="lazy">
+            <span class="programme-timeline__time">Fra 16.30</span>
+            <span class="programme-timeline__name">Middag og fest</span>
+        </li>
+    </ol>
+    <div class="good-to-know">
+        <h3>Godt å vite</h3>
+        <ul>
+            <li>Yogaen holdes av vår venn Einar, som er stiv som en stokk, så her kan alle møte opp akkurat som de er. Ta med treningstøy.</li>
+            <li>
+                {% if prices.saturday_breakfast %}
+                    <strong>Frokosten betales selv:</strong> {{ prices.saturday_breakfast|kroner }}.
+                {% else %}
+                    <strong>Frokosten dekker vi.</strong>
+                {% endif %}
+            </li>
+            <li>
+                Vielsen er i Strandebarm kirke, og lunsjen er utenfor kirka. Til lunsjen serverer vi cider fra Hardanger.
+            </li>
+            <li>
+                Lunsj og middag dekker vi. Det blir dessverre ikke åpen bar, men vi dekker drikke til maten og litt ekstra.
+            </li>
+            <li>Ta med noe varmt til kvelden.</li>
+        </ul>
+    </div>
+</section>
+<section class="{% if not in_dialog %}paper-sheet {% endif %}info-sheet programme-day"
+         id="sondag"
+         tabindex="-1"
+         aria-labelledby="sondag-overskrift">
+    <h2 id="sondag-overskrift">Søndag</h2>
+    <p class="programme-day__date">28. mai</p>
+    <ol class="programme-timeline">
+        <li>
+            <img class="programme-timeline__icon"
+                 src="{% static 'img/ikoner/ikon-06-frokost.png' %}"
+                 alt=""
+                 width="56"
+                 height="56"
+                 loading="lazy">
+            <span class="programme-timeline__time">08.00–10.00</span>
+            <span class="programme-timeline__name">Frokost</span>
+        </li>
+        <li>
+            <img class="programme-timeline__icon"
+                 src="{% static 'img/ikoner/ikon-12-avreise.png' %}"
+                 alt=""
+                 width="56"
+                 height="56"
+                 loading="lazy">
+            <span class="programme-timeline__time">13.00</span>
+            <span class="programme-timeline__name">Hyttene skal være tomme</span>
+        </li>
+    </ol>
+    <div class="good-to-know">
+        <h3>Godt å vite</h3>
+        <ul>
+            <li>
+                {% if prices.sunday_breakfast %}
+                    <strong>Frokosten betales selv:</strong> {{ prices.sunday_breakfast|kroner }}.
+                {% else %}
+                    <strong>Frokosten dekker vi.</strong>
+                {% endif %}
+            </li>
+            <li>Ta med klær dere trives i.</li>
+        </ul>
+    </div>
+</section>

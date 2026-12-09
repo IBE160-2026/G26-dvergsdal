@@ -31,6 +31,12 @@ CODE = "test-sigmund0000000000"  # several invited, «dere»
 SYNNE = "test-synne000000000000"  # one invited, «deg»
 BASE_DIR = Path(__file__).resolve().parent.parent
 TEMPLATE = BASE_DIR / "guests" / "templates" / "guests" / "programme.html"
+# Round five 2a: the «komme tidligere» sheet and the day sheets, shared with the
+# RSVP form's programme pop-up.
+INCLUDES = tuple(
+    BASE_DIR / "guests" / "templates" / "guests" / "includes" / name
+    for name in ("programme-early.html", "programme-days.html")
+)
 MOCKUP = (
     BASE_DIR
     / ".docs"
@@ -334,8 +340,10 @@ def test_template_holds_no_price_and_no_sign_up():
     Rikke's programme times (round five), the three dates and the «komme
     tidligere» sheet's 25. mai, the icons' 56px size, the sheets' tabindex and
     the `h2`/`h3` tag names, no digit stands in the template, so a price
-    written as «340 kroner» or «340,-» fails too."""
-    source = TEMPLATE.read_text(encoding="utf-8")
+    written as «340 kroner» or «340,-» fails too. Since round five 2a the
+    sheet and the days are includes, which the RSVP form's programme pop-up
+    shows too, so they are read with the page."""
+    source = "\n".join(path.read_text(encoding="utf-8") for path in (TEMPLATE, *INCLUDES))
     # Story 2.3: every price goes through the shared `kroner` filter.
     assert not re.search(r"\bkr\b", re.sub(r"{%.*?%}|{{.*?}}", "", source, flags=re.DOTALL))
     for price in ("prices.friday_dinner", "prices.saturday_breakfast", "prices.sunday_breakfast"):
