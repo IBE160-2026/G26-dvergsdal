@@ -2,7 +2,8 @@
 title: 'Part B: the envelope opening on the first visit, with the new bronze seal'
 type: 'feature'
 created: '2026-12-11'
-status: 'ready-for-dev'
+status: 'in-progress'
+baseline_commit: '7539747c8f5525125930149d21605c54edeabd71'
 route: 'dispatch'
 review_loop_iteration: 0
 context:
@@ -81,13 +82,13 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `tools/prepare_images.py`, `static/img/*`, `static/img/README.md`, `tests/test_images.py` — Make the new seal cut-out, the favicon and touch icon from 17, and the cover background from 15 — Decision 10 and the cover.
-- [ ] `guests/templates/guests/includes/envelope.html`, `front_page.html` — The cover and the envelope, included only on the front page — Decisions 1–3.
-- [ ] `static/js/envelope-gate.js`, `static/js/envelope.js` — The gate, the opening, the skip, the flag, focus, the reduced-motion and storage guards — Decisions 4–5 and the rules.
-- [ ] `static/css/site.css` — The cover, the envelope, the flap, the seal and the fall, with motion only under `no-preference` — Decisions 1–5.
-- [ ] `tests/test_front_page.py`, `tests/test_design_system.py`, a new `tests/test_envelope.py` — Markup: button name, texts, hidden by default, scripts only on the front page, no seal on the hero; the allowed motion — The I/O matrix, where it can be tested server-side.
-- [ ] A Playwright check in `.working/konvolutt-apning/` (Edge, 390 × 844 and 320 × 568) — The first visit, a reload, the second tap, the keyboard, reduced motion and no JS — The matrix in a real browser.
-- [ ] Docs as listed in the Code Map, plus a new MT row for Rikke's phone test — Traceability.
+- [x] `tools/prepare_images.py`, `static/img/*`, `static/img/README.md`, `tests/test_images.py` — Make the new seal cut-out, the favicon and touch icon from 17, and the cover background from 15 — Decision 10 and the cover.
+- [x] `guests/templates/guests/includes/envelope.html`, `front_page.html` — The cover and the envelope, included only on the front page — Decisions 1–3.
+- [x] `static/js/envelope-gate.js`, `static/js/envelope.js` — The gate, the opening, the skip, the flag, focus, the reduced-motion and storage guards — Decisions 4–5 and the rules.
+- [x] `static/css/site.css` — The cover, the envelope, the flap, the seal and the fall, with motion only under `no-preference` — Decisions 1–5.
+- [x] `tests/test_front_page.py`, `tests/test_design_system.py`, a new `tests/test_envelope.py` — Markup: button name, texts, hidden by default, scripts only on the front page, no seal on the hero; the allowed motion — The I/O matrix, where it can be tested server-side.
+- [x] A Playwright check in `.working/konvolutt-apning/` (Edge, 390 × 844 and 320 × 568) — The first visit, a reload, the second tap, the keyboard, reduced motion and no JS — The matrix in a real browser.
+- [x] Docs as listed in the Code Map, plus a new MT row for Rikke's phone test — Traceability.
 
 **Acceptance Criteria:**
 - Given a first visit on a phone, when the guest taps the envelope, then the flap opens with the seal, the sheet rises, the envelope falls off the screen, and the sheet becomes the front page as today, in about 6.3 s.
@@ -96,3 +97,16 @@ context:
 - Given the browser tab, then the favicon and the home-screen icon are the bronze seal.
 
 ## Implementation Notes
+
+**Working rules (from the orchestrator, before implementation):** Work on branch `feature/konvolutt-apning`. Commit locally in small commits with Norwegian messages ending in `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Never push, open a pull request or merge: review comes first. Port 8766 is taken by another program; use another port for a local server.
+
+**Decisions made in the build (2026-12-11):**
+- **The cover comes first in the body**, before the nav bar (front_page.html overrides `content` and puts the include before `block.super`, not inside `main` as the Code Map said), so it is in the first paint and the first thing Tab reaches.
+- **Tab out of the cover skips it** (focus stays where Tab put it), so no keyboard user ever focuses a link hidden under the cover; a second key (Enter, Space, Esc) during the opening jumps to the end like a second tap. Not a «Hopp over» button.
+- **The gate also skips the cover under forced colours** and when the browser cannot animate elements, and at `load` it takes the cover away again if envelope.js has not marked it ready (a failed download), so the cover can never be stuck.
+- **The seal is a CSS background** on `.envelope__seal`, not an `<img>`, so it is fetched only when the cover shows; the page's images stay exactly the front-page set.
+- **`.envelope__art` instead of `.envelope svg` plus the `.hero__rule` guard**: only the envelope's own drawings fill their box, which fixes the prototype's stretched rule at the root (the parent spec allowed either). The browser check measures the rules at 84px throughout.
+- **The motion is CSS transitions by state class** (`is-opening`, `is-rising`, `is-falling`, `is-settling`), all in the reduced-motion block and listed in `test_nothing_moves_by_itself`; only the card's flight into the hero's place is a Web Animations call in envelope.js, as in the prototype. The sheet gets no seal of its own (R6), so the prototype's seal fade-in is gone.
+- **The flag `konvolutt-apnet` is stored on the tap**, not only at the end, so a guest who leaves during the opening is not shown the cover again; focus ends on the hero sheet (`tabindex="-1"` set by the script), whose ring is drawn in cream because it lies on the green.
+- **Picture 15 is 540px at JPEG quality 60** (80 KB): at the usual quality 76 even 540px passed the 100 KB budget. The tab icon is no longer brightened: that was for the dark green seal.
+- **Contrast of the cover's words** was measured (MT-152): with the text shadow at least 4.25:1 behind the title and 5.97:1 behind the hint; without it the hint's lightest spot is 3.3:1. The scrim is Rikke's approved look, so this is in `deferred-work.md` for her, not changed.
