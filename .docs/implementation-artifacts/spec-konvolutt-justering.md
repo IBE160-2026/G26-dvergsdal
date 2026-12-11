@@ -48,3 +48,16 @@ context: []
 - **Yellow sheet:** in WebKit (Safari) the baked picture came out yellow (`rgb(222 200 143)` against `rgb(244 237 223)`). WebKit blends the textures wrongly when the edge filter sits over a group with `mix-blend-mode`. `bake()` now works in two steps: first the paper (cream plus the textures) goes to a canvas, then the filter is applied to that picture. Measured in WebKit and Edge, both now match the real sheet to within a few levels.
 - **White line on tap:** this was the press ring (`:active`) that every button gets. The envelope is left out of it (`button:not(.envelope)`), because the opening itself is the feedback. The keyboard focus ring (`.envelope:focus-visible`) stays.
 - **Verified:** WebKit and Edge screenshots, no frame over 120 ms in the glide (CPU 4×), `konvolutt-sjekk.py` green, and pytest 2413 green.
+
+**Round 5** (Rikke, 2026-12-11, verbatim: «veldig bra. nå er det bare at når konvolutten åpnes så hopper den åpen.»):
+- **Cause** (measured in Edge, CPU slowed 6×): the stall comes when the sheet's picture (round 4, now two steps) is still being drawn at the moment of the tap. At 6× that takes over a second, and one opening in four froze for 2–4 s while the flap was moving, so the flap seemed to jump open.
+- **Fix:**
+  - The card copy is made, and the picture drawn, 0.2 s after `load` (`prepare()`), while the guest is looking at the closed envelope. The card stays hidden until `is-opening`.
+  - If the guest taps before the picture is done, each remaining step waits until the flap is open (`afterFlap`, `FLAP_MS = 2200`, the same as the CSS transition).
+  - Step 1 is a JPEG with square corners instead of a PNG, which is quicker to make. The torn edge hides the corners.
+  - The envelope's layers (`will-change`) are set as soon as the card is ready (`is-prepared`).
+- **Verified:**
+  - No frame over 150 ms at 4× and 6×, with an immediate tap.
+  - The colour is still right in WebKit and Edge.
+  - The closed envelope looks as before in both.
+  - `konvolutt-sjekk.py` and pytest 2414 are green.

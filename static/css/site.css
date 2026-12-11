@@ -1035,6 +1035,12 @@ a:active {
   transform-origin: bottom left;
 }
 
+/* The card is made before the tap (envelope.js, prepare()) but only placed in
+ * the pocket when the envelope opens; until then it is not shown. */
+.envelope-cover:not(.is-opening) .envelope__card {
+  visibility: hidden;
+}
+
 .envelope__front {
   z-index: 2;
 }
@@ -1103,10 +1109,12 @@ a:active {
 
 /* Smoothness on phones (Rikke, 2026-12-11: «ikke helt smooth»): what moves or
  * fades gets its own layer, so the paper textures and the watercolour are
- * painted once, not again in every frame. Only while the cover is opening. */
-.is-opening .envelope,
-.is-opening .envelope__flap,
-.is-opening .envelope__card,
+ * painted once, not again in every frame. The envelope's parts get theirs as
+ * soon as the card is ready in the pocket (`is-prepared`), before the tap, so
+ * the flap does not wait for them when it starts («den hopper åpen»). */
+.is-prepared .envelope,
+.is-prepared .envelope__flap,
+.is-prepared .envelope__card,
 .is-opening.envelope-cover,
 .envelope-flying {
   will-change: transform, opacity;

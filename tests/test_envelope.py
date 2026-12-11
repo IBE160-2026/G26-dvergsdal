@@ -219,7 +219,7 @@ def test_moving_copies_use_the_sheet_drawn_once():
     fallback; the envelope has no phone tap box."""
     assert "function bake(" in OPENING
     assert 'classList.add("is-baked")' in OPENING
-    assert "window.setTimeout(startBaking, 200);" in OPENING
+    assert "startBaking();" in OPENING
     css = _css()
     assert "inset: -10% -10% -15%;" in _declarations(css, ".is-baked::before")
     assert "-webkit-tap-highlight-color: transparent;" in _declarations(css, ".envelope")
@@ -238,4 +238,18 @@ def test_the_sheet_is_baked_in_two_steps():
     turned yellow (Rikke, 2026-12-11): the paper is drawn first, then the edge."""
     assert "function paint(" in OPENING
     assert '<image filter="url(#edge-b3)"' in OPENING
-    assert "plain.toDataURL()" in OPENING
+    assert 'plain.toDataURL("image/jpeg", 0.92)' in OPENING
+
+
+def test_the_tap_only_starts_the_flap():
+    """Rikke, 2026-12-11: «den hopper åpen». The card is made before the tap and
+    stays hidden until the envelope opens, and drawing the sheet's picture waits
+    until the flap is open if the guest taps first."""
+    assert "window.setTimeout(prepare, 200);" in OPENING
+    assert "openedAt + FLAP_MS" in OPENING
+    assert "var FLAP_MS = 2200;" in OPENING
+    css = _css()
+    assert "transition: transform 2.2s" in css
+    assert "visibility: hidden;" in _declarations(
+        css, ".envelope-cover:not(.is-opening) .envelope__card"
+    )
