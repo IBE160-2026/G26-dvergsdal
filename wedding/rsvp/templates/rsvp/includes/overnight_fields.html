@@ -9,7 +9,9 @@ covers it (FR-32), and on the guest mount the secondary «Praktisk
 informasjon om Hardingasete» opens Praktisk's «Hardingasete og hyttene» as a
 pop-up (rsvp/includes/info-dialogs.html, rsvp-info-dialog.js); without
 JavaScript it is a link that opens that part of the page in a new tab. A
-line says guests may stay elsewhere (Rikke, family user test). Then one
+line says guests may stay elsewhere (Rikke, family user test), and when
+someone comes Thursday, another says that night is not booked here but the
+couple helps (round five 2b review, 2026-12-11). Then one
 fieldset per coming person, the name as the legend, with «Ja, en seng på en
 av hyttene hele helgen – <price>» and «Nei», nothing chosen
 until the guest chooses. Errors follow step 1: the error line under the
@@ -34,6 +36,7 @@ allow a stay, the line says why (FR-70). The texts come from OvernightForm.
     </p>
 {% endif %}
 <p class="form-note">{{ elsewhere_text }}</p>
+{% if thursday_text %}<p class="form-note">{{ thursday_text }}</p>{% endif %}
 {% for group in groups %}
     <fieldset class="form-group"
               {% if group.error %}aria-describedby="{{ group.field }}_error"{% endif %}>
