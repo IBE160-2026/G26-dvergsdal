@@ -488,7 +488,8 @@ def test_paper_sheet_draws_everything_on_a_layer_behind_the_content():
     other filters are the photo and lace frames' drop shadows (DESIGN.md >
     Elevation & Depth), which hold no text, the wood plaque's drop shadow,
     whose hover lightens the wood and its cream word together (round three),
-    and the envelope's shadow, on its back only (spec-konvolutt-apning.md)."""
+    and the envelope's shadow, on its back only (spec-konvolutt-apning.md); the
+    card's copy in the envelope drops the edge filter while it moves."""
     css = _css()
     sheet = _declarations(css, ".paper-sheet")
     assert "position: relative;" in sheet
@@ -523,6 +524,8 @@ def test_paper_sheet_draws_everything_on_a_layer_behind_the_content():
         ".photo-frame__frame": "drop-shadow(0 2px 3px rgba(10, 14, 6, 0.4))",
         ".lace-frame__lace": "drop-shadow(0 1px 1.5px rgba(10, 14, 6, 0.35))",
         ".envelope__back": "drop-shadow(0 12px 20px rgb(20 26 12 / 50%))",
+        # The card's copy has a straight edge while it moves (smoothness, 2026-12-11).
+        ".envelope__card .paper-sheet::before,\n.envelope-flying::before": "none",
     }
 
 
