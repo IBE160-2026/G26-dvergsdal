@@ -869,6 +869,9 @@ a:active {
 
 .scroll-hint__arrow {
   display: block;
+  /* Its own layer, so its bob does not make the browser redraw the sheet's
+   * torn edge above it (measured 2026-12-11: 0.3 s stalls on a slow phone). */
+  will-change: transform;
 }
 
 /* The animations themselves sit in the one reduced-motion block at the end. */
@@ -980,6 +983,9 @@ a:active {
   background: none;
   cursor: pointer;
   perspective: 1100px;
+  /* No grey or light tap box on phones (Rikke saw a white edge, 2026-12-11);
+   * the focus ring for the keyboard is unchanged. */
+  -webkit-tap-highlight-color: transparent;
   font: inherit;
 }
 
@@ -1104,14 +1110,16 @@ a:active {
   will-change: transform, opacity;
 }
 
-/* The torn edge is an SVG filter that phones redraw in every frame while the
- * card grows; measured with a 4x slower CPU it froze the glide for 0.3 s at a
- * time. The card in the envelope and on its way has a straight edge, and the
- * real sheet with its torn edge fades in under it at the end. */
-.envelope__card .paper-sheet::before,
-.envelope-flying::before {
+/* The moving copies show the sheet drawn once as a picture (envelope.js,
+ * bake()): the same sheet, torn edge and shadow, but no filter to redraw in
+ * every frame. The picture covers the filter's own region around the sheet. */
+.is-baked::before {
+  inset: -10% -10% -15%;
+  border-radius: 0;
+  background: var(--sheet-baked, none) 0 0 / 100% 100% no-repeat;
   filter: none;
 }
+
 
 /* After an opening made with the keyboard, focus lands on the hero sheet; its
  * ring lies on the green, so it is drawn in cream. After a tap, envelope.js

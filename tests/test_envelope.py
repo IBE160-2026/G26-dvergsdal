@@ -211,3 +211,15 @@ def test_opening_stores_the_same_flag_with_the_spec_timing():
         assert f"var {constant} = {value};" in OPENING, constant
     assert 'document.addEventListener("click", skip, true);' in OPENING
     assert "hero.focus({ preventScroll: true });" in OPENING
+
+
+def test_moving_copies_use_the_sheet_drawn_once():
+    """Smoothness (Rikke, 2026-12-11): the torn edge is drawn once into a picture
+    before the tap, the moving copies show it, and the live filter stays as the
+    fallback; the envelope has no phone tap box."""
+    assert "function bake(" in OPENING
+    assert 'classList.add("is-baked")' in OPENING
+    assert "window.setTimeout(startBaking, 200);" in OPENING
+    css = _css()
+    assert "inset: -10% -10% -15%;" in _declarations(css, ".is-baked::before")
+    assert "-webkit-tap-highlight-color: transparent;" in _declarations(css, ".envelope")

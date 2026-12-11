@@ -220,4 +220,5 @@
 - [ ] 2026-12-11 [runde-fem-innhold](889-2026-12-09-11-21-18-runde-fem-innhold.md) — Advarselen om allergisamtykke sier «Dere kan sende svaret likevel» også til én person (forms.py, `warning_text`).
 - [x] 2026-12-11 [konvolutt-apning](888-2026-12-11-20-02-00-konvolutt-apning.md) — **Rikke:** test konvolutten på telefonen (MT-153), i et privat vindu; se særlig klaffen i Safari. (løst 2026-12-11: fire funn, rettet; ny test MT-154)
 - [ ] 2026-12-11 [konvolutt-apning](888-2026-12-11-20-02-00-konvolutt-apning.md) — **Rikke:** er tipset under konvolutten lett nok å lese (kontrast 3,3 : 1 uten skygge på det lyseste stedet)?
-- [ ] 2026-12-11 [konvolutt-apning](888-2026-12-11-20-02-00-konvolutt-apning.md) — **Rikke:** test konvolutten på nytt (MT-154): én grønnfarge, roligere klaff, ingen hvit ring, arket hopper ikke.
+- [x] 2026-12-11 [konvolutt-apning](888-2026-12-11-20-02-00-konvolutt-apning.md) — **Rikke:** test konvolutten på nytt (MT-154): én grønnfarge, roligere klaff, ingen hvit ring, arket hopper ikke. (løst 2026-12-11: tre nye funn, rettet i justering 3)
+- [ ] 2026-12-11 [konvolutt-apning](888-2026-12-11-20-02-00-konvolutt-apning.md) — **Rikke:** test konvolutten på telefonen igjen (MT-154): litt fargeforskjell, ingen hvit kant, revet papirkant hele veien, jevnt glid.

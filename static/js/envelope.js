@@ -42,6 +42,7 @@
   var SETTLE_MS = 1400;
   var FADE_MS = 300;
   var viaKeyboard = false;
+  var flyer = null;
   var RISEN = 0.3; // how much of the card is out of the pocket after the rise
   var POCKET_DEPTH = 0.9; // where the card's top sits in the closed envelope
   var FLAP_HEIGHT = 0.68; // the open flap stands this far above the envelope
@@ -76,6 +77,9 @@
     if (copy) {
       copy.remove();
     }
+    if (flyer) {
+      flyer.remove();
+    }
     hero.style.visibility = "";
     root.classList.remove("has-envelope");
     document.removeEventListener("click", skip, true);
@@ -107,6 +111,91 @@
     }
   }
 
+  // The torn paper edge (filter #edge-b3 on `.paper-sheet::before`) is costly
+  // to redraw while the card moves and grows, and phones stutter. So at the
+  // tap it is drawn once, at the hero's own size, into a plain picture, and
+  // the moving copies show that picture instead (`is-baked`). It is the same
+  // filter on the same sheet, so the copy and the real sheet match when they
+  // meet. If anything fails, the copies keep the live filter.
+  var baked = "";
+
+  function cssUrl(name) {
+    var value = getComputedStyle(root).getPropertyValue(name).trim();
+    var match = /^url\(["']?data:image\/svg\+xml,(.*?)["']?\)$/.exec(value);
+    return match
+      ? "data:image/svg+xml," + encodeURIComponent(match[1].replace(/%23/g, "#"))
+      : "";
+  }
+
+  function bake(width, height) {
+    try {
+      var filter = document.getElementById("edge-b3");
+      var grain = cssUrl("--grain-sheet");
+      var fibre = cssUrl("--fibre-sheet");
+      var cream = getComputedStyle(root).getPropertyValue("--color-panel-cream").trim();
+      if (!filter || !grain || !fibre || !cream) {
+        return;
+      }
+      var left = -0.1 * width;
+      var top = -0.1 * height;
+      var boxWidth = 1.2 * width;
+      var boxHeight = 1.25 * height;
+      var tile = function (id, href, size) {
+        return '<pattern id="' + id + '" patternUnits="userSpaceOnUse" width="' + size +
+          '" height="' + size + '"><image href="' + href + '" width="' + size +
+          '" height="' + size + '"/></pattern>';
+      };
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + boxWidth + '" height="' +
+        boxHeight + '" viewBox="' + [left, top, boxWidth, boxHeight].join(" ") + '"><defs>' +
+        filter.outerHTML + tile("g", grain, 240) + tile("f", fibre, 360) +
+        '</defs><g filter="url(#edge-b3)"><g style="isolation:isolate">' +
+        '<rect width="' + width + '" height="' + height + '" rx="5" fill="' + cream + '"/>' +
+        '<rect width="' + width + '" height="' + height + '" rx="5" fill="url(#f)" style="mix-blend-mode:overlay"/>' +
+        '<rect width="' + width + '" height="' + height + '" rx="5" fill="url(#g)" style="mix-blend-mode:overlay"/>' +
+        "</g></g></svg>";
+      var picture = new Image();
+      picture.onload = function () {
+        try {
+          var ratio = Math.min(window.devicePixelRatio || 1, 2);
+          var canvas = document.createElement("canvas");
+          canvas.width = Math.round(boxWidth * ratio);
+          canvas.height = Math.round(boxHeight * ratio);
+          canvas.getContext("2d").drawImage(picture, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob(function (blob) {
+            if (blob && !done) {
+              baked = 'url("' + URL.createObjectURL(blob) + '")';
+              [copy, flyer].forEach(useBaked);
+            }
+          });
+        } catch (error) {
+          // A browser that will not let the canvas be read keeps the live filter.
+        }
+      };
+      picture.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    } catch (error) {
+      // As above: the live filter stays.
+    }
+  }
+
+  // Drawn while the guest is still looking at the closed envelope, so the
+  // picture is ready long before the card starts to move.
+  var bakingStarted = false;
+
+  function startBaking() {
+    if (!bakingStarted) {
+      bakingStarted = true;
+      var box = hero.getBoundingClientRect();
+      bake(box.width, box.height);
+    }
+  }
+
+  function useBaked(element) {
+    if (element && baked) {
+      element.style.setProperty("--sheet-baked", baked);
+      element.classList.add("is-baked");
+    }
+  }
+
   function open() {
     opening = true;
     remember();
@@ -120,6 +209,7 @@
     copy.inert = true;
     copy.setAttribute("aria-hidden", "true");
     var heroBox = hero.getBoundingClientRect();
+    startBaking();
     copy.style.width = heroBox.width + "px";
     card.append(copy);
     var scale = pocket.clientWidth / heroBox.width;
@@ -162,6 +252,21 @@
         cardHeight * 0.7 - envelopeHeight * POCKET_DEPTH + 40
       );
       cover.classList.add("is-falling");
+      // The flying copy is drawn now, at its full size and unseen, so the torn
+      // paper edge is painted once before the glide instead of in every frame
+      // while the card grows (Rikke: torn edges all the way, 2026-12-11).
+      flyer = copy.cloneNode(true);
+      useBaked(flyer);
+      var to = hero.getBoundingClientRect();
+      flyer.classList.add("envelope-flying");
+      Object.assign(flyer.style, {
+        left: to.left + "px",
+        top: to.top + "px",
+        width: to.width + "px",
+        transform: "none",
+        opacity: "0"
+      });
+      document.body.append(flyer);
       button.style.transform = "translateY(" + drop + "px)";
       place(RISEN, drop);
     }, FALL_AT);
@@ -172,13 +277,9 @@
       }
       var from = card.getBoundingClientRect();
       var to = hero.getBoundingClientRect();
-      copy.classList.add("envelope-flying");
-      Object.assign(copy.style, {
-        left: to.left + "px",
-        top: to.top + "px",
-        width: to.width + "px"
-      });
-      document.body.append(copy);
+      flyer.style.opacity = "";
+      copy.remove();
+      copy = flyer;
       hero.style.visibility = "hidden";
       cover.classList.add("is-settling");
       var dx = from.left - to.left;
@@ -223,4 +324,11 @@
   }
   document.addEventListener("focusin", focusElsewhere);
   cover.setAttribute("data-envelope", "ready");
+  if (document.readyState === "complete") {
+    window.setTimeout(startBaking, 200);
+  } else {
+    window.addEventListener("load", function () {
+      window.setTimeout(startBaking, 200);
+    });
+  }
 })();
