@@ -113,14 +113,23 @@ def days_only(facts: Iterable[GuestFacts], combo: Iterable[str]) -> tuple[int, .
     return _ids(guest for guest in _coming(facts) if guest.days == wanted)
 
 
+def thursday_only(facts: Iterable[GuestFacts]) -> tuple[int, ...]:
+    """FR-54, round five 2b: the coming guests who come on Thursday and on no day of the
+    weekend."""
+    return _ids(guest for guest in _coming(facts) if guest.thursday and not guest.days)
+
+
 def other_days(facts: Iterable[GuestFacts], combos: Iterable[Iterable[str]]) -> tuple[int, ...]:
-    """FR-54: the coming guests who are not there all three days and whose days are none
-    of `combos` (for example Friday and Sunday, or no day at all)."""
+    """FR-54: the coming guests who are not there all three weekend days, whose weekend
+    days are none of `combos`, and who are not Thursday only (`thursday_only`): Friday
+    and Sunday without Saturday, or no day at all."""
     listed = {frozenset(combo) for combo in combos}
     return _ids(
         guest
         for guest in _coming(facts)
-        if guest.days != WHOLE_WEEKEND and guest.days not in listed
+        if guest.days != WHOLE_WEEKEND
+        and guest.days not in listed
+        and not (guest.thursday and not guest.days)
     )
 
 
