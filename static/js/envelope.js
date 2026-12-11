@@ -5,15 +5,17 @@
  * shown the cover (`has-envelope` on `<html>`).
  *
  * A tap (or Enter or Space) on the envelope:
- * 1. 0–1.4 s: the flap opens and carries the seal with it (site.css);
- * 2. 1.3–2.5 s: the card, a copy of the hero sheet, rises a little out of the
+ * 1. 0–2.2 s: the flap opens and carries the seal with it (site.css; slowed
+ *    from 1.4 s by Rikke after her phone test, 2026-12-11);
+ * 2. 2.0–3.2 s: the card, a copy of the hero sheet, rises a little out of the
  *    pocket;
- * 3. 2.6–4.8 s: in one movement the envelope falls down and out of the screen,
+ * 3. 3.3–5.5 s: in one movement the envelope falls down and out of the screen,
  *    open flap and all, while the card stays where it is;
- * 4. 4.9–6.3 s: the card moves into the hero's place and becomes the
- *    invitation, while the cover fades.
- * Then the cover is removed, the page is at the top and focus is on the hero
- * sheet. The flag `konvolutt-apnet` is stored at the tap (and again at the
+ * 4. 5.6–7.0 s: the card moves into the hero's place while the cover fades,
+ *    and then fades away over the real hero sheet (0.3 s).
+ * Then the cover is removed and the page is at the top. After an opening made
+ * with the keyboard, focus is on the hero sheet; after a tap, focus is left
+ * alone, so no ring shows (Rikke, MT-153, 2026-12-11). The flag `konvolutt-apnet` is stored at the tap (and again at the
  * end), so a guest who leaves during the opening goes straight in next time.
  *
  * A second tap or key during the opening jumps straight to the end (not the
@@ -34,10 +36,12 @@
   var pocket = cover.querySelector(".envelope__window");
   var card = cover.querySelector(".envelope__card");
 
-  var RISE_AT = 1300;
-  var FALL_AT = 2600;
-  var SETTLE_AT = 4900;
+  var RISE_AT = 2000;
+  var FALL_AT = 3300;
+  var SETTLE_AT = 5600;
   var SETTLE_MS = 1400;
+  var FADE_MS = 300;
+  var viaKeyboard = false;
   var RISEN = 0.3; // how much of the card is out of the pocket after the rise
   var POCKET_DEPTH = 0.9; // where the card's top sits in the closed envelope
   var FLAP_HEIGHT = 0.68; // the open flap stands this far above the envelope
@@ -78,7 +82,7 @@
     document.removeEventListener("keydown", skipByKey);
     document.removeEventListener("focusin", focusElsewhere);
     toTop();
-    if (!keepFocus) {
+    if (!keepFocus && viaKeyboard) {
       hero.setAttribute("tabindex", "-1");
       hero.focus({ preventScroll: true });
     }
@@ -98,6 +102,7 @@
       return; // a held key is one press
     }
     if (event.key === "Enter" || event.key === " " || event.key === "Escape") {
+      viaKeyboard = true;
       skip(event);
     }
   }
@@ -183,14 +188,29 @@
         [{ transform: "translate(" + dx + "px, " + dy + "px) scale(" + s + ")" }, { transform: "none" }],
         { duration: SETTLE_MS, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" }
       );
+      // The real sheet shows under the copy, and the copy fades away over it,
+      // so a last pixel of difference never shows as a jump (Rikke, MT-153).
       settle.onfinish = function () {
-        finish(false);
+        hero.style.visibility = "";
+        copy.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: FADE_MS,
+          fill: "forwards"
+        }).onfinish = function () {
+          finish(false);
+        };
       };
     }, SETTLE_AT);
   }
 
-  button.addEventListener("click", function () {
+  button.addEventListener("click", function (event) {
     if (!opening) {
+      // A click with no pointer behind it (detail 0) is Enter or Space. After a
+      // tap, the envelope lets go of focus, so no ring follows the finger
+      // through the opening or onto the sheet (Rikke, MT-153, 2026-12-11).
+      viaKeyboard = event.detail === 0;
+      if (!viaKeyboard) {
+        button.blur();
+      }
       open();
     }
   });

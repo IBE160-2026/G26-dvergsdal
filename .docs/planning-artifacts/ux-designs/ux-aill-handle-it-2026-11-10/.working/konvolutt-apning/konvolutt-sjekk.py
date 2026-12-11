@@ -101,16 +101,16 @@ def first_visit(browser, w, h):
     pg.locator("button.envelope").click()
     start = time.monotonic()
     rule_widths = []
-    for at, name in ((0.8, "2-flap"), (2.3, "3-rise"), (3.8, "4-fall"), (5.6, "5-settle")):
+    for at, name in ((1.2, "2-flap"), (3.0, "3-rise"), (4.5, "4-fall"), (6.3, "5-settle")):
         pg.wait_for_timeout(max(0, (at - (time.monotonic() - start)) * 1000))
         rule_widths += pg.evaluate(
             "() => [...document.querySelectorAll('.envelope__card .hero__rule,"
             " .envelope-flying .hero__rule')].map(r => parseFloat(getComputedStyle(r).width))"
         )
         shot(pg, f"{tag}-{name}")
-    pg.wait_for_function("() => !document.querySelector('[data-envelope]')", timeout=4000)
+    pg.wait_for_function("() => !document.querySelector('[data-envelope]')", timeout=5000)
     took = time.monotonic() - start
-    check(5.9 <= took <= 7.0, f"{tag} opening: the cover is gone after {took:.1f} s (6.3 s)")
+    check(6.8 <= took <= 8.0, f"{tag} opening: the cover is gone after {took:.1f} s (7.3 s)")
     check(
         all(width == 84 for width in rule_widths) and rule_widths,
         f"{tag} opening: the hero rules in the card stay 84px ({sorted(set(round(x) for x in rule_widths))})",
@@ -119,7 +119,7 @@ def first_visit(browser, w, h):
     check(not s["shown"] and not s["cover"] and not s["flying"], f"{tag} end: cover and copy gone")
     check(s["flag"] == "1", f"{tag} end: the flag is stored")
     check(s["scrollY"] == 0, f"{tag} end: scrolled to the top")
-    check("hero" in s["focus"], f"{tag} end: focus on the hero sheet ({s['focus']})")
+    check("hero" not in s["focus"] and "envelope" not in s["focus"], f"{tag} end: after a tap, no focus (no ring) on the sheet or envelope ({s['focus']})")
     check(s["heroVisible"] == "visible", f"{tag} end: the hero is visible")
     shot(pg, f"{tag}-6-invitation")
 
@@ -148,7 +148,7 @@ def second_tap(browser, w, h):
             not s["cover"] and not s["flying"] and s["heroVisible"] == "visible",
             f"{tag} second tap after {delay} ms: straight to the invitation",
         )
-        check("hero" in s["focus"] and s["flag"] == "1", f"{tag} second tap: focus and flag")
+        check("hero" not in s["focus"] and s["flag"] == "1", f"{tag} second tap: no ring on the sheet, flag stored")
         check(errors == [], f"{tag} second tap: no console errors {errors}")
         ctx.close()
 

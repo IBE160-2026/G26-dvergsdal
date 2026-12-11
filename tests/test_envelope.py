@@ -154,7 +154,7 @@ def test_every_envelope_transition_waits_for_motion_to_be_allowed():
     reduced-motion block (test_design_system.py lists them); outside it the
     open states only set where things end up."""
     motion = _block(_css(), REDUCED_MOTION_QUERY)
-    assert "1.4s" in _declarations(motion, ".envelope__flap")
+    assert "2.2s" in _declarations(motion, ".envelope__flap")
     assert "1.2s" in _declarations(motion, ".is-rising .envelope__card")
     falling = [
         body
@@ -203,9 +203,9 @@ def test_opening_stores_the_same_flag_with_the_spec_timing():
     assert f"localStorage.setItem({FLAG}" in OPENING
     assert re.search(r"try\s*\{\s*window\.localStorage\.setItem", OPENING)
     for constant, value in (
-        ("RISE_AT", 1300),
-        ("FALL_AT", 2600),
-        ("SETTLE_AT", 4900),
+        ("RISE_AT", 2000),
+        ("FALL_AT", 3300),
+        ("SETTLE_AT", 5600),
         ("SETTLE_MS", 1400),
     ):
         assert f"var {constant} = {value};" in OPENING, constant

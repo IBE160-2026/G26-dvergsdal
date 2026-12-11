@@ -308,7 +308,7 @@ def test_nothing_moves_by_itself(path):
         assert transitions == [
             (".envelope", "transform 0.3s ease"),
             (".envelope-cover__fade", "opacity 0.8s ease"),
-            (".envelope__flap", "transform 1.4s cubic-bezier(0.45, 0, 0.3, 1), z-index 0s 0.7s"),
+            (".envelope__flap", "transform 2.2s cubic-bezier(0.45, 0, 0.3, 1), z-index 0s 1.1s"),
             (".is-rising .envelope__card", "transform 1.2s cubic-bezier(0.45, 0, 0.3, 1)"),
             (
                 ".is-falling .envelope, .is-falling .envelope__card",

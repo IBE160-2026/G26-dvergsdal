@@ -1093,8 +1093,9 @@ a:active {
   transform-origin: top left;
 }
 
-/* After the opening, focus lands on the hero sheet; its ring lies on the
- * green, so it is drawn in cream. */
+/* After an opening made with the keyboard, focus lands on the hero sheet; its
+ * ring lies on the green, so it is drawn in cream. After a tap, envelope.js
+ * leaves focus alone, so a finger never sees a ring (Rikke, MT-153). */
 .hero:focus-visible {
   --focus-color: var(--color-focus-on-green);
 }
@@ -3053,8 +3054,8 @@ dialog.settings-confirm::backdrop {
  * motion. The one thing that moves by itself is the front page's scroll hint,
  * a slow bob until the guest scrolls it away (Rikke, 2026-12-06). The
  * envelope moves only after the guest taps it, with the timing Rikke chose
- * (decision 5): the flap 0–1.4 s, the card's rise 1.3–2.5 s, the fall
- * 2.6–4.8 s and the cover's fade 4.9–6.3 s, at the same time as the card's
+ * (decision 5, the flap slowed by Rikke on 2026-12-11): the flap 0–2.2 s,
+ * the card's rise 2.0–3.2 s, the fall 3.3–5.5 s and the cover's fade 5.6–7.0 s, at the same time as the card's
  * flight into the hero's place, which is envelope.js's own animation. */
 
 @media (prefers-reduced-motion: no-preference) {
@@ -3079,7 +3080,7 @@ dialog.settings-confirm::backdrop {
   }
 
   .envelope__flap {
-    transition: transform 1.4s cubic-bezier(0.45, 0, 0.3, 1), z-index 0s 0.7s;
+    transition: transform 2.2s cubic-bezier(0.45, 0, 0.3, 1), z-index 0s 1.1s;
   }
 
   .is-rising .envelope__card {
