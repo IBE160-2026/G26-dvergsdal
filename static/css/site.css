@@ -1093,6 +1093,26 @@ a:active {
   transform-origin: top left;
 }
 
+/* Smoothness on phones (Rikke, 2026-12-11: «ikke helt smooth»): what moves or
+ * fades gets its own layer, so the paper textures and the watercolour are
+ * painted once, not again in every frame. Only while the cover is opening. */
+.is-opening .envelope,
+.is-opening .envelope__flap,
+.is-opening .envelope__card,
+.is-opening.envelope-cover,
+.envelope-flying {
+  will-change: transform, opacity;
+}
+
+/* The torn edge is an SVG filter that phones redraw in every frame while the
+ * card grows; measured with a 4x slower CPU it froze the glide for 0.3 s at a
+ * time. The card in the envelope and on its way has a straight edge, and the
+ * real sheet with its torn edge fades in under it at the end. */
+.envelope__card .paper-sheet::before,
+.envelope-flying::before {
+  filter: none;
+}
+
 /* After an opening made with the keyboard, focus lands on the hero sheet; its
  * ring lies on the green, so it is drawn in cream. After a tap, envelope.js
  * leaves focus alone, so a finger never sees a ring (Rikke, MT-153). */
