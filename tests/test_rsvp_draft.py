@@ -6,7 +6,10 @@ every kind of broken draft: each is deleted with the same path and the form
 starts empty, never with a server error. Format 2 (Story 2.2) added `whole`
 and `days`, format 3 (Story 2.3) `night` and `meals`, format 4 (Story 2.4)
 `alg`, `cons`, `conf` and `long`, format 5 (Story 2.5) `hike`, format 6
-(Story 2.6c, AD-18) `cv`; a format 1 to 5 cookie is broken. Story 2.9
+(Story 2.6c, AD-18) `cv`; a format 1 to 5 cookie is broken. Round five 2b:
+`whole` holds one of three answers and the hike is gone, but an older format 6
+draft is read, not broken: its `hike` is dropped and a two-choice `whole` is
+read as unchosen. Story 2.9
 (FR-78): a draft naming a non-member is cleaned, not broken; tests that read a
 draft back set `rsvp_visit`, as inside a visit (the offer is in
 test_rsvp_draft_offer.py). The step flow itself is in
@@ -55,7 +58,6 @@ def _payload(**changes) -> dict:
         "cons": {},
         "conf": [],
         "long": [],
-        "hike": {},
         "cv": None,
     }
     return payload | changes
@@ -162,9 +164,9 @@ def _note(seed: int) -> str:
 def test_a_full_draft_for_eight_fits_in_a_cookie():
     """AD-8: a household is at most 8, and its draft, with every day, a stay,
     every meal, every allergy category, a 200-character note with æøå
-    (different per person), consent «Ja» and a confirmation for everyone,
-    and «Kanskje» to the hike for everyone, and the consent-text version, stays
-    below 4 KB (Stories 2.4, 2.5, 2.6c)."""
+    (different per person), consent «Ja» and a confirmation for everyone, and
+    the consent-text version, stays below 4 KB (Stories 2.4, 2.6c; Thursday
+    added in round five 2b)."""
     ids = range(10_000_000, 10_000_008)
     payload = {
         "v": 6,
@@ -172,9 +174,9 @@ def test_a_full_draft_for_eight_fits_in_a_cookie():
         "rev": 123,
         "resp": ids[0],
         "att": {str(guest_id): True for guest_id in ids},
-        "done": ["who", "days", "overnight", "meals", "allergies", "hike"],
-        "whole": False,
-        "days": {str(guest_id): ["fri", "sat", "sun"] for guest_id in ids},
+        "done": ["who", "days", "overnight", "meals", "allergies"],
+        "whole": "pick",
+        "days": {str(guest_id): ["thu", "fri", "sat", "sun"] for guest_id in ids},
         "night": {str(guest_id): True for guest_id in ids},
         "meals": {
             str(guest_id): ["friday_dinner", "saturday_breakfast", "sunday_breakfast"]
@@ -191,7 +193,6 @@ def test_a_full_draft_for_eight_fits_in_a_cookie():
         "cons": {str(guest_id): True for guest_id in ids},
         "conf": list(ids),
         "long": [],
-        "hike": {str(guest_id): "maybe" for guest_id in ids},
         "cv": "x" * 20,
     }
     assert all(len(entry["t"]) == 200 for entry in payload["alg"].values())
@@ -205,7 +206,7 @@ def test_days_round_trip(client, seeded):
     client.cookies[COOKIE_NAME] = _signed(
         _payload(
             att={str(sigmund): True, str(bestemor): True},
-            whole=False,
+            whole="pick",
             days={str(sigmund): ["fri", "sat"], str(bestemor): ["sun"]},
         )
     )
@@ -233,10 +234,10 @@ BROKEN = {
     "v 3 (Story 2.3)": lambda: _signed(
         {k: v for k, v in _payload(v=3).items() if k not in ("alg", "cons", "conf", "long")}
     ),
-    "v 4 (Story 2.4)": lambda: _signed(
-        {k: v for k, v in _payload(v=4).items() if k not in ("hike", "cv")}
+    "v 4 (Story 2.4)": lambda: _signed({k: v for k, v in _payload(v=4).items() if k != "cv"}),
+    "v 5 (Story 2.5)": lambda: _signed(
+        {k: v for k, v in _payload(v=5).items() if k != "cv"} | {"hike": {}}
     ),
-    "v 5 (Story 2.5)": lambda: _signed({k: v for k, v in _payload(v=5).items() if k != "cv"}),
     "missing cv": lambda: _signed({k: v for k, v in _payload().items() if k != "cv"}),
     "cv a number": lambda: _signed(_payload(cv=20261123)),
     "cv of 21": lambda: _signed(_payload(cv="x" * 21)),
@@ -258,18 +259,18 @@ BROKEN = {
     "conf a negative id": lambda: _signed(_payload(conf=[-1])),
     "unknown done key": lambda: _signed(_payload(done=["who", "send"])),
     "done a string": lambda: _signed(_payload(done="who")),
-    "whole a string": lambda: _signed(_payload(whole="no")),
     "whole a number": lambda: _signed(_payload(whole=0)),
-    "days a list": lambda: _signed(_payload(whole=False, days=[["fri"]])),
-    "days key not a number": lambda: _signed(_payload(whole=False, days={"x": ["fri"]})),
+    "whole a list": lambda: _signed(_payload(whole=["pick"])),
+    "days a list": lambda: _signed(_payload(whole="pick", days=[["fri"]])),
+    "days key not a number": lambda: _signed(_payload(whole="pick", days={"x": ["fri"]})),
     "a bad day key": lambda: _signed(
-        _payload(whole=False, days={str(_ids(SIGMUND)[0]): ["fri", "mon"]})
+        _payload(whole="pick", days={str(_ids(SIGMUND)[0]): ["fri", "mon"]})
     ),
-    "an empty day list": lambda: _signed(_payload(whole=False, days={str(_ids(SIGMUND)[0]): []})),
+    "an empty day list": lambda: _signed(_payload(whole="pick", days={str(_ids(SIGMUND)[0]): []})),
     "a day twice": lambda: _signed(
-        _payload(whole=False, days={str(_ids(SIGMUND)[0]): ["sat", "sat"]})
+        _payload(whole="pick", days={str(_ids(SIGMUND)[0]): ["sat", "sat"]})
     ),
-    "days not a list": lambda: _signed(_payload(whole=False, days={str(_ids(SIGMUND)[0]): "fri"})),
+    "days not a list": lambda: _signed(_payload(whole="pick", days={str(_ids(SIGMUND)[0]): "fri"})),
     "missing whole": lambda: _signed({k: v for k, v in _payload().items() if k != "whole"}),
     "missing night": lambda: _signed({k: v for k, v in _payload().items() if k != "night"}),
     "night a list": lambda: _signed(_payload(night=[True])),
@@ -299,10 +300,7 @@ BROKEN = {
     "conf not a list": lambda: _signed(_payload(conf={str(_ids(SIGMUND)[0]): True})),
     "conf an id twice": lambda: _signed(_payload(conf=[_ids(SIGMUND)[0]] * 2)),
     "long a string id": lambda: _signed(_payload(long=[str(_ids(SIGMUND)[0])])),
-    "missing hike": lambda: _signed({k: v for k, v in _payload().items() if k != "hike"}),
-    "hike a list": lambda: _signed(_payload(hike=["yes"])),
-    "hike an unknown answer": lambda: _signed(_payload(hike={str(_ids(SIGMUND)[0]): "perhaps"})),
-    "hike not a string": lambda: _signed(_payload(hike={str(_ids(SIGMUND)[0]): True})),
+    "an unknown extra key": lambda: _signed(_payload(trip={})),
 }
 
 
@@ -310,7 +308,7 @@ CHANGED = {
     "foreign resp": lambda: _signed(_payload(resp=_ids(ARILD)[0])),
     "foreign att key": lambda: _signed(_payload(att={str(_ids(ARILD)[0]): True})),
     "days for a non-member": lambda: _signed(
-        _payload(whole=False, days={str(_ids(ARILD)[0]): ["fri"]})
+        _payload(whole="pick", days={str(_ids(ARILD)[0]): ["fri"]})
     ),
     "night for a non-member": lambda: _signed(_payload(night={str(_ids(ARILD)[0]): True})),
     "meals for a non-member": lambda: _signed(
@@ -321,8 +319,36 @@ CHANGED = {
     ),
     "cons for a non-member": lambda: _signed(_payload(cons={str(_ids(ARILD)[0]): True})),
     "conf a non-member": lambda: _signed(_payload(conf=[_ids(ARILD)[0]])),
-    "hike for a non-member": lambda: _signed(_payload(hike={str(_ids(ARILD)[0]): "yes"})),
 }
+
+
+@pytest.mark.parametrize("whole", [True, False, "yes", "no"])
+def test_a_draft_from_before_round_five_2b_is_read_not_broken(client, seeded, whole):
+    """Round five 2b: a format 6 draft with the old `hike`, a done «hike» step and a
+    two-choice `whole` is kept: the hike is dropped, the days answer is unchosen, so
+    step 2 is not done, and the check page sends the guest back to step 2."""
+    sigmund, bestemor = _ids(SIGMUND)
+    client.cookies[COOKIE_NAME] = _signed(
+        _payload(
+            att={str(sigmund): True, str(bestemor): True},
+            done=["who", "days", "overnight", "meals", "allergies", "hike"],
+            whole=whole,
+            days={str(sigmund): ["fri", "sat"]},
+            hike={str(sigmund): "maybe", str(bestemor): "no"},
+        )
+    )
+    client.cookies[VISIT_COOKIE] = "1"
+    response = client.get(f"/{SIGMUND}/svar/dager/")
+    assert response.status_code == 200
+    assert COOKIE_NAME not in response.cookies
+    assert "whole" not in checked_radios(response.content.decode())
+    response = client.get(f"/{SIGMUND}/svar/se-over/")
+    assert response["Location"] == f"/{SIGMUND}/svar/dager/"
+    response = client.post(f"/{SIGMUND}/svar/dager/", {"whole": "weekend"})
+    payload = signing.loads(response.cookies[COOKIE_NAME].value, salt=SALT)
+    assert "hike" not in payload
+    assert "hike" not in payload["done"]
+    assert payload["whole"] == "weekend"
 
 
 @pytest.mark.parametrize("make", CHANGED.values(), ids=CHANGED.keys())

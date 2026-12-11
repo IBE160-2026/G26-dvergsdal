@@ -35,8 +35,8 @@ def seeded_draft(
 ) -> Draft:
     """FR-37, AD-8, AD-18: the draft of `household`'s stored answer, started `now` at its revision.
 
-    `respondent` is the opener. Attendance, days, cabin, meals, allergies and
-    hike come from the stored answer, and every step is done (the caller runs
+    `respondent` is the opener. Attendance, days, cabin, meals and allergies
+    come from the stored answer, and every step is done (the caller runs
     `_settled`), unless a member has no stored answer yet (added after it):
     then no step is done and the form opens at step 1 with the others
     filled in. A guest form keeps a stored consent «Ja» or «Nei» only for the
@@ -61,7 +61,6 @@ def seeded_draft(
     draft.meals = {guest_id: list(meals) for guest_id, meals in stored.meals.items()}
     draft.alg = dict(stored.allergies)
     draft.cons = consent
-    draft.hike = dict(stored.hike)
     draft.cv = CONSENT_TEXT_VERSION if consent else None
     return draft
 

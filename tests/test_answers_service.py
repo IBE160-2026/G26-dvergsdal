@@ -65,6 +65,7 @@ CLOSED = datetime.datetime(2027, 6, 2, 0, 0, tzinfo=OSLO)
 
 NOTHING = {
     "coming": False,
+    "thursday": False,
     "friday": False,
     "saturday": False,
     "sunday": False,
@@ -72,7 +73,6 @@ NOTHING = {
     "friday_dinner": False,
     "saturday_breakfast": False,
     "sunday_breakfast": False,
-    "hike": "",
 }
 
 pytestmark = pytest.mark.django_db
@@ -95,14 +95,13 @@ def _ids(code: str) -> list[int]:
 
 def _sigmund_answer() -> Answer:
     """MT-36 b): both coming all weekend, both in the cabin, bestemor Sunday
-    breakfast, hikes «Kanskje» and «Nei»."""
+    breakfast."""
     sigmund, bestemor = _ids(SIGMUND)
     return Answer(
         {sigmund: True, bestemor: True},
-        True,
+        "weekend",
         night={sigmund: True, bestemor: True},
         meals={bestemor: ["sunday_breakfast"]},
-        hike={sigmund: "maybe", bestemor: "no"},
     )
 
 
@@ -144,8 +143,8 @@ def test_sigmund_sends(deadline):
     assert HouseholdAnswer.objects.count() == 1
     assert PersonAnswer.objects.count() == 2
     everything = dict.fromkeys(("coming", "friday", "saturday", "sunday", "cabin"), True)
-    assert _row(sigmund) == NOTHING | everything | {"hike": "maybe"}
-    assert _row(bestemor) == NOTHING | everything | {"sunday_breakfast": True, "hike": "no"}
+    assert _row(sigmund) == NOTHING | everything
+    assert _row(bestemor) == NOTHING | everything | {"sunday_breakfast": True}
     assert Guest.objects.get(code=SIGMUND).household.revision == 1
     # Story 4.2 follow-up (DW-56): the answer records the revision its send produced.
     assert HouseholdAnswer.objects.get().revision == 1
@@ -164,10 +163,9 @@ def test_nobody_coming(deadline):
     sigmund, bestemor = _ids(SIGMUND)
     answer = Answer(
         {sigmund: False, bestemor: False},
-        True,
+        "weekend",
         night={sigmund: True},
         meals={sigmund: ["friday_dinner"]},
-        hike={sigmund: "yes"},
     )
     _send(_actor(SIGMUND), SIGMUND, sigmund, answer)
     assert _row(sigmund) == NOTHING
@@ -175,20 +173,24 @@ def test_nobody_coming(deadline):
 
 
 def test_partial_days(deadline):
-    """FR-14, FR-17, FR-75 (matrix «Partial days»): Filippa only Saturday, no hike;
-    Leone not coming has everything False."""
+    """FR-14, FR-75 (matrix «Partial days»): Filippa only Saturday, Marie Thursday to
+    Saturday (round five 2b); Leone not coming has everything False."""
     arild, marie, filippa, leone = _ids(ARILD)
     answer = Answer(
         {arild: True, marie: True, filippa: True, leone: False},
-        False,
-        days={arild: ["fri", "sat", "sun"], marie: ["fri", "sat", "sun"], filippa: ["sat"]},
+        "pick",
+        days={arild: ["fri", "sat", "sun"], marie: ["thu", "fri", "sat"], filippa: ["sat"]},
         night={arild: False, marie: False, filippa: False},
-        hike={arild: "yes", marie: "no", filippa: "yes"},
     )
     _send(_actor(ARILD), ARILD, marie, answer)
     assert _row(filippa) == NOTHING | {"coming": True, "saturday": True}
     assert _row(leone) == NOTHING
-    assert _row(arild)["hike"] == "yes"
+    assert _row(marie) == NOTHING | {
+        "coming": True,
+        "thursday": True,
+        "friday": True,
+        "saturday": True,
+    }
     assert HouseholdAnswer.objects.get().sent_by_name == "Marie"
 
 
@@ -202,7 +204,7 @@ def test_a_re_send_updates_the_rows(deadline):
     assert first.revision == 1
     rows = dict(PersonAnswer.objects.values_list("guest_id", "pk"))
     assert Guest.objects.get(code=SIGMUND).household.revision == 1
-    _send(_actor(SIGMUND), SIGMUND, bestemor, Answer({sigmund: True, bestemor: False}, True))
+    _send(_actor(SIGMUND), SIGMUND, bestemor, Answer({sigmund: True, bestemor: False}, "weekend"))
     sent = HouseholdAnswer.objects.get()
     assert sent.pk == first.pk
     assert (sent.sent_by_id, sent.sent_by_name, sent.sent_at) == (bestemor, "bestemor", LAST_SECOND)
@@ -240,11 +242,11 @@ def test_another_household_is_refused(deadline):
     attempts = [
         (_actor(ARILD), sigmund, _sigmund_answer()),
         (_actor(SIGMUND), arild, _sigmund_answer()),
-        (_actor(SIGMUND), sigmund, Answer({sigmund: True, bestemor: True, arild: True}, True)),
+        (_actor(SIGMUND), sigmund, Answer({sigmund: True, bestemor: True, arild: True}, "weekend")),
         (
             _actor(SIGMUND),
             sigmund,
-            Answer({sigmund: True, bestemor: True}, True, hike={arild: "yes"}),
+            Answer({sigmund: True, bestemor: True}, "pick", days={arild: ["sat"]}),
         ),
     ]
     for actor, respondent, answer in attempts:
@@ -292,7 +294,7 @@ def test_the_couple_can_override_after_the_deadline_without_changing_consent(dea
     couple = User.objects.create(username="par-test", role=User.Role.COUPLE)
     replacement = Answer(
         {sigmund: True, bestemor: False},
-        True,
+        "weekend",
         allergies={sigmund: LACTOSE},
         consent={sigmund: False, bestemor: True},
     )
@@ -362,7 +364,7 @@ def test_a_guest_with_a_draft_from_before_the_couples_override_is_refused(deadli
     guest = _actor(SIGMUND)
     _send(guest, SIGMUND, sigmund, _sigmund_answer())
     couple = User.objects.create(username="par-test", role=User.Role.COUPLE)
-    override = Answer({sigmund: True, bestemor: False}, True)
+    override = Answer({sigmund: True, bestemor: False}, "weekend")
     _send(AdminActor(couple), SIGMUND, sigmund, override, now=CLOSED, household=household)
     before = _counts()
 
@@ -379,7 +381,7 @@ def test_a_missing_member_is_refused(deadline):
     sigmund, _ = _ids(SIGMUND)
     before = _counts()
     with pytest.raises(InvalidAnswer) as refused:
-        _send(_actor(SIGMUND), SIGMUND, sigmund, Answer({sigmund: True}, True))
+        _send(_actor(SIGMUND), SIGMUND, sigmund, Answer({sigmund: True}, "weekend"))
     assert refused.value.message == "Svaret ble ikke sendt."
     assert _counts() == before
 
@@ -423,8 +425,6 @@ def test_the_models_store_no_derived_values():
         "revision",
     }
     assert person_fields == {"id", "guest", *NOTHING}
-    choices = PersonAnswer._meta.get_field("hike").choices
-    assert choices == [("yes", "Ja"), ("no", "Nei"), ("maybe", "Kanskje")]
 
 
 # Story 2.6b: allergies and consent (FR-26, FR-27, FR-29, FR-75, AD-18, NFR-3).
@@ -443,7 +443,6 @@ def _with(answer: Answer, allergies=None, consent=None, confirmed=()) -> Answer:
         days=answer.days,
         night=answer.night,
         meals=answer.meals,
-        hike=answer.hike,
         allergies=allergies or {},
         consent=consent or {},
         confirmed=frozenset(confirmed),
@@ -587,7 +586,7 @@ def test_stopping_coming_deletes_without_an_event(deadline):
     coming, and no consent event since none was answered."""
     sigmund, bestemor = _ids(SIGMUND)
     _send_allergies({bestemor: NUTS}, {bestemor: True}, confirmed=[bestemor], now=EARLIER)
-    gone = Answer({sigmund: True, bestemor: False}, True)
+    gone = Answer({sigmund: True, bestemor: False}, "weekend")
     _send_allergies({bestemor: NUTS}, {bestemor: True}, confirmed=[bestemor], answer=gone)
     assert _allergy(bestemor) is None
     assert _events(bestemor) == [Consent.GIVEN]
@@ -678,7 +677,7 @@ def test_a_repeat_returns_the_earlier_answer(deadline):
         _actor(SIGMUND),
         SIGMUND,
         sigmund,
-        Answer({sigmund: False, sigmund + 1: False}, True),
+        Answer({sigmund: False, sigmund + 1: False}, "weekend"),
         submission=key,
         revision=0,
         shown_total=999,
@@ -707,7 +706,7 @@ def test_another_households_key_is_refused(deadline):
     for Arild's household is `NotAllowed` for Sigmund's, writing nothing."""
     arild, marie, filippa, leone = _ids(ARILD)
     key = uuid.uuid4()
-    nobody = Answer({arild: False, marie: False, filippa: False, leone: False}, True)
+    nobody = Answer({arild: False, marie: False, filippa: False, leone: False}, "weekend")
     _send(_actor(ARILD), ARILD, arild, nobody, submission=key)
     sigmund, _ = _ids(SIGMUND)
     before = _all_rows()
@@ -821,7 +820,7 @@ def test_the_operator_cannot_send_an_answer():
             OPERATOR,
             household=household,
             respondent=guest.pk,
-            answer=Answer(attendance={guest.pk: False}, whole=False),
+            answer=Answer(attendance={guest.pk: False}, whole="pick"),
             now=datetime.datetime(2027, 1, 1, tzinfo=datetime.UTC),
             submission=uuid.uuid4(),
             revision=household.revision,
@@ -850,7 +849,7 @@ def test_a_changed_re_send_sets_changed_at(deadline):
     sigmund, bestemor = _ids(SIGMUND)
     earlier = LAST_SECOND - datetime.timedelta(hours=1)
     _send(_actor(SIGMUND), SIGMUND, sigmund, _sigmund_answer(), now=earlier)
-    _send(_actor(SIGMUND), SIGMUND, bestemor, Answer({sigmund: True, bestemor: False}, True))
+    _send(_actor(SIGMUND), SIGMUND, bestemor, Answer({sigmund: True, bestemor: False}, "weekend"))
     assert _changed_at() == LAST_SECOND
 
 
@@ -872,7 +871,7 @@ def test_a_double_tap_of_a_change_raises_the_revision_and_sets_once(deadline):
     sigmund, bestemor = _ids(SIGMUND)
     earlier = LAST_SECOND - datetime.timedelta(hours=1)
     _send(_actor(SIGMUND), SIGMUND, sigmund, _sigmund_answer(), now=earlier)
-    change = Answer({sigmund: True, bestemor: False}, True)
+    change = Answer({sigmund: True, bestemor: False}, "weekend")
     key = uuid.uuid4()
     first = _send(_actor(SIGMUND), SIGMUND, sigmund, change, submission=key)
     Household.objects.filter(guests__code=SIGMUND).update(changed_at=None)
@@ -887,7 +886,7 @@ def test_a_refused_send_does_not_set_changed_at(deadline):
     """FR-39, AD-3: a refused change (deadline, old revision) leaves `changed_at` alone."""
     sigmund, bestemor = _ids(SIGMUND)
     _send(_actor(SIGMUND), SIGMUND, sigmund, _sigmund_answer(), now=LAST_SECOND)
-    change = Answer({sigmund: True, bestemor: False}, True)
+    change = Answer({sigmund: True, bestemor: False}, "weekend")
     with pytest.raises(DeadlinePassed):
         _send(_actor(SIGMUND), SIGMUND, sigmund, change, now=CLOSED)
     with pytest.raises(RevisionConflict):

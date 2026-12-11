@@ -13,10 +13,10 @@
 #
 # Answer fields, per guest (left out when the household has not answered):
 #   coming             true or false
-#   days               ["fri", "sat", "sun"], consecutive (FR-14)
+#   days               any of "thu", "fri", "sat", "sun"; Friday to Sunday consecutive
+#                      (FR-14), Thursday free (round five 2b)
 #   overnight          true or false; the cabin is paid for the whole weekend (FR-16)
 #   meals              any of "friday_dinner", "saturday_breakfast", "sunday_breakfast" (FR-73)
-#   hike               "yes", "no" or "maybe"; only for people present on Friday (FR-17)
 #   no_allergies       true for "Ingen allergier eller matbehov" (FR-25)
 #   allergy_categories any of gluten, lactose, nuts, shellfish, vegetarian, vegan, other
 #   allergy_note       a short note
@@ -67,7 +67,6 @@ coming = true
 days = ["fri", "sat", "sun"]
 overnight = true
 meals = ["friday_dinner", "saturday_breakfast", "sunday_breakfast"]
-hike = "no"
 no_allergies = true
 consent = "yes"
 consent_by = "sigmund"
@@ -80,7 +79,6 @@ coming = true
 days = ["fri", "sat", "sun"]
 overnight = true
 meals = ["friday_dinner", "saturday_breakfast", "sunday_breakfast"]
-hike = "maybe"
 allergy_categories = ["gluten"]
 consent = "yes"
 consent_by = "sigmund"
@@ -104,7 +102,6 @@ coming = true
 days = ["fri", "sat", "sun"]
 overnight = true
 meals = ["friday_dinner", "saturday_breakfast", "sunday_breakfast"]
-hike = "yes"
 no_allergies = true
 consent = "yes"
 consent_by = "arild"
@@ -118,7 +115,6 @@ coming = true
 days = ["fri", "sat", "sun"]
 overnight = true
 meals = ["friday_dinner", "saturday_breakfast", "sunday_breakfast"]
-hike = "yes"
 
 [[households.guests]]
 key = "filippa"
@@ -181,7 +177,8 @@ code = "test-hilde000000000000"
 coming = false
 
 
-# Owed a refund: received more than the total, after one refund.
+# Owed a refund: received more than the total, after one refund. Eva answers
+# «… og vi ønsker å komme tidligere», so she comes Thursday to Sunday (round five 2b).
 [[households]]
 key = "eva"
 answered_by = "eva"
@@ -194,10 +191,9 @@ phone = "+47 000 00 151"
 email = "eva@example.com"
 code = "test-eva00000000000000"
 coming = true
-days = ["fri", "sat", "sun"]
+days = ["thu", "fri", "sat", "sun"]
 overnight = true
 meals = ["friday_dinner"]
-hike = "yes"
 allergy_categories = ["shellfish", "other"]
 allergy_note = "Tåler ikke koriander."
 consent = "yes"
@@ -221,7 +217,6 @@ coming = true
 days = ["fri", "sat"]
 overnight = true
 meals = ["friday_dinner", "saturday_breakfast"]
-hike = "maybe"
 no_allergies = true
 consent = "yes"
 consent_by = "jonas"
@@ -235,7 +230,6 @@ coming = true
 days = ["fri", "sat"]
 overnight = true
 meals = ["friday_dinner", "saturday_breakfast"]
-hike = "no"
 no_allergies = true
 consent = "no"
 

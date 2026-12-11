@@ -12,13 +12,12 @@ ALL = frozenset({"fri", "sat", "sun"})
 
 
 def _base(**overrides) -> Answer:
-    """Guests 1 and 2 coming the whole weekend, 2 with a cabin, a meal and a hike answer."""
+    """Guests 1 and 2 coming the whole weekend, 2 with a cabin and a meal."""
     parts = {
         "attendance": {1: True, 2: True},
-        "whole": True,
+        "whole": "weekend",
         "night": {1: False, 2: True},
         "meals": {1: ["friday_dinner"], 2: ["friday_dinner", "saturday_breakfast"]},
-        "hike": {1: "yes", 2: "no"},
     }
     return Answer(**(parts | overrides))
 
@@ -42,7 +41,7 @@ def test_a_guest_on_one_side_only_differs_in_attendance_only():
 
 def test_days_are_compared_only_when_both_come():
     """FR-14, FR-38: Saturday and Sunday on one side, the whole weekend on the other."""
-    mine = _base(whole=False, days={1: ["fri", "sat", "sun"], 2: ["sat", "sun"]})
+    mine = _base(whole="pick", days={1: ["fri", "sat", "sun"], 2: ["sat", "sun"]})
     found = answer_differences(mine, _base())
     assert [d for d in found if d.topic == "days"] == [
         Difference(2, "days", frozenset({"sat", "sun"}), ALL)
@@ -70,12 +69,12 @@ def test_meals_are_compared_as_sets():
     ]
 
 
-def test_the_hike_differs_and_no_answer_is_empty():
-    """FR-17, FR-38: «yes» against «maybe», and an answer against none."""
-    mine = _base(hike={1: "maybe"})
+def test_thursday_differs_as_days():
+    """FR-38, round five 2b: Thursday to Sunday against the whole weekend is a days line."""
+    mine = _base(whole="early")
     assert answer_differences(mine, _base()) == [
-        Difference(1, "hike", "maybe", "yes"),
-        Difference(2, "hike", "", "no"),
+        Difference(1, "days", ALL | {"thu"}, ALL),
+        Difference(2, "days", ALL | {"thu"}, ALL),
     ]
 
 
@@ -99,11 +98,10 @@ def test_normalisation_comes_first():
     """FR-75, FR-38: days, a cabin and a meal kept for a guest who is not coming do not count."""
     mine = _base(
         attendance={1: True, 2: False},
-        whole=False,
+        whole="pick",
         days={1: ["fri", "sat", "sun"], 2: ["sat"]},
         night={1: False, 2: True},
         meals={1: ["friday_dinner"], 2: ["friday_dinner"]},
-        hike={1: "yes", 2: "yes"},
     )
     stored = _base(attendance={1: True, 2: False}, night={1: False}, meals={1: ["friday_dinner"]})
     assert answer_differences(mine, stored) == []
@@ -111,9 +109,10 @@ def test_normalisation_comes_first():
 
 def test_differences_are_in_guest_order_then_topic_order():
     """FR-38: per guest id, each guest's topics together."""
-    mine = _base(night={1: True, 2: False}, hike={1: "no", 2: "no"})
+    mine = _base(night={1: True, 2: False}, meals={1: [], 2: ["friday_dinner"]})
     assert [(d.guest_id, d.topic) for d in answer_differences(mine, _base())] == [
         (1, "cabin"),
-        (1, "hike"),
+        (1, "meals"),
         (2, "cabin"),
+        (2, "meals"),
     ]

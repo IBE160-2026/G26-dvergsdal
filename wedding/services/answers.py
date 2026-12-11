@@ -64,7 +64,7 @@ from wedding.services.permissions import require_couple
 
 # The `PersonAnswer` field for each day key in `wedding.rules.days`; the meal
 # keys (`MEAL_KEYS`) are the field names themselves.
-DAY_FIELDS = {"fri": "friday", "sat": "saturday", "sun": "sunday"}
+DAY_FIELDS = {"thu": "thursday", "fri": "friday", "sat": "saturday", "sun": "sunday"}
 
 
 def _answer_ids(answer: Answer) -> set[int]:
@@ -76,7 +76,6 @@ def _answer_ids(answer: Answer) -> set[int]:
         answer.meals,
         answer.allergies,
         answer.consent,
-        answer.hike,
     ):
         ids |= set(mapping)
     return ids
@@ -224,7 +223,6 @@ def send_answer(
                 answer.allergies,
                 trusted_consent,
                 frozenset(),
-                answer.hike,
             )
         answer = normalise_answer(answer)
         present = present_days(answer)
@@ -258,7 +256,6 @@ def send_answer(
                     **{field: key in days for key, field in DAY_FIELDS.items()},
                     "cabin": guest_id in present and answer.night.get(guest_id) is True,
                     **{field: field in meals for field in MEAL_KEYS},
-                    "hike": answer.hike.get(guest_id, "") if guest_id in present else "",
                 },
             )
         sender = guests[respondent] if not isinstance(actor, AdminActor) else None

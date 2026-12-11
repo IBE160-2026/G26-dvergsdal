@@ -1,4 +1,4 @@
-"""The RSVP form's step registry, days, meals, allergies, hike and addresses (Stories 2.1 to 2.5).
+"""The RSVP form's step registry, days, meals, allergies and addresses (Stories 2.1 to 2.5).
 
 AD-7, UX-DR19.
 
@@ -13,8 +13,9 @@ posted to `<base>/sum/?steg=<slug>` (AD-7, Story 2.3).
 
 FR-14, FR-70, AD-17 (Story 2.2): `DAYS` names each day key from
 `wedding.rules.days.DAY_KEYS` with its weekday and its date. It is the only
-place the form holds the dates; a test ties them to the programme's day
-sheets (guests/templates/guests/includes/programme-days.html).
+place the form holds the dates; a test ties Friday to Sunday to the
+programme's day sheets (guests/templates/guests/includes/programme-days.html)
+and Thursday to its «komme tidligere» sheet (round five 2b).
 
 FR-15, FR-73 (Story 2.3): `MEALS` names each paid meal key from
 `wedding.rules.days.MEAL_KEYS`, as the meal checkboxes on step 4 show it.
@@ -22,13 +23,11 @@ FR-15, FR-73 (Story 2.3): `MEALS` names each paid meal key from
 FR-25 (Story 2.4): `ALLERGIES` names each category key from
 `wedding.rules.allergies.ALLERGY_KEYS`, as the checkboxes on step 5 show it.
 
-FR-17 (Story 2.5): `HIKE` names each answer key from
-`wedding.rules.days.HIKE_ANSWERS`, as the radios on step 6 show it.
+Round five 2b (Rikke, 2026-12-09): the Friday hike step was removed; the hike
+is in the programme's «komme tidligere» sheet.
 """
 
 from dataclasses import dataclass
-
-from wedding.rules.days import HIKE_LABELS
 
 
 @dataclass(frozen=True)
@@ -56,13 +55,12 @@ STEPS = {
     step.key: step
     for step in (
         Step("who", "", "Hvem kommer", "Hvem kommer?", "rsvp/includes/who_fields.html"),
-        # The questions of steps 2 and 4 are avgjort av Claude 2026-11-23
-        # (EXPERIENCE.md, Microcopy); «Hvilke …?» needs no du/dere.
+        # Round five 2b (Rikke, 2026-12-09): step 2's question is hers.
         Step(
             "days",
             "dager",
             "Dager",
-            "Er alle som kommer, med hele helgen?",
+            "Hvilke dager skal dere være med?",
             "rsvp/includes/days_fields.html",
         ),
         # Round five 2a (Rikke, 2026-12-09): «Skal du/dere bo på Hardingasete?»
@@ -75,6 +73,7 @@ STEPS = {
             "rsvp/includes/overnight_fields.html",
             question_to_one="Skal du bo på Hardingasete?",
         ),
+        # Avgjort av Claude 2026-11-23 (EXPERIENCE.md, Microcopy); «Hvilke …?» needs no du/dere.
         Step(
             "meals",
             "maltider",
@@ -88,13 +87,6 @@ STEPS = {
             "Allergier og matbehov",
             "Allergier og matbehov",
             "rsvp/includes/allergy_fields.html",
-        ),
-        Step(
-            "hike",
-            "fjelltur",
-            "Fjelltur fredag",
-            "Hvem blir med på fjellturen fredag?",
-            "rsvp/includes/hike_fields.html",
         ),
     )
 }
@@ -115,10 +107,12 @@ class Day:
 
 
 # Round five 2a: what happens each day is no longer listed on step 2; the
-# «Se programmet» pop-up shows the programme itself.
+# «Se programmet» pop-up shows the programme itself. Round five 2b: Thursday,
+# a public holiday when some want to come early.
 DAYS = {
     day.key: day
     for day in (
+        Day("thu", "Torsdag", "25. mai"),
         Day("fri", "Fredag", "26. mai"),
         Day("sat", "Lørdag", "27. mai"),
         Day("sun", "Søndag", "28. mai"),
@@ -153,9 +147,6 @@ ALLERGIES = {
     "vegan": "Veganer",
     "other": "Annet",
 }
-
-# FR-17: the hike answers' labels on step 6 live with the keys in the rules.
-HIKE = HIKE_LABELS
 
 # AD-7: the check page's slug and its key in the views; it is not a step.
 CHECK = "check"

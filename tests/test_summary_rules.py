@@ -5,7 +5,7 @@ seed data are asserted in test_overview.py.
 """
 
 from wedding.rules.allergies import HAS_ALLERGIES, NO_ALLERGIES, NOTHING_STORED, AllergyEntry
-from wedding.rules.days import DAY_KEYS
+from wedding.rules.days import WHOLE_WEEKEND
 from wedding.rules.households import COMING, NOT_ANSWERED, NOT_COMING
 from wedding.rules.summary import (
     AllergyListEntry,
@@ -17,17 +17,17 @@ from wedding.rules.summary import (
     answered_households,
     beds,
     days_only,
-    hike_ids,
     households_by_payment,
     households_by_state,
     meal_eaters,
     not_staying,
     not_whole_weekend,
     people_by_state,
+    thursday_ids,
     whole_weekend,
 )
 
-WEEKEND = frozenset(DAY_KEYS)
+WEEKEND = WHOLE_WEEKEND
 
 
 def guest(guest_id, household=1, answered=True, coming=True, days=WEEKEND, **more):
@@ -44,7 +44,7 @@ def test_empty_input_gives_empty_tuples():
     assert beds([]) == ()
     assert meal_eaters([], "saturday_lunch") == ()
     assert allergy_state_ids([], NOTHING_STORED) == ()
-    assert hike_ids([], "yes") == ()
+    assert thursday_ids([]) == ()
 
 
 def test_states_of_people_and_households():
@@ -153,18 +153,19 @@ def test_allergy_list_is_as_long_as_the_has_allergies_count():
     )
 
 
-def test_hike_counts_each_answer_and_nei_is_not_coming():
-    """FR-17, FR-54: only coming guests present on Friday; the three answers stay apart."""
+def test_thursday_counts_coming_guests_and_keeps_their_weekend_combination():
+    """FR-54, round five 2b: «Kommer torsdag» is the coming guests with Thursday, and
+    «Når kommer de?» counts them with their Friday-to-Sunday days, as before."""
     facts = [
-        guest(1, hike="yes"),
-        guest(2, hike="maybe"),
-        guest(3, hike="no"),
-        guest(4, days=frozenset({"sat"})),
-        guest(5, coming=False, hike="yes"),
+        guest(1, thursday=True),
+        guest(2, thursday=True, days=frozenset({"sat"})),
+        guest(3, thursday=True, days=frozenset()),
+        guest(4),
+        guest(5, coming=False, thursday=True),
     ]
-    assert hike_ids(facts, "yes") == (1,)
-    assert hike_ids(facts, "maybe") == (2,)
-    assert hike_ids(facts, "no") == (3,)
+    assert thursday_ids(facts) == (1, 2, 3)
+    assert whole_weekend(facts) == (1, 4)
+    assert days_only(facts, ("sat",)) == (2,)
 
 
 def test_payment_households_are_only_those_that_come():

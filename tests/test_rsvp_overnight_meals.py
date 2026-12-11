@@ -77,7 +77,7 @@ def _legend(group: str) -> str:
 
 def _sigmund_to_overnight(client) -> None:
     client.post(_url(SIGMUND), _answers(SIGMUND, True, True))
-    response = client.post(_url(SIGMUND, "dager"), {"whole": "yes"})
+    response = client.post(_url(SIGMUND, "dager"), {"whole": "weekend"})
     assert response["Location"] == _url(SIGMUND, "overnatting")
 
 
@@ -94,11 +94,11 @@ def _arild_to_overnight(client, filippa_days: list[str]) -> None:
     """Arild, Marie and Filippa «Kommer», Leone not; «Nei», all days but Filippa's."""
     arild, marie, filippa, _ = _ids(ARILD)
     client.post(_url(ARILD), _answers(ARILD, True, True, True, False))
-    client.post(_url(ARILD, "dager"), {"whole": "no"})
+    client.post(_url(ARILD, "dager"), {"whole": "pick"})
     response = client.post(
         _url(ARILD, "dager"),
         {
-            "whole": "no",
+            "whole": "pick",
             f"days_{arild}": ALL,
             f"days_{marie}": ALL,
             f"days_{filippa}": filippa_days,
@@ -124,7 +124,7 @@ def _arild_done(client) -> None:
 
 
 def test_open_overnight(client, seeded, django_assert_num_queries):
-    """FR-16, FR-32, FR-33: «Steg 3 av 6», a group per person, the price per person,
+    """FR-16, FR-32, FR-33: «Steg 3 av 5», a group per person, the price per person,
     why guests pay, a total of 0 kr, one script and an empty status region."""
     _sigmund_to_overnight(client)
     with django_assert_num_queries(5):
@@ -134,7 +134,7 @@ def test_open_overnight(client, seeded, django_assert_num_queries):
     # Round five 2a (Rikke, 2026-12-09): «Skal dere bo …?» for a household of two,
     # «Rommene bookes», «Pris for overnatting hele helgen», and no pay note here.
     assert '<h1 id="sporsmal">Skal dere bo på Hardingasete?</h1>' in html
-    assert '<p class="form-progress">Steg 3 av 6: Overnatting</p>' in html
+    assert '<p class="form-progress">Steg 3 av 5: Overnatting</p>' in html
     assert [_legend(group) for group in _groups(html)] == ["Sigmund", "bestemor"]
     assert f"Pris for overnatting hele helgen: <b>1{NBSP}500{NBSP}kr</b> per person" in html
     assert (
@@ -259,8 +259,8 @@ def test_no_meals_for_synne(client, seeded):
     """FR-17, FR-73: Synne on Saturday only skips steps 3 and 4."""
     synne = _ids(SYNNE)[0]
     client.post(_url(SYNNE), _answers(SYNNE, True))
-    client.post(_url(SYNNE, "dager"), {"whole": "no"})
-    response = client.post(_url(SYNNE, "dager"), {"whole": "no", f"days_{synne}": "sat"})
+    client.post(_url(SYNNE, "dager"), {"whole": "pick"})
+    response = client.post(_url(SYNNE, "dager"), {"whole": "pick", f"days_{synne}": "sat"})
     assert response["Location"] == _url(SYNNE, "allergier")
     assert client.get(_url(SYNNE, "maltider"))["Location"] == _url(SYNNE, "allergier")
 
@@ -272,7 +272,7 @@ def test_a_removed_day_reopens_the_later_steps(client, seeded):
     _arild_done(client)
     response = client.post(
         _url(ARILD, "dager"),
-        {"whole": "no", f"days_{arild}": ALL, f"days_{marie}": ALL, f"days_{filippa}": "sat"},
+        {"whole": "pick", f"days_{arild}": ALL, f"days_{marie}": ALL, f"days_{filippa}": "sat"},
     )
     draft = _draft(response)
     assert str(filippa) not in draft["night"]
@@ -301,7 +301,7 @@ def test_the_same_presence_keeps_the_later_steps(client, seeded):
     response = client.post(
         _url(ARILD, "dager"),
         {
-            "whole": "no",
+            "whole": "pick",
             f"days_{arild}": ALL,
             f"days_{marie}": ALL,
             f"days_{filippa}": ["sat", "sun"],
@@ -426,7 +426,7 @@ def test_broken_night_or_meals_start_empty(client, seeded):
         "resp": ids[0],
         "att": {str(guest_id): True for guest_id in ids},
         "done": ["who"],
-        "whole": True,
+        "whole": "weekend",
         "days": {},
         "night": {str(ids[0]): "yes"},
         "meals": {},
@@ -515,7 +515,7 @@ def test_the_flow_writes_nothing_and_is_never_cached(client, seeded):
         ("get", _url(SIGMUND), {}, 200, None),
         ("post", _url(SIGMUND), _answers(SIGMUND, True, True), 302, None),
         ("get", _url(SIGMUND, "dager"), {}, 200, None),
-        ("post", _url(SIGMUND, "dager"), {"whole": "yes"}, 302, None),
+        ("post", _url(SIGMUND, "dager"), {"whole": "weekend"}, 302, None),
         ("get", over, {}, 200, "0 kr"),
         (
             "post",
@@ -547,9 +547,11 @@ def test_the_flow_writes_nothing_and_is_never_cached(client, seeded):
         # The leave warning's script on every page, and (round five 2a) the
         # pop-ups' on the days, overnight and allergy steps.
         popup = method == "get" and path.split("?")[0] in (days, over, _url(SIGMUND, "allergier"))
+        # Round five 2b: step 2 also loads the day groups' script.
+        day_groups = method == "get" and path.split("?")[0] == days
         assert html.count("<script") == int(method == "get") + int(paid or allergies) + int(
             popup
-        ), path
+        ) + int(day_groups), path
         if total is not None:
             assert _total(html) == total, path
             assert f"{total.replace(' ', NBSP)}</strong>" in html

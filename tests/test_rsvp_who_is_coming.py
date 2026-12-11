@@ -49,7 +49,7 @@ DAYS = f"/{SIGMUND}/svar/dager/"
 OVERNIGHT = f"/{SIGMUND}/svar/overnatting/"
 MEALS = f"/{SIGMUND}/svar/maltider/"
 ALLERGIES = f"/{SIGMUND}/svar/allergier/"
-HIKE = f"/{SIGMUND}/svar/fjelltur/"
+CHECK = f"/{SIGMUND}/svar/se-over/"
 MONTHS = (
     "januar",
     "februar",
@@ -110,7 +110,7 @@ def _set_deadline(deadline: datetime.date) -> None:
 
 
 def test_open_step_1(client, seeded, django_assert_num_queries):
-    """FR-12, FR-14, UX-DR18, UX-DR19: «Hvem kommer?», «Steg 1 av 6», «Jeg er
+    """FR-12, FR-14, UX-DR18, UX-DR19: «Hvem kommer?», «Steg 1 av 5», «Jeg er
     Sigmund» with «Bytt», one group per member with nothing chosen, in four
     SELECTs, and no draft before «Fortsett»."""
     with django_assert_num_queries(5):
@@ -118,9 +118,9 @@ def test_open_step_1(client, seeded, django_assert_num_queries):
     assert response.status_code == 200
     html = response.content.decode()
     text = page_text(html)
-    assert _title(html) == "Steg 1 av 6: Hvem kommer \N{EN DASH} Invitasjon"
+    assert _title(html) == "Steg 1 av 5: Hvem kommer \N{EN DASH} Invitasjon"
     assert '<h1 id="sporsmal">Hvem kommer?</h1>' in html
-    assert '<p class="form-progress">Steg 1 av 6: Hvem kommer</p>' in html
+    assert '<p class="form-progress">Steg 1 av 5: Hvem kommer</p>' in html
     assert "Jeg er Sigmund · Bytt hvem som svarer" in text
     assert [re.search(r"<legend>(.*?)</legend>", group).group(1) for group in _fieldsets(html)] == [
         "Sigmund",
@@ -203,7 +203,7 @@ def _assert_bestemor_missing(client, response) -> None:
     response = client.get(response["Location"])
     assert response.status_code == 200
     html = response.content.decode()
-    assert _title(html) == "Feil: Steg 1 av 6: Hvem kommer \N{EN DASH} Invitasjon"
+    assert _title(html) == "Feil: Steg 1 av 5: Hvem kommer \N{EN DASH} Invitasjon"
     summary = re.search(r'<div class="notice notice--error error-summary"[^>]*>', html).group(0)
     assert 'tabindex="-1"' in summary
     assert "autofocus" in summary
@@ -318,7 +318,7 @@ def test_going_back_shows_what_was_saved(client, seeded):
     sigmund, bestemor = _ids(SIGMUND)
     client.post(STEP_1, _answers(SIGMUND, True, True))
     html = client.get(STEP_1).content.decode()
-    assert '<p class="form-progress">Steg 1 av 6: Hvem kommer</p>' in html
+    assert '<p class="form-progress">Steg 1 av 5: Hvem kommer</p>' in html
     assert checked_radios(html) == {
         f"attendance_{sigmund}": "yes",
         f"attendance_{bestemor}": "yes",
@@ -407,7 +407,7 @@ def test_enter_in_a_radio_submits_as_fortsett(client, seeded):
 
 def test_a_frame_before_step_1_goes_to_step_1(client, seeded):
     """AD-7: a later step without step 1 done redirects to step 1."""
-    for path in (DAYS, f"/{SIGMUND}/svar/fjelltur/", f"/{SIGMUND}/svar/se-over/"):
+    for path in (DAYS, ALLERGIES, CHECK):
         response = client.get(path)
         assert response.status_code == 302
         assert response["Location"] == STEP_1
@@ -416,44 +416,24 @@ def test_a_frame_before_step_1_goes_to_step_1(client, seeded):
 def _through_step_2(client) -> None:
     """Story 2.2: both coming, the whole weekend."""
     client.post(STEP_1, _answers(SIGMUND, True, True))
-    client.post(DAYS, {"whole": "yes"})
+    client.post(DAYS, {"whole": "weekend"})
 
 
-def _through_step_5(client) -> None:
-    """Stories 2.2 to 2.4: both coming the whole weekend, neither staying, no meal
-    and no allergies, so the hike step opens."""
+def _through_step_4(client) -> None:
+    """Stories 2.2 and 2.3: both coming the whole weekend, neither staying, no meal,
+    so the allergy step, the last one since round five 2b, opens."""
     sigmund, bestemor = _ids(SIGMUND)
     _through_step_2(client)
     client.post(OVERNIGHT, {f"overnight_{sigmund}": "no", f"overnight_{bestemor}": "no"})
-    client.post(MEALS, {"action": "continue"})
-    assert client.post(ALLERGIES, {"action": "continue"})["Location"] == HIKE
-
-
-def test_the_hike_step_shows_where_the_guest_is(client, seeded):
-    """AD-7, UX-DR19, FR-17 (Story 2.5): step 6 has its question as `h1`, «Steg 6
-    av 6: Fjelltur fredag», the respondent line with «Bytt», a group per person,
-    «Fortsett» and «Tilbake» to step 5, and no script."""
-    _through_step_5(client)
-    html = client.get(HIKE).content.decode()
-    assert '<h1 id="sporsmal">Hvem blir med på fjellturen fredag?</h1>' in html
-    assert '<p class="form-progress">Steg 6 av 6: Fjelltur fredag</p>' in html
-    assert _title(html) == "Steg 6 av 6: Fjelltur fredag \N{EN DASH} Invitasjon"
-    assert "Jeg er Sigmund · Bytt hvem som svarer" in page_text(html)
-    assert 'name="action" value="back">Tilbake</button>' in " ".join(html.split())
-    assert client.post(HIKE, {"action": "back"})["Location"] == ALLERGIES
-    assert len(re.findall(r'name="hike_\d+"', html)) == 6
-    assert re.findall(r'<script[^>]+src="([^"]+)"', html) == ["/static/js/rsvp-leave.js"]
-    assert '<link rel="stylesheet" href="/static/css/guest-dialog.css">' in html
-    assert '<dialog class="guest-dialog paper-sheet"' in html
+    assert client.post(MEALS, {"action": "continue"})["Location"] == ALLERGIES
 
 
 def test_a_later_frame_opens_only_after_the_steps_before_it(client, seeded):
-    """Story 2.2, AD-7: the hike frame sends the guest to step 5 until it is done."""
-    sigmund, bestemor = _ids(SIGMUND)
-    _through_step_2(client)
-    client.post(OVERNIGHT, {f"overnight_{sigmund}": "no", f"overnight_{bestemor}": "no"})
-    client.post(MEALS, {"action": "continue"})
-    assert client.get(HIKE)["Location"] == ALLERGIES
+    """Story 2.2, AD-7: the check page sends the guest to step 5 until it is done."""
+    _through_step_4(client)
+    assert client.get(CHECK)["Location"] == ALLERGIES
+    client.post(ALLERGIES, {"action": "continue"})
+    assert client.get(CHECK).status_code == 200
 
 
 def test_a_frame_that_does_not_apply_goes_on(client, seeded):
@@ -464,14 +444,14 @@ def test_a_frame_that_does_not_apply_goes_on(client, seeded):
     assert response["Location"] == f"/{SIGMUND}/svar/se-over/"
 
 
-def test_bytt_on_the_hike_step_sets_the_respondent(client, seeded):
-    """FR-12, UX-DR18: «Velg» on step 6 sets the respondent without marking it done."""
+def test_bytt_on_the_last_step_sets_the_respondent(client, seeded):
+    """FR-12, UX-DR18: «Velg» on step 5 sets the respondent without marking it done."""
     _, bestemor = _ids(SIGMUND)
-    _through_step_5(client)
-    response = client.post(HIKE, {"action": "switch", "respondent": str(bestemor)})
-    assert response["Location"] == HIKE
+    _through_step_4(client)
+    response = client.post(ALLERGIES, {"action": "switch", "respondent": str(bestemor)})
+    assert response["Location"] == ALLERGIES
     assert _draft(response)["resp"] == bestemor
-    assert _draft(response)["done"] == ["who", "days", "overnight", "meals", "allergies"]
+    assert _draft(response)["done"] == ["who", "days", "overnight", "meals"]
 
 
 def _closed(response) -> None:
@@ -549,18 +529,6 @@ def test_csrf_failure_keeps_the_saved_draft_under_the_posted_choices(seeded):
         f"attendance_{bestemor}": "no",
         "respondent": str(sigmund),
     }
-
-
-def test_csrf_failure_on_the_hike_step_shows_the_step(seeded):
-    """UX-DR52: step 6 posted without a token comes back with its notice."""
-    client = Client()
-    _through_step_5(client)
-    client.handler.enforce_csrf_checks = True
-    response = client.post(HIKE, {"action": "switch"})
-    assert response.status_code == 403
-    html = response.content.decode()
-    assert '<h1 id="sporsmal">Hvem blir med på fjellturen fredag?</h1>' in html
-    assert CSRF_NOTICE in page_text(html)
 
 
 def test_csrf_failure_on_a_frame_before_step_2_is_the_generic_page(seeded):
@@ -685,8 +653,13 @@ def test_the_whole_flow_writes_nothing_and_uses_no_session(client, seeded, monke
         assert "private" in response["Cache-Control"]
         assert "no-store" in response["Cache-Control"]
         scripts = re.findall(r'<script[^>]+src="([^"]+)"', response.content.decode())
-        # Round five 2a: step 2 also loads the programme pop-up's script.
-        popup = ["/static/js/rsvp-info-dialog.js"] if path.startswith(DAYS) else []
+        # Round five 2a: step 2 also loads the programme pop-up's script, and
+        # round five 2b the day groups' script.
+        popup = (
+            ["/static/js/rsvp-info-dialog.js", "/static/js/rsvp-days.js"]
+            if path.startswith(DAYS)
+            else []
+        )
         assert scripts == (["/static/js/rsvp-leave.js", *popup] if status == 200 else [])
         assert "sessionid" not in response.cookies
         assert "messages" not in response.cookies
@@ -736,7 +709,12 @@ def test_no_name_or_date_is_written_in_the_templates():
 def test_every_day_name_and_date_is_the_programme_s():
     """FR-14, FR-70, AD-17: the dates live once in the form's `DAYS`; each day's name
     and date are also the programme's day sheets' (an include since round five 2a),
-    so the two cannot drift apart."""
+    so the two cannot drift apart. Thursday (round five 2b) is not a programme day: its
+    name and date are the «komme tidligere» sheet's."""
+    includes = Path(__file__).resolve().parent.parent / "guests" / "templates" / "guests"
+    early = (includes / "includes" / "programme-early.html").read_text(encoding="utf-8")
+    thursday = DAYS_REGISTRY["thu"]
+    assert f"{thursday.name} {thursday.date} er en nasjonal helligdag" in early
     programme = (
         Path(__file__).resolve().parent.parent
         / "guests"
@@ -746,6 +724,8 @@ def test_every_day_name_and_date_is_the_programme_s():
         / "programme-days.html"
     ).read_text(encoding="utf-8")
     for day in DAYS_REGISTRY.values():
+        if day is thursday:
+            continue
         assert re.search(
             # The heading's level is a variable (h2 on the page, h3 in the pop-up).
             rf'id="[a-z]+-overskrift">{day.name}</[^>]+>\s*'
@@ -776,11 +756,11 @@ def test_back_from_days_preserves_choice_without_completing_the_step(client, see
     sigmund, bestemor = _ids(SIGMUND)
     client.post(STEP_1, {f"attendance_{sigmund}": "yes", f"attendance_{bestemor}": "yes"})
 
-    response = client.post(DAYS, {"action": "back", "whole": "yes"})
+    response = client.post(DAYS, {"action": "back", "whole": "weekend"})
 
     assert response.status_code == 303
     assert response["Location"] == STEP_1
-    assert _draft(response)["whole"] is True
+    assert _draft(response)["whole"] == "weekend"
     assert "days" not in _draft(response)["done"]
 
 
@@ -788,8 +768,8 @@ def test_autosave_keeps_the_draft_through_reload_and_refuses_allergy_fields(clie
     sigmund, bestemor = _ids(SIGMUND)
     client.post(STEP_1, {f"attendance_{sigmund}": "yes", f"attendance_{bestemor}": "yes"})
 
-    saved = client.post(DAYS, {"action": "autosave", "whole": "yes"})
+    saved = client.post(DAYS, {"action": "autosave", "whole": "weekend"})
     assert saved.status_code == 204
-    assert _draft(saved)["whole"] is True
-    assert checked_radios(client.get(DAYS).content.decode())["whole"] == "yes"
+    assert _draft(saved)["whole"] == "weekend"
+    assert checked_radios(client.get(DAYS).content.decode())["whole"] == "weekend"
     assert client.post(ALLERGIES, {"action": "autosave"}).status_code == 400

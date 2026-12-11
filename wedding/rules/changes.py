@@ -36,7 +36,7 @@ def answer_changed(stored: Answer, new: Answer) -> bool:
     """FR-39, AD-19: whether `new` differs in content from `stored`, after normalising both.
 
     Compared per household member: who is coming, the days each is present,
-    the cabin, the chosen meals as sets, the Friday hike and, for each
+    the cabin, the chosen meals as sets and, for each
     present guest, the consent and allergy entry (`_consent_differs`).
     Confirmations are not stored and never count.
     """
@@ -50,7 +50,6 @@ def answer_changed(stored: Answer, new: Answer) -> bool:
         if (
             (stored.night.get(guest_id) is True) != (new.night.get(guest_id) is True)
             or set(stored.meals.get(guest_id, ())) != set(new.meals.get(guest_id, ()))
-            or stored.hike.get(guest_id, "") != new.hike.get(guest_id, "")
             or _consent_differs(stored, new, guest_id)
         ):
             return True

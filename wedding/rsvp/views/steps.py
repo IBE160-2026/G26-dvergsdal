@@ -9,6 +9,7 @@ from wedding.rsvp.views.common import (
     ERRORS_QUERY,
     KEY_BY_SLUG,
     PAID_STEPS,
+    PICK,
     REOPENED_ON_CHANGE,
     RESTART,
     RESUME,
@@ -19,7 +20,6 @@ from wedding.rsvp.views.common import (
     DaysForm,
     Draft,
     FormMount,
-    HikeForm,
     Household,
     HttpRequest,
     HttpResponse,
@@ -35,7 +35,6 @@ from wedding.rsvp.views.common import (
     _continue_url,
     _error_url,
     _gate_url,
-    _hiking,
     _keep_from,
     _member_ids,
     _merged,
@@ -51,7 +50,6 @@ from wedding.rsvp.views.common import (
     delete_draft,
     first_unfinished,
     has_visit,
-    hike_fields,
     mark_visit,
     meal_groups,
     meals_fields,
@@ -146,8 +144,8 @@ def _who_is_coming(
 def _days_switched(request: HttpRequest, draft: Draft, members: Members) -> Draft:
     """FR-12, FR-14, UX-DR18: «Velg» in «Bytt» on step 2.
 
-    Keeps the posted respondent, the posted «Ja»/«Nei» and, when the day
-    groups were on the page, the valid posted days, without validating them.
+    Keeps the posted respondent, the posted choice and, when the day groups
+    were on the page, the valid posted days, without validating them.
     """
     draft = _switch_respondent(request, draft, members)
     form = DaysForm(_coming(draft, members), data=request.POST)
@@ -171,13 +169,15 @@ def _which_days(
 ) -> tuple[HttpResponse, Draft | None]:
     """FR-14, FR-22, FR-70, UX-DR16, UX-DR19: step 2. The response and the draft to write.
 
-    GET shows the question, the three days and «Ja»/«Nei», and the day groups
-    once «Nei» is saved. «Ja» completes the step. «Nei» without day groups on
-    the page (no `day_groups` marker, even when autosave already saved «Nei»)
-    saves «Nei» and reveals them at `#velg-dager` (not an error).
-    «Nei» with days completes the step when every coming person's set is
-    allowed; otherwise the posted days are saved and `?feil=1` shows the
-    errors, computed from the draft (PRG, as on step 1).
+    GET shows the question and the three choices, and the day groups once the
+    third choice (`PICK`) is saved (round five 2b; rsvp-days.js shows them at
+    once). The first two choices complete the step. The third without day
+    groups on the page (no `day_groups` marker, even when autosave already
+    saved it; the script enables the marker with the groups) saves it and
+    reveals them at `#velg-dager` (not an error): the no-JavaScript round
+    trip. The third with days completes the step when every coming person's
+    set is allowed; otherwise the posted days are saved and `?feil=1` shows
+    the errors, computed from the draft (PRG, as on step 1).
     """
     url = mount.url("days")
     coming = _coming(draft, members)
@@ -186,7 +186,7 @@ def _which_days(
             coming,
             whole=draft.whole,
             days=draft.days,
-            show_groups=draft.whole is False,
+            show_groups=draft.whole == PICK,
             show_errors=ERRORS_QUERY in request.GET,
         )
         response = _render_step(
@@ -210,11 +210,11 @@ def _which_days(
     new = _switch_respondent(request, draft, members)
     if whole is None:
         return _see_other(_error_url(request, url)), new
-    if whole is False and not form.groups_shown():
-        new.whole, new.days = False, {}
+    if whole == PICK and not form.groups_shown():
+        new.whole, new.days = PICK, {}
         return HttpResponseRedirect(_keep_from(request, f"{url}#{DAY_GROUPS_ANCHOR}")), new
     new.whole = whole
-    new.days = {} if whole else form.posted_days()
+    new.days = form.posted_days() if whole == PICK else {}
     if "days" not in new.done:
         new.done.append("days")
     new = _settled(new, members, couple_form=page_context.get("couple_form", False))
@@ -224,19 +224,15 @@ def _which_days(
 
 
 def _with_posted(request: HttpRequest, draft: Draft, members: Members, step: str) -> Draft:
-    """FR-15 to FR-17: a copy of `draft` with paid or hike choices merged in.
+    """FR-15, FR-16: a copy of `draft` with the paid choices merged in.
 
     Nothing is validated: on step 3 each coming member's posted «Ja» or «Nei»
     replaces theirs (a «Ja» their days do not allow is removed when the draft
     is normalised, FR-70); on step 4 each member shown a meal group gets
-    exactly the offered meals that were ticked; on step 6 each member present
-    on Friday gets their posted hike answer. The running total and the CSRF
+    exactly the offered meals that were ticked. The running total and the CSRF
     re-render can use the copy without changing the draft itself.
     """
     coming = _coming(draft, members)
-    if step == "hike":
-        posted = HikeForm(_hiking(draft, members), data=request.POST).posted_hike()
-        return replace(draft, done=list(draft.done), hike=draft.hike | posted)
     if step == "overnight":
         posted = OvernightForm(coming, data=request.POST).posted_night()
         return replace(draft, done=list(draft.done), night=draft.night | posted)
@@ -399,51 +395,6 @@ def _allergies_step(
     return HttpResponseRedirect(_continue_url(request, mount, members, new, "allergies")), new
 
 
-def _hike_step(
-    request: HttpRequest,
-    *,
-    mount: FormMount,
-    members: Members,
-    draft: Draft,
-    steps: tuple[str, ...],
-    page_context: dict,
-) -> tuple[HttpResponse, Draft | None]:
-    """FR-17, FR-22: step 6. The response and the draft.
-
-    GET shows a «Ja»/«Nei»/«Kanskje» group per coming member present on
-    Friday, nothing checked until chosen; with `?feil=1` the errors, computed
-    from the draft. «Fortsett» saves the valid posted answers and is done when
-    everyone asked has one; otherwise PRG to `?feil=1`. «Velg» keeps the
-    posted answers without validating them.
-    """
-    url = mount.url("hike")
-    if request.method != "POST":
-        fields, errors = hike_fields(
-            _hiking(draft, members), hike=draft.hike, show_errors=ERRORS_QUERY in request.GET
-        )
-        response = _render_step(
-            request,
-            key="hike",
-            steps=steps,
-            mount=mount,
-            members=members,
-            respondent=draft.resp,
-            page_context=page_context,
-            fields=fields,
-            errors=errors,
-        )
-        return response, None
-    new = _switch_respondent(request, _with_posted(request, draft, members, "hike"), members)
-    if request.POST.get("action") == SWITCH:
-        return HttpResponseRedirect(_keep_from(request, url)), new
-    if "hike" not in new.done:
-        new.done.append("hike")
-    new = _settled(new, members, couple_form=page_context.get("couple_form", False))
-    if "hike" not in new.done:
-        return _see_other(_error_url(request, url)), new
-    return HttpResponseRedirect(_continue_url(request, mount, members, new, "hike")), new
-
-
 def _later_step(
     request: HttpRequest,
     *,
@@ -456,7 +407,7 @@ def _later_step(
     prices: Prices,
     page_context: dict,
 ) -> tuple[HttpResponse, Draft | None]:
-    """AD-7, UX-DR19: steps 2 to 6 or the check page.
+    """AD-7, UX-DR19: steps 2 to 5 or the check page.
 
     Before step 1 is completed it sends the guest to step 1, a step that does
     not apply to the answers sends them on to the next one that does, and a
@@ -517,15 +468,6 @@ def _later_step(
         return _allergies_step(
             request,
             household=household,
-            mount=mount,
-            members=members,
-            draft=draft,
-            steps=steps,
-            page_context=page_context,
-        )
-    if step == "hike":
-        return _hike_step(
-            request,
             mount=mount,
             members=members,
             draft=draft,
@@ -627,7 +569,7 @@ def handle_step(
     arguments = {"mount": mount, "members": members, "draft": draft, "page_context": page_context}
     exit_url = page_context.get("exit_url")
     action = request.POST.get("action") if request.method == "POST" else None
-    autosave = action == "autosave" and step in ("who", "days", "overnight", "meals", "hike")
+    autosave = action == "autosave" and step in ("who", "days", "overnight", "meals")
     if action == "autosave" and (not exit_url or not autosave):
         return HttpResponse(status=400)
     # Story 7.3: «Personvern» (the consent block or the footer) keeps the step unvalidated.
@@ -647,7 +589,7 @@ def handle_step(
         elif draft is not None and step == "days":
             original = draft
             new = _days_switched(request, replace(draft), members)
-        elif draft is not None and step in ("overnight", "meals", "hike"):
+        elif draft is not None and step in PAID_STEPS:
             original = draft
             new = _switch_respondent(request, _with_posted(request, draft, members, step), members)
         elif draft is not None and step == "allergies":
@@ -692,12 +634,12 @@ def render_after_csrf_failure(
 
     The posted valid choices stay checked, with no field errors, and a focused
     error notice at the top says what happened and to try again; the page has
-    a fresh token. On step 2 the posted «Ja»/«Nei» and days are kept, and the
-    day groups show when «Nei» is posted or saved. On steps 3 and 4 the posted
+    a fresh token. On step 2 the posted choice and days are kept, and the
+    day groups show when the third choice is posted or saved. On steps 3 and 4 the posted
     choices are merged into the saved ones, and the total is that of the
     merged answer (FR-33). On step 5 the posted ticks, notes, consent and
     confirmations are shown, the confirmation following the posted
-    respondent. On step 6 the posted hike answers are shown. The check page
+    respondent. The check page
     (Story 2.6a), when every applicable step is done, is shown again with
     the same notice. No draft is written, and a broken one is deleted.
     None when the step is not one the guest could have posted from (the
@@ -751,7 +693,7 @@ def render_after_csrf_failure(
                 _coming(draft, members),
                 whole=draft.whole if posted_whole is None else posted_whole,
                 days=form.posted_days(),
-                show_groups=posted_whole is False or draft.whole is False,
+                show_groups=PICK in (posted_whole, draft.whole),
                 show_errors=False,
             )
         elif step in PAID_STEPS:
@@ -779,9 +721,6 @@ def render_after_csrf_failure(
                 draft=merged,
                 show_errors=False,
             )
-        elif step == "hike":
-            merged = _with_posted(request, draft, members, step)
-            fields, _ = hike_fields(_hiking(merged, members), hike=merged.hike, show_errors=False)
     else:
         return None
     if posted is not None:

@@ -113,7 +113,7 @@ def test_reported_amount_bound_covers_every_total_and_fits_the_payment_bound():
     members = range(1, MAX_HOUSEHOLD_SIZE + 1)
     answer = Answer(
         attendance=dict.fromkeys(members, True),
-        whole=True,
+        whole="weekend",
         night=dict.fromkeys(members, True),
         meals=dict.fromkeys(members, MEAL_KEYS),
     )

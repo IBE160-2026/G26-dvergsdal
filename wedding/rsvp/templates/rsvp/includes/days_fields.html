@@ -3,15 +3,20 @@ Step 2's fields (Story 2.2; FR-14, FR-22, FR-70, UX-DR16, UX-DR19; DESIGN.md ›
 Form step, EXPERIENCE.md › Microcopy). On the guest mount, first the
 secondary «Se programmet» (round five 2a), which opens the programme pop-up
 (rsvp/includes/info-dialogs.html, rsvp-info-dialog.js); without JavaScript it
-is a link that opens the programme page in a new tab. Then «Ja»/«Nei», a fieldset named by the `h1` question through
-`aria-labelledby`, with nothing chosen until the guest chooses. After «Nei»
-the same address shows «Velg dagene for hver person» at `#velg-dager` and one
-fieldset per coming person, the name as the legend, with a checkbox per day,
+is a link that opens the programme page in a new tab. Then the three choices
+(round five 2b, Rikke's words), a fieldset named by the `h1` question through
+`aria-labelledby`, with nothing chosen until the guest chooses. Below them,
+«Velg dagene for hver person» at `#velg-dager` and one fieldset per coming
+person, the name as the legend, with a checkbox per day (Thursday to Sunday),
 and the hidden marker that tells the server the groups were on the page
-(autosave may already have saved «Nei»).
+(autosave may already have saved the third choice). The groups are always in
+the markup: while the server does not show them they are `hidden` and every
+input in them is `disabled`, so nothing in them is sent. rsvp-days.js shows and
+enables them at once when the third choice is picked, and hides and disables
+them on the first two. Without JavaScript the guest picks the third choice and
+«Fortsett», and the same page shows the groups.
 Errors follow step 1: the error line under the legend (at the top of the
-«Ja»/«Nei» group, which has no legend), `aria-describedby` and
-`aria-invalid`. No script.
+choice group, which has no legend), `aria-describedby` and `aria-invalid`.
 {% endcomment %}
 {% if code %}
     <p class="form-note">
@@ -38,14 +43,20 @@ Errors follow step 1: the error line under the legend (at the top of the
                    id="{{ whole_field }}_{{ value }}"
                    value="{{ value }}"
                    {% if whole_value == value %}checked{% endif %}
+                   {% if value == pick_value %}data-day-pick{% endif %}
                    {% if whole_error %}aria-invalid="true"{% endif %}>
             {{ label }}
         </label>
     {% endfor %}
 </fieldset>
-{% if show_groups %}
+<div class="day-groups"
+     data-day-groups
+     {% if not show_groups %}hidden{% endif %}>
     <h2 class="day-groups__heading" id="{{ groups_anchor }}">Velg dagene for hver person</h2>
-    <input type="hidden" name="{{ groups_field }}" value="{{ groups_shown }}">
+    <input type="hidden"
+           name="{{ groups_field }}"
+           value="{{ groups_shown }}"
+           {% if not show_groups %}disabled{% endif %}>
     {% for group in groups %}
         <fieldset class="form-group"
                   {% if group.error %}aria-describedby="{{ group.field }}_error"{% endif %}>
@@ -63,10 +74,11 @@ Errors follow step 1: the error line under the legend (at the top of the
                            id="{{ box.id }}"
                            value="{{ box.value }}"
                            {% if box.checked %}checked{% endif %}
+                           {% if not show_groups %}disabled{% endif %}
                            {% if group.error %}aria-invalid="true"{% endif %}>
                     {{ box.label }}
                 </label>
             {% endfor %}
         </fieldset>
     {% endfor %}
-{% endif %}
+</div>

@@ -366,15 +366,16 @@ def home(request: HttpRequest) -> HttpResponse:
         facts = guest_facts()
         totals = household_totals(facts, form_prices())
         positions = payment_positions(totals, answered_households(facts))
+        names = guest_names()
         attention = attention_context(
             request,
             facts,
             positions,
-            guest_names(),
+            names,
             show_all=request.GET.get("oppfolging") == "alle",
             recent=tuple(recent) if recent else None,
         )
-    overview = build_overview(facts, totals, positions)
+    overview = build_overview(facts, totals, positions, names.guests)
     row = Settings.objects.get()
     gaps = settings_gaps(
         (

@@ -23,8 +23,8 @@ from django.template.loader import render_to_string
 from django.test import Client
 
 from tests.helpers import make_admin, page_text, row_counts
+from tests.test_rsvp_check_page import _ids, _url
 from tests.test_rsvp_conflict import _move
-from tests.test_rsvp_hike_check import _ids, _url
 from tests.test_rsvp_send_views import (
     ARILD,
     MARIE,
@@ -45,7 +45,7 @@ pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("local_env")]
 OSLO = ZoneInfo("Europe/Oslo")
 GOLDEN = "Filippa: du svarte hytte hele helgen, Arild sendte overnatter ikke"
 GENERIC = "Obs: Svaret ble ikke sendt, fordi husstanden er endret etter at du begynte."
-STEP_SLUGS = ("", "dager", "overnatting", "maltider", "allergier", "fjelltur")
+STEP_SLUGS = ("", "dager", "overnatting", "maltider", "allergier")
 
 
 def _confirmations() -> dict[str, dict]:
@@ -271,7 +271,7 @@ def test_an_invalid_first_step_keeps_the_opened_revision(client, seeded_with_ans
 
 
 def test_every_step_from_a_cookie_draft_carries_its_revision(client, seeded_with_answers):
-    """FR-38, DW-87: steps 1 to 6 rendered from Marie's cookie draft carry `revisjon` = the
+    """FR-38, DW-87: steps 1 to 5 rendered from Marie's cookie draft carry `revisjon` = the
     draft's revision, also after Arild has sent a newer one."""
     n = _household(ARILD).revision
     _walk_to_check(client, MARIE, _confirmations())

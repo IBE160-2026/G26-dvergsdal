@@ -20,7 +20,6 @@ from django.db import models
 
 from wedding.rules.allergies import NOTE_MAX
 from wedding.rules.attention import CHANGED, MISSING_ALLERGY, PAYMENT_MISMATCH
-from wedding.rules.days import HIKE_ANSWERS, HIKE_LABELS
 from wedding.rules.households import NOT_ANSWERED, PAYMENT_MESSAGE_MAX_LENGTH
 from wedding.rules.money import REFUND_OWED
 
@@ -213,15 +212,16 @@ class HouseholdAnswer(models.Model):
 class PersonAnswer(models.Model):
     """One guest's sent answer (Story 2.6a, FR-13 to FR-17, FR-74, AD-4).
 
-    The normalised answer as facts: coming, the days, the cabin, the paid
-    meals and the Friday hike (blank when not asked). Someone not coming has
-    every other field False or blank.
+    The normalised answer as facts: coming, the days, the cabin and the paid
+    meals. Someone not coming has every other field False. Round five 2b:
+    Thursday is a day of its own (`thursday`), and the Friday hike is gone.
     """
 
     guest = models.OneToOneField(
         Guest, on_delete=models.CASCADE, related_name="answer", verbose_name="gjest"
     )
     coming = models.BooleanField("kommer")
+    thursday = models.BooleanField("torsdag", default=False)
     friday = models.BooleanField("fredag", default=False)
     saturday = models.BooleanField("lørdag", default=False)
     sunday = models.BooleanField("søndag", default=False)
@@ -229,12 +229,6 @@ class PersonAnswer(models.Model):
     friday_dinner = models.BooleanField("middag fredag", default=False)
     saturday_breakfast = models.BooleanField("frokost lørdag", default=False)
     sunday_breakfast = models.BooleanField("frokost søndag", default=False)
-    hike = models.CharField(
-        "fjelltur fredag",
-        max_length=5,
-        blank=True,
-        choices=[(key, HIKE_LABELS[key]) for key in HIKE_ANSWERS],
-    )
 
     class Meta:
         ordering = ("guest_id",)

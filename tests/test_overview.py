@@ -3,7 +3,7 @@
 FR-54, FR-69, FR-73, FR-74, NFR-2, AD-2, AD-12, AD-16, AD-18: the seed data is
 loaded through `seeded_with_answers`, and every number of the Svar panel and the
 six summary panels is compared with the hand-worked list, never a number written
-here. Hike, meals and totals need no `now`; no rule here takes one.
+here. Thursday, meals and totals need no `now`; no rule here takes one.
 """
 
 import datetime
@@ -64,18 +64,15 @@ def test_overview_panels_equal_expected_toml(facts):
         "Overnatting",
         "Mat",
         "Allergier (med samtykke)",
-        "Fjelltur fredag",
+        "Kommer torsdag",
         "Betaling (husstander som kommer)",
     ]
-    when, overnight, meals, allergies, hike, payment = (rows_of(p) for p in overview.panels)
+    when, overnight, meals, allergies, thursday, payment = (rows_of(p) for p in overview.panels)
     assert when["Hele helgen (fre\u2013søn)"] == f"{expected['days']['whole_weekend']} personer"
     assert overnight["Senger totalt"] == str(expected["overnight"]["beds"])
     assert meals["Lunsj lørdag"] == f"{expected['meals']['saturday_lunch']} personer"
     assert allergies["Skalldyr"] == f"{expected['allergy_categories']['shellfish']} person"
-    assert hike["Vil gå turen"] == (
-        f"{expected['hike']['yes']} ja, {expected['hike']['maybe']} kanskje"
-    )
-    assert hike["Kommer ikke"] == f"{expected['hike']['no']} personer"
+    assert thursday["Personer"] == f"{expected['thursday']['coming']} person"
     assert list(payment) == [
         "Ingenting å betale",
         "Ikke betalt",
@@ -285,17 +282,19 @@ def test_every_cell_opens_a_registry_count_of_the_same_size(facts):
     assert len({cell.slug for cell in cells}) == len(cells)
 
 
-def test_the_hike_row_keeps_ja_and_kanskje_as_two_counts(facts):
-    """FR-17: «3 ja, 2 kanskje» is two cells with their own slugs, never one added number."""
-    hike = EXPECTED["counts"]["hike"]
-    row = next(
-        row
-        for panel in build_overview(facts, household_totals(facts, form_prices())).panels
-        for row in panel.rows
-        if row.label == "Vil gå turen"
+def test_the_thursday_panel_names_who_comes_early(facts):
+    """FR-54, round five 2b: «Kommer torsdag» has the count, linked to its page, and the
+    names, so the couple know whom to help with lodging; no names without `names`."""
+    totals = household_totals(facts, form_prices())
+    names = guest_names().guests
+    panel = next(
+        panel
+        for panel in build_overview(facts, totals, None, names).panels
+        if panel.title == "Kommer torsdag"
     )
-
-    assert [(cell.slug, cell.count) for cell in row.cells] == [
-        ("tur-ja", hike["yes"]),
-        ("tur-kanskje", hike["maybe"]),
+    assert [(cell.slug, cell.count) for row in panel.rows for cell in row.cells] == [
+        ("kommer-torsdag", EXPECTED["counts"]["thursday"]["coming"])
     ]
+    assert panel.names == ("Eva",)
+    bare = next(p for p in build_overview(facts, totals).panels if p.title == "Kommer torsdag")
+    assert bare.names == ()

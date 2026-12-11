@@ -538,6 +538,8 @@ So that Filippa can come only Saturday and Sunday while the rest of us come all 
 **When** they are tested
 **Then** the tests pass plain values, cover all household shapes in `seed.toml`, and list every day combination in one table, including the refused Friday and Sunday
 
+*(Changed 2026-12-09, round five, part 2b ([spec-runde-fem-dager.md](../implementation-artifacts/spec-runde-fem-dager.md))): Rikke's question «Hvilke dager skal dere være med?» has three choices instead of «Ja»/«Nei»: the whole wedding weekend (Friday–Sunday), the same «og vi ønsker å komme tidligere» (Thursday–Sunday for everyone), or days per person. The per-person groups have Thursday 25 May too and show at once with JavaScript (without it, «Fortsett» still reveals them). Thursday is free (any days, or alone) and has no price, booking, meal or overnight rule; Friday and Sunday without Saturday is still refused. The ACs above are kept as written; FR-14 and EXPERIENCE.md have the new wording.)*
+
 ### Story 2.3: Overnight stay, meals and the running total
 
 As bestefar Sigmund,
@@ -645,6 +647,8 @@ So that I can catch mistakes and know that nothing is sent yet.
 **Given** the check page
 **When** it renders
 **Then** «Send svaret» is the primary button, above «Tilbake»
+
+*(Changed 2026-12-09, round five, part 2b ([spec-runde-fem-dager.md](../implementation-artifacts/spec-runde-fem-dager.md))): Rikke removed the Friday hike from the form: the step, its stored answer (`PersonAnswer.hike`), its check-page block, the admin panel and its count are gone (FR-17 removed). The form has at most five steps; the check page story is unchanged. The hike is told about only in the programme's «komme tidligere» sheet.)*
 
 ### Story 2.6a: Send the answer
 

@@ -74,7 +74,7 @@ def _sigmund_to_allergies(client) -> tuple[int, int]:
     """Both «Kommer», the whole weekend, nobody staying, no meals."""
     sigmund, bestemor = _ids(SIGMUND)
     client.post(_url(SIGMUND), {f"attendance_{sigmund}": "yes", f"attendance_{bestemor}": "yes"})
-    client.post(_url(SIGMUND, "dager"), {"whole": "yes"})
+    client.post(_url(SIGMUND, "dager"), {"whole": "weekend"})
     client.post(
         _url(SIGMUND, "overnatting"), {f"overnight_{sigmund}": "no", f"overnight_{bestemor}": "no"}
     )
@@ -87,7 +87,7 @@ def _arild_to_allergies(client) -> list[int]:
     """Everyone in Arild's household «Kommer», the whole weekend, nobody staying."""
     ids = _ids(ARILD)
     client.post(_url(ARILD), {f"attendance_{guest_id}": "yes" for guest_id in ids})
-    client.post(_url(ARILD, "dager"), {"whole": "yes"})
+    client.post(_url(ARILD, "dager"), {"whole": "weekend"})
     client.post(_url(ARILD, "overnatting"), {f"overnight_{guest_id}": "no" for guest_id in ids})
     response = client.post(_url(ARILD, "maltider"), {"action": "continue"})
     assert response["Location"] == _url(ARILD, "allergier")
@@ -102,7 +102,7 @@ def _post(client, data: dict, code: str = SIGMUND):
 
 
 def test_the_page_without_javascript(client, seeded):
-    """FR-25 to FR-27 (AC 2): «Steg 5 av 6», the consent text once, a group per
+    """FR-25 to FR-27 (AC 2): «Steg 5 av 5», the consent text once, a group per
     person with «Ingen …», seven categories, the note, unanswered «Ja»/«Nei», and
     the confirmation only in bestemor's group; no total and no warning."""
     sigmund, bestemor = _sigmund_to_allergies(client)
@@ -111,7 +111,7 @@ def test_the_page_without_javascript(client, seeded):
     html = response.content.decode()
     text = page_text(html)
     assert '<h1 id="sporsmal">Allergier og matbehov</h1>' in html
-    assert "Steg 5 av 6: Allergier og matbehov" in text
+    assert "Steg 5 av 5: Allergier og matbehov" in text
     assert "Dette er valgfritt." in text
     assert html.count('id="samtykke-tekst"') == 1
     # Round five 2a (Rikke, 2026-12-09): her shorter text, three sentences; the
@@ -206,12 +206,13 @@ def test_the_allergy_step_uses_explicit_navigation_to_save(client, seeded):
 
 
 def test_enter_submits_as_fortsett(client, seeded):
-    """UX-DR18: the first button in the form is the hidden «Fortsett»."""
+    """UX-DR18: the first button in the form is the hidden forward button, «Se over
+    svarene» since the allergy step became the last one (round five 2b)."""
     _sigmund_to_allergies(client)
     html = client.get(_url(SIGMUND, "allergier")).content.decode()
     form = html[html.index("<form") :]
     first = re.search(r"<button[^>]*>[^<]*</button>", form).group(0)
-    assert first == '<button type="submit" hidden>Fortsett</button>'
+    assert first == '<button type="submit" hidden>Se over svarene</button>'
 
 
 def test_the_consent_text_version_is_paired_with_its_text():
@@ -226,11 +227,11 @@ def test_the_consent_text_version_is_paired_with_its_text():
 
 
 def test_skip_all(client, seeded):
-    """FR-25: «Fortsett» with nothing ticked completes the step and goes to the hike."""
+    """FR-25: «Fortsett» with nothing ticked completes the step and goes to the check page."""
     _sigmund_to_allergies(client)
     response = _post(client, {"action": "continue"})
     assert response.status_code == 302
-    assert response["Location"] == _url(SIGMUND, "fjelltur")
+    assert response["Location"] == _url(SIGMUND, "se-over")
     draft = _draft(response)
     assert "allergies" in draft["done"]
     assert draft["alg"] == {}
@@ -252,7 +253,7 @@ def test_sigmund_s_journey(client, seeded):
             f"confirm_{bestemor}": "yes",
         },
     )
-    assert response["Location"] == _url(SIGMUND, "fjelltur")
+    assert response["Location"] == _url(SIGMUND, "se-over")
     draft = _draft(response)
     assert draft["alg"] == {
         str(sigmund): {"c": [], "n": True, "t": ""},
@@ -339,7 +340,7 @@ def test_confirmation_not_needed(client, seeded, data):
         for key, value in data.items()
     }
     response = _post(client, posted)
-    assert response["Location"] == _url(SIGMUND, "fjelltur")
+    assert response["Location"] == _url(SIGMUND, "se-over")
 
 
 @pytest.mark.parametrize("consent", [None, "no"])
@@ -351,7 +352,7 @@ def test_no_consent_goes_on_and_warns(client, seeded, consent):
     if consent:
         data[f"consent_{bestemor}"] = consent
     response = _post(client, data)
-    assert response["Location"] == _url(SIGMUND, "fjelltur")
+    assert response["Location"] == _url(SIGMUND, "se-over")
     assert _draft(response)["alg"][str(bestemor)]["c"] == ["lactose"]
     html = client.get(_url(SIGMUND, "allergier")).content.decode()
     warning = (
@@ -363,7 +364,7 @@ def test_no_consent_goes_on_and_warns(client, seeded, consent):
     assert "role=" not in notice
     assert "autofocus" not in notice
     assert html.index("notice--warning") < html.index('class="form-group allergy-group"')
-    assert _post(client, data)["Location"] == _url(SIGMUND, "fjelltur")
+    assert _post(client, data)["Location"] == _url(SIGMUND, "se-over")
 
 
 def test_the_warning_names_several(client, seeded):
@@ -396,7 +397,7 @@ def test_note_200_and_201(client, seeded, length, kept):
     draft = _draft(response)
     assert note not in response.cookies[COOKIE_NAME].value
     if kept:
-        assert response["Location"] == _url(SIGMUND, "fjelltur")
+        assert response["Location"] == _url(SIGMUND, "se-over")
         assert draft["alg"][str(bestemor)]["t"] == note
         assert draft["long"] == []
         return
@@ -418,7 +419,7 @@ def test_note_200_and_201(client, seeded, length, kept):
     assert f'aria-describedby="note_{bestemor}_hint note_{bestemor}_error"' in textarea
     # The next allergies write clears the marker.
     response = _post(client, {f"note_{bestemor}": "kort"})
-    assert response["Location"] == _url(SIGMUND, "fjelltur")
+    assert response["Location"] == _url(SIGMUND, "se-over")
     assert _draft(response)["long"] == []
 
 
@@ -426,7 +427,7 @@ def test_whitespace_note(client, seeded):
     """FR-25: a note of spaces is stored as nothing."""
     _, bestemor = _sigmund_to_allergies(client)
     response = _post(client, {f"note_{bestemor}": "   "})
-    assert response["Location"] == _url(SIGMUND, "fjelltur")
+    assert response["Location"] == _url(SIGMUND, "se-over")
     assert _draft(response)["alg"] == {}
 
 
@@ -443,7 +444,7 @@ def test_forged_values_are_ignored(client, seeded):
             f"attendance_{leone}": "no",
         },
     )
-    client.post(_url(ARILD, "dager"), {"whole": "yes"})
+    client.post(_url(ARILD, "dager"), {"whole": "weekend"})
     client.post(
         _url(ARILD, "overnatting"),
         {f"overnight_{guest_id}": "no" for guest_id in (arild, marie, filippa)},
@@ -461,7 +462,7 @@ def test_forged_values_are_ignored(client, seeded):
         },
         ARILD,
     )
-    assert response["Location"] == _url(ARILD, "fjelltur")
+    assert response["Location"] == _url(ARILD, "se-over")
     draft = _draft(response)
     assert draft["alg"] == {str(marie): {"c": ["nuts"], "n": False, "t": ""}}
     assert draft["cons"] == {}
@@ -521,7 +522,7 @@ def test_bytt_moves_the_confirmation_and_reopens_the_step(client, seeded):
     groups = _person_groups(html)
     assert "Jeg bekrefter at Sigmund vet om dette og er enig" in page_text(groups[0])
     assert "Jeg bekrefter" not in groups[1]
-    assert client.get(_url(SIGMUND, "fjelltur"))["Location"] == _url(SIGMUND, "allergier")
+    assert client.get(_url(SIGMUND, "se-over"))["Location"] == _url(SIGMUND, "allergier")
 
 
 def test_csrf_failure_keeps_what_was_posted(seeded):
@@ -565,7 +566,7 @@ def test_a_format_3_draft_is_deleted(client, seeded):
             "resp": sigmund,
             "att": {str(sigmund): True, str(bestemor): True},
             "done": ["who", "days", "overnight", "meals"],
-            "whole": True,
+            "whole": "weekend",
             "days": {},
             "night": {str(sigmund): False, str(bestemor): False},
             "meals": {},
@@ -610,7 +611,7 @@ def test_the_walk_writes_nothing_and_is_never_cached(client, seeded):
     requests = [
         ("get", _url(SIGMUND), {}),
         ("post", _url(SIGMUND), {f"attendance_{sigmund}": "yes", f"attendance_{bestemor}": "yes"}),
-        ("post", _url(SIGMUND, "dager"), {"whole": "yes"}),
+        ("post", _url(SIGMUND, "dager"), {"whole": "weekend"}),
         (
             "post",
             _url(SIGMUND, "overnatting"),

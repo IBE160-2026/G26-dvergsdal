@@ -26,7 +26,7 @@ from wedding.models import (
 )
 from wedding.rules.allergies import ALLERGY_KEYS, AllergyEntry
 from wedding.rules.answer import Answer
-from wedding.rules.days import DAY_KEYS, MEAL_KEYS
+from wedding.rules.days import MEAL_KEYS, PICK, THURSDAY, WEEKEND_KEYS
 from wedding.rules.households import household_names
 from wedding.rules.money import household_total
 from wedding.rules.payments import PaymentPosition
@@ -76,13 +76,13 @@ def guest_facts() -> tuple[GuestFacts, ...]:
                 answered=household_id in answered,
                 coming=row.coming if row else None,
                 days=(
-                    frozenset(key for key in DAY_KEYS if getattr(row, _DAY_FIELDS[key]))
+                    frozenset(key for key in WEEKEND_KEYS if getattr(row, _DAY_FIELDS[key]))
                     if row
                     else frozenset()
                 ),
+                thursday=bool(row and row.thursday),
                 cabin=bool(row and row.cabin),
                 meals=frozenset(meal for meal in MEAL_KEYS if row and getattr(row, meal)),
-                hike=row.hike if row else "",
                 allergy=allergies.get(guest_id),
                 consent=consent.get(guest_id),
             )
@@ -108,8 +108,11 @@ def household_totals(facts: Sequence[GuestFacts], prices: Mapping[str, int]) -> 
             attendance={
                 guest.guest_id: guest.coming for guest in guests if guest.coming is not None
             },
-            whole=False,
-            days={guest.guest_id: sorted(guest.days) for guest in coming},
+            whole=PICK,
+            days={
+                guest.guest_id: sorted(guest.days | ({THURSDAY} if guest.thursday else set()))
+                for guest in coming
+            },
             night={guest.guest_id: guest.cabin for guest in coming},
             meals={guest.guest_id: sorted(guest.meals) for guest in coming},
         )
