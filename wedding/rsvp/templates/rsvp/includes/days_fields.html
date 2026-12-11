@@ -55,7 +55,7 @@ choice group, which has no legend), `aria-describedby` and `aria-invalid`.
      data-day-groups
      id="dagene-per-person"
      {% if not show_groups %}hidden{% endif %}>
-    <h2 class="day-groups__heading" id="{{ groups_anchor }}">Velg dagene for hver person</h2>
+    <h2 class="day-groups__heading" id="{{ groups_anchor }}">{{ groups_heading }}</h2>
     <input type="hidden"
            name="{{ groups_field }}"
            value="{{ groups_shown }}"

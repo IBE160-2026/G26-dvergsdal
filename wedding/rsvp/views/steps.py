@@ -72,6 +72,7 @@ from wedding.rsvp.views.common import (
 from wedding.rsvp.views.draft_offer import _answer_offer, _render_offer
 from wedding.rsvp.views.send import _render_check, _send, _submission
 from wedding.rsvp.withdrawal import clear_withdrawn_allergies
+from wedding.rules.households import speaks_to_one
 from wedding.selectors import withdrawn_guest_ids_since
 
 
@@ -188,6 +189,7 @@ def _which_days(
             days=draft.days,
             show_groups=draft.whole == PICK,
             show_errors=ERRORS_QUERY in request.GET,
+            to_one=speaks_to_one(len(members)),
         )
         response = _render_step(
             request,
@@ -312,6 +314,7 @@ def _paid_step(
                 night=draft.night,
                 prices=prices,
                 show_errors=ERRORS_QUERY in request.GET,
+                to_one=speaks_to_one(len(members)),
             )
         else:
             fields = meals_fields(coming, present=present, meals=draft.meals, prices=prices)
@@ -695,6 +698,7 @@ def render_after_csrf_failure(
                 days=form.posted_days(),
                 show_groups=whole == PICK,
                 show_errors=False,
+                to_one=speaks_to_one(len(members)),
             )
         elif step in PAID_STEPS:
             merged = _with_posted(request, draft, members, step)
@@ -702,7 +706,12 @@ def render_after_csrf_failure(
             present = present_days(_answer(merged, members))
             if step == "overnight":
                 fields, _ = overnight_fields(
-                    coming, present=present, night=merged.night, prices=prices, show_errors=False
+                    coming,
+                    present=present,
+                    night=merged.night,
+                    prices=prices,
+                    show_errors=False,
+                    to_one=speaks_to_one(len(members)),
                 )
             else:
                 fields = meals_fields(coming, present=present, meals=merged.meals, prices=prices)

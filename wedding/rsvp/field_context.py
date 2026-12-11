@@ -8,6 +8,7 @@ from wedding.rsvp.forms import (
     GROUPS_SHOWN,
     NO,
     WHOLE_CHOICES,
+    WHOLE_CHOICES_TO_ONE,
     WHOLE_FIELD,
     YES,
     AllergiesForm,
@@ -88,19 +89,19 @@ def days_fields(
     days: dict[int, list[str]],
     show_groups: bool,
     show_errors: bool,
+    to_one: bool = False,
 ) -> tuple[dict[str, object], list[dict[str, str]]]:
     """FR-14, FR-22, FR-70: step 2's three choices, day groups and errors.
+
+    `to_one` (UX-DR51) gives the «du» form for a household of one.
 
     Round five 2b: the day groups are always on the page, so rsvp-days.js can show
     them at once on the third choice; `show_groups` says whether the server shows
     them (the template hides and disables them otherwise, so nothing in them is sent).
     """
     whole_error = DaysForm.WHOLE_ERROR if show_errors and whole is None else ""
-    errors = (
-        [{"target": f"{WHOLE_FIELD}_{DAY_CHOICES[0]}", "text": DaysForm.WHOLE_SUMMARY}]
-        if whole_error
-        else []
-    )
+    summary = DaysForm.WHOLE_SUMMARY_TO_ONE if to_one else DaysForm.WHOLE_SUMMARY
+    errors = [{"target": f"{WHOLE_FIELD}_{DAY_CHOICES[0]}", "text": summary}] if whole_error else []
     groups = []
     for guest_id, name in coming:
         field = days_field(guest_id)
@@ -122,7 +123,8 @@ def days_fields(
     fields = {
         "whole_field": WHOLE_FIELD,
         "whole_value": whole or "",
-        "whole_choices": WHOLE_CHOICES,
+        "whole_choices": WHOLE_CHOICES_TO_ONE if to_one else WHOLE_CHOICES,
+        "groups_heading": "Velg dagene" if to_one else "Velg dagene for hver person",
         "pick_value": PICK,
         "whole_error": whole_error,
         "groups_anchor": DAY_GROUPS_ANCHOR,
@@ -141,8 +143,12 @@ def overnight_fields(
     night: dict[int, bool],
     prices: Prices,
     show_errors: bool,
+    to_one: bool = False,
 ) -> tuple[dict[str, object], list[dict[str, str]]]:
-    """FR-16, FR-22, FR-32, FR-70: step 3's groups, price, and errors."""
+    """FR-16, FR-22, FR-32, FR-70: step 3's groups, price, and errors.
+
+    `to_one` (UX-DR51) gives the «du» form of the notes for a household of one.
+    """
     groups, errors = [], []
     for guest_id, name in coming:
         field = overnight_field(guest_id)
@@ -170,9 +176,11 @@ def overnight_fields(
         "price_unit": OvernightForm.PRICE_UNIT,
         "cabin_price": prices[CABIN],
         "choices": OvernightForm.choices(prices[CABIN]),
-        "elsewhere_text": OvernightForm.ELSEWHERE_TEXT,
+        "elsewhere_text": (
+            OvernightForm.ELSEWHERE_TEXT_TO_ONE if to_one else OvernightForm.ELSEWHERE_TEXT
+        ),
         "thursday_text": (
-            OvernightForm.THURSDAY_TEXT
+            (OvernightForm.THURSDAY_TEXT_TO_ONE if to_one else OvernightForm.THURSDAY_TEXT)
             if any("thu" in present[guest_id] for guest_id, _ in coming)
             else ""
         ),

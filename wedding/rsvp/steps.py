@@ -62,6 +62,7 @@ STEPS = {
             "Dager",
             "Hvilke dager skal dere være med?",
             "rsvp/includes/days_fields.html",
+            question_to_one="Hvilke dager skal du være med?",
         ),
         # Round five 2a (Rikke, 2026-12-09): «Skal du/dere bo på Hardingasete?»
         # replaced «Hvem skal overnatte på Hardingasete?».
