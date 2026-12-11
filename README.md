@@ -83,6 +83,8 @@ Terminalen der serveren kjører, viser `/[code]/` i stedet for lenkekoden, for e
 
 Logg inn med dem på <http://127.0.0.1:8000/admin/logg-inn/> (se [Admin](#admin)).
 
+Eva svarer «… og vi ønsker å komme tidligere», så hun kommer torsdag til søndag og står i «Kommer torsdag» på admin-forsiden.
+
 `seed.toml` inneholder svar, allergier, samtykker, Synnes tilbaketrekking, betalingsrapporter og registrerte betalinger. Seed-kommandoen bruker de samme tjenestene som appen. Fasiten er regnet ut for hånd, og commit-meldingen forklarer hvordan den ble kontrollert. [Fasit](wedding/fixtures/expected.toml)
 
 ## Demo på nett
@@ -120,14 +122,15 @@ uv run manage.py create_admin <brukernavn> --role helper
 
 ## Svarskjemaet
 
-Fyll inn testdata og start serveren (se [Testdata](#testdata)), åpne en testlenke, for eksempel <http://127.0.0.1:8000/test-sigmund0000000000/>, og trykk «Svar på invitasjonen» nederst i svarfeltet. Skjemaet åpnes på `/<kode>/svar/`. «Bytt» (i husstander med flere enn én person) endrer hvem som svarer. Skjemaet har opptil seks steg og en oppsummering; et steg som ikke gjelder noen i husstanden, hoppes over, og «Steg n av m» teller bare stegene som gjelder:
+Fyll inn testdata og start serveren (se [Testdata](#testdata)), åpne en testlenke, for eksempel <http://127.0.0.1:8000/test-sigmund0000000000/>, og trykk «Svar på invitasjonen» nederst i svarfeltet. Skjemaet åpnes på `/<kode>/svar/`. «Bytt» (i husstander med flere enn én person) endrer hvem som svarer. Skjemaet har opptil fem steg og en oppsummering; et steg som ikke gjelder noen i husstanden, hoppes over, og «Steg n av m» teller bare stegene som gjelder:
 
 1. «Hvem kommer?» (story 2.1): «Kommer» eller «Kommer ikke» for hver person. Kommer ingen, går «Fortsett» rett til «Se over svaret».
-2. «Er alle som kommer, med hele helgen?» (story 2.2): med «Nei» velger hver person dagene sine, og dagene må komme etter hverandre. «Se programmet» viser programmet i et vindu over skjemaet (runde fem 2a).
+2. «Hvilke dager skal dere være med?» (story 2.2, runde fem 2b): hele bryllupshelgen (fredag–søndag), hele helgen og komme tidligere (torsdag–søndag), eller dager for hver person. Med det siste valget vises torsdag, fredag, lørdag og søndag for hver person med en gang (uten JavaScript etter «Fortsett»). Torsdag kan velges fritt og koster ingenting, men fredag og søndag uten lørdag går ikke. «Se programmet» viser programmet i et vindu over skjemaet (runde fem 2a).
 3. «Skal du bo på Hardingasete?», eller «Skal dere …» når flere er invitert (story 2.3, runde fem 2a): et rom hele helgen for dem som er med mer enn én dag. «Praktisk informasjon om Hardingasete» viser teksten fra «Praktisk» i et vindu. Hoppes over når ingen kan overnatte.
 4. «Hvilke måltider skal vi bestille?» (story 2.3): bare måltidene hver person kan få ut fra dagene sine, og hoppes over når ingen kan få et måltid. Steg 3 og 4 viser «Totalt for husstanden», alltid regnet ut på serveren; med JavaScript oppdateres summen mens gjesten velger, via `POST /<kode>/svar/sum/?steg=<steg>`, som ikke lagrer noe.
 5. «Allergier og matbehov» (valgfritt, story 2.4 og 2.6b): opplysningene lagres bare når gjesten svarer «Ja» til samtykket, og den som svarer for andre, må bekrefte at de er enige. «Les mer om personvern» viser personvernteksten i et vindu.
-6. «Hvem blir med på fjellturen fredag?» (story 2.5): hoppes over når ingen er med fredag.
+
+Fjellturen fredag var steg 6 til runde fem 2b; nå står den bare i programmet.
 
 På det siste steget før oppsummeringen heter «Fortsett» «Se over svarene». Vinduene lukkes med «Lukk» (×), Esc eller et trykk utenfor. Uten JavaScript åpner de to første knappene siden i en ny fane, og «Les mer om personvern» tar vare på steget og går til personvernsiden.
 

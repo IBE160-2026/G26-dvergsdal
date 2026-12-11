@@ -287,7 +287,7 @@ The RSVP deadline has passed, and Hardingasete needs the final numbers soon.
    - who does *not* stay overnight, and the number of beds
    - the count per meal and per allergy category, and how many coming guests haven't answered the allergy question
    - how many households have paid, part paid, not paid, have nothing to pay, or are owed a refund
-   - interest in the Friday hike, with "maybe" shown separately
+   - who comes on Thursday, with the names
 3. **She trusts the numbers** because every count opens the people behind it. When she taps "12 for Friday dinner", she sees who the 12 are. She can also open the full overview of every household, person and answer, and count for herself.
 4. **"Not answered" is clear**, with names and contact details. Rikke contacts them herself. *(2027: she adds a dated note to the household, for example "Contacted 12.01".)*
 5. **She types the numbers into an email to Hardingasete**: meals, guests, beds, and allergies with names and counts. *(If time: a printer-friendly page with exactly what Hardingasete needs.)* Outside the site, the couple decides who sleeps in which cabin.
@@ -340,10 +340,10 @@ Some Vipps payments and bank transfers have come in.
 
 - **FR-12** The form shows "I am [name]", already set to the link's owner. The respondent can switch to another member of the household. The choice records who answered. [C6, UJ-1]
 - **FR-13** The form goes step by step, with one clear task per step, a visible Back link and a sign of how far the respondent has come. FR-14 sets the first two steps, and the UX phase sets the order of the rest. [D9]
-- **FR-14** The first step asks who in the household is coming: each person is marked "Coming" or "Not coming", and nothing is chosen in advance. The next step asks whether everyone who is coming is there the whole weekend, Friday to Sunday. Answering "No" lets the respondent choose the days for each person; a person's days must follow each other (one day, Friday–Saturday, Saturday–Sunday or all three), so Friday and Sunday without Saturday is not possible. [UJ-2, D1, review, Rikke 2026-11-16]
+- **FR-14** The first step asks who in the household is coming: each person is marked "Coming" or "Not coming", and nothing is chosen in advance. The next step asks which days they come, with three choices: everyone the whole wedding weekend, Friday to Sunday; everyone the whole weekend and coming earlier, Thursday to Sunday; or the days chosen for each person. Choosing days per person shows a box for Thursday, Friday, Saturday and Sunday for each person at once (with JavaScript; without it, «Fortsett» shows them). Friday and Sunday without Saturday is not possible. Thursday is free: it can be chosen with any days, or alone, but has no price, no cabin booking and does not change what "the whole weekend" means for the cabin and the meals. [UJ-2, D1, review, Rikke 2026-11-16, Rikke 2026-12-09]
 - **FR-15** Later steps only ask about people who are coming, and only for the days they are there. A meal is offered only on days the person is present, and Saturday breakfast only to those present on both Friday and Saturday. [UJ-2]
 - **FR-16** For each person who is coming, the respondent answers yes or no to staying overnight. The form states clearly that a cabin is booked for the whole weekend and that both nights are paid, even if the guest sleeps there only one night. *Changed 2026-12-09, round five 2a (Rikke): the question is «Skal du/dere bo på Hardingasete?», the form says the rooms are booked («Rommene bookes») for the whole weekend, and a button opens Praktisk's «Hardingasete og hyttene» as a pop-up.* [D1, UJ-2]
-- **FR-17** Each person present on Friday is asked about the Friday mountain hike: yes, no or maybe. Others are not asked. [brief]
+- **FR-17** ~~Each person present on Friday is asked about the Friday mountain hike: yes, no or maybe. Others are not asked.~~ **Removed 2026-12-09** (round five 2b, Rikke): the hike is only told about in the programme's sheet for those who come early (FR-9), so the form, the summaries and the admin no longer ask about or count it. [brief]
 - **FR-18** ~~Expected arrival is optional and asked per person who is coming, with fixed choices including "Don't know". There are no time pickers.~~ **Removed 2026-11-11** in the UX work: the days each guest chooses (FR-14) already tell the couple when they arrive, so a separate arrival question adds a step without new information. [D11, UX memlog]
 - **FR-19** "Read more" inside a step (the programme on the days step, Hardingasete and the cabins on the overnight step, the privacy text on the allergy step) opens as a pop-up over the step that the respondent closes again, so the respondent never leaves the form. Without JavaScript it opens the page in a new tab (the privacy button saves the step and opens the privacy page). [UJ-1] *(Changed 2026-12-09, round five 2a, Rikke: pop-ups instead of opening in place.)*
 - **FR-20** Leaving the form before sending shows a warning that the answer is not sent yet. [UJ-1]
@@ -388,7 +388,7 @@ Some Vipps payments and bank transfers have come in.
 - **FR-39** A household is marked "Changed" when a guest or the couple changes a sent answer, or when allergy consent is withdrawn. The first answer and "I have paid" reports don't count as changes. [UJ-2, review]
 - **FR-40** The full history of each household's changes (who changed what, and when) is kept. For allergies, it records only that the information changed, never the content. [UJ-2, review] **[2027]**
 - **FR-41** The RSVP deadline is a date: guests can answer until 23:59 Norwegian time that day. It is shown with weekday, date and time next to the RSVP button and in the household's status. All times on the site are Norwegian time. [D4, review]
-- **FR-42** After the deadline, guests can no longer change who is coming, days, meals, overnight stay, the hike or allergies. [D5, UJ-3]
+- **FR-42** After the deadline, guests can no longer change who is coming, days, meals, overnight stay or allergies. [D5, UJ-3]
   - The button says "See answer". The page explains that the deadline has passed and shows how to reach Rikke and Valdemar.
   - Payment information, "I have paid", the information pages and consent withdrawal still work.
   - Households that never answered see the same message.
@@ -425,7 +425,7 @@ Some Vipps payments and bank transfers have come in.
   - the count per meal (FR-73) and per allergy category;
   - how many guests who are coming haven't answered the allergy question;
   - the number of households in each payment status (FR-60);
-  - interest in the hike, with "maybe" shown separately from "coming" (UX decision 2026-11-11).
+  - who comes on Thursday, with the count and the names (round five 2b, 2026-12-09; it replaced the hike interest).
 - **FR-55** Every count opens a list of the people behind it. [UJ-4]
 - **FR-56** At the very top of the admin home page, visible without scrolling, "Needs attention" lists (and says so when the list is empty): [UJ-4, UJ-5, UX memlog]
   - households that haven't answered;
@@ -530,7 +530,7 @@ The text on the information pages lives in the code in v1, so changing it means 
   |---|---|---|---|
   | Names, households and links | Inviting guests and collecting answers | Legitimate interest | The couple and helpers |
   | Phone numbers and email addresses entered by the couple | Following up guests | Legitimate interest | The couple and helpers |
-  | Answers: attendance, days, meals, overnight stay, hike | Planning the weekend and giving numbers to Hardingasete | Legitimate interest | The couple and helpers; numbers go to Hardingasete |
+  | Answers: attendance, days, meals, overnight stay | Planning the weekend and giving numbers to Hardingasete | Legitimate interest | The couple and helpers; numbers go to Hardingasete |
   | Allergies and dietary needs, including "No allergies or dietary needs" | Safe food from Hardingasete's kitchen | Explicit consent (GDPR Art. 9(2)(a)) | The couple and helpers; names and allergies go to Hardingasete's kitchen |
   | Consent records | Showing that consent was given | Legal obligation to prove consent (Art. 7(1)) | The couple |
   | Payments and "I have paid" reports | Keeping track of money | Legitimate interest | The couple and helpers |
@@ -675,3 +675,4 @@ Decided during the PRD on 2026-11-07. Each change is logged in `.memlog.md`.
 | 2026-12-04 | DW-37 ([placeholder guard](../../../implementation-artifacts/spec-7-4-placeholder-guard-and-4-4-first-member.md)): a test now stops any editorial placeholder on a guest page except these approved ones. Vår historie: «[stilling]» (Rikke, 2026-11-23: her job title is not decided before hand-in). Program: «[tid]», «[turmål og møtested]». Praktisk informasjon: «[adresse]», «[antall minutter]», «[antall timer]», «[antrekk]», «[kollektivtransport og eventuell skyss]», «[parkeringsinformasjon]», «[rute]», «[tid]», «[transport til og fra kirka]», «[turmål]», «[veibeskrivelse]» (Rikke, 2026-11-29). Each is removed from the test's list when its fact is filled in. |
 | 2026-12-09 | Round five, part 1 ([spec](../../../implementation-artifacts/spec-runde-fem-innhold.md)), Rikke: FR-9 no longer lists the hike and the rebus in the programme; the hike is told about in a closed sheet for those who want to come early, above Friday, which also says Thursday 25 May is a public holiday and that nobody is expected to come early. The programme has Rikke's times, and the wedding is at 14.00, so «[tid]» and «[turmål og møtested]» are gone from the programme and «[tid]» from Praktisk informasjon, and left the placeholder test's list. |
 | 2026-12-09 | Round five, part 2a ([spec](../../../implementation-artifacts/spec-runde-fem-skjema-tekst.md)), Rikke: FR-16 (the overnight question and «Rommene bookes»), FR-19 (read more as pop-ups), FR-26 (the shorter consent text, the rest in the privacy pop-up) and FR-32 (the pay note on the meals step only). |
+| 2026-12-09 | Round five, part 2b ([spec](../../../implementation-artifacts/spec-runde-fem-dager.md)), Rikke: FR-14 has three day choices («hele bryllupshelgen», the same «og vi ønsker å komme tidligere», or days per person shown at once), and Thursday 25 May as a free day with no price or booking. FR-17 (the hike question) is removed, since the hike is only told about in the programme; FR-42, FR-54, UJ-4 and the data table no longer mention it, and FR-54 counts who comes on Thursday instead. |
