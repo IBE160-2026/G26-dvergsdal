@@ -320,7 +320,7 @@ Kjør aldri `seed_testdata` med adressen til den ekte databasen. Kommandoen stop
 │   ├── fonts/                Imperial Script og EB Garamond som WOFF2, med lisens og README
 │   └── img/                  Rikkes bilder (blomster, eikeramme, blonderamme, treknapp, treskilt, illustrasjon, foto, ikoner), med README
 ├── tests/                    pytest-testene, én fil per område (for eksempel test_admin_payments.py, test_consent_withdrawal.py og test_guest_moves.py). test_expected_results.py sjekker tallene mot fasiten, og test_architecture_imports.py passer på at modulene ikke importerer hverandre på tvers
-├── tools/                    Hjelpeskript for utviklere: prepare_images.py lager bildene i static/img/
+├── tools/                    Hjelpeskript for utviklere: prepare_images.py lager bildene i static/img/, text_pixel_check.py sammenligner skjermbilder av sidene før og etter en endring
 ├── docs/                     Referansestoff: sensorveiledningen og manuell testplan
 ├── .docs/                    Det som lages underveis: planlegging og implementering (BMAD)
 ├── .logs/rikke/              Logg over KI-økter og issues.md med åpne punkter
