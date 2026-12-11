@@ -242,6 +242,23 @@ def test_one_day_with_thursday_is_blocked(client, seeded, filippa_days, named):
     assert f"og Filippa kommer bare {named}. Velg «Nei»" in page_text(group)
 
 
+THURSDAY_NOTE = (
+    "Natten fra torsdag til fredag er ikke med her, "
+    "men vi hjelper dere gjerne med å finne overnatting."
+)
+
+
+def test_thursday_note_only_when_someone_comes_thursday(client, seeded):
+    """Round five 2b review: the choice-2 household is told Thursday night is not
+    booked here; a Friday-to-Sunday household is not."""
+    _sigmund_to_overnight(client)
+    assert THURSDAY_NOTE not in page_text(client.get(_url(SIGMUND, "overnatting")).content.decode())
+    response = client.post(_url(SIGMUND, "dager"), {"whole": "early"})
+    assert response["Location"] == _url(SIGMUND, "overnatting")
+    html = client.get(response["Location"]).content.decode()
+    assert f'<p class="form-note">{THURSDAY_NOTE}</p>' in html
+
+
 def test_meals(client, seeded):
     """FR-15, FR-33: Sigmund all three, bestemor Sunday breakfast plus a forged key:
     on to allergies, total 3 000 + 860 + 260 = 4 120 kr."""

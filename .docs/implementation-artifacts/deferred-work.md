@@ -812,5 +812,6 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   summary: `static/js/rsvp-days.js` (show the per-person days on choice 3, hide and disable them on 1 and 2) has no automated test; only MT-150's `dager-sjekk.py` runs it.
   evidence: Verification-gap and blind reviews (2026-12-11). Same gap as `rsvp-info-dialog.js` in 2a; the server drops days posted with choice 1 or 2, so a broken script degrades to the «Fortsett» round trip.
 - source_spec: `.docs/implementation-artifacts/spec-runde-fem-dager.md`
+  resolved: 2026-12-11, Rikke: «Skriv en bra setning du». The overnight step shows «Natten fra torsdag til fredag er ikke med her, men vi hjelper dere gjerne med å finne overnatting.» when someone comes Thursday (branch feature/torsdag-overnatting).
   summary: Households that pick choice 2 (or tick Thursday) are not told in the form that Thursday night is not booked through the form; only the programme's «komme tidligere» sheet says the couple will help find lodging.
   evidence: Blind review (2026-12-11). The overnight step says «Rommene bookes for hele helgen, fra fredag 26. mai …». Any new line is new wording, so it waits for Rikke's choice.

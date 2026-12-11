@@ -266,6 +266,12 @@ class OvernightForm(forms.Form):
     ELSEWHERE_TEXT = (
         "Dere kan også bo et annet sted, for eksempel på et hotell i nærheten. Velg da «Nei» her."
     )
+    # Round five 2b review (2026-12-11): shown only when someone comes Thursday; Rikke
+    # asked Claude to write it ("Skriv en bra setning du").
+    THURSDAY_TEXT = (
+        "Natten fra torsdag til fredag er ikke med her, "
+        "men vi hjelper dere gjerne med å finne overnatting."
+    )
 
     def __init__(self, coming: list[tuple[int, str]], *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)

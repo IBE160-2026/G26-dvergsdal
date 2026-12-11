@@ -171,6 +171,11 @@ def overnight_fields(
         "cabin_price": prices[CABIN],
         "choices": OvernightForm.choices(prices[CABIN]),
         "elsewhere_text": OvernightForm.ELSEWHERE_TEXT,
+        "thursday_text": (
+            OvernightForm.THURSDAY_TEXT
+            if any("thu" in present[guest_id] for guest_id, _ in coming)
+            else ""
+        ),
         # FR-32: Rikke struck only the paying sentence; a free room still says so.
         "free_note": "" if prices[CABIN] else FREE_NOTE,
         "groups": groups,
