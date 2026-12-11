@@ -5,7 +5,8 @@ the story's I/O matrix for `/<code>/`: two, one and four invited, an unsafe
 name, the deadline, the phones, and no writes over HTTP (FR-3, also for the
 three info pages). Besides: the order of the sections and of the hero, one
 `h1`, the «Les mer» links and their accessible names, each seeded household
-seeing only its own names, exactly the planned images and no script. Unknown
+seeing only its own names, exactly the planned images and no script but the
+envelope's (its markup is in test_envelope.py). Unknown
 codes are in test_private_invitation.py and test_info_pages.py, the headers
 and link previews in test_guest_privacy.py. How the page looks and behaves in
 a browser is MT-11 to MT-14 in docs/manual-test-plan.md.
@@ -230,7 +231,9 @@ def test_hero_has_no_seal_and_gypsophila_in_two_corners(client, seeded):
     html = _page(client, SIGMUND)
     hero = html[html.index('class="paper-sheet hero"') : html.index('class="lead-in"')]
     assert "hero__seal" not in html
-    assert "segl" not in html
+    assert "segl" not in hero
+    # The seal is only on the envelope, drawn by the stylesheet (test_envelope.py).
+    assert "<img" not in html[: html.index('class="paper-sheet hero"')]
     corners = re.findall(
         r'<img class="hero__corner hero__corner--(\w+)"\s+src="/static/img/([\w-]+\.png)"\s+alt=""',
         hero,
@@ -328,14 +331,18 @@ def test_rsvp_sheet_is_the_jump_target(client, seeded):
 def test_rsvp_sheet_links_to_the_form(client, seeded, code):
     """FR-12, FR-14, UX-DR7 (Story 2.1): every household's RSVP sheet ends with the
     primary link «Svar på invitasjonen» to its own `/<code>/svar/`, after the
-    deadline line. It is a link, not a button: opening the form posts nothing."""
+    deadline line. It is a link, not a button: opening the form posts nothing.
+    The page's one button is the envelope (test_envelope.py)."""
     html = _page(client, code)
     rsvp = html[html.index('<section class="paper-sheet rsvp"') : html.index("</main>")]
     link = f'<a class="button" href="/{code}/svar/">Svar på invitasjonen</a>'
     assert link in rsvp
     assert rsvp.index('class="rsvp__deadline"') < rsvp.index(link)
     assert html.count("/svar/") == 1
-    assert "<button" not in html
+    assert re.findall(r"<button\b[^>]*>", html) == [
+        '<button class="envelope" type="button" aria-label="Åpne invitasjonen">'
+    ]
+    assert "<form" not in html
 
 
 def test_images_are_exactly_the_front_page_set(client, seeded):
@@ -355,11 +362,17 @@ def test_images_are_exactly_the_front_page_set(client, seeded):
         assert lazy == (match.start() > below_hero), match.group(0)
 
 
-def test_no_script_no_form_and_only_our_own_host(client, seeded, assert_loads_only_own_host):
-    """AD-15, Story 1.5: no JavaScript, no CSRF token (so no cookie), and every
+def test_no_script_but_the_envelope_no_form_and_only_our_own_host(
+    client, seeded, assert_loads_only_own_host
+):
+    """AD-15, Story 1.5, AD-21: no JavaScript but the envelope's two files
+    (spec-konvolutt-apning.md), no CSRF token (so no cookie), and every
     absolute address is our own host (`tel:` links reach no site)."""
     html = _page(client, SIGMUND)
-    assert "<script" not in html
+    assert re.findall(r"<script\b[^>]*>", html) == [
+        '<script src="/static/js/envelope-gate.js">',
+        '<script src="/static/js/envelope.js" defer>',
+    ]
     assert "csrfmiddlewaretoken" not in html
     assert_loads_only_own_host(html)
 

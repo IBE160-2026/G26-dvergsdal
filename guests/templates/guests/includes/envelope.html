@@ -1,0 +1,98 @@
+{% comment %}
+The envelope cover on the guest front page (spec-konvolutt-apning.md, part B of
+spec-konvolutt-og-nye-farger.md, decisions 1–5, R2 and R6; DESIGN.md ›
+Envelope reveal; approved in .working/konvolutt-14-gyllen.html).
+
+Watercolour 15 under a dark scrim, «Du er invitert!» above the envelope and the
+hint below it. The envelope is a `<button>` named «Åpne invitasjonen», drawn in
+SVG after Rikke's picture 16 in the deep green #2F3D27 and its shades (R2),
+with the bronze seal (egne bilder 17) on the flap, so it turns with the flap
+(decision 3). The pocket `.envelope__window` holds the card that
+static/js/envelope.js fills with a copy of the hero sheet when the guest taps.
+
+The cover is `display: none` unless static/js/envelope-gate.js has put
+`has-envelope` on `<html>` (first visit, storage, motion allowed), so without
+JavaScript, on a later visit or with reduced motion, the page is as before and
+the cover's background and seal are never fetched (site.css › Envelope). It
+comes first in the page, before the nav bar, so it is painted from the first
+frame and is the first thing Tab reaches; the invitation stays in the page
+under it.
+{% endcomment %}
+<div class="envelope-cover" data-envelope>
+    <div class="envelope-cover__inner">
+        <p class="envelope-cover__title envelope-cover__fade">Du er invitert!</p>
+        <button class="envelope" type="button" aria-label="Åpne invitasjonen">
+            <svg class="paper-filters" aria-hidden="true" focusable="false">
+                <filter id="envelope-paper" x="-3%" y="-3%" width="106%" height="106%" color-interpolation-filters="sRGB">
+                <feGaussianBlur in="SourceGraphic" stdDeviation="0.7" result="soft" />
+                <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="4" result="fine" />
+                <feTurbulence type="fractalNoise" baseFrequency="0.04 0.35" numOctaves="2" seed="2" result="fibre" />
+                <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="3" seed="9" result="cloud" />
+                <feComposite in="fine" in2="fibre" operator="arithmetic" k2="0.35" k3="0.65" result="n1" />
+                <feComposite in="n1" in2="cloud" operator="arithmetic" k2="0.85" k3="0.15" result="noise" />
+                <feColorMatrix in="noise" type="saturate" values="0" result="grey" />
+                <feComposite in="soft" in2="grey" operator="arithmetic" k2="1" k3="0.16" k4="-0.08" result="tex" />
+                <feComposite in="tex" in2="soft" operator="in" />
+                </filter>
+                <linearGradient id="envelope-light" x1="0" y1="0" x2="0.4" y2="1">
+                <stop offset="0" stop-color="#fff" stop-opacity="0.07" />
+                <stop offset="1" stop-color="#000" stop-opacity="0.08" />
+                </linearGradient>
+            </svg>
+            <span class="envelope__back">
+                <svg class="envelope__art"
+                     viewBox="0 0 750 510"
+                     preserveAspectRatio="none"
+                     aria-hidden="true"
+                     focusable="false">
+                    <g filter="url(#envelope-paper)">
+                    <rect width="750" height="510" rx="6" fill="#232E1D" />
+                    </g>
+                </svg>
+            </span>
+            <span class="envelope__window"><span class="envelope__card" aria-hidden="true"></span></span>
+            <span class="envelope__front">
+                <svg class="envelope__art"
+                     viewBox="0 0 750 510"
+                     preserveAspectRatio="none"
+                     aria-hidden="true"
+                     focusable="false">
+                    <g filter="url(#envelope-paper)">
+                    <path d="M0 6 Q0 0 8 2 L330 268 Q362 296 330 322 L6 508 Q0 510 0 500 Z" fill="#36462D" />
+                    <path d="M750 6 Q750 0 742 2 L420 268 Q388 296 420 322 L744 508 Q750 510 750 500 Z" fill="#26311F" />
+                    <path d="M2 510 L318 300 Q375 262 432 300 L748 510 Z" fill="#2A3723" />
+                    <path d="M2 510 L318 300 Q375 262 432 300 L748 510" fill="none" stroke="rgb(255 255 255 / 0.12)" stroke-width="2" />
+                    <path d="M0 0 H750 V510 H0 Z" fill="url(#envelope-light)" />
+                    </g>
+                </svg>
+            </span>
+            <span class="envelope__flap">
+                <span class="envelope__face">
+                    <svg class="envelope__art"
+                         viewBox="0 0 750 347"
+                         preserveAspectRatio="none"
+                         aria-hidden="true"
+                         focusable="false">
+                        <g filter="url(#envelope-paper)">
+                        <path d="M4 0 H746 Q752 2 744 14 L432 318 Q375 362 318 318 L6 14 Q-2 2 4 0 Z" fill="#2F3D27" />
+                        <path d="M744 14 L432 318 Q375 362 318 318 L6 14" fill="none" stroke="rgb(20 26 12 / 0.28)" stroke-width="3" />
+                        </g>
+                    </svg>
+                    <span class="envelope__seal"></span>
+                </span>
+                <span class="envelope__face envelope__face--inside">
+                    <svg class="envelope__art"
+                         viewBox="0 0 750 347"
+                         preserveAspectRatio="none"
+                         aria-hidden="true"
+                         focusable="false">
+                        <g filter="url(#envelope-paper)">
+                        <path d="M4 0 H746 Q752 2 744 14 L432 318 Q375 362 318 318 L6 14 Q-2 2 4 0 Z" fill="#2A3723" />
+                        </g>
+                    </svg>
+                </span>
+            </span>
+        </button>
+        <p class="envelope-cover__hint envelope-cover__fade">Trykk på konvolutten for å åpne invitasjonen</p>
+    </div>
+</div>

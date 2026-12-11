@@ -266,13 +266,16 @@ def test_outline_is_never_removed(path):
 
 @pytest.mark.parametrize("path", CSS_FILES, ids=lambda path: path.name)
 def test_nothing_moves_by_itself(path):
-    """UX-DR54: no transitions, and one moving thing only: the front page's scroll
-    hint. Rikke chose video E on 2026-12-06: a slow bob that goes on until the
-    guest scrolls, when the hint fades out between 40px and 160px (the «hide» of
-    WCAG 2.2.2). The fade is scroll-driven, so the page needs no script. Without
-    it the arrow bobs twice (under 5s) and stops. Both run only under
-    `prefers-reduced-motion: no-preference`; the bob is on the arrow and the fade
-    on the link, so neither replaces the other."""
+    """UX-DR54: one thing moves by itself, the front page's scroll hint, and one
+    moves when the guest taps it, the envelope on a first visit. Rikke chose
+    video E on 2026-12-06: a slow bob that goes on until the guest scrolls, when
+    the hint fades out between 40px and 160px (the «hide» of WCAG 2.2.2). The
+    fade is scroll-driven, so it needs no script. Without it the arrow bobs
+    twice (under 5s) and stops. The bob is on the arrow and the fade on the
+    link, so neither replaces the other. The envelope's transitions, named here
+    one by one, follow decision 5 of spec-konvolutt-og-nye-farger.md (the card's
+    flight into the hero's place is envelope.js's own animation). All of it
+    runs only under `prefers-reduced-motion: no-preference`."""
     css = _css(path)
     assert re.findall(r"@keyframes\s+([\w-]+)", css) == (
         ["scroll-hint-bob", "scroll-hint-fade"] if path.name == "site.css" else []
@@ -297,7 +300,25 @@ def test_nothing_moves_by_itself(path):
         ]
         assert "animation-timeline: scroll(root);" in _declarations(fade, ".scroll-hint")
         assert _declarations(fade, ".scroll-hint:focus-visible").split() == ["animation:", "none;"]
-        assert "transition" not in motion
+        transitions = [
+            (" ".join(rule.split()), value.strip())
+            for rule, body in _rules(motion)
+            for value in re.findall(r"(?<![-\w])transition\s*:([^;]+);", body)
+        ]
+        assert transitions == [
+            (".envelope", "transform 0.3s ease"),
+            (".envelope-cover__fade", "opacity 0.8s ease"),
+            (".envelope__flap", "transform 1.4s cubic-bezier(0.45, 0, 0.3, 1), z-index 0s 0.7s"),
+            (".is-rising .envelope__card", "transform 1.2s cubic-bezier(0.45, 0, 0.3, 1)"),
+            (
+                ".is-falling .envelope, .is-falling .envelope__card",
+                "transform 2.2s cubic-bezier(0.55, 0, 0.85, 0.5)",
+            ),
+            (".is-settling", "opacity 1.1s ease 0.1s"),
+        ]
+        assert "transform: translateY(-3px);" in _declarations(
+            motion, ".envelope-cover:not(.is-opening) .envelope:hover"
+        )
 
 
 @pytest.mark.parametrize("path", CSS_FILES, ids=lambda path: path.name)
@@ -465,8 +486,9 @@ def test_paper_sheet_draws_everything_on_a_layer_behind_the_content():
     texture and the edge-b3 filter sit on `::before` behind the content; the
     sheet itself is never filtered, so text and focus rings stay sharp. The only
     other filters are the photo and lace frames' drop shadows (DESIGN.md >
-    Elevation & Depth), which hold no text, and the wood plaque's drop shadow,
-    whose hover lightens the wood and its cream word together (round three)."""
+    Elevation & Depth), which hold no text, the wood plaque's drop shadow,
+    whose hover lightens the wood and its cream word together (round three),
+    and the envelope's shadow, on its back only (spec-konvolutt-apning.md)."""
     css = _css()
     sheet = _declarations(css, ".paper-sheet")
     assert "position: relative;" in sheet
@@ -500,6 +522,7 @@ def test_paper_sheet_draws_everything_on_a_layer_behind_the_content():
         ),
         ".photo-frame__frame": "drop-shadow(0 2px 3px rgba(10, 14, 6, 0.4))",
         ".lace-frame__lace": "drop-shadow(0 1px 1.5px rgba(10, 14, 6, 0.35))",
+        ".envelope__back": "drop-shadow(0 12px 20px rgb(20 26 12 / 50%))",
     }
 
 
@@ -1217,9 +1240,14 @@ def test_forced_colours_draw_the_timeline_line_and_dots_in_canvas_text():
 
 def test_imperial_script_only_for_the_names_and_the_signature():
     """UX-DR2, DESIGN.md > Typography: `var(--font-script)` is used by the hero
-    names and the signature on Vår historie, nowhere else."""
+    names, the signature on Vår historie and «Du er invitert!» over the envelope
+    (decision 1 of spec-konvolutt-og-nye-farger.md), nowhere else."""
     users = {rule for rule, body in _rules(_css()) if "var(--font-script)" in body}
-    assert users == {".display-names", ".story-sheet .story-sheet__signature"}
+    assert users == {
+        ".display-names",
+        ".story-sheet .story-sheet__signature",
+        ".envelope-cover__title",
+    }
 
 
 def test_visually_hidden_utility_exists():

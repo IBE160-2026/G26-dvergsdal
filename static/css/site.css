@@ -889,6 +889,212 @@ a:active {
   }
 }
 
+/* ---------- Envelope (spec-konvolutt-apning.md; DESIGN.md › Envelope reveal) ----------
+ * The cover over the front page on a first visit: watercolour 15 under a
+ * dark scrim, «Du er invitert!», the envelope and the hint (decision 1). It
+ * is display: none unless envelope-gate.js has put `has-envelope` on
+ * `<html>`, so its background and the seal are fetched only when it shows,
+ * and the page scrolls only once it is gone. The envelope is drawn in SVG
+ * (guests/includes/envelope.html) in the deep green #2F3D27 and its shades
+ * (R2), min(84vw, 380px) wide at 750 : 510 (decision 2). Only the envelope's
+ * own drawings (`.envelope__art`) fill their box, so the hero copy in the
+ * card keeps its 84 x 4 rules. The states (`is-opening`, `is-rising`,
+ * `is-falling`, `is-settling`) come from envelope.js; every transition sits
+ * in the reduced-motion block at the end, and the gate never shows the cover
+ * without it. */
+
+.envelope-cover {
+  display: none;
+}
+
+.has-envelope {
+  overflow: hidden;
+}
+
+.has-envelope .envelope-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #2F3D27 url("../img/konvolutt-bakgrunn.jpg") center / cover no-repeat;
+}
+
+/* Darker behind the words at the top and bottom, so cream reads on the pale
+ * watercolour (Rikke: the white text was hard to read). */
+.envelope-cover::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 70% 30% at 50% 30%, rgb(20 26 12 / 45%), transparent 75%),
+    radial-gradient(ellipse 80% 25% at 50% 72%, rgb(20 26 12 / 45%), transparent 75%),
+    rgb(20 26 12 / 38%);
+}
+
+.envelope-cover__inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  padding: 24px 16px;
+  color: var(--color-cream-on-green);
+  text-align: center;
+  --focus-color: var(--color-focus-on-green);
+}
+
+.envelope-cover__title {
+  margin: 0;
+  font-family: var(--font-script);
+  font-size: 3.75rem;
+  font-weight: 400;
+  line-height: 1.1;
+  text-shadow: 0 0 2px rgb(20 26 12 / 90%), 0 2px 16px rgb(20 26 12 / 80%);
+}
+
+.envelope-cover__hint {
+  max-width: 17em;
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 500;
+  line-height: 1.35;
+  text-shadow: 0 0 2px rgb(20 26 12 / 90%), 0 1px 10px rgb(20 26 12 / 85%);
+}
+
+.is-opening .envelope-cover__fade {
+  opacity: 0;
+}
+
+.envelope {
+  position: relative;
+  width: min(84vw, 380px);
+  aspect-ratio: 750 / 510;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  perspective: 1100px;
+  font: inherit;
+}
+
+.envelope:focus-visible {
+  border-radius: 6px;
+  outline-offset: 8px;
+}
+
+.envelope > * {
+  position: absolute;
+}
+
+.envelope__art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.envelope__back,
+.envelope__front {
+  inset: 0;
+}
+
+.envelope__back {
+  z-index: 0;
+  filter: drop-shadow(0 12px 20px rgb(20 26 12 / 50%));
+}
+
+/* Everything below the pocket's bottom edge is hidden, so the card comes out
+ * of the pocket; above it, the card may leave the envelope. */
+.envelope__window {
+  z-index: 1;
+  top: -300vh;
+  right: 5%;
+  bottom: 2%;
+  left: 5%;
+  overflow: hidden;
+}
+
+.envelope__card {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  transform-origin: bottom left;
+}
+
+.envelope__front {
+  z-index: 2;
+}
+
+.envelope__flap {
+  z-index: 3;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 68%;
+  transform-origin: top center;
+  transform-style: preserve-3d;
+}
+
+.envelope__face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+}
+
+/* The inside of the flap, seen once it is open: turned once to face
+ * backwards, and its drawing turned back so the tip points up. */
+.envelope__face--inside {
+  transform: rotateX(180deg);
+}
+
+.envelope__face--inside .envelope__art {
+  transform: scaleY(-1);
+}
+
+/* The bronze seal (egne bilder 17) on the flap's tip, a hair in front of the
+ * flap so it turns with it and hides behind it (decision 3). A background,
+ * not an <img>, so it is fetched only when the cover shows. */
+.envelope__seal {
+  position: absolute;
+  top: 91%;
+  left: 50%;
+  width: 19%;
+  aspect-ratio: 148 / 147;
+  translate: -50% -50%;
+  background: url("../img/segl.png") center / contain no-repeat;
+  backface-visibility: hidden;
+  transform: translateZ(1px);
+}
+
+.is-opening .envelope {
+  cursor: default;
+}
+
+.is-opening .envelope__flap {
+  z-index: 0;
+  transform: rotateX(180deg);
+}
+
+.is-settling {
+  opacity: 0;
+}
+
+/* The card on its way to the hero's place (envelope.js moves it there). */
+.envelope-flying {
+  position: fixed;
+  z-index: 101;
+  margin: 0;
+  transform-origin: top left;
+}
+
+/* After the opening, focus lands on the hero sheet; its ring lies on the
+ * green, so it is drawn in cream. */
+.hero:focus-visible {
+  --focus-color: var(--color-focus-on-green);
+}
+
 /* ---------- Lead-in (UX-DR8; DESIGN.md › Lead-in) ----------
  * One italic cream line on the textured green (24px, above the 19px floor). */
 
@@ -2841,7 +3047,11 @@ dialog.settings-confirm::backdrop {
 /* ---------- Motion (UX-DR54) ----------
  * Smooth jumps within a page only for people who have not asked for less
  * motion. The one thing that moves by itself is the front page's scroll hint,
- * a slow bob until the guest scrolls it away (Rikke, 2026-12-06). */
+ * a slow bob until the guest scrolls it away (Rikke, 2026-12-06). The
+ * envelope moves only after the guest taps it, with the timing Rikke chose
+ * (decision 5): the flap 0–1.4 s, the card's rise 1.3–2.5 s, the fall
+ * 2.6–4.8 s and the cover's fade 5.0–6.1 s; the card's flight into the
+ * hero's place (4.9–6.3 s) is envelope.js's own animation. */
 
 @media (prefers-reduced-motion: no-preference) {
   html {
@@ -2850,6 +3060,35 @@ dialog.settings-confirm::backdrop {
 
   .scroll-hint__arrow {
     animation: scroll-hint-bob 2s ease-in-out 0.6s 2;
+  }
+
+  .envelope {
+    transition: transform 0.3s ease;
+  }
+
+  .envelope-cover:not(.is-opening) .envelope:hover {
+    transform: translateY(-3px);
+  }
+
+  .envelope-cover__fade {
+    transition: opacity 0.8s ease;
+  }
+
+  .envelope__flap {
+    transition: transform 1.4s cubic-bezier(0.45, 0, 0.3, 1), z-index 0s 0.7s;
+  }
+
+  .is-rising .envelope__card {
+    transition: transform 1.2s cubic-bezier(0.45, 0, 0.3, 1);
+  }
+
+  .is-falling .envelope,
+  .is-falling .envelope__card {
+    transition: transform 2.2s cubic-bezier(0.55, 0, 0.85, 0.5);
+  }
+
+  .is-settling {
+    transition: opacity 1.1s ease 0.1s;
   }
 
   @supports (animation-timeline: scroll()) {
