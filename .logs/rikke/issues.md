@@ -224,3 +224,4 @@
 - [x] 2026-12-11 [konvolutt-apning](888-2026-12-11-20-02-00-konvolutt-apning.md) — **Rikke:** test konvolutten på telefonen igjen (MT-154): litt fargeforskjell, ingen hvit kant, revet papirkant hele veien, jevnt glid. (løst 2026-12-11: tre funn, rettet i justering 4)
 - [x] 2026-12-11 [konvolutt-apning](888-2026-12-11-20-02-00-konvolutt-apning.md) — **Rikke:** test konvolutten på telefonen igjen (MT-154): litt mer fargeforskjell, ikke gult ark, ingen hvit strek når du trykker. (løst 2026-12-11: farger, gult ark og strek i orden; klaffen hoppet, rettet i justering 5)
 - [ ] 2026-12-11 [konvolutt-apning](888-2026-12-11-20-02-00-konvolutt-apning.md) — **Rikke:** test konvolutten på telefonen igjen (MT-154): klaffen skal gli opp, ikke hoppe.
+- [ ] 2026-12-12 [hastighet-runde-2](887-2026-12-12-00-12-32-hastighet-runde-2.md) — Mål demoen etter deploy (samme oppsett) og før etter-tallene inn i spec-hastighet-runde-2.md.

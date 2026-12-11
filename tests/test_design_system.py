@@ -359,6 +359,45 @@ def test_font_files_exist_and_are_woff2(name):
     assert f'url("../fonts/{name}") format("woff2")' in _css()
 
 
+# Speed round 2 (spec-hastighet-runde-2.md): the body fonts keep only the
+# OpenType features the site uses, which halved them. A font cut again with
+# every feature would pass 100 KB and fail here.
+FONT_BUDGET = {
+    "eb-garamond-roman.woff2": 70_000,
+    "eb-garamond-italic.woff2": 75_000,
+    "imperial-script-400.woff2": 40_000,
+}
+
+
+@pytest.mark.parametrize("name", FONT_FILES)
+def test_font_files_stay_light(name):
+    """NFR-7 (pages load in under 3 s on 4G): every guest opens the site with an
+    empty cache, usually on a phone."""
+    assert (STATIC_DIR / "fonts" / name).stat().st_size <= FONT_BUDGET[name]
+
+
+# The OpenType features site.css asks for: `lining-nums` and `tabular-nums`
+# (lnum, tnum) and `all-small-caps` (smcp, c2sc), plus kerning and ligatures,
+# which browsers apply by default. A font cut again without one of them would
+# be smaller and pass the budget, and the browser would fall back to plain
+# glyphs without a word.
+NEEDED_FEATURES = {"lnum", "tnum", "smcp", "c2sc", "liga", "kern"}
+
+
+@pytest.mark.parametrize("name", ["eb-garamond-roman.woff2", "eb-garamond-italic.woff2"])
+def test_body_fonts_keep_the_features_the_css_uses(name):
+    """UX-DR2, spec-hastighet-runde-2.md: the cut keeps every feature in use."""
+    from fontTools.ttLib import TTFont
+
+    font = TTFont(STATIC_DIR / "fonts" / name)
+    tags = {
+        record.FeatureTag
+        for table in ("GSUB", "GPOS")
+        for record in font[table].table.FeatureList.FeatureRecord
+    }
+    assert NEEDED_FEATURES - tags == set()
+
+
 def test_font_licences_are_committed_beside_the_fonts():
     """UX-DR2: both families are SIL OFL, and the licence travels with the files."""
     for licence in ("imperial-script-OFL.txt", "eb-garamond-OFL.txt"):

@@ -199,7 +199,9 @@
  * EB Garamond 20px for guest text, lining figures (old-style figures are easy
  * to misread), and long Norwegian compounds may break instead of forcing
  * sideways scroll. The page is the page-green paper tile (fibre across and
- * down); if the texture fails, the flat page-green is the design. */
+ * down); if the texture fails, the flat page-green is the design.
+ * The fonts keep only the OpenType features in use (static/fonts/README.md):
+ * a new `font-variant-*` or `font-feature-settings` needs a new font cut. */
 
 *,
 *::before,
