@@ -36,6 +36,7 @@
   var pocket = cover.querySelector(".envelope__window");
   var card = cover.querySelector(".envelope__card");
 
+  var FLAP_MS = 2200; // the flap's transition in site.css
   var RISE_AT = 2000;
   var FALL_AT = 3300;
   var SETTLE_AT = 5600;
@@ -129,6 +130,26 @@
 
   // Draws an SVG into a canvas of the given size and hands the canvas on.
   function paint(svg, pixelWidth, pixelHeight, then) {
+    afterFlap(function () {
+      paintNow(svg, pixelWidth, pixelHeight, then);
+    });
+  }
+
+  // Drawing the sheet takes a moment on a slow phone. If the guest taps before
+  // it is done, the rest waits until the flap is open, so the flap never
+  // stalls and then jumps open (Rikke, 2026-12-11: «den hopper åpen»).
+  var openedAt = 0;
+
+  function afterFlap(step) {
+    var wait = openedAt ? openedAt + FLAP_MS - Date.now() : 0;
+    if (wait > 0) {
+      window.setTimeout(step, wait);
+    } else {
+      step();
+    }
+  }
+
+  function paintNow(svg, pixelWidth, pixelHeight, then) {
     var picture = new Image();
     picture.onload = function () {
       try {
@@ -165,8 +186,10 @@
           '" height="' + side + '"><image href="' + href + '" width="' + side +
           '" height="' + side + '"/></pattern>';
       };
+      // Square corners: the torn edge hides them, and with no transparent pixel
+      // the paper can go as a JPEG, much quicker to make than a PNG.
       var sheet = function (fill, blend) {
-        return '<rect width="' + width + '" height="' + height + '" rx="5" fill="' + fill + '"' +
+        return '<rect width="' + width + '" height="' + height + '" fill="' + fill + '"' +
           (blend ? ' style="mix-blend-mode:overlay"' : "") + "/>";
       };
       var paper = '<svg xmlns="http://www.w3.org/2000/svg" ' + size(width, height) +
@@ -179,7 +202,7 @@
         var torn = '<svg xmlns="http://www.w3.org/2000/svg" ' + size(boxWidth, boxHeight) +
           ' viewBox="' + [-0.1 * width, -0.1 * height, boxWidth, boxHeight].join(" ") +
           '"><defs>' + filter.outerHTML + '</defs><image filter="url(#edge-b3)" href="' +
-          plain.toDataURL() + '" width="' + width + '" height="' + height + '"/></svg>';
+          plain.toDataURL("image/jpeg", 0.92) + '" width="' + width + '" height="' + height + '"/></svg>';
         paint(torn, Math.round(boxWidth * ratio), Math.round(boxHeight * ratio), function (canvas) {
           canvas.toBlob(function (blob) {
             if (blob && !done) {
@@ -213,22 +236,34 @@
     }
   }
 
-  function open() {
-    opening = true;
-    remember();
-    toTop();
-
-    // The card is a copy of the real hero sheet, scaled to the pocket's width.
+  // The card is a copy of the real hero sheet, scaled to the pocket's width.
+  // It is made, and the sheet's picture drawn, while the guest is still
+  // looking at the closed envelope, so the tap only has to start the flap
+  // (Rikke, 2026-12-11: «den hopper åpen»).
+  function prepare() {
+    if (copy) {
+      return;
+    }
     copy = hero.cloneNode(true);
     copy.querySelectorAll("[id]").forEach(function (element) {
       element.removeAttribute("id");
     });
     copy.inert = true;
     copy.setAttribute("aria-hidden", "true");
-    var heroBox = hero.getBoundingClientRect();
-    startBaking();
-    copy.style.width = heroBox.width + "px";
+    copy.style.width = hero.getBoundingClientRect().width + "px";
     card.append(copy);
+    cover.classList.add("is-prepared");
+    startBaking();
+  }
+
+  function open() {
+    opening = true;
+    openedAt = Date.now();
+    remember();
+    toTop();
+    prepare();
+    var heroBox = hero.getBoundingClientRect();
+    copy.style.width = heroBox.width + "px";
     var scale = pocket.clientWidth / heroBox.width;
     var cardHeight = heroBox.height * scale;
     var envelopeHeight = button.clientHeight;
@@ -342,10 +377,10 @@
   document.addEventListener("focusin", focusElsewhere);
   cover.setAttribute("data-envelope", "ready");
   if (document.readyState === "complete") {
-    window.setTimeout(startBaking, 200);
+    window.setTimeout(prepare, 200);
   } else {
     window.addEventListener("load", function () {
-      window.setTimeout(startBaking, 200);
+      window.setTimeout(prepare, 200);
     });
   }
 })();
