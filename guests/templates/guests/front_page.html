@@ -38,6 +38,12 @@ helgen», RSVP sheet; the nav bar and footer come from guest_page.html.
   adds the warning notice «Du har endringer som ikke er sendt ennå.» after
   the heading. After the deadline the status action opens the read-only answer
   view; an unanswered household sees the date and contacts instead of the form.
+- The envelope (spec-konvolutt-apning.md, AD-21): on a first visit, with
+  JavaScript, storage and motion allowed, a cover with the envelope lies over
+  the page until the guest taps it (guests/includes/envelope.html). It is the
+  page's one exception to «no JavaScript», progressive enhancement only: the
+  gate script in `head` decides before the first paint whether the cover
+  shows, and envelope.js plays the opening. Without them the page is as above.
 {% endcomment %}
 {% block head %}
     {# Speed story (2026-12-06): the hero's names and greeting use these two fonts. #}
@@ -51,7 +57,14 @@ helgen», RSVP sheet; the nav bar and footer come from guest_page.html.
           as="font"
           type="font/woff2"
           crossorigin>
+    {# The envelope (spec-konvolutt-apning.md): the gate blocks, so the cover is decided before the first paint. #}
+    <script src="{% static 'js/envelope-gate.js' %}"></script>
+    <script src="{% static 'js/envelope.js' %}" defer></script>
 {% endblock head %}
+{% block content %}
+    {% include "guests/includes/envelope.html" %}
+    {{ block.super }}
+{% endblock content %}
 {% block main %}
     <main class="column front-page">
         <div class="paper-sheet hero">

@@ -26,7 +26,7 @@ This document breaks the requirements in the PRD, the UX design (DESIGN.md, EXPE
 **Not in v1**
 
 - **[2027]**, built before the invitations go out: FR-40, FR-52, FR-62, FR-67, FR-76, FR-77.
-- **[If time]**, the extras listed in PRD section 3.3: envelope animation, Vipps QR code, print page for Hardingasete, speech sign-up, gift list, English version, wider PC layout.
+- **[If time]**, the extras listed in PRD section 3.3: envelope animation (built 2026-12-11, [spec](../implementation-artifacts/spec-konvolutt-apning.md)), Vipps QR code, print page for Hardingasete, speech sign-up, gift list, English version, wider PC layout.
 - **Deferred in the architecture to 2027:** hosting, domain, HTTPS, backups, monitoring, error reporting, update rules, device floor, the Django 6.2 LTS upgrade ([issue #13](https://github.com/IBE160-2026/G26-dvergsdal/issues/13)) and editable info pages.
 
 **Standing acceptance criteria for every story with a write service** (from Story 2.6c, which creates `Submission`):
@@ -244,7 +244,7 @@ So that every page feels personal and works for me, also with the keyboard or hi
 
 **Given** `prefers-reduced-motion: reduce`
 **When** a link jumps within a page
-**Then** it jumps without smooth scrolling; smooth scrolling is set only under `prefers-reduced-motion: no-preference`, and nothing on the page moves by itself (UX-DR54) *(since 2026-12-06 with one exception, the front page's scroll hint, never under reduced motion; Rikke, family user test 2026-12-06. First three short bobs within 5 seconds; after deploy the same day a slow bob until the guest scrolls, when it fades out (WCAG 2.2.2 «hide»), and two bobs where the browser cannot fade it, [spec-pil-til-man-blar](../implementation-artifacts/spec-pil-til-man-blar.md))*
+**Then** it jumps without smooth scrolling; smooth scrolling is set only under `prefers-reduced-motion: no-preference`, and nothing on the page moves by itself (UX-DR54) *(since 2026-12-06 with one exception, the front page's scroll hint, never under reduced motion; Rikke, family user test 2026-12-06. First three short bobs within 5 seconds; after deploy the same day a slow bob until the guest scrolls, when it fades out (WCAG 2.2.2 «hide»), and two bobs where the browser cannot fade it, [spec-pil-til-man-blar](../implementation-artifacts/spec-pil-til-man-blar.md))* *(since 2026-12-11 also the envelope on the first visit, which moves only after the guest taps it and never under reduced motion, [spec-konvolutt-apning](../implementation-artifacts/spec-konvolutt-apning.md))*
 
 ### Story 1.4b: Paper, Rikke's images and the private-invitation page
 
@@ -1866,6 +1866,7 @@ One line per decision. The full rules and their reasons are in [ARCHITECTURE-SPI
 - **AD-18:** allergy data is stored only with consent, recorded per person and per event.
 - **AD-19:** one helper sets the "Changed" marker; attention items are computed by rules.
 - **AD-20:** confirmations are a preview POST; every write is protected against repeats.
+- **AD-21:** the guest front page's one script is the envelope on a first visit, progressive enhancement only (added 2026-12-11).
 - **Conventions:** code and identifiers in English, everything user-facing in Norwegian bokmål (`LANGUAGE_CODE = "nb"`), Norwegian URL paths; naming (singular models, verb services, rule functions named for what they return); every rule function, service and test names its FR or NFR in the docstring; services raise their own exceptions, shown per FR-22; one CSS file with DESIGN.md tokens as custom properties, small vanilla JavaScript, self-hosted fonts, no build step.
 - **Throttling:** one shared limiter on Django's database cache for failed logins (T2, Story 6.6) and unknown link codes (T3, Story 8.6).
 - **Manual test plan:** one real-browser form POST is in the manual test plan, because Django's test client sends no browser headers.
@@ -1938,7 +1939,7 @@ One line per requirement. The full specification is in [DESIGN.md](ux-designs/ux
 - UX-DR51: voice and tone; du for one person, dere for two or more.
 - UX-DR52: saving, saved and save-failed states.
 - UX-DR53: accessibility floor checks.
-- UX-DR54: interaction limits; reduced motion respected. *(Changed 2026-12-06, Rikke, family user test 2026-12-06: one thing moves by itself, the front page's scroll hint, never under reduced motion. Changed again the same day: a slow bob until the guest scrolls it away, which hides it (WCAG 2.2.2); two bobs where the browser cannot fade it.)*
+- UX-DR54: interaction limits; reduced motion respected. *(Changed 2026-12-06, Rikke, family user test 2026-12-06: one thing moves by itself, the front page's scroll hint, never under reduced motion. Changed again the same day: a slow bob until the guest scrolls it away, which hides it (WCAG 2.2.2); two bobs where the browser cannot fade it.)* *(Changed 2026-12-11: the envelope on the first visit moves too, only after the guest taps it, never under reduced motion; [spec](../implementation-artifacts/spec-konvolutt-apning.md).)*
 
 ## Change log
 
@@ -1955,3 +1956,4 @@ One line per requirement. The full specification is in [DESIGN.md](ux-designs/ux
 | 2026-11-23 | **Rikke approved** reconciling the plan with Epic 1 (retrospective action 2, R1): the Story 1.5 AC now says the nav bar is sticky only when the viewport is at least 400px tall **and at least 20em wide**, as built and as in DESIGN.md. PRD FR-6, FR-7, FR-10 and FR-60 were reconciled the same day. |
 | 2026-12-06 | **Rikke decided** after the family user test (spec [spec-brukertest-familie-2026-12-06.md](../implementation-artifacts/spec-brukertest-familie-2026-12-06.md)): UX-DR54 and the Story 1.5 AC allow one animation, the front page's scroll hint (three bobs, never under reduced motion). The Story 1.7 event «Yoga» is now «Yoga for amatører» (EXPERIENCE.md › Microcopy). |
 | 2026-12-06 | **Rikke decided** after deploy ([spec-pil-til-man-blar.md](../implementation-artifacts/spec-pil-til-man-blar.md)): the scroll hint bobs slowly until the guest scrolls, and scrolling fades it out (UX-DR54, WCAG 2.2.2 «hide»). |
+| 2026-12-11 | **Rikke decided** («kjør på med konvolutten»): the [If time] envelope animation is built as part B of the envelope spec ([spec-konvolutt-apning.md](../implementation-artifacts/spec-konvolutt-apning.md)), outside the numbered stories. UX-DR54 and the Story 1.5 AC allow it as the second thing that moves, only after the guest taps it. New AD-21. |

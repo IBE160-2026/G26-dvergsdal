@@ -107,7 +107,7 @@ deferred:
 - Given the repo, when `uv run pytest`, `uv run ruff check`, `uv run ruff format --check` and `uv run djlint --check .` run, then all pass.
 - Given seeded codes from two households, when their front pages and each info page are fetched, then title and Open Graph tags match per page, name nobody, and every response has `X-Robots-Tag: noindex` and `Referrer-Policy: same-origin`.
 - Given a seeded test link, when the front page and its three info pages are fetched with GET, then no row is created or changed and only SELECTs run (FR-3 over HTTP).
-- Given the rendered front page, when its images are collected, then they are exactly the nine `FRONT_PAGE` files and it has no script.
+- Given the rendered front page, when its images are collected, then they are exactly the nine `FRONT_PAGE` files and it has no script. *(Changed 2026-12-11: the envelope's two scripts are the front page's one recorded exception, progressive enhancement only; architecture AD-21, [spec-konvolutt-apning.md](spec-konvolutt-apning.md).)*
 - Given `docs/manual-test-plan.md`, when read, then MT-1, MT-9 (1.5) and MT-11 to MT-14 hold the steps above with empty result cells.
 
 ## Spec Change Log
