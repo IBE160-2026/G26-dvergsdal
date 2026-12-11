@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.test_design_system import REDUCED_MOTION_QUERY, _block, _css, _declarations
+from tests.test_design_system import REDUCED_MOTION_QUERY, _block, _css, _declarations, _rules
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 JS_DIR = BASE_DIR / "static" / "js"
@@ -156,8 +156,14 @@ def test_every_envelope_transition_waits_for_motion_to_be_allowed():
     motion = _block(_css(), REDUCED_MOTION_QUERY)
     assert "1.4s" in _declarations(motion, ".envelope__flap")
     assert "1.2s" in _declarations(motion, ".is-rising .envelope__card")
-    assert "2.2s" in _declarations(motion, ".is-falling .envelope,\n  .is-falling .envelope__card")
-    assert "opacity 1.1s ease 0.1s" in _declarations(motion, ".is-settling")
+    falling = [
+        body
+        for rule, body in _rules(motion)
+        if " ".join(rule.split()) == ".is-falling .envelope, .is-falling .envelope__card"
+    ]
+    assert len(falling) == 1
+    assert "2.2s" in falling[0]
+    assert "opacity 1.4s ease;" in _declarations(motion, ".is-settling")
     css = _css()
     assert "rotateX(180deg)" in _declarations(css, ".is-opening .envelope__flap")
 
@@ -174,14 +180,18 @@ def test_gate_skips_the_cover_where_the_spec_says():
     assert 'matchMedia("(forced-colors: active)")' in GATE
     assert f"localStorage.getItem({FLAG})" in GATE
     assert re.search(r"try\s*\{.*localStorage.*\}\s*catch", GATE, re.DOTALL)
+    assert 'localStorage.setItem("konvolutt-probe"' in GATE
+    assert 'window.location.hash !== ""' in GATE
     assert 'classList.add("has-envelope")' in GATE
     assert ".has-envelope .envelope-cover" in _css()
 
 
 def test_gate_takes_the_cover_away_if_the_opening_never_loads():
     """If envelope.js fails to download, nothing could open the cover; the gate
-    removes it at `load` unless envelope.js has marked it ready."""
+    removes it at `DOMContentLoaded` (after deferred scripts) unless
+    envelope.js has marked it ready."""
     assert '[data-envelope="ready"]' in GATE
+    assert 'addEventListener("DOMContentLoaded"' in GATE
     assert 'cover.setAttribute("data-envelope", "ready")' in OPENING
 
 

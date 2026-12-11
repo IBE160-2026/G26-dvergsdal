@@ -896,8 +896,11 @@ a:active {
  * `<html>`, so its background and the seal are fetched only when it shows,
  * and the page scrolls only once it is gone. The envelope is drawn in SVG
  * (guests/includes/envelope.html) in the deep green #2F3D27 and its shades
- * (R2), min(84vw, 380px) wide at 750 : 510 (decision 2). Only the envelope's
- * own drawings (`.envelope__art`) fill their box, so the hero copy in the
+ * (R2), min(84vw, 380px) wide at 750 : 510 (decision 2), and never taller
+ * than the screen's height less 240px for the title, the hint and the gaps,
+ * so they fit on a phone held sideways (a browser without `svh` keeps the
+ * first width). Only the envelope's own
+ * drawings (`.envelope__art`) fill their box, so the hero copy in the
  * card keeps its 84 x 4 rules. The states (`is-opening`, `is-rising`,
  * `is-falling`, `is-settling`) come from envelope.js; every transition sits
  * in the reduced-motion block at the end, and the gate never shows the cover
@@ -970,6 +973,7 @@ a:active {
 .envelope {
   position: relative;
   width: min(84vw, 380px);
+  width: min(84vw, 380px, max(120px, calc((100svh - 240px) * 750 / 510)));
   aspect-ratio: 750 / 510;
   padding: 0;
   border: 0;
@@ -3050,8 +3054,8 @@ dialog.settings-confirm::backdrop {
  * a slow bob until the guest scrolls it away (Rikke, 2026-12-06). The
  * envelope moves only after the guest taps it, with the timing Rikke chose
  * (decision 5): the flap 0–1.4 s, the card's rise 1.3–2.5 s, the fall
- * 2.6–4.8 s and the cover's fade 5.0–6.1 s; the card's flight into the
- * hero's place (4.9–6.3 s) is envelope.js's own animation. */
+ * 2.6–4.8 s and the cover's fade 4.9–6.3 s, at the same time as the card's
+ * flight into the hero's place, which is envelope.js's own animation. */
 
 @media (prefers-reduced-motion: no-preference) {
   html {
@@ -3088,7 +3092,7 @@ dialog.settings-confirm::backdrop {
   }
 
   .is-settling {
-    transition: opacity 1.1s ease 0.1s;
+    transition: opacity 1.4s ease;
   }
 
   @supports (animation-timeline: scroll()) {

@@ -314,7 +314,7 @@ def test_nothing_moves_by_itself(path):
                 ".is-falling .envelope, .is-falling .envelope__card",
                 "transform 2.2s cubic-bezier(0.55, 0, 0.85, 0.5)",
             ),
-            (".is-settling", "opacity 1.1s ease 0.1s"),
+            (".is-settling", "opacity 1.4s ease"),
         ]
         assert "transform: translateY(-3px);" in _declarations(
             motion, ".envelope-cover:not(.is-opening) .envelope:hover"

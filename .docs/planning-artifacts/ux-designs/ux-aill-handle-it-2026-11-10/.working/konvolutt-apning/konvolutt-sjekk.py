@@ -1,9 +1,10 @@
-"""Browser check for the envelope opening (spec-konvolutt-apning.md, MT-38).
+"""Browser check for the envelope opening (spec-konvolutt-apning.md, MT-152).
 
 Start the local server with the seeded test data, then:
     uvx --with playwright --with pillow==13.0.0 python -I konvolutt-sjekk.py <out-dir> [base-url]
 (base-url defaults to http://127.0.0.1:8772). In Edge at 390 x 844 and
-320 x 568 it walks the spec's I/O matrix: the first visit and the whole
+320 x 568 it walks the spec's I/O matrix (and checks that the cover fits a
+phone held sideways, 844 x 390 and 667 x 375): the first visit and the whole
 opening, a reload, the second tap, the keyboard (Enter, Space, and Tab out of
 the cover), reduced motion, no JavaScript and blocked storage, and that the
 info pages have no envelope. Prints one line per check and saves the
@@ -230,6 +231,25 @@ def skipped(browser, w, h):
     ctx.close()
 
 
+def landscape(browser, w, h):
+    """A phone held sideways: the title, the envelope and the hint all fit."""
+    tag = f"{w}x{h}"
+    ctx = context(browser, w, h)
+    pg = page(ctx, [])
+    pg.goto(FRONT, wait_until="load")
+    boxes = pg.evaluate(
+        "() => ['.envelope-cover__title', '.envelope', '.envelope-cover__hint'].map(s => {"
+        " const r = document.querySelector(s).getBoundingClientRect();"
+        " return [r.top, r.bottom, r.left, r.right]; })"
+    )
+    check(
+        all(top >= 0 and bottom <= h and left >= 0 and right <= w for top, bottom, left, right in boxes),
+        f"{tag} landscape: title, envelope and hint fit on the screen {[[round(v) for v in b] for b in boxes]}",
+    )
+    shot(pg, f"{tag}-landscape")
+    ctx.close()
+
+
 def sheet():
     thumbs = []
     for name, path in shots:
@@ -257,6 +277,8 @@ with sync_playwright() as p:
         second_tap(browser, w, h)
         keyboard(browser, w, h)
         skipped(browser, w, h)
+    landscape(browser, 844, 390)
+    landscape(browser, 667, 375)
     browser.close()
 sheet()
 print(f"\n{len(failures)} failed" if failures else "\nAll checks passed")
