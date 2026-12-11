@@ -127,6 +127,26 @@
       : "";
   }
 
+  // Draws an SVG into a canvas of the given size and hands the canvas on.
+  function paint(svg, pixelWidth, pixelHeight, then) {
+    var picture = new Image();
+    picture.onload = function () {
+      try {
+        var canvas = document.createElement("canvas");
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+        canvas.getContext("2d").drawImage(picture, 0, 0, pixelWidth, pixelHeight);
+        then(canvas);
+      } catch (error) {
+        // A browser that will not let the canvas be read keeps the live filter.
+      }
+    };
+    picture.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  }
+
+  // Two steps: first the paper (cream and its two textures), then the torn
+  // edge around that picture. In one step Safari blends the textures wrongly
+  // under the filter and the sheet turns yellow (Rikke, 2026-12-11).
   function bake(width, height) {
     try {
       var filter = document.getElementById("edge-b3");
@@ -136,42 +156,39 @@
       if (!filter || !grain || !fibre || !cream) {
         return;
       }
-      var left = -0.1 * width;
-      var top = -0.1 * height;
+      var ratio = Math.min(window.devicePixelRatio || 1, 2);
+      var size = function (w, h) {
+        return 'width="' + Math.round(w * ratio) + '" height="' + Math.round(h * ratio) + '"';
+      };
+      var tile = function (id, href, side) {
+        return '<pattern id="' + id + '" patternUnits="userSpaceOnUse" width="' + side +
+          '" height="' + side + '"><image href="' + href + '" width="' + side +
+          '" height="' + side + '"/></pattern>';
+      };
+      var sheet = function (fill, blend) {
+        return '<rect width="' + width + '" height="' + height + '" rx="5" fill="' + fill + '"' +
+          (blend ? ' style="mix-blend-mode:overlay"' : "") + "/>";
+      };
+      var paper = '<svg xmlns="http://www.w3.org/2000/svg" ' + size(width, height) +
+        ' viewBox="0 0 ' + width + " " + height + '"><defs>' + tile("g", grain, 240) +
+        tile("f", fibre, 360) + '</defs><g style="isolation:isolate">' + sheet(cream, false) +
+        sheet("url(#f)", true) + sheet("url(#g)", true) + "</g></svg>";
       var boxWidth = 1.2 * width;
       var boxHeight = 1.25 * height;
-      var tile = function (id, href, size) {
-        return '<pattern id="' + id + '" patternUnits="userSpaceOnUse" width="' + size +
-          '" height="' + size + '"><image href="' + href + '" width="' + size +
-          '" height="' + size + '"/></pattern>';
-      };
-      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + boxWidth + '" height="' +
-        boxHeight + '" viewBox="' + [left, top, boxWidth, boxHeight].join(" ") + '"><defs>' +
-        filter.outerHTML + tile("g", grain, 240) + tile("f", fibre, 360) +
-        '</defs><g filter="url(#edge-b3)"><g style="isolation:isolate">' +
-        '<rect width="' + width + '" height="' + height + '" rx="5" fill="' + cream + '"/>' +
-        '<rect width="' + width + '" height="' + height + '" rx="5" fill="url(#f)" style="mix-blend-mode:overlay"/>' +
-        '<rect width="' + width + '" height="' + height + '" rx="5" fill="url(#g)" style="mix-blend-mode:overlay"/>' +
-        "</g></g></svg>";
-      var picture = new Image();
-      picture.onload = function () {
-        try {
-          var ratio = Math.min(window.devicePixelRatio || 1, 2);
-          var canvas = document.createElement("canvas");
-          canvas.width = Math.round(boxWidth * ratio);
-          canvas.height = Math.round(boxHeight * ratio);
-          canvas.getContext("2d").drawImage(picture, 0, 0, canvas.width, canvas.height);
+      paint(paper, Math.round(width * ratio), Math.round(height * ratio), function (plain) {
+        var torn = '<svg xmlns="http://www.w3.org/2000/svg" ' + size(boxWidth, boxHeight) +
+          ' viewBox="' + [-0.1 * width, -0.1 * height, boxWidth, boxHeight].join(" ") +
+          '"><defs>' + filter.outerHTML + '</defs><image filter="url(#edge-b3)" href="' +
+          plain.toDataURL() + '" width="' + width + '" height="' + height + '"/></svg>';
+        paint(torn, Math.round(boxWidth * ratio), Math.round(boxHeight * ratio), function (canvas) {
           canvas.toBlob(function (blob) {
             if (blob && !done) {
               baked = 'url("' + URL.createObjectURL(blob) + '")';
               [copy, flyer].forEach(useBaked);
             }
           });
-        } catch (error) {
-          // A browser that will not let the canvas be read keeps the live filter.
-        }
-      };
-      picture.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+        });
+      });
     } catch (error) {
       // As above: the live filter stays.
     }
