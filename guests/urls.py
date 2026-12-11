@@ -8,8 +8,8 @@ and its three info pages (Story 1.5, AD-6, FR-8, FR-11), with the Norwegian
 paths from the architecture memlog; each view resolves the code and shows G1
 with 404 for a code that resolves to nobody. The RSVP form (Story 2.1, AD-7)
 has step 1 at `/<code>/svar/` and its later steps and check page at
-`/<code>/svar/<slug>/` (`dager`, `overnatting`, `maltider`, `allergier`,
-`fjelltur`, `se-over`; wedding/rsvp/steps.py). The running total (Story 2.3,
+`/<code>/svar/<slug>/` (`dager`, `overnatting`, `maltider`, `allergier` and
+`se-over`; wedding/rsvp/steps.py). The running total (Story 2.3,
 AD-7) is `POST /<code>/svar/sum/?steg=<slug>`, before `<slug>` so it is never
 taken for a step. «Svaret er sendt» (Story 2.6a, FR-74) is
 `/<code>/svar/sendt/`, also before `<slug>`. After the deadline every step

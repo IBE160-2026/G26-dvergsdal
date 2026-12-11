@@ -9,7 +9,7 @@ from django.urls import reverse
 
 from tests.helpers import checked_radios, main_html, page_text, tag_attrs, ticked_boxes
 from tests.test_rsvp_allergies import SIGMUND, _sigmund_to_allergies
-from tests.test_rsvp_hike_check import _sigmund_to_check
+from tests.test_rsvp_check_page import _sigmund_to_check
 from wedding.models import Allergy, Consent, HouseholdAnswer, Submission
 from wedding.rsvp.draft import COOKIE_NAME, MAX_AGE, SALT
 
@@ -163,33 +163,19 @@ def _footer(html):
     return html[html.index("<footer") : html.index("</footer>")]
 
 
-def _to_step(client, slug):
-    """Sigmund's household through every step before `slug`; returns (sigmund, bestemor)."""
-    sigmund, bestemor = _sigmund_to_allergies(client)
-    if slug == "fjelltur":
-        client.post(
-            _form_url("overnatting"),
-            {f"overnight_{sigmund}": "yes", f"overnight_{bestemor}": "yes"},
-        )
-        client.post(_form_url("maltider"), {"action": "continue"})
-        client.post(_form_url("allergier"), {"action": "continue"})
-    return sigmund, bestemor
-
-
 @pytest.mark.parametrize(
     ("slug", "label", "posted"),
     [
         ("", "Tilbake til hvem kommer", lambda s, b: {f"attendance_{s}": "yes"}),
-        ("dager", "Tilbake til dager", lambda s, b: {"whole": "no"}),
+        ("dager", "Tilbake til dager", lambda s, b: {"whole": "pick"}),
         ("overnatting", "Tilbake til overnatting", lambda s, b: {f"overnight_{s}": "yes"}),
         ("maltider", "Tilbake til måltider", lambda s, b: {f"meals_{s}": "friday_dinner"}),
-        ("fjelltur", "Tilbake til fjelltur fredag", lambda s, b: {f"hike_{s}": "maybe"}),
     ],
 )
 def test_footer_privacy_keeps_an_unfinished_step_and_returns_to_it(
     client, seeded, slug, label, posted
 ):
-    sigmund, bestemor = _to_step(client, slug)
+    sigmund, bestemor = _sigmund_to_allergies(client)
     step = _form_url(slug)
     footer = _footer(client.get(step).content.decode())
     assert FOOTER_BUTTON.search(footer)
@@ -270,7 +256,7 @@ def test_footer_privacy_from_a_step_opened_by_endre_keeps_fra(client, seeded):
     _sigmund_to_allergies(client)
     step = _form_url("dager") + "?fra=se-over"
 
-    response = client.post(step, {"action": "privacy", "whole": "yes"})
+    response = client.post(step, {"action": "privacy", "whole": "weekend"})
 
     assert response["Location"] == f"{_privacy(SIGMUND)}?steg=dager&fra=se-over"
     assert client.get(response["Location"]).context["back_url"] == step
