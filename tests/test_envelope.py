@@ -223,3 +223,19 @@ def test_moving_copies_use_the_sheet_drawn_once():
     css = _css()
     assert "inset: -10% -10% -15%;" in _declarations(css, ".is-baked::before")
     assert "-webkit-tap-highlight-color: transparent;" in _declarations(css, ".envelope")
+
+
+def test_envelope_has_no_press_ring_but_keeps_its_focus_ring():
+    """Rikke saw a white line when she tapped the envelope (2026-12-11): the tap
+    opens it, so the press ring skips it; the keyboard ring stays."""
+    css = _css()
+    assert ":where(a, button:not(.envelope), input, select, textarea, summary):active" in css
+    assert "outline-offset: 8px;" in _declarations(css, ".envelope:focus-visible")
+
+
+def test_the_sheet_is_baked_in_two_steps():
+    """Safari blends the textures wrongly under the edge filter and the sheet
+    turned yellow (Rikke, 2026-12-11): the paper is drawn first, then the edge."""
+    assert "function paint(" in OPENING
+    assert '<image filter="url(#edge-b3)"' in OPENING
+    assert "plain.toDataURL()" in OPENING
