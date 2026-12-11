@@ -47,8 +47,13 @@ ICONS = [
 # File name -> planned width in pixels (spec 1.4b, Code Map): twice the display
 # width, or the source width when the source is smaller.
 TARGETS = {
+    # The bronze seal (egne bilder 17, spec-konvolutt-apning.md): the tab and
+    # home-screen icons, and the seal on the envelope flap, about 72px.
     "favicon-32.png": 32,
     "apple-touch-icon.png": 180,
+    "segl.png": 148,
+    # The envelope cover's background (egne bilder 15), under a dark scrim.
+    "konvolutt-bakgrunn.jpg": 540,
     "brudeslor.png": 448,
     # Corner branches, 46 % / 57 % of the hero sheet (about 255px at most), so
     # the 448px files are about 1.75 times the shown width.
@@ -355,9 +360,16 @@ def test_every_image_is_within_the_file_budget(name):
 def test_front_page_images_are_within_their_budget():
     """NFR-7: the front page's images, the stylesheet's wood included, are at most
     450 KB together (the fonts add about 280 KB more on 4G; round three raised it
-    from 300 KB for the footer sign, which is loaded last, at the bottom)."""
+    from 300 KB for the footer sign, which is loaded last, at the bottom).
+
+    The envelope cover's background (picture 15) and the seal are not counted:
+    the stylesheet fetches them only while the cover shows, on a first visit,
+    and the cover needs nothing else, so a first visit can still be opened
+    long before the page below it has loaded (spec-konvolutt-apning.md). Each
+    is still within the 100 KB per file."""
     assert FRONT_PAGE_BUDGET == 450 * 1024
     names = FRONT_PAGE + FRONT_PAGE_CSS
+    assert not {"konvolutt-bakgrunn.jpg", "segl.png"} & set(names)
     assert sum((IMG_DIR / name).stat().st_size for name in names) <= FRONT_PAGE_BUDGET
 
 

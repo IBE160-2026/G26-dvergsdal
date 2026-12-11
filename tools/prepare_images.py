@@ -12,9 +12,7 @@ The look from round two (spec-runde-to-nytt-utseende.md, 2026-12-08) replaced
 the seal on the hero, the lily garlands and the lace frame with the corner
 flowers (egne bilder 19), the flower line (20), the oak frame (21) and the
 plank behind the nav «Svar» (22, gone again in round three), and watercolour
-04 with 18 in the hero. The
-seal stays a source: the tab and home-screen icons are still made from it until
-part B of the envelope spec replaces it.
+04 with 18 in the hero.
 
 Round three (spec-runde-tre-justeringer.md, 2026-12-08) brought the lace frame
 (11) back on the info pages, put the walnut plaque (23) behind the nav «Svar»
@@ -41,6 +39,13 @@ image, so it names nobody and carries no seal, initials, date or place. No page
 loads it; only apps that build a link preview fetch it. Part C of the envelope
 spec replaces it.
 
+Part B of the envelope spec (spec-konvolutt-apning.md, 2026-12-11) brought the
+bronze seal (egne bilder 17): it is cut out of its black background here, the
+same way as `.working/cutout-segl-2.py` cut Rikke's trials, and becomes the
+seal on the envelope flap, the tab icon and the home-screen icon in place of
+the green seal from 06. It also writes the cover's background from watercolour
+15, which the page fetches only when the envelope is shown, on a first visit.
+
 Rules (spec 1.4b, NFR-7: front page usable in under 3 seconds on 4G):
 - every file is at most twice its largest display width, and never upscaled;
 - photos and the illustration become progressive, optimised JPEG without
@@ -60,7 +65,7 @@ from functools import cache
 from math import hypot
 from pathlib import Path
 
-from PIL import Image, ImageEnhance, ImageOps, ImageStat
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps, ImageStat
 
 ROOT = Path(__file__).resolve().parent.parent
 PLANNING = ROOT / ".docs" / "planning-artifacts"
@@ -74,9 +79,26 @@ JPEG_QUALITY = 76
 FAVICON_SIZE = 32
 TOUCH_ICON_SIZE = 180
 TOUCH_ICON_SEAL = 148  # the seal's box inside the touch icon, so iOS's rounded corners miss it
-# The tab icon was too dark to see in a browser tab (Rikke, family user test
-# 2026-12-06); twice as bright still reads as the green seal on light and dark tabs.
-FAVICON_BRIGHTNESS = 2.0
+
+# The bronze seal (egne bilder 17, part B): a matte bronze seal on black. The
+# body is every pixel not joined to the black corner (any channel above
+# SEAL_BLACK counts as seal), shrunk by SEAL_SHRINK pixels and feathered with a
+# SEAL_FEATHER blur, then cut to its box plus SEAL_PAD (cutout-segl-2.py). On the
+# envelope it is 19 % of an envelope at most 380px wide, about 72px, so 148px.
+# The green seal from 06 had to be twice as bright to show in a tab; the bronze
+# one is light enough as it is.
+SEAL = ("segl.png", OWN_IMAGES / "17-Stamp.jpg", 148)
+SEAL_BLACK = 20
+SEAL_SHRINK = 5
+SEAL_FEATHER = 1.3
+SEAL_PAD = 4
+# The cover behind the envelope (egne bilder 15, decision 1): laid with
+# `background-size: cover` on a phone screen under a dark scrim, about 560 CSS
+# px wide on a 390 x 844 phone. The watercolour's fine detail is costly as JPEG:
+# at the usual quality 76 even 540px passes 100 KB, so the cover is saved at 540px
+# and quality 60, where the scrim hides the loss (80 KB).
+COVER = ("konvolutt-bakgrunn.jpg", OWN_IMAGES / "15-Bakgrunn.jpg", 540)
+COVER_QUALITY = 60
 
 # (target, source, file width): file width is twice the display width (DESIGN.md
 # components), or the source width when the source is smaller.
@@ -198,9 +220,9 @@ def save_png(image: Image.Image, name: str) -> None:
     palette.save(OUT / name, optimize=True)
 
 
-def save_jpeg(image: Image.Image, name: str) -> None:
+def save_jpeg(image: Image.Image, name: str, quality: int = JPEG_QUALITY) -> None:
     """A progressive, optimised JPEG with no EXIF or other metadata."""
-    image.save(OUT / name, quality=JPEG_QUALITY, optimize=True, progressive=True)
+    image.save(OUT / name, quality=quality, optimize=True, progressive=True)
 
 
 def open_rgba(path: Path) -> Image.Image:
@@ -398,6 +420,32 @@ def prepare_wood() -> None:
         check_cream_contrast(name)
 
 
+def cut_out_seal(path: Path) -> Image.Image:
+    """The seal in `path` cut out of its black background, with a feathered edge
+    (SEAL_BLACK, SEAL_SHRINK, SEAL_FEATHER, SEAL_PAD)."""
+    picture = Image.open(path).convert("RGB")
+    red, green, blue = picture.split()
+    lightest = ImageChops.lighter(ImageChops.lighter(red, green), blue)
+    body = lightest.point(lambda value: 255 if value > SEAL_BLACK else 0)
+    ImageDraw.floodfill(body, (0, 0), 128)
+    mask = body.point(lambda value: 0 if value == 128 else 255)
+    mask = mask.filter(ImageFilter.MinFilter(SEAL_SHRINK))
+    mask = mask.filter(ImageFilter.GaussianBlur(SEAL_FEATHER))
+    box = mask.point(lambda value: 255 if value > 5 else 0).getbbox()
+    if box is None:
+        raise SystemExit(f"{path.name}: no seal found on the black background")
+    left, top, right, bottom = box
+    box = (
+        max(0, left - SEAL_PAD),
+        max(0, top - SEAL_PAD),
+        min(picture.width, right + SEAL_PAD),
+        min(picture.height, bottom + SEAL_PAD),
+    )
+    seal = picture.convert("RGBA")
+    seal.putalpha(mask)
+    return seal.crop(box)
+
+
 def prepare_flower_line() -> None:
     """The flower line from Rikke's transparent PNG, without its faint haze."""
     name, source, width = FLOWER_LINE
@@ -423,20 +471,24 @@ def main() -> None:
         name = f"ikon-{number:02d}-{icon}.png"
         save_png(scaled(open_rgba(MOCKUPS / "ikoner" / name), ICON_WIDTH), f"ikoner/{name}")
 
-    # Favicon from the seal (DESIGN.md > Wax seal): transparent at 32px and
-    # brightened; the apple-touch icon on page-green, since iOS paints
-    # transparency black. The seal is no longer on the page itself (round two).
-    seal = open_rgba(MOCKUPS / "segl.png")
+    # The bronze seal (DESIGN.md > Wax seal) on the envelope flap, and the tab
+    # and home-screen icons from it: the favicon transparent at 32px, the
+    # apple-touch icon on page-green, since iOS paints transparency black.
+    name, source, width = SEAL
+    seal = cut_out_seal(source)
+    save_png(scaled(seal, width), name)
     favicon = centred(fit_square(seal, FAVICON_SIZE), FAVICON_SIZE, (0, 0, 0, 0))
-    bright = ImageEnhance.Brightness(favicon.convert("RGB")).enhance(FAVICON_BRIGHTNESS)
-    bright.putalpha(favicon.getchannel("A"))
-    save_png(bright, "favicon-32.png")
+    save_png(favicon, "favicon-32.png")
     touch = centred(fit_square(seal, TOUCH_ICON_SEAL), TOUCH_ICON_SIZE, (*PAGE_GREEN, 255))
     save_png(touch.convert("RGB"), "apple-touch-icon.png")  # opaque: no alpha in the palette
 
     for name, source, width in PHOTOS:
         photo = ImageOps.exif_transpose(Image.open(source)).convert("RGB")
         save_jpeg(scaled(photo, width), name)
+
+    name, source, width = COVER
+    cover = ImageOps.exif_transpose(Image.open(source)).convert("RGB")
+    save_jpeg(scaled(cover, width), name, COVER_QUALITY)
 
     name, source, size = PREVIEW
     illustration = ImageOps.exif_transpose(Image.open(source)).convert("RGB")
