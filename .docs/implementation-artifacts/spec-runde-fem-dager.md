@@ -2,7 +2,7 @@
 title: 'Round five, part 2b: the days in the RSVP form: three choices, Thursday, per-person days at once, and the Friday hike removed'
 type: 'feature'
 created: '2026-12-09'
-status: 'in-progress'
+status: 'done'
 baseline_commit: 'a945a50ebbbb021bafa955a47799d2759a25aa17'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -101,13 +101,13 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] Rules, model and migration -- Thursday in, the hike out; `WHOLE_WEEKEND` stays Fri–Sun.
-- [ ] Days step -- the question, three choices, the Thursday per-person box, the script and the no-JS round trip.
-- [ ] Remove the hike step everywhere listed; the privacy line.
-- [ ] Summaries, receipt, admin, counts and the overview panel «Kommer torsdag».
-- [ ] Seed and expected data; a household with choice 2.
-- [ ] Tests for each Thursday rule (alone, with any days, the Fri+Sun gap still refused), the choices 1/2/3 stored as above, an old draft with hike or the old «whole» value, the script loaded only on days, no «fjelltur» in the form or the dashboard.
-- [ ] Docs and the MT row.
+- [x] Rules, model and migration -- Thursday in, the hike out; `WHOLE_WEEKEND` stays Fri–Sun.
+- [x] Days step -- the question, three choices, the Thursday per-person box, the script and the no-JS round trip.
+- [x] Remove the hike step everywhere listed; the privacy line.
+- [x] Summaries, receipt, admin, counts and the overview panel «Kommer torsdag».
+- [x] Seed and expected data; a household with choice 2.
+- [x] Tests for each Thursday rule (alone, with any days, the Fri+Sun gap still refused), the choices 1/2/3 stored as above, an old draft with hike or the old «whole» value, the script loaded only on days, no «fjelltur» in the form or the dashboard.
+- [x] Docs and the MT row.
 
 **Acceptance Criteria:**
 - Given the days step with JavaScript, when choice 3 is picked, then each person's four day boxes appear at once, and picking choice 1 or 2 hides them.
@@ -118,6 +118,16 @@ context:
 - Given `uv run pytest`, ruff, djlint and `manage.py makemigrations --check`, when run, then all pass.
 
 ## Implementation Notes
+
+2026-12-09 to 2026-12-11, Claude (dev):
+- `Answer.whole`/`Draft.whole` keep their name but hold a choice string: `weekend`, `early` or `pick` (`DAY_CHOICES` in `wedding/rules/days.py`). An old draft or cookie with `True`/`False`, or with the `hike` key, is read, not broken: the choice is unchosen and step 2 is not done (draft VERSION stays 6). The stored rows never had `whole`; `whole_choice()` rebuilds it from the person rows (all Fri–Sun → `weekend`, all Thu–Sun → `early`, else `pick`).
+- Thursday: `DAY_KEYS = ("thu", "fri", "sat", "sun")`, `WHOLE_WEEKEND` stays Fri–Sun. `can_stay_overnight` needs two weekend days, so Thursday alone or Thursday + one day gives no stay; meals and prices only look at Fri–Sun. `GuestFacts.days` holds the weekend days and `thursday` is its own flag, so «Når kommer de?» counts a Thu–Sun guest under «Hele helgen».
+- Migration 0026 adds `PersonAnswer.thursday` and drops `hike` (the hike answers in a database are lost, as the spec asks).
+- Days step: the day groups are always in the markup, inside `[data-day-groups]`, `hidden` with every input (and the `day_groups` marker) `disabled` unless the stored choice is `pick`. `static/js/rsvp-days.js` (loaded only on step 2) toggles `hidden` and `disabled`, so hidden boxes are never sent. Without JS the old «Fortsett» round trip to `#velg-dager` is unchanged.
+- Avgjort av Claude: the error «Velg ett av de tre svarene.» (summary «Svar på hvilke dager dere skal være med»); the overview panel's row label «Personer» and the names as a comma-separated line under it; Eva as the seed household with choice 2; «Torsdag til søndag» on the review page and the receipt through the shared `days_text()`.
+- `tests/test_rsvp_hike_check.py` became `tests/test_rsvp_check_page.py`: the hike tests are gone, the check-page tests stay.
+- The programme sheet («komme tidligere», in the «Se programmet» pop-up) still mentions the hike, as the spec says it is not affected; it sits outside `#rsvp-form`.
+- Found in the Playwright run (MT-150): without JS the browser keeps `#velg-dager` in the address after the next redirect (`maltider/#velg-dager`). Harmless (no such anchor there), left as is.
 
 ## Spec Change Log
 
