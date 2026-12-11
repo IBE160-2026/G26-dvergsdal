@@ -688,12 +688,12 @@ def render_after_csrf_failure(
     ):
         if step == "days":
             form = DaysForm(_coming(draft, members), data=request.POST)
-            posted_whole = form.posted_whole()
+            whole = form.posted_whole() or draft.whole
             fields, _ = days_fields(
                 _coming(draft, members),
-                whole=draft.whole if posted_whole is None else posted_whole,
+                whole=whole,
                 days=form.posted_days(),
-                show_groups=PICK in (posted_whole, draft.whole),
+                show_groups=whole == PICK,
                 show_errors=False,
             )
         elif step in PAID_STEPS:

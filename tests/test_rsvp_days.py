@@ -129,10 +129,15 @@ def test_open(client, seeded, django_assert_num_queries):
     ) in text
     assert "Velg spesifikke dager for hver person i husstanden" in text
     assert checked_radios(html) == {"respondent": str(_ids(ARILD)[0])}
-    assert re.search(r'<div class="day-groups"\s+data-day-groups\s+hidden>', html)
+    assert re.search(
+        r'<div class="day-groups"\s+data-day-groups\s+id="dagene-per-person"\s+hidden>', html
+    )
     assert html.count('type="checkbox"') == 12
     assert html.count("disabled") == 13  # 12 day boxes and the groups marker
-    assert re.search(r'id="whole_pick"\s+value="pick"\s+data-day-pick', html)
+    # The GOV.UK conditional-reveal pattern: rsvp-days.js sets `aria-expanded`.
+    assert re.search(
+        r'id="whole_pick"\s+value="pick"\s+data-day-pick aria-controls="dagene-per-person"', html
+    )
 
 
 def test_the_page_follows_the_order(client, seeded):
@@ -171,7 +176,7 @@ def test_the_first_two_choices(client, seeded, whole):
     assert draft["done"] == ["who", "days"]
     html = client.get(_url(ARILD, "dager")).content.decode()
     assert checked_radios(html)["whole"] == whole
-    assert re.search(r"data-day-groups\s+hidden>", html)
+    assert re.search(r'id="dagene-per-person"\s+hidden>', html)
 
 
 def test_the_second_choice_gives_everyone_thursday_to_sunday(client, seeded):
@@ -246,7 +251,9 @@ def test_reveal(client, seeded):
     assert draft["done"] == ["who"]
     html = client.get(_url(ARILD, "dager")).content.decode()
     assert checked_radios(html)["whole"] == "pick"
-    assert re.search(r'<div class="day-groups"\s+data-day-groups\s*>', html)
+    assert re.search(
+        r'<div class="day-groups"\s+data-day-groups\s+id="dagene-per-person"\s*>', html
+    )
     assert "disabled" not in html
     assert (
         '<h2 class="day-groups__heading" id="velg-dager">Velg dagene for hver person</h2>' in html
@@ -465,6 +472,21 @@ def test_csrf_keeps_the_saved_groups(seeded):
     html = response.content.decode()
     assert checked_radios(html)["whole"] == "pick"
     assert len(_day_groups(html)) == 3
+
+
+@pytest.mark.parametrize("whole", ["weekend", "early"])
+def test_csrf_with_a_posted_first_or_second_choice_hides_the_saved_groups(seeded, whole):
+    """UX-DR52, round five 2b: with the third choice saved, a posted first or second
+    choice wins, so the groups come back hidden and disabled."""
+    client = Client()
+    _arild_revealed(client)
+    client.handler.enforce_csrf_checks = True
+    response = client.post(_url(ARILD, "dager"), {"whole": whole})
+    assert response.status_code == 403
+    html = response.content.decode()
+    assert checked_radios(html)["whole"] == whole
+    assert re.search(r'id="dagene-per-person"\s+hidden>', html)
+    assert all("disabled" in box for box in re.findall(r'<input type="checkbox"[^>]*>', html))
 
 
 # «Velg», Enter and the flow
