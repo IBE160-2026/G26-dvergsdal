@@ -592,3 +592,22 @@ def test_the_flow_writes_nothing_and_is_never_cached(client, seeded):
         assert "sessionid" not in response.cookies
     assert row_counts() == before
     assert Session.objects.count() == 0
+
+
+def test_a_household_of_one_reads_du_on_the_overnight_step(client, seeded):
+    """UX-DR51 (Rikke, 2026-12-11): Eva, alone, reads «Du kan også bo …» and
+    «… vi hjelper deg gjerne …» when she comes Thursday."""
+    client.post(_url(EVA), {f"attendance_{_ids(EVA)[0]}": "yes"})
+    response = client.post(_url(EVA, "dager"), {"whole": "early"})
+    assert response["Location"] == _url(EVA, "overnatting")
+    html = client.get(response["Location"]).content.decode()
+    notes = re.findall(r'<p class="form-note">([^<]*)</p>', html)
+    assert (
+        "Du kan også bo et annet sted, for eksempel på et hotell i nærheten. Velg da «Nei» her."
+        in notes
+    )
+    assert (
+        "Natten fra torsdag til fredag er ikke med her, "
+        "men vi hjelper deg gjerne med å finne overnatting." in notes
+    )
+    assert not [note for note in notes if "dere" in note.lower().split()]

@@ -699,3 +699,23 @@ def test_a_member_added_after_step_2_reopens_it(client, seeded, slug):
     response = client.get(_url(ARILD, slug))
     assert response.status_code == 302
     assert response["Location"] == _url(ARILD)
+
+
+EVA = "test-eva00000000000000"
+
+
+def test_a_household_of_one_is_spoken_to_as_du(client, seeded):
+    """UX-DR51 (Rikke, 2026-12-11): Eva, a household of one, reads «du» and «Jeg»,
+    never «dere» or «Alle», on the days step and in its error summary."""
+    client.post(_url(EVA), _answers(EVA, True))
+    html = client.get(_url(EVA, "dager") + "?feil=1").content.decode()
+    text = page_text(html)
+    assert '<h1 id="sporsmal">Hvilke dager skal du være med?</h1>' in html
+    assert "Jeg er med på hele bryllupshelgen (fredag\N{EN DASH}søndag)" in text
+    assert "og jeg ønsker å komme tidligere" in text
+    assert "Jeg vil velge spesifikke dager" in text
+    assert '<h2 class="day-groups__heading" id="velg-dager">Velg dagene</h2>' in html
+    assert "Alle er med" not in text
+    assert "Svar på hvilke dager du skal være med" in text
+    assert "dager dere skal" not in text
+    assert "for hver person" not in text

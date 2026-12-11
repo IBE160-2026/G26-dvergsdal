@@ -57,6 +57,17 @@ WHOLE_CHOICES = (
     ),
     (PICK, "Velg spesifikke dager for hver person i husstanden"),
 )
+# UX-DR51 (Rikke, 2026-12-11: «det står "dere" og "alle"» for Eva, a household of
+# one): the same three answers in the «du» form, avgjort av Claude.
+WHOLE_CHOICES_TO_ONE = (
+    (WEEKEND, "Jeg er med på hele bryllupshelgen (fredag\N{EN DASH}søndag)"),
+    (
+        EARLY,
+        "Jeg er med på hele bryllupshelgen (fredag\N{EN DASH}søndag), "
+        "og jeg ønsker å komme tidligere",
+    ),
+    (PICK, "Jeg vil velge spesifikke dager"),
+)
 WHOLE_FIELD = "whole"
 # FR-14: the hidden marker written with step 2's day groups, so a POST says
 # whether they were on the page (autosave may already have saved the third answer).
@@ -196,6 +207,7 @@ class DaysForm(forms.Form):
     # Round five 2b, avgjort av Claude 2026-12-09: the three choices have no «Ja»/«Nei».
     WHOLE_ERROR = "Velg ett av de tre svarene."
     WHOLE_SUMMARY = "Svar på hvilke dager dere skal være med"
+    WHOLE_SUMMARY_TO_ONE = "Svar på hvilke dager du skal være med"
 
     def __init__(self, coming: list[tuple[int, str]], *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
@@ -271,6 +283,14 @@ class OvernightForm(forms.Form):
     THURSDAY_TEXT = (
         "Natten fra torsdag til fredag er ikke med her, "
         "men vi hjelper dere gjerne med å finne overnatting."
+    )
+    # UX-DR51: the «du» form of the two lines for a household of one.
+    ELSEWHERE_TEXT_TO_ONE = (
+        "Du kan også bo et annet sted, for eksempel på et hotell i nærheten. Velg da «Nei» her."
+    )
+    THURSDAY_TEXT_TO_ONE = (
+        "Natten fra torsdag til fredag er ikke med her, "
+        "men vi hjelper deg gjerne med å finne overnatting."
     )
 
     def __init__(self, coming: list[tuple[int, str]], *args, **kwargs) -> None:
