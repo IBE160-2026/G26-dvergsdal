@@ -25,7 +25,7 @@ Warm and "koselig" throughout, including error messages.
 
 ### Invitation reveal (UJ-1, FR-7; Rikke, 2026-11-07)
 
-- The animation is If time (PRD section 3.3). The static invitation look is required in v1 (FR-7) and has to work well on its own.
+- The animation is If time (PRD section 3.3). The static invitation look is required in v1 (FR-7) and has to work well on its own. *(Built 2026-12-11, [spec](../../../implementation-artifacts/spec-konvolutt-apning.md): the guest taps the envelope to open it, on the first visit on a device; the first visit is remembered in the phone's browser (`localStorage`), never on the server, so a page load or a link preview never uses it up and FR-3 holds.)*
 - The guest first sees a green envelope sealed with a wax-style stamp reading "R & V".
 - The envelope opens and unfolds into an invitation, and the unfolded invitation **is** the website.
 - Once the invitation has unfolded, the envelope and the folds disappear. ~~There are no folds and no sheet edges, only the content, in the same visual style as the invitation.~~ *Changed 2026-11-14 after the UX work:* the unfolded invitation keeps a soft paper edge, and every content panel on the guest pages is a paper sheet with a soft, hand-made edge and a soft shadow. Reason: Rikke wanted the sheets to look like real paper, like the main sheet in inspiration 01, and the invitation to feel more solemn (UX memlog, 2026-11-11, *Sheet edge refined* and *Front page approved*). Still no folds, no backing sheets and no heart shape or lace.

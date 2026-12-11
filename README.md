@@ -72,7 +72,7 @@ Alle personene er oppdiktet, bortsett fra Rikke og Valdemar: e-postene er på `e
 | Mona | Mona og Geir | <http://127.0.0.1:8000/test-mona0000000000000/> |
 | Geir | Mona og Geir | <http://127.0.0.1:8000/test-geir0000000000000/> |
 
-Åpne lenkene mens `uv run manage.py runserver` kjører. Hver lenke åpner invitasjonen til husstanden sin, for eksempel «Kjære Sigmund og bestemor»; menyen øverst går til de tre infosidene. `/` og en ukjent lenke viser siden for ugyldige lenker. Andre gale adresser viser også siden for ugyldige lenker, eller, når adressen begynner med en gyldig lenke, en feilside med brudeparets telefonnumre (se [Feilsider](#feilsider)).
+Åpne lenkene mens `uv run manage.py runserver` kjører. Hver lenke åpner invitasjonen til husstanden sin, for eksempel «Kjære Sigmund og bestemor»; menyen øverst går til de tre infosidene. Første gang forsiden åpnes i en nettleser, ligger en grønn konvolutt over invitasjonen: trykk på den, så åpner den seg og blir invitasjonen. Etterpå går lenken rett til invitasjonen. Vil du se konvolutten igjen, åpner du lenken i et privat vindu. Med «Reduser bevegelse» slått på, eller uten JavaScript, vises invitasjonen med en gang ([spec](.docs/implementation-artifacts/spec-konvolutt-apning.md)). `/` og en ukjent lenke viser siden for ugyldige lenker. Andre gale adresser viser også siden for ugyldige lenker, eller, når adressen begynner med en gyldig lenke, en feilside med brudeparets telefonnumre (se [Feilsider](#feilsider)).
 
 Terminalen der serveren kjører, viser `/[code]/` i stedet for lenkekoden, for eksempel `"GET /[code]/ HTTP/1.1" 200` for en testlenke og `"GET /[code]/ HTTP/1.1" 404` og `Not Found: /[code]/` for en ukjent lenke. En lenkekode er gjestens eneste innlogging, så den skal ikke havne i en logg (story 1.4c).
 
@@ -316,7 +316,7 @@ Kjør aldri `seed_testdata` med adressen til den ekte databasen. Kommandoen stop
 ├── static/                   CSS, JavaScript, fonter og bilder, alt fra egen server
 │   ├── css/site.css          Stilarket: alle fargene, avstandene og skriftstørrelsene fra DESIGN.md
 │   ├── css/style-sample.css  Oppsettet for stilprøven /stil/, lastes bare der
-│   ├── js/                   Små skript som gjør sidene bedre, men ikke er nødvendige (alt virker uten JavaScript): totalsummen mens gjesten velger, «Sender …», «Kopier», varsel når man forlater skjemaet, og bekreftelser i admin
+│   ├── js/                   Små skript som gjør sidene bedre, men ikke er nødvendige (alt virker uten JavaScript): konvolutten ved første besøk på forsiden, totalsummen mens gjesten velger, «Sender …», «Kopier», varsel når man forlater skjemaet, og bekreftelser i admin
 │   ├── fonts/                Imperial Script og EB Garamond som WOFF2, med lisens og README
 │   └── img/                  Rikkes bilder (blomster, eikeramme, blonderamme, treknapp, treskilt, illustrasjon, foto, ikoner), med README
 ├── tests/                    pytest-testene, én fil per område (for eksempel test_admin_payments.py, test_consent_withdrawal.py og test_guest_moves.py). test_expected_results.py sjekker tallene mot fasiten, og test_architecture_imports.py passer på at modulene ikke importerer hverandre på tvers

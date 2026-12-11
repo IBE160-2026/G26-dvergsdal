@@ -769,9 +769,19 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 - source_spec: `.docs/implementation-artifacts/spec-konvolutt-og-nye-farger.md`
   summary: The envelope reveal (part B): the cover screen with picture 15, the SVG envelope, the opening animation, the new seal (egne bilder 17) on the envelope, favicon and home-screen icon, and the first-visit, reduced-motion and no-JavaScript rules (decisions 1–5, 10 and R2 of that spec).
   evidence: Rikke chose on 2026-12-08 to split the spec in three and build part A, the new look from round two, first, so the envelope opens into the finished page and each pull request stays small enough to check properly.
+  status (2026-12-11): done in [spec-konvolutt-apning.md](spec-konvolutt-apning.md), after Rikke said «kjør på med konvolutten». The cover, the envelope as a button, the opening with decision 5's timing, the bronze seal on the flap and in both icons, and the first-visit, reduced-motion, no-JavaScript and storage rules; the front page's one script is architecture AD-21. Tests in `tests/test_envelope.py`, the browser check MT-152 and Rikke's phone test MT-153.
 - source_spec: `.docs/implementation-artifacts/spec-konvolutt-og-nye-farger.md`
   summary: The green envelope as the link preview (part C, decision 12): render the closed envelope with the seal at 1000 × 525 as the new `og:image`, after Rikke has picked the background from rendered options.
   evidence: Split off on 2026-12-08 with part B. It reuses the envelope SVG from part B, and its background is an open choice for Rikke.
+
+## From part B of the envelope spec, 2026-12-11
+
+- source_spec: `.docs/implementation-artifacts/spec-konvolutt-apning.md`
+  summary: The hint under the envelope («Trykk på konvolutten for å åpne invitasjonen», 22px, weight 500) leans on its text shadow for contrast. Measured in Edge (MT-152): with the shadow the lightest 3 × 3 px behind its letters gives at least 5.97:1, and behind «Du er invitert!» at least 4.25:1 (large text, 3:1 needed); without the shadow the lightest spot behind the hint is 3.3:1 at 360 × 560. A slightly stronger scrim behind the hint would give 4.5:1 without the shadow, but the scrim is Rikke's approved look (decision 1), so it is her call.
+  evidence: low. WCAG does not count text shadows, but a dark halo right behind the letters is what the eye reads against, and the hint is also the button's description in words. Rikke sees it on her phone in MT-153.
+- source_spec: `.docs/implementation-artifacts/spec-konvolutt-apning.md`
+  summary: The envelope has only been tried in Edge (Chromium) with Playwright. Safari on iPhone (the 3D flap with `backface-visibility`, `overflow: hidden` on `<html>` under the cover, and `scrollTo` with `behavior: "instant"`) and a screen reader are untried.
+  evidence: medium until MT-153 is run on Rikke's iPhone. The prototype was approved on her phone, and the CSS and timing are the prototype's.
 
 ## From round three, 2026-12-08
 
