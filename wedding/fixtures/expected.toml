@@ -69,11 +69,11 @@ has_allergies = 2   # bestemor, Eva
 no_allergies = 3    # Sigmund, Arild, Jonas
 nothing_stored = 4  # Marie (unanswered), Filippa (no consent), Synne (withdrawn), Ida (no consent)
 
-# FR-54, FR-17: the Friday hike, asked only of people present on Friday.
-[counts.hike]
-yes = 3             # Arild, Marie, Eva
-maybe = 2           # bestemor, Jonas
-no = 2              # Sigmund, Ida
+# FR-54, round five 2b: who comes on Thursday (the Friday hike was removed).
+# «Når kommer de?» counts Eva with her Friday-to-Sunday days, so whole_weekend
+# above is unchanged.
+[counts.thursday]
+coming = 1          # Eva
 
 # FR-54, FR-60: payment status of the households that are coming.
 [counts.payment_status_coming]

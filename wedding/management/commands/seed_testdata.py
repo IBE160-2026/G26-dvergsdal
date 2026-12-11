@@ -32,7 +32,7 @@ from wedding.actors import SYSTEM, GuestActor
 from wedding.models import Household
 from wedding.rules.allergies import AllergyEntry
 from wedding.rules.answer import Answer
-from wedding.rules.days import WHOLE_WEEKEND
+from wedding.rules.days import PICK, whole_choice
 from wedding.rules.money import household_total
 from wedding.selectors import form_prices, seed_conflicts, site_settings
 from wedding.services.answers import send_answer
@@ -176,20 +176,20 @@ def seed_answer(household_seed: dict, ids: dict[str, int]) -> tuple[int, Answer]
     """FR-13 to FR-17, FR-25 to FR-29, FR-68, AD-2: the respondent's guest id and the
     `Answer` a seed household describes, with `ids` mapping guest keys to guest ids.
 
-    `whole` is True when every coming guest comes all three days; otherwise every
-    coming guest's days are set. A consent recorded by someone other than the guest
+    `whole` is `whole_choice` of the coming guests' days: `WEEKEND` for Friday to
+    Sunday, `EARLY` for Thursday to Sunday; otherwise (`PICK`) every coming
+    guest's days are set. A consent recorded by someone other than the guest
     puts the guest in `confirmed` (FR-27). Withdrawal is a later service call.
     """
     guests = household_seed["guests"]
     coming = [guest for guest in guests if guest["coming"]]
-    whole = all(frozenset(guest["days"]) == WHOLE_WEEKEND for guest in coming)
+    whole = whole_choice(guest["days"] for guest in coming)
     answer = Answer(
         attendance={ids[g["key"]]: g["coming"] for g in guests},
         whole=whole,
-        days={} if whole else {ids[g["key"]]: tuple(g["days"]) for g in coming},
+        days={ids[g["key"]]: tuple(g["days"]) for g in coming} if whole == PICK else {},
         night={ids[g["key"]]: g["overnight"] for g in coming},
         meals={ids[g["key"]]: tuple(g["meals"]) for g in coming},
-        hike={ids[g["key"]]: g["hike"] for g in coming if "hike" in g},
         allergies={
             ids[g["key"]]: AllergyEntry(
                 cats=tuple(g.get("allergy_categories", ())),

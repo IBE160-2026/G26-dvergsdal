@@ -144,7 +144,8 @@ def test_answers_are_sent_by_someone_in_the_household():
 
 
 def test_planned_answers_use_the_allowed_values():
-    """FR-14, FR-17, FR-25, FR-73: days, meals, hike and allergies are known values."""
+    """FR-14, FR-25, FR-73: days, meals and allergies are known values; Thursday may
+    come first with any weekend days (round five 2b), and no guest has a hike answer."""
     meals = {"friday_dinner", "saturday_breakfast", "sunday_breakfast"}
     day_patterns = [
         ["fri", "sat", "sun"],
@@ -154,12 +155,12 @@ def test_planned_answers_use_the_allowed_values():
         ["sat"],
         ["sun"],
     ]
+    day_patterns += [["thu", *days] for days in day_patterns] + [["thu"]]
     for guest in GUESTS:
         if guest.get("coming"):
             assert guest["days"] in day_patterns, guest["key"]
             assert set(guest["meals"]) <= meals, guest["key"]
-            assert guest.get("hike", "yes") in {"yes", "no", "maybe"}
-            assert ("hike" in guest) == ("fri" in guest["days"]), guest["key"]
+        assert "hike" not in guest, guest["key"]
         assert set(guest.get("allergy_categories", [])) <= ALLERGY_CATEGORIES
         assert guest.get("consent", "yes") in {"yes", "no"}
 
@@ -260,7 +261,8 @@ def test_expected_counts_are_whole_numbers_from_zero():
             assert value >= 0
     assert set(counts["allergy_categories"]) == ALLERGY_CATEGORIES
     assert set(counts["allergy_states"]) == {"has_allergies", "no_allergies", "nothing_stored"}
-    assert set(counts["hike"]) == {"yes", "maybe", "no"}
+    assert set(counts["thursday"]) == {"coming"}
+    assert "hike" not in counts
     assert set(counts["payment_status_coming"]) == PAYMENT_STATUSES
     assert {"saturday_lunch", "saturday_dinner"} <= set(counts["meals"])
 

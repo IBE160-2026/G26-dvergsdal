@@ -48,7 +48,7 @@ SEED_GUESTS = [guest for household in SEED["households"] for guest in household[
 SIGMUNDS_CODE = SEED_GUESTS[0]["code"]
 EXPECTED = load_expected()
 ANSWERED = [household for household in SEED["households"] if "answered_by" in household]
-DAY_FIELDS = {"fri": "friday", "sat": "saturday", "sun": "sunday"}
+DAY_FIELDS = {"thu": "thursday", "fri": "friday", "sat": "saturday", "sun": "sunday"}
 MEAL_FIELDS = ("friday_dinner", "saturday_breakfast", "sunday_breakfast")
 
 
@@ -497,7 +497,7 @@ def test_first_run_sends_an_answer_for_every_household_but_mona():
 
 @pytest.mark.django_db
 def test_each_guests_stored_answer_matches_seed_toml():
-    """FR-13 to FR-17, FR-68, FR-74: coming, days, cabin, meals, hike and the sender."""
+    """FR-13 to FR-16, FR-68, FR-74: coming, days (Thursday too), cabin, meals and the sender."""
     seed()
 
     for planned_household in ANSWERED:
@@ -514,7 +514,6 @@ def test_each_guests_stored_answer_matches_seed_toml():
             assert row.cabin == planned.get("overnight", False), key
             for meal in MEAL_FIELDS:
                 assert getattr(row, meal) == (meal in planned.get("meals", [])), key
-            assert row.hike == planned.get("hike", ""), key
 
 
 @pytest.mark.django_db
@@ -570,7 +569,7 @@ def test_each_answered_households_total_equals_expected_toml():
         rows = PersonAnswer.objects.filter(guest__household=household_of(planned_household))
         stored = Answer(
             attendance={row.guest_id: row.coming for row in rows},
-            whole=False,
+            whole="pick",
             days={
                 row.guest_id: tuple(day for day, name in DAY_FIELDS.items() if getattr(row, name))
                 for row in rows
@@ -671,7 +670,7 @@ def test_a_missing_or_unreadable_seed_toml_stops_the_command(monkeypatch, tmp_pa
 
 
 def test_seed_answer_is_the_whole_weekend_when_everyone_coming_comes_all_days():
-    """FR-14, FR-68, AD-2: `whole` True and no days; a guest not coming is left out."""
+    """FR-14, FR-68, AD-2: `whole` «weekend» and no days; a guest not coming is left out."""
     planned = {
         "answered_by": "a",
         "guests": [
@@ -681,7 +680,6 @@ def test_seed_answer_is_the_whole_weekend_when_everyone_coming_comes_all_days():
                 "days": ["fri", "sat", "sun"],
                 "overnight": True,
                 "meals": [],
-                "hike": "yes",
                 "no_allergies": True,
                 "consent": "yes",
                 "consent_by": "a",
@@ -693,17 +691,16 @@ def test_seed_answer_is_the_whole_weekend_when_everyone_coming_comes_all_days():
     respondent, answer = seed_answer(planned, {"a": 1, "b": 2})
 
     assert respondent == 1
-    assert answer.whole is True
+    assert answer.whole == "weekend"
     assert answer.days == {}
     assert answer.attendance == {1: True, 2: False}
-    assert answer.hike == {1: "yes"}
     assert answer.allergies == {1: AllergyEntry(none=True)}
     assert answer.consent == {1: True}
     assert answer.confirmed == frozenset()
 
 
 def test_seed_answer_sets_days_and_confirms_a_consent_given_for_someone_else():
-    """FR-14, FR-27, FR-68, AD-2: `whole` False with days for all; no consent is no entry."""
+    """FR-14, FR-27, FR-68, AD-2: `whole` «pick» with days for all; no consent is no entry."""
     planned = {
         "answered_by": "a",
         "guests": [
@@ -738,12 +735,27 @@ def test_seed_answer_sets_days_and_confirms_a_consent_given_for_someone_else():
 
     _, answer = seed_answer(planned, {"a": 1, "b": 2, "c": 3})
 
-    assert answer.whole is False
+    assert answer.whole == "pick"
     assert answer.days == {1: ("fri", "sat", "sun"), 2: ("sat",), 3: ("sat", "sun")}
     assert answer.consent == {2: True, 3: False}
     assert answer.confirmed == frozenset({2})
     assert answer.allergies[2] == AllergyEntry(cats=("nuts",), note="x")
-    assert answer.hike == {}
+
+
+def test_seed_answer_is_early_when_everyone_coming_comes_thursday_to_sunday():
+    """Round five 2b: Thursday to Sunday for everyone coming is the second answer, «early»."""
+    days = ["thu", "fri", "sat", "sun"]
+    planned = {
+        "answered_by": "a",
+        "guests": [
+            {"key": "a", "coming": True, "days": days, "overnight": True, "meals": []},
+            {"key": "b", "coming": True, "days": days, "overnight": False, "meals": []},
+        ],
+    }
+
+    _, answer = seed_answer(planned, {"a": 1, "b": 2})
+
+    assert (answer.whole, answer.days) == ("early", {})
 
 
 @pytest.mark.django_db
