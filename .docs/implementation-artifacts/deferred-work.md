@@ -825,3 +825,9 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   resolved: 2026-12-11, Rikke: «Skriv en bra setning du». The overnight step shows «Natten fra torsdag til fredag er ikke med her, men vi hjelper dere gjerne med å finne overnatting.» when someone comes Thursday (branch feature/torsdag-overnatting).
   summary: Households that pick choice 2 (or tick Thursday) are not told in the form that Thursday night is not booked through the form; only the programme's «komme tidligere» sheet says the couple will help find lodging.
   evidence: Blind review (2026-12-11). The overnight step says «Rommene bookes for hele helgen, fra fredag 26. mai …». Any new line is new wording, so it waits for Rikke's choice.
+- source_spec: `.docs/implementation-artifacts/spec-konvolutt-apning.md`
+  summary: The envelope's gate and opening (`envelope-gate.js`, `envelope.js`) are tested only as source text in pytest; their behaviour (first visit, flag, skip, focus, fallback, Esc, leaving mid-opening, a setItem-only storage failure) runs only in MT-152's hand-run Playwright script.
+  evidence: Verification-gap and blind reviews (2026-12-11). The repo has no JavaScript runner in CI; the same gap is recorded for rsvp-days.js and rsvp-info-dialog.js.
+- source_spec: `.docs/implementation-artifacts/spec-konvolutt-apning.md`
+  summary: The cover background `konvolutt-bakgrunn.jpg` (540 px) is stretched and soft on a wide PC screen.
+  evidence: Blind review (2026-12-11). A wider file would break the 100 KB per-file budget; a second file for wide screens is possible if Rikke finds it too soft on a PC.

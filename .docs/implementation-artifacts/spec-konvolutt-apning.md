@@ -2,7 +2,7 @@
 title: 'Part B: the envelope opening on the first visit, with the new bronze seal'
 type: 'feature'
 created: '2026-12-11'
-status: 'in-progress'
+status: 'done'
 baseline_commit: '7539747c8f5525125930149d21605c54edeabd71'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -96,6 +96,33 @@ context:
 - Given any page other than the guest front page, then no envelope script or markup is present.
 - Given the browser tab, then the favicon and the home-screen icon are the bronze seal.
 
+## Review Triage Log
+
+Three reviewers (blind hunter, edge-case hunter, verification gap) read the diff 7539747..675bd6f on 2026-12-11, before anything was pushed.
+
+| # | Finding | Verdict | Route | Evidence |
+|---|---|---|---|---|
+| 1 | `scrollTo({behavior: "instant"})` can throw in an older browser, after the flag is stored, leaving the cover stuck | medium | patch | An invalid ScrollBehavior enum value throws a TypeError (WebIDL); there is no catch. |
+| 2 | The second click of a double-click, or a held Enter, skips the whole opening | low | patch | The skip listeners count every click and keydown. |
+| 3 | Focus that reaches the page by other means (screen-reader cursor, find-in-page) leaves the cover on with scrolling locked | medium | patch | Only `focusout` from the cover, a tap or the end remove it. |
+| 4 | `getItem` works but `setItem` throws: the cover on every visit | medium | patch | The gate reads but never writes; `remember()` swallows the error. |
+| 5 | A first visit with `#fragment` loses its jump target | low | patch | `finish()` always scrolls to the top. The gate now skips the cover when there is a hash. |
+| 6 | The fallback waits for `load`, so a failed `envelope.js` leaves a dead cover until all images load | low | patch | Also checked on `DOMContentLoaded`. |
+| 7 | The cover fades 5.0–6.1 s, not 4.9–6.3 s (decision 5) | low | patch | `.is-settling` used 1.1 s with a 0.1 s delay. |
+| 8 | Landscape and short phones cut off the title or hint | medium | patch | The envelope was sized by width only, under `overflow: hidden`. |
+| 9 | The `konvolutt-sjekk.py` docstring says MT-38 | low | patch | The row is MT-152. |
+| 10 | The text says the seal edge shrinks 5 px; `MinFilter(5)` erodes 2 px | low | patch | Text corrected; the image is unchanged. |
+| 11 | A design test depends on the exact whitespace in site.css | low | patch | Normalised like `test_nothing_moves_by_itself`. |
+| 12 | spec-1-5 still says the front page has no script | low | patch | A dated pointer to AD-21. |
+| 13 | The gate and opening logic is tested only as text; no JS runs in pytest (also: Esc, leaving mid-opening, setItem-only failure untested) | medium | defer | No JS runner in CI; MT-152's Playwright script runs them by hand. In deferred-work.md. |
+| 14 | The cover background (540 px) is soft on a wide PC screen | low | defer | The watercolour sits under a dark scrim; a wider file breaks the 100 KB budget. In deferred-work.md. |
+| 15 | Tab out keeps focus on the nav link, not the invitation top | low | reject | That is a skip, not the end of the opening; focus stays where the guest put it, which is recorded in Implementation Notes. |
+| 16 | No check that the stamp's corner is black / EXIF orientation of 17 | low | reject | The source is fixed, the output is reproducible and was checked visually; unlikely in use. |
+| 17 | Scrim colours are written as `rgb(20 26 12 / …)`, not the token | low | reject | An alpha form of `--color-scrim`; no named place where it diverges. |
+| 18 | A tap before `envelope.js` runs does nothing | low | reject | The deferred script is small and runs before most taps; adding a "loading" state adds complexity. |
+| 19 | The spec status is not closed | false | reject | It is `in-review` during review, and is closed in step 5. |
+| 20 | No session log | false | reject | The log is written after review (CLAUDE.md). |
+
 ## Implementation Notes
 
 **Working rules (from the orchestrator, before implementation):** Work on branch `feature/konvolutt-apning`. Commit locally in small commits with Norwegian messages ending in `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Never push, open a pull request or merge: review comes first. Port 8766 is taken by another program; use another port for a local server.
@@ -110,3 +137,11 @@ context:
 - **The flag `konvolutt-apnet` is stored on the tap**, not only at the end, so a guest who leaves during the opening is not shown the cover again; focus ends on the hero sheet (`tabindex="-1"` set by the script), whose ring is drawn in cream because it lies on the green.
 - **Picture 15 is 540px at JPEG quality 60** (80 KB): at the usual quality 76 even 540px passed the 100 KB budget. The tab icon is no longer brightened: that was for the dark green seal.
 - **Contrast of the cover's words** was measured (MT-152): with the text shadow at least 4.25:1 behind the title and 5.97:1 behind the hint; without it the hint's lightest spot is 3.3:1. The scrim is Rikke's approved look, so this is in `deferred-work.md` for her, not changed.
+
+**After review (2026-12-11, commits 52dc8e3, 5ad5b5d, b22ad09, 41e5ade):** These replace the matching lines above.
+- Any focus outside the cover skips it, from a `focusin` listener on `document`. This covers Tab, a screen-reader cursor and find-in-page.
+- The fallback runs on `DOMContentLoaded`, not on `load`.
+- The gate also skips the cover when the URL has a `#fragment`, or when a test write to `localStorage` fails.
+- The cover fades from 4.9 to 6.3 s.
+- The envelope is also limited by height (`(100svh - 240px) * 750 / 510`), so that landscape phones fit.
+- MT-152 ran again: 86 of 86 checks passed, including 844 × 390 and 667 × 375.
