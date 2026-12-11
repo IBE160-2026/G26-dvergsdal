@@ -385,7 +385,7 @@ def test_focus_ring_on_focus_and_press_in_the_surface_colour():
             ":where(input:is("
             '[type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"]'
             ")):focus-within",
-            ":where(a, button, input, select, textarea, summary):active",
+            ":where(a, button:not(.envelope), input, select, textarea, summary):active",
         ]
     ]
     focus = [body for _parts, body in focus_rules]
@@ -401,7 +401,7 @@ def test_press_never_rings_the_whole_page():
     press ring is limited to interactive elements; no bare `:active` selector."""
     allowed = re.compile(
         r'(\.button(--[a-z-]+|\[aria-disabled="true"\])?|a|'
-        r":where\(a, button, input, select, textarea, summary\)):active"
+        r":where\(a, button(:not\(\.envelope\))?, input, select, textarea, summary\)):active"
     )
     actives = [
         part

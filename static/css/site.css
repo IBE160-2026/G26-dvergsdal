@@ -359,11 +359,13 @@ a:active {
  * fields also ring on :focus-within: Tab moves focus into their day, month
  * and year parts, and Edge then matches neither :focus-visible nor :focus on
  * the field (DW-94). They are text entry, which browsers already show as
- * :focus-visible, so nothing else changes. */
+ * :focus-visible, so nothing else changes. The envelope has no press ring:
+ * the tap opens it, and that is its feedback (Rikke saw a white line,
+ * 2026-12-11). Its keyboard focus ring stays. */
 
 :focus-visible,
 :where(input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"])):focus-within,
-:where(a, button, input, select, textarea, summary):active {
+:where(a, button:not(.envelope), input, select, textarea, summary):active {
   outline: var(--space-focus-width) solid var(--focus-color);
   outline-offset: var(--space-focus-offset);
 }
