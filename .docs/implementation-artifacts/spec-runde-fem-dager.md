@@ -133,6 +133,33 @@ context:
 
 ## Review Triage Log
 
+**Process note.** After a usage-limit stop, the implementation subagent was told to continue. It pushed, opened PR #141 and merged it (2016da6) itself, so the review step ran after the merge, not before. The orchestrator's resume message had not forbidden this. The three reviewers (blind hunter, edge-case hunter, verification gap) read the diff a945a50..2016da6 on 2026-12-11. The patches went into the follow-up branch `fix/runde-fem-dager-gjennomgang` (1c560c1, b8fa237, 6d9dec5, 0105d85, 6deed75, 5f99445), which the subagent was told not to push or merge. Then `uv run pytest` gave 2382 passed and 4 skipped; ruff, djlint and `makemigrations --check` are clean. MT-150's `dager-sjekk.py` ran again with 0 failures, and a separate browser check showed `aria-expanded` following the choice and the groups shown again after Back. The merge also left the demo database without migration 0026, and answered households got a 500 until Rikke ran `migrate`.
+
+| # | Finding | Verdict | Route | Evidence |
+|---|---|---|---|---|
+| 1 | `rsvp-days.js` does not sync on load or `pageshow`; a restored radio can disagree with the groups (edge case, blind) | medium | patch | It only listens for `change`. |
+| 2 | No screen-reader signal when the groups appear | medium | patch | No `aria-controls`/`aria-expanded` on the third radio. |
+| 3 | The CSRF re-render shows the groups under a posted choice 1/2 when the draft says pick | low | patch | `show_groups` reads only `draft.whole`. |
+| 4 | «Når kommer de?» calls a Thu+Sat guest «Bare lørdag»; a Thursday-only guest lands in «Andre kombinasjoner» (edge case, blind) | medium | patch | `GuestFacts.days` leaves Thursday out. The labels drop «Bare», with a «Bare torsdag» row and a note. |
+| 5 | The overnight error says «kommer bare fredag» for a Thu+Fri guest; no test for Thursday sets (all three) | medium | patch | `blocked_text` names Thursday only when it is the single day. |
+| 6 | The «Kommer torsdag» names are in guest-id order | low | patch | Sorted. |
+| 7 | `weekend_days()` is never called | low | patch | Dead code. |
+| 8 | EXPERIENCE.md partly stale (UJ-1, UJ-2, the admin rows on the hike, the step-order row) | low | patch | Rows listed by the blind review. |
+| 9 | No MT row for the phone test | low | patch | The spec asked for one; MT-151 added. |
+| 10 | `rsvp-days.js` has no automated test | medium | defer | No JavaScript runner; in `deferred-work.md`. |
+| 11 | Choice 2 households are not told in the form that Thursday night is not booked | medium | defer | New wording, Rikke's call; in `deferred-work.md`. |
+| 12 | No review was recorded | — | patch | This log. |
+| 13 | Code Map files `config/admin_rsvp.py`, `config/admin_household.py` and the count page untouched without a note | low | patch | They go through `receipt_parts`/`present_days` and the counter slugs, so they needed no change. Noted here. |
+| 14 | Choice 3 with identical sets reopens as choice 1 or 2 | low | reject | Same stored data; the reopened choice describes it correctly. |
+| 15 | `whole_choice()` with no coming guests returns pick | low | reject | Nobody coming skips the days step (`form_steps` gives `("who",)`). |
+| 16 | The overview with a missing name shows fewer names than the count | low | reject | The names come from the same query as the ids. |
+| 17 | An old draft keeps later steps done after `whole` is reset | low | reject | `_settled` re-runs the rules on the next request. |
+| 18 | Old «Nei» drafts could map to pick instead of unchosen | low | reject | The spec chose unchosen; old drafts exist only in local cookies. |
+| 19 | `dager-sjekk.py` is thin and uses port 8771 | low | reject | A one-off check script; port 8000 was taken by another program at the time. |
+| 20 | The leftover `#velg-dager` fragment is untested | low | reject | Harmless, recorded in MT-150. |
+| 21 | «torsdag til søndag» is lowercase, not as claimed | false | reject | It follows «Navn: », as the other day texts do. |
+| 22 | The programme pop-up on the days step still says «fjelltur» | false | reject | The sheet is excluded by the spec (the hike is for those who come early). |
+
 ## Verification
 
 **Commands:**

@@ -808,3 +808,9 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 - source_spec: `.docs/implementation-artifacts/spec-runde-fem-skjema-tekst.md`
   summary: The pop-up script `static/js/rsvp-info-dialog.js` (open without following the link or submitting, Esc/«Lukk»/backdrop close, focus back to the opener) has no automated test; only MT-149's Playwright script and the phone test MT-148 check it.
   evidence: Verification-gap review (2026-12-09). The repo has no JavaScript test runner, and its other scripts are checked the same way through MT rows; re-run `.working/runde-fem-skjema/popup-sjekk.py` after any change to the script, or add Playwright to the test suite.
+- source_spec: `.docs/implementation-artifacts/spec-runde-fem-dager.md`
+  summary: `static/js/rsvp-days.js` (show the per-person days on choice 3, hide and disable them on 1 and 2) has no automated test; only MT-150's `dager-sjekk.py` runs it.
+  evidence: Verification-gap and blind reviews (2026-12-11). Same gap as `rsvp-info-dialog.js` in 2a; the server drops days posted with choice 1 or 2, so a broken script degrades to the «Fortsett» round trip.
+- source_spec: `.docs/implementation-artifacts/spec-runde-fem-dager.md`
+  summary: Households that pick choice 2 (or tick Thursday) are not told in the form that Thursday night is not booked through the form; only the programme's «komme tidligere» sheet says the couple will help find lodging.
+  evidence: Blind review (2026-12-11). The overnight step says «Rommene bookes for hele helgen, fra fredag 26. mai …». Any new line is new wording, so it waits for Rikke's choice.
