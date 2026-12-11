@@ -16,9 +16,11 @@
  * sheet. The flag `konvolutt-apnet` is stored at the tap (and again at the
  * end), so a guest who leaves during the opening goes straight in next time.
  *
- * A second tap or key during the opening jumps straight to the end. Tabbing
- * out of the cover skips it too and leaves focus where Tab put it, so no
- * keyboard user ever reaches a link hidden under the cover.
+ * A second tap or key during the opening jumps straight to the end (not the
+ * second click of a double-click, nor a held key's repeats). Focus that
+ * reaches the page outside the cover by any way (Tab, a screen reader's
+ * cursor, find in page) skips it too and stays where it went, so nobody
+ * ever reaches a link hidden under the cover.
  */
 (function () {
   "use strict";
@@ -44,6 +46,14 @@
   var opening = false;
   var done = false;
 
+  function toTop() {
+    try {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    } catch (error) {
+      window.scrollTo(0, 0); // a browser that rejects "instant"
+    }
+  }
+
   function remember() {
     try {
       window.localStorage.setItem("konvolutt-apnet", "1");
@@ -66,7 +76,8 @@
     root.classList.remove("has-envelope");
     document.removeEventListener("click", skip, true);
     document.removeEventListener("keydown", skipByKey);
-    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    document.removeEventListener("focusin", focusElsewhere);
+    toTop();
     if (!keepFocus) {
       hero.setAttribute("tabindex", "-1");
       hero.focus({ preventScroll: true });
@@ -74,12 +85,18 @@
   }
 
   function skip(event) {
+    if (event.type === "click" && event.detail > 1) {
+      return; // the second click of a double-click is not a second tap
+    }
     event.preventDefault();
     event.stopPropagation();
     finish(false);
   }
 
   function skipByKey(event) {
+    if (event.repeat) {
+      return; // a held key is one press
+    }
     if (event.key === "Enter" || event.key === " " || event.key === "Escape") {
       skip(event);
     }
@@ -88,7 +105,7 @@
   function open() {
     opening = true;
     remember();
-    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    toTop();
 
     // The card is a copy of the real hero sheet, scaled to the pocket's width.
     copy = hero.cloneNode(true);
@@ -177,10 +194,13 @@
       open();
     }
   });
-  cover.addEventListener("focusout", function (event) {
-    if (event.relatedTarget && !cover.contains(event.relatedTarget)) {
+  // Focus that reaches the page by any way (Tab, a screen reader's cursor,
+  // find in page, an anchor) skips the cover and stays where it went.
+  function focusElsewhere(event) {
+    if (!cover.contains(event.target)) {
       finish(true);
     }
-  });
+  }
+  document.addEventListener("focusin", focusElsewhere);
   cover.setAttribute("data-envelope", "ready");
 })();
