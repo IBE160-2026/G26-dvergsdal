@@ -82,9 +82,10 @@ TOUCH_ICON_SEAL = 148  # the seal's box inside the touch icon, so iOS's rounded 
 
 # The bronze seal (egne bilder 17, part B): a matte bronze seal on black. The
 # body is every pixel not joined to the black corner (any channel above
-# SEAL_BLACK counts as seal), shrunk by SEAL_SHRINK pixels and feathered with a
-# SEAL_FEATHER blur, then cut to its box plus SEAL_PAD (cutout-segl-2.py). On the
-# envelope it is 19 % of an envelope at most 380px wide, about 72px, so 148px.
+# SEAL_BLACK counts as seal), shrunk 2px at the edge by a SEAL_SHRINK x SEAL_SHRINK
+# minimum filter and feathered with a SEAL_FEATHER blur, then cut to its box
+# plus SEAL_PAD (cutout-segl-2.py). On the envelope it is 19 % of an envelope
+# at most 380px wide, about 72px, so 148px.
 # The green seal from 06 had to be twice as bright to show in a tab; the bronze
 # one is light enough as it is.
 SEAL = ("segl.png", OWN_IMAGES / "17-Stamp.jpg", 148)
