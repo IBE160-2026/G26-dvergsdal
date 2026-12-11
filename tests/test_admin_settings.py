@@ -348,7 +348,7 @@ def test_an_answer_change_that_moves_no_total_keeps_a_price_preview_valid(seeded
     preview = client.post(URL, settings_post_data(price_cabin_weekend="2468"))
     token = confirmation_token(preview.content.decode())
     row = PersonAnswer.objects.filter(coming=True).order_by("pk").first()
-    PersonAnswer.objects.filter(pk=row.pk).update(hike="" if row.hike else "no")
+    PersonAnswer.objects.filter(pk=row.pk).update(thursday=not row.thursday)
 
     response = client.post(URL, {"action": "confirm", "confirmation": token})
 

@@ -26,7 +26,7 @@ from wedding.models import (
 from wedding.rules.allergies import ALLERGY_KEYS, AllergyEntry, has_allergy_info
 from wedding.rules.answer import Answer, normalise_answer
 from wedding.rules.contacts import tel_number
-from wedding.rules.days import DAY_KEYS, MEAL_KEYS, WHOLE_WEEKEND
+from wedding.rules.days import DAY_KEYS, MEAL_KEYS, PICK, whole_choice
 from wedding.rules.money import CABIN
 
 
@@ -148,7 +148,7 @@ def household_payment_report(household: Household) -> PaymentReport | None:
 
 
 # The `PersonAnswer` field for each day key, as `send_answer` writes them.
-_DAY_FIELDS = {"fri": "friday", "sat": "saturday", "sun": "sunday"}
+_DAY_FIELDS = {"thu": "thursday", "fri": "friday", "sat": "saturday", "sun": "sunday"}
 
 
 def sent_answer(household: Household) -> Answer:
@@ -156,13 +156,13 @@ def sent_answer(household: Household) -> Answer:
 
     The receipt shows what was sent, never a draft. Three SELECTs: the
     `PersonAnswer` rows, the `Allergy` rows and the `Consent` events of the
-    household's guests. `whole` is True when every coming guest has all three
-    days, else False with `days` per coming guest (None when nobody comes).
+    household's guests. `whole` is `WEEKEND` when every coming guest has
+    Friday to Sunday, `EARLY` when every coming guest has Thursday to Sunday,
+    else `PICK` with `days` per coming guest (None when nobody comes).
     `night` holds each coming guest's cabin, `meals` the chosen paid meals,
     `allergies` an `AllergyEntry` from the stored booleans, `consent` the
-    latest event (given True, refused False, withdrawn or none: no entry) and
-    `hike` the stored answer (blank: no entry). `confirmed` is empty: it is
-    not stored. Guests with no `PersonAnswer` are left out.
+    latest event (given True, refused False, withdrawn or none: no entry).
+    `confirmed` is empty: it is not stored. Guests with no `PersonAnswer` are left out.
     """
     rows = list(PersonAnswer.objects.filter(guest__household=household).order_by("guest_id"))
     attendance = {row.guest_id: row.coming for row in rows}
@@ -172,7 +172,7 @@ def sent_answer(household: Household) -> Answer:
     }
     whole = None
     if coming:
-        whole = all(frozenset(chosen) == WHOLE_WEEKEND for chosen in days.values())
+        whole = whole_choice(days.values())
     allergies = {
         allergy.guest_id: AllergyEntry(
             cats=tuple(key for key in ALLERGY_KEYS if getattr(allergy, key)),
@@ -190,13 +190,12 @@ def sent_answer(household: Household) -> Answer:
     return Answer(
         attendance=attendance,
         whole=whole,
-        days=days if whole is False else {},
+        days=days if whole == PICK else {},
         night={row.guest_id: row.cabin for row in coming},
         meals={row.guest_id: [meal for meal in MEAL_KEYS if getattr(row, meal)] for row in coming},
         allergies=allergies,
         consent=consent,
         confirmed=frozenset(),
-        hike={row.guest_id: row.hike for row in coming if row.hike},
     )
 
 
