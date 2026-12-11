@@ -126,7 +126,7 @@ def test_clean_note(text, expected):
 
 
 def _answer(attendance, **parts) -> Answer:
-    return Answer(attendance, True, **parts)
+    return Answer(attendance, "weekend", **parts)
 
 
 def test_normalise_drops_allergy_data_for_someone_who_stops_coming():

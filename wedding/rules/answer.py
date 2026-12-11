@@ -13,8 +13,8 @@ Story 2.4: the answer also holds each person's allergy entry, consent and
 the respondent's confirmation; `normalise_answer` drops them for anyone who
 is not coming (FR-75), and drops an entry with no information in it.
 
-Story 2.5: the answer also holds each person's Friday hike answer;
-`normalise_answer` keeps it only for someone present on Friday (FR-17, FR-75).
+Round five 2b: `whole` is one of the three answers to «Hvilke dager skal dere
+være med?» (`DAY_CHOICES`), and the Friday hike is gone.
 """
 
 from collections.abc import Iterable, Mapping
@@ -22,12 +22,14 @@ from dataclasses import dataclass, field
 
 from wedding.rules.allergies import AllergyEntry, has_allergy_info
 from wedding.rules.days import (
+    DAY_CHOICES,
     DAY_KEYS,
-    HIKE_ANSWERS,
+    EARLY,
+    PICK,
+    THURSDAY_TO_SUNDAY,
     WHOLE_WEEKEND,
     can_stay_overnight,
     day_error,
-    joins_hike,
     offered_meals,
 )
 
@@ -36,60 +38,61 @@ from wedding.rules.days import (
 class Answer:
     """AD-2, FR-13 to FR-16, FR-73: a household's answer as plain values, by guest id.
 
-    `attendance` is each member's «Kommer», `whole` the answer to «Er alle som
-    kommer, med hele helgen?» (None while unanswered), `days` each member's
-    chosen day keys after «Nei», `night` each member's «Ja»/«Nei» to the cabin
+    `attendance` is each member's «Kommer», `whole` the answer to «Hvilke dager
+    skal dere være med?», one of `DAY_CHOICES` (None while unanswered), `days`
+    each member's chosen day keys after `PICK`, `night` each member's «Ja»/«Nei» to the cabin
     (a member with no entry has not answered) and `meals` each member's chosen
     meal keys. Story 2.4 (FR-25 to FR-27): `allergies` is each member's
     `AllergyEntry`, `consent` each member's «Ja» (True) or «Nei» (False) to
     storing it (no entry: unanswered), and `confirmed` the members the
-    respondent has confirmed know and agree. Story 2.5 (FR-17): `hike` is
-    each member's answer to the Friday hike, one of `HIKE_ANSWERS`.
+    respondent has confirmed know and agree.
     """
 
     attendance: Mapping[int, bool]
-    whole: bool | None
+    whole: str | None
     days: Mapping[int, Iterable[str]] = field(default_factory=dict)
     night: Mapping[int, bool] = field(default_factory=dict)
     meals: Mapping[int, Iterable[str]] = field(default_factory=dict)
     allergies: Mapping[int, AllergyEntry] = field(default_factory=dict)
     consent: Mapping[int, bool] = field(default_factory=dict)
     confirmed: frozenset[int] = frozenset()
-    hike: Mapping[int, str] = field(default_factory=dict)
 
 
 def present_days(answer: Answer) -> dict[int, frozenset[str]]:
     """FR-14, FR-70, UX-DR19: the days each coming member counts with, by guest id.
 
-    Members who are not coming are left out. Unless `whole` is False, everyone
-    coming counts with the whole weekend; after «Nei», each counts with their
-    chosen set when `day_error` allows it, and with the whole weekend while it
-    is not chosen or not allowed, as in `form_steps`. The day keys must be
+    Members who are not coming are left out. With `EARLY` everyone coming
+    counts with Thursday to Sunday; with `PICK` each counts with their chosen
+    set when `day_error` allows it, and with the whole weekend while it is not
+    chosen or not allowed, as in `form_steps`; otherwise (`WEEKEND` or
+    unanswered) with the whole weekend. The day keys must be
     `DAY_KEYS` (an unknown key raises ValueError, as `day_error` does).
     """
     present = {}
     for guest_id, coming in answer.attendance.items():
         if not coming:
             continue
-        chosen = answer.days.get(guest_id) if answer.whole is False else None
+        chosen = answer.days.get(guest_id) if answer.whole == PICK else None
         if chosen is not None and day_error(chosen) is None:
             present[guest_id] = frozenset(chosen)
+        elif answer.whole == EARLY:
+            present[guest_id] = THURSDAY_TO_SUNDAY
         else:
             present[guest_id] = WHOLE_WEEKEND
     return present
 
 
-def _kept_days(answer: Answer) -> tuple[bool | None, dict[int, list[str]]]:
+def _kept_days(answer: Answer) -> tuple[str | None, dict[int, list[str]]]:
     """FR-75 (Story 2.2): `whole` and the days that still apply.
 
-    Nobody coming gives `whole` None. Days are kept only when `whole` is
-    False, only for members who are coming, in `DAY_KEYS` order, with unknown
-    keys dropped; a member left with no day is left out (the form shows that
-    as «no day chosen»). Otherwise there are no days.
+    Nobody coming, or a `whole` that is not one of `DAY_CHOICES`, gives `whole`
+    None. Days are kept only when `whole` is `PICK`, only for members who are
+    coming, in `DAY_KEYS` order, with unknown keys dropped; a member left with
+    no day is left out (the form shows that as «no day chosen»). Otherwise there are no days.
     """
-    if not any(answer.attendance.values()):
+    if not any(answer.attendance.values()) or answer.whole not in DAY_CHOICES:
         return None, {}
-    if answer.whole is not False:
+    if answer.whole != PICK:
         return answer.whole, {}
     kept = {}
     for guest_id, chosen in answer.days.items():
@@ -97,7 +100,7 @@ def _kept_days(answer: Answer) -> tuple[bool | None, dict[int, list[str]]]:
             chosen_set = set(chosen)
             if ordered := [day for day in DAY_KEYS if day in chosen_set]:
                 kept[guest_id] = ordered
-    return False, kept
+    return PICK, kept
 
 
 def normalise_answer(answer: Answer) -> Answer:
@@ -110,9 +113,7 @@ def normalise_answer(answer: Answer) -> Answer:
     members and only the keys `offered_meals` offers for their days, in that
     order; a member left with no meal is left out. Allergy entries, consent
     and confirmations are kept only for coming members (FR-75, Story 2.4), and
-    an entry with no information is left out. A hike answer is kept only for
-    a member present on Friday and only when it is one of `HIKE_ANSWERS`
-    (FR-17, FR-75, Story 2.5).
+    an entry with no information is left out.
     """
     whole, days = _kept_days(answer)
     present = present_days(Answer(answer.attendance, whole, days))
@@ -134,11 +135,4 @@ def normalise_answer(answer: Answer) -> Answer:
     }
     consent = {guest_id: given for guest_id, given in answer.consent.items() if guest_id in present}
     confirmed = frozenset(guest_id for guest_id in answer.confirmed if guest_id in present)
-    hike = {
-        guest_id: choice
-        for guest_id, choice in answer.hike.items()
-        if guest_id in present and joins_hike(present[guest_id]) and choice in HIKE_ANSWERS
-    }
-    return Answer(
-        dict(answer.attendance), whole, days, night, meals, allergies, consent, confirmed, hike
-    )
+    return Answer(dict(answer.attendance), whole, days, night, meals, allergies, consent, confirmed)

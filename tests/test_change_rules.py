@@ -15,13 +15,12 @@ from wedding.rules.changes import answer_changed
 GLUTEN = AllergyEntry(cats=("gluten",))
 STORED = Answer(
     attendance={1: True, 2: True},
-    whole=False,
+    whole="pick",
     days={1: ["fri", "sat", "sun"], 2: ["sat", "sun"]},
     night={1: True, 2: True},
     meals={1: ["friday_dinner"], 2: ["saturday_breakfast", "sunday_breakfast"]},
     allergies={1: GLUTEN},
     consent={1: True, 2: False},
-    hike={1: "yes"},
 )
 
 
@@ -41,10 +40,11 @@ def test_an_identical_answer_is_not_a_change():
     [
         ("attendance", replace(STORED, attendance={1: True, 2: False})),
         ("days", replace(STORED, days={1: ["fri", "sat", "sun"], 2: ["sun"]})),
-        ("whole", replace(STORED, whole=True, days={})),
+        ("whole", replace(STORED, whole="weekend", days={})),
         ("cabin", replace(STORED, night={1: True, 2: False})),
         ("meal", replace(STORED, meals={1: [], 2: ["saturday_breakfast", "sunday_breakfast"]})),
-        ("hike", replace(STORED, hike={1: "no"})),
+        ("thursday", replace(STORED, days={1: ["thu", "fri", "sat", "sun"], 2: ["sat", "sun"]})),
+        ("early", replace(STORED, whole="early", days={})),
         ("allergy entry", replace(STORED, allergies={1: AllergyEntry(cats=("gluten", "nuts"))})),
         ("allergy note", replace(STORED, allergies={1: AllergyEntry(cats=("gluten",), note="x")})),
         ("consent flip to no", replace(STORED, consent={1: False, 2: False}, allergies={})),
@@ -52,7 +52,7 @@ def test_an_identical_answer_is_not_a_change():
     ],
 )
 def test_every_kind_of_difference_is_a_change(what, new):
-    """FR-39, AD-19: who comes, days, cabin, meals, hike, allergy entry and consent."""
+    """FR-39, AD-19: who comes, days (Thursday too), cabin, meals, allergy entry and consent."""
     assert answer_changed(STORED, new), what
 
 
@@ -84,6 +84,6 @@ def test_things_that_no_longer_apply_do_not_count():
 
 def test_a_member_without_a_stored_answer_who_comes_is_a_change():
     """FR-39: a member added after the answer and now coming changes it."""
-    stored = Answer(attendance={1: True}, whole=True, night={1: False})
-    assert answer_changed(stored, Answer(attendance={1: True, 2: True}, whole=True))
-    assert not answer_changed(stored, Answer(attendance={1: True, 2: False}, whole=True))
+    stored = Answer(attendance={1: True}, whole="weekend", night={1: False})
+    assert answer_changed(stored, Answer(attendance={1: True, 2: True}, whole="weekend"))
+    assert not answer_changed(stored, Answer(attendance={1: True, 2: False}, whole="weekend"))

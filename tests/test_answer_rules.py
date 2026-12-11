@@ -4,8 +4,9 @@ FR-14, FR-15, FR-16, FR-33, FR-70, FR-73, FR-75, AD-2, AD-12, NFR-2: every
 allowed day combination with what it opens up, `present_days`,
 `normalise_answer` for days, overnight stays and meals, `household_total`
 for each paid option, the seed households against expected.toml, removed
-choices and a price of 0, the shared `kroner` display, and the Friday
-hike answer kept only for someone present on Friday (FR-17, Story 2.5).
+choices and a price of 0, and the shared `kroner` display. Round five 2b:
+the three day answers, and Thursday, free with any days and never opening a
+stay or a meal.
 """
 
 from itertools import combinations
@@ -16,13 +17,16 @@ from tests.helpers import load_expected, load_seed
 from wedding.rules.answer import Answer, normalise_answer, present_days
 from wedding.rules.days import (
     DAY_KEYS,
-    HIKE_ANSWERS,
+    EARLY,
     MEAL_KEYS,
+    PICK,
+    THURSDAY_TO_SUNDAY,
+    WEEKEND,
     WHOLE_WEEKEND,
     can_stay_overnight,
     day_error,
-    joins_hike,
     offered_meals,
+    whole_choice,
 )
 from wedding.rules.money import CABIN, household_total
 from wedding.templatetags.money import kroner
@@ -48,15 +52,22 @@ ALLOWED = {
     ("sat", "sun"): (True, (SUN_BREAKFAST,)),
     ("fri", "sat", "sun"): (True, MEAL_KEYS),
 }
-SUBSETS = [combo for size in range(4) for combo in combinations(DAY_KEYS, size)]
+SUBSETS = [combo for size in range(5) for combo in combinations(DAY_KEYS, size)]
 
 
 @pytest.mark.parametrize("days", SUBSETS, ids=str)
 def test_every_subset_of_the_days(days):
-    """FR-14, FR-15, FR-16, FR-70, FR-73: the six allowed sets open exactly their
-    stay and meals; the two refused ones (none, Friday + Sunday) are refused."""
-    if days in ALLOWED:
-        overnight, meals = ALLOWED[days]
+    """FR-14, FR-15, FR-16, FR-70, FR-73: the six allowed weekend sets open exactly
+    their stay and meals, with or without Thursday (round five 2b, «Torsdag fritt»);
+    Thursday alone is allowed and opens nothing; the refused ones (none, Friday +
+    Sunday without Saturday) are refused, with Thursday too."""
+    weekend = tuple(day for day in days if day != "thu")
+    if days == ("thu",):
+        assert day_error(days) is None
+        assert can_stay_overnight(days) is False
+        assert offered_meals(days) == ()
+    elif weekend in ALLOWED:
+        overnight, meals = ALLOWED[weekend]
         assert day_error(days) is None
         assert can_stay_overnight(days) is overnight
         assert offered_meals(days) == meals
@@ -66,23 +77,34 @@ def test_every_subset_of_the_days(days):
 
 
 def test_present_days():
-    """FR-70, UX-DR19: non-comers left out; «Ja» or unanswered is the whole weekend;
-    after «Nei» an allowed set counts, an unchosen or refused one is the whole weekend."""
+    """FR-70, UX-DR19: non-comers left out; the first choice or unanswered is the whole
+    weekend, the second Thursday to Sunday; after the third an allowed set counts, an
+    unchosen or refused one is the whole weekend."""
     attendance = {ARILD: True, MARIE: True, FILIPPA: True, LEONE: False}
     days = {ARILD: ["sat"], MARIE: ["fri", "sun"]}
     everyone = dict.fromkeys((ARILD, MARIE, FILIPPA), WHOLE_WEEKEND)
-    assert present_days(Answer(attendance, True, days)) == everyone
+    early = dict.fromkeys((ARILD, MARIE, FILIPPA), THURSDAY_TO_SUNDAY)
+    assert present_days(Answer(attendance, WEEKEND, days)) == everyone
     assert present_days(Answer(attendance, None, days)) == everyone
-    assert present_days(Answer(attendance, False, days)) == everyone | {ARILD: frozenset({"sat"})}
+    assert present_days(Answer(attendance, EARLY, days)) == early
+    assert present_days(Answer(attendance, PICK, days)) == everyone | {ARILD: frozenset({"sat"})}
 
 
 # normalise_answer (FR-75)
 
 
-def test_yes_drops_every_day():
-    """FR-75: «Ja» keeps no days."""
-    answer = normalise_answer(Answer({ARILD: True, MARIE: True}, True, {ARILD: ["fri"]}))
-    assert (answer.whole, answer.days) == (True, {})
+@pytest.mark.parametrize("whole", [WEEKEND, EARLY])
+def test_the_first_two_choices_drop_every_day(whole):
+    """FR-75: the first two choices keep no days."""
+    answer = normalise_answer(Answer({ARILD: True, MARIE: True}, whole, {ARILD: ["fri"]}))
+    assert (answer.whole, answer.days) == (whole, {})
+
+
+@pytest.mark.parametrize("whole", [True, False, "yes", "no"])
+def test_an_old_or_unknown_choice_is_unanswered(whole):
+    """Round five 2b: a two-choice `whole` from an older draft is read as unanswered."""
+    answer = normalise_answer(Answer({ARILD: True}, whole, {ARILD: ["fri"]}))
+    assert (answer.whole, answer.days) == (None, {})
 
 
 def test_unanswered_keeps_no_days():
@@ -95,14 +117,14 @@ def test_days_are_ordered_and_unknown_keys_dropped():
     """FR-75: days in `DAY_KEYS` order, unknown keys and duplicates gone, a member
     left with no day left out, and a non-member dropped."""
     days = {ARILD: ["sun", "mon", "fri", "sun"], MARIE: ["x"], 99: ["fri"]}
-    answer = normalise_answer(Answer({ARILD: True, MARIE: True}, False, days))
+    answer = normalise_answer(Answer({ARILD: True, MARIE: True}, "pick", days))
     assert answer.days == {ARILD: ["fri", "sun"]}
 
 
 def test_nobody_coming_clears_the_answer():
     """FR-75: nobody coming clears «Ja»/«Nei», days, stays and meals."""
     answer = normalise_answer(
-        Answer({ARILD: False}, False, {ARILD: ALL}, {ARILD: True}, {ARILD: [DINNER]})
+        Answer({ARILD: False}, "pick", {ARILD: ALL}, {ARILD: True}, {ARILD: [DINNER]})
     )
     assert answer == Answer({ARILD: False}, None, {}, {}, {})
 
@@ -112,7 +134,7 @@ def test_a_non_comer_loses_stay_and_meals():
     answer = normalise_answer(
         Answer(
             {ARILD: True, FILIPPA: False},
-            False,
+            "pick",
             {ARILD: ALL, FILIPPA: ["sat", "sun"]},
             {ARILD: True, FILIPPA: True},
             {ARILD: [DINNER], FILIPPA: [SUN_BREAKFAST]},
@@ -129,7 +151,7 @@ def test_a_removed_day_drops_what_it_allowed():
     answer = normalise_answer(
         Answer(
             {ARILD: True, FILIPPA: True},
-            False,
+            "pick",
             {ARILD: ["sat"], FILIPPA: ["sat"]},
             {ARILD: False, FILIPPA: True},
             {FILIPPA: [SUN_BREAKFAST, "lunch"]},
@@ -146,7 +168,7 @@ def test_an_unchosen_or_refused_set_keeps_the_choices(days):
     answer = normalise_answer(
         Answer(
             {FILIPPA: True},
-            False,
+            "pick",
             days,
             {FILIPPA: True},
             {FILIPPA: [SUN_BREAKFAST, SAT_BREAKFAST, DINNER]},
@@ -161,7 +183,7 @@ def test_an_unchosen_or_refused_set_keeps_the_choices(days):
 
 def _one(night=None, meals=()) -> Answer:
     night_map = {} if night is None else {ARILD: night}
-    return Answer({ARILD: True}, True, {}, night_map, {ARILD: list(meals)} if meals else {})
+    return Answer({ARILD: True}, "weekend", {}, night_map, {ARILD: list(meals)} if meals else {})
 
 
 @pytest.mark.parametrize(
@@ -186,7 +208,7 @@ def _seeded(household: dict) -> Answer:
     coming = [(i, guest) for i, guest in enumerate(household["guests"]) if guest["coming"]]
     return Answer(
         {i: guest["coming"] for i, guest in enumerate(household["guests"])},
-        False,
+        "pick",
         {i: guest["days"] for i, guest in coming},
         {i: guest["overnight"] for i, guest in coming},
         {i: guest["meals"] for i, guest in coming},
@@ -209,19 +231,19 @@ def test_filippa_saturday_and_sunday_and_synne_saturday():
     1 760; Synne on Saturday alone owes nothing, whatever was chosen."""
     filippa = Answer(
         {FILIPPA: True},
-        False,
+        "pick",
         {FILIPPA: ["sat", "sun"]},
         {FILIPPA: True},
         {FILIPPA: [SUN_BREAKFAST]},
     )
     assert household_total(filippa, PRICES) == 1760
-    synne = Answer({1: True}, False, {1: ["sat"]}, {1: True}, {1: list(MEAL_KEYS)})
+    synne = Answer({1: True}, "pick", {1: ["sat"]}, {1: True}, {1: list(MEAL_KEYS)})
     assert household_total(synne, PRICES) == 0
 
 
 def test_nobody_coming_and_removed_choices_never_count():
     """FR-75: choices of a non-comer count for nothing."""
-    answer = Answer({ARILD: False}, True, {}, {ARILD: True}, {ARILD: list(MEAL_KEYS)})
+    answer = Answer({ARILD: False}, "weekend", {}, {ARILD: True}, {ARILD: list(MEAL_KEYS)})
     assert household_total(answer, PRICES) == 0
 
 
@@ -239,42 +261,42 @@ def test_kroner(amount, shown):
     assert kroner(amount) == shown.replace(" ", "\N{NO-BREAK SPACE}")
 
 
-# Story 2.5: the Friday hike (FR-17, FR-75)
+# Round five 2b: Thursday (Rikke, «Torsdag fritt»)
 
 
-def test_a_hike_answer_is_kept_for_someone_present_on_friday():
-    """FR-17: every answer in `HIKE_ANSWERS` is kept for a member present on Friday,
-    and the whole weekend counts as present."""
-    for choice in HIKE_ANSWERS:
-        answer = Answer({ARILD: True, MARIE: True}, True, hike={ARILD: choice, MARIE: "no"})
-        assert normalise_answer(answer).hike == {ARILD: choice, MARIE: "no"}
+def test_thursday_is_kept_in_order_after_the_third_choice():
+    """FR-75: Thursday first in `DAY_KEYS` order, alone or with any days."""
+    days = {ARILD: ["sun", "thu", "sat"], MARIE: ["thu"]}
+    answer = normalise_answer(Answer({ARILD: True, MARIE: True}, PICK, days))
+    assert answer.days == {ARILD: ["thu", "sat", "sun"], MARIE: ["thu"]}
+    assert present_days(answer) == {
+        ARILD: frozenset({"thu", "sat", "sun"}),
+        MARIE: frozenset({"thu"}),
+    }
 
 
-def test_a_hike_answer_is_dropped_without_friday():
-    """FR-17, FR-75: a member whose days lose Friday, or who stops coming, loses the
-    answer; the others keep theirs."""
-    answer = Answer(
-        {ARILD: True, MARIE: True, FILIPPA: False},
-        False,
-        {ARILD: ["fri", "sat"], MARIE: ["sat", "sun"]},
-        hike={ARILD: "yes", MARIE: "maybe", FILIPPA: "yes"},
+def test_thursday_only_has_no_stay_meal_or_price():
+    """FR-16, FR-73, AD-12: a Thursday-only guest loses a «Ja» to the cabin and every meal,
+    and costs nothing; Thursday lodging is not booked in the form."""
+    answer = normalise_answer(
+        Answer({ARILD: True}, PICK, {ARILD: ["thu"]}, {ARILD: True}, {ARILD: list(MEAL_KEYS)})
     )
-    assert normalise_answer(answer).hike == {ARILD: "yes"}
+    assert (answer.night, answer.meals) == ({}, {})
+    assert household_total(answer, PRICES) == 0
 
 
-def test_a_forged_hike_answer_is_dropped():
-    """FR-17: a value outside `HIKE_ANSWERS` is never kept."""
-    answer = Answer({ARILD: True}, True, hike={ARILD: "perhaps"})
-    assert normalise_answer(answer).hike == {}
+def test_thursday_to_sunday_costs_what_the_weekend_costs():
+    """FR-33, round five 2b: Thursday changes neither the cabin, the meals nor the total."""
+    choices = {ARILD: True}, {ARILD: list(MEAL_KEYS)}
+    weekend = Answer({ARILD: True}, WEEKEND, {}, *choices)
+    early = Answer({ARILD: True}, EARLY, {}, *choices)
+    assert household_total(early, PRICES) == household_total(weekend, PRICES) > 0
+    assert normalise_answer(early).night == {ARILD: True}
 
 
-def test_the_hike_never_counts_in_the_total():
-    """FR-33, AD-12: the hike is free; `household_total` ignores it."""
-    assert household_total(Answer({ARILD: True}, True, hike={ARILD: "yes"}), PRICES) == 0
-
-
-def test_joins_hike():
-    """FR-17: only days with Friday are asked about the hike."""
-    assert joins_hike(["fri"])
-    assert joins_hike(ALL)
-    assert not joins_hike(["sat", "sun"])
+def test_whole_choice():
+    """Round five 2b: the answer a stored answer's days come from."""
+    assert whole_choice([ALL, ALL]) == WEEKEND
+    assert whole_choice([THURSDAY_TO_SUNDAY, THURSDAY_TO_SUNDAY]) == EARLY
+    assert whole_choice([ALL, THURSDAY_TO_SUNDAY]) == PICK
+    assert whole_choice([["sat"]]) == PICK

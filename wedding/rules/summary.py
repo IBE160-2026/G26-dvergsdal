@@ -4,8 +4,10 @@ FR-54, FR-73, FR-74, AD-2: each rule takes the guests' facts as plain values
 (`GuestFacts`) and returns the sorted ids it counts; the dashboard's number is
 `len()` of the tuple, and Story 3.3 opens exactly those ids. A guest who has
 sent no answer is «not answered», counts for nothing else and is never
-dropped. Hike «Nei» is never added to «kommer» or «kanskje». AD-18: allergy
-categories and states count only with consent «Ja».
+dropped. AD-18: allergy categories and states count only with consent «Ja».
+Round five 2b: `days` holds only Friday to Sunday, so «Når kommer de?» counts
+a Thursday guest with their Friday-to-Sunday combination; `thursday` says
+whether they come on Thursday too, and the Friday hike is gone.
 """
 
 from collections.abc import Iterable, Mapping
@@ -30,8 +32,8 @@ class GuestFacts:
 
     `answered` says whether the guest's household has sent an answer, `coming`
     is the guest's «Kommer» (None: no answer from the guest), `days` the day
-    keys, `cabin` the overnight stay, `meals` the chosen paid meal keys,
-    `hike` the Friday answer (blank: none), `allergy` the stored entry and
+    keys from Friday to Sunday, `thursday` whether they come on Thursday too,
+    `cabin` the overnight stay, `meals` the chosen paid meal keys, `allergy` the stored entry and
     `consent` the latest consent (True only for «Ja» not withdrawn).
     """
 
@@ -40,9 +42,9 @@ class GuestFacts:
     answered: bool
     coming: bool | None
     days: frozenset[str] = frozenset()
+    thursday: bool = False
     cabin: bool = False
     meals: frozenset[str] = frozenset()
-    hike: str = ""
     allergy: AllergyEntry | None = None
     consent: bool | None = None
 
@@ -185,12 +187,10 @@ def allergy_list(facts: Iterable[GuestFacts]) -> tuple[AllergyListEntry, ...]:
     return tuple(entries)
 
 
-def hike_ids(facts: Iterable[GuestFacts], answer: str) -> tuple[int, ...]:
-    """FR-17, FR-54: the coming guests present on Friday who gave `answer` to the hike.
-
-    Counted per answer; «Nei» is never added to «kommer» or «kanskje».
-    """
-    return _ids(guest for guest in _coming(facts) if "fri" in guest.days and guest.hike == answer)
+def thursday_ids(facts: Iterable[GuestFacts]) -> tuple[int, ...]:
+    """FR-54, round five 2b: the coming guests who come on Thursday, so the couple
+    know whom to help with lodging."""
+    return _ids(guest for guest in _coming(facts) if guest.thursday)
 
 
 def households_by_payment(

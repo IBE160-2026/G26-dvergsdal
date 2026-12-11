@@ -1,14 +1,14 @@
 """Which steps the RSVP form has, and where a step sits among them (Stories 2.1, 2.2).
 
 FR-14, UX-DR19, AD-7: the form asks one thing per step, in a fixed order: who
-is coming, days, overnight stay, meals, allergies and the Friday hike, then the
-check page. The progress line «Steg n av m» counts the steps that apply.
-Before step 1 is answered, everyone is assumed to come all weekend, so all six
-count; once nobody is coming, only step 1 is left before the check page.
+is coming, days, overnight stay, meals and allergies, then the check page.
+The progress line «Steg n av m» counts the steps that apply. Before step 1 is
+answered, everyone is assumed to come all weekend, so all five count; once
+nobody is coming, only step 1 is left before the check page.
 
-FR-15, FR-16, FR-17, FR-70 (Story 2.2): once days are chosen, overnight stay
-counts only if someone can stay overnight, meals only if someone is offered a
-paid meal, and the hike only if someone comes on Friday. A day choice that is
+FR-15, FR-16, FR-70 (Story 2.2): once days are chosen, overnight stay counts
+only if someone can stay overnight, and meals only if someone is offered a
+paid meal. The Friday hike step was removed in round five 2b. A day choice that is
 not made yet, or not allowed, counts as the whole weekend, so m never shrinks
 on a half-made choice. The check page is not a step: `next_step` and
 `first_unfinished` return None for it.
@@ -18,20 +18,20 @@ from collections.abc import Collection, Sequence
 
 from wedding.rules.days import WHOLE_WEEKEND, can_stay_overnight, day_error, offered_meals
 
-STEP_KEYS = ("who", "days", "overnight", "meals", "allergies", "hike")
+STEP_KEYS = ("who", "days", "overnight", "meals", "allergies")
 
 
 def form_steps(
     attendance: Sequence[bool] | None,
     days: Sequence[Collection[str] | None] | None = None,
 ) -> tuple[str, ...]:
-    """FR-14, FR-17, FR-70, UX-DR19: the keys of the steps that apply, in order.
+    """FR-14, FR-70, UX-DR19: the keys of the steps that apply, in order.
 
     `attendance` is one bool per household member, or None while step 1 is not
     completed. `days` is aligned with it: one chosen set of day keys or None
     per member, or None while no days are chosen. A coming member counts with
     their set when `day_error` allows it, and as the whole weekend otherwise.
-    None, or nobody coming, gives what Story 2.1 gave: all six, or only
+    None, or nobody coming, gives what Story 2.1 gave: all five, or only
     `("who",)` when nobody comes.
     """
     if attendance is not None and not any(attendance):
@@ -49,7 +49,6 @@ def form_steps(
         "overnight": any(can_stay_overnight(chosen) for chosen in present),
         "meals": any(offered_meals(chosen) for chosen in present),
         "allergies": True,
-        "hike": any("fri" in chosen for chosen in present),
     }
     return tuple(key for key in STEP_KEYS if applies[key])
 

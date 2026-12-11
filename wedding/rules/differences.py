@@ -17,7 +17,6 @@ ATTENDANCE = "attendance"
 DAYS = "days"
 CABIN = "cabin"
 MEALS = "meals"
-HIKE = "hike"
 ALLERGIES = "allergies"
 
 
@@ -26,9 +25,8 @@ class Difference:
     """FR-38: one topic where the draft (`mine`) and the stored answer (`sent`) differ for a guest.
 
     `attendance`: True, False or None (no answer for that guest on that side);
-    `days` and `meals`: a frozenset of keys; `cabin`: a bool; `hike`: the
-    answer, "" for none; `allergies`: a comparable key that the text never
-    shows (the note is private).
+    `days` and `meals`: a frozenset of keys; `cabin`: a bool; `allergies`: a
+    comparable key that the text never shows (the note is private).
     """
 
     guest_id: int
@@ -42,7 +40,7 @@ def answer_differences(mine: Answer, sent: Answer) -> list[Difference]:
 
     Both are normalised first. Guests are taken in ascending id order (the
     order household members are added). Attendance is compared for every
-    guest on either side; days, cabin, meals, hike and allergies only for a
+    guest on either side; days, cabin, meals and allergies only for a
     guest who is coming on both sides. Identical answers give an empty list.
     """
     mine, sent = normalise_answer(mine), normalise_answer(sent)
@@ -63,7 +61,6 @@ def answer_differences(mine: Answer, sent: Answer) -> list[Difference]:
                 frozenset(mine.meals.get(guest_id, ())),
                 frozenset(sent.meals.get(guest_id, ())),
             ),
-            (HIKE, mine.hike.get(guest_id, ""), sent.hike.get(guest_id, "")),
             (
                 ALLERGIES,
                 allergy_key(mine.allergies.get(guest_id, EMPTY)),

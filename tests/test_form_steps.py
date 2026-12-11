@@ -4,9 +4,10 @@ FR-14, UX-DR19, AD-7: `form_steps` for step 1 not completed, someone coming
 and nobody coming, over every household shape in seed.toml; `step_position`,
 `next_step` and `previous_step`; and the registry's slugs and names in
 wedding/rsvp/steps.py, with the addresses a mount builds. Story 2.2: the
-seeded days decide overnight stay, meals and the hike, a refused or unchosen
-set counts as the whole weekend, `first_unfinished`, and the registry's
-questions and days.
+seeded days decide overnight stay and meals, a refused or unchosen set
+counts as the whole weekend, `first_unfinished`, and the registry's questions
+and days. Round five 2b: no hike step, Thursday never adds a step, and
+Thursday 25 May is a day in the registry.
 """
 
 import pytest
@@ -24,11 +25,11 @@ from wedding.rules.form_steps import (
 )
 
 SEED = load_seed()
-ALL = ("who", "days", "overnight", "meals", "allergies", "hike")
+ALL = ("who", "days", "overnight", "meals", "allergies")
 
 
 def test_step_keys_are_in_the_form_order():
-    """FR-14: who, days, overnight, meals, allergies, hike."""
+    """FR-14: who, days, overnight, meals, allergies (the hike went in round five 2b)."""
     assert STEP_KEYS == ALL
 
 
@@ -36,7 +37,7 @@ def test_step_keys_are_in_the_form_order():
     "household", SEED["households"], ids=[household["key"] for household in SEED["households"]]
 )
 def test_form_steps_over_every_seed_household(household):
-    """FR-14, UX-DR19: before step 1 all six count; with the seeded answers, all six
+    """FR-14, UX-DR19: before step 1 all five count; with the seeded answers, all five
     when anyone comes and only step 1 when nobody does; and every member alone
     coming or not coming."""
     size = len(household["guests"])
@@ -52,10 +53,9 @@ def test_form_steps_over_every_seed_household(household):
 @pytest.mark.parametrize(
     ("steps", "key", "position", "after", "before"),
     [
-        (ALL, "who", (1, 6), "days", None),
-        (ALL, "days", (2, 6), "overnight", "who"),
-        (ALL, "allergies", (5, 6), "hike", "meals"),
-        (ALL, "hike", (6, 6), None, "allergies"),
+        (ALL, "who", (1, 5), "days", None),
+        (ALL, "days", (2, 5), "overnight", "who"),
+        (ALL, "allergies", (5, 5), None, "meals"),
         (("who",), "who", (1, 1), None, None),
     ],
 )
@@ -91,12 +91,12 @@ def test_registry_has_every_step_with_its_slug_and_name():
         "overnight": ("overnatting", "Overnatting"),
         "meals": ("maltider", "Måltider"),
         "allergies": ("allergier", "Allergier og matbehov"),
-        "hike": ("fjelltur", "Fjelltur fredag"),
     }
     # Stories 2.2 to 2.5: each step's question and fields; step 5 keeps its
     # name as the question.
     assert STEPS["who"].question == "Hvem kommer?"
-    assert STEPS["days"].question == "Er alle som kommer, med hele helgen?"
+    # Round five 2b: Rikke's question.
+    assert STEPS["days"].question == "Hvilke dager skal dere være med?"
     # Round five 2a (Rikke, 2026-12-09): «Skal du/dere bo på Hardingasete?», «du»
     # for a household of one (UX-DR51); the other steps have one form only.
     assert STEPS["overnight"].question == "Skal dere bo på Hardingasete?"
@@ -106,14 +106,12 @@ def test_registry_has_every_step_with_its_slug_and_name():
     assert all(step.heading(to_one=True) == step.question for step in others)
     assert STEPS["meals"].question == "Hvilke måltider skal vi bestille?"
     assert STEPS["allergies"].question == STEPS["allergies"].name
-    assert STEPS["hike"].question == "Hvem blir med på fjellturen fredag?"
     assert {key: step.fields_template for key, step in STEPS.items()} == {
         "who": "rsvp/includes/who_fields.html",
         "days": "rsvp/includes/days_fields.html",
         "overnight": "rsvp/includes/overnight_fields.html",
         "meals": "rsvp/includes/meals_fields.html",
         "allergies": "rsvp/includes/allergy_fields.html",
-        "hike": "rsvp/includes/hike_fields.html",
     }
     assert CHECK_SLUG == "se-over"
     assert KEY_BY_SLUG == {
@@ -121,7 +119,6 @@ def test_registry_has_every_step_with_its_slug_and_name():
         "overnatting": "overnight",
         "maltider": "meals",
         "allergier": "allergies",
-        "fjelltur": "hike",
         "se-over": CHECK,
     }
 
@@ -132,12 +129,12 @@ def test_mount_builds_every_address():
     mount = FormMount(base_path="/abc/svar/", cookie_path="/abc/", exit_url="/abc/#svar")
     assert mount.url("who") == "/abc/svar/"
     assert mount.url("days") == "/abc/svar/dager/"
-    assert mount.url("hike") == "/abc/svar/fjelltur/"
+    assert mount.url("allergies") == "/abc/svar/allergier/"
     assert mount.url(CHECK) == "/abc/svar/se-over/"
     assert mount.url(None) == "/abc/svar/se-over/"
 
 
-# Story 2.2: the days decide overnight stay, meals and the hike (FR-15, FR-16, FR-17, FR-70)
+# Story 2.2: the days decide overnight stay and meals (FR-15, FR-16, FR-70)
 
 EXPECTED_WITH_DAYS = {
     "sigmund": ALL,
@@ -145,7 +142,7 @@ EXPECTED_WITH_DAYS = {
     "synne": ("who", "days", "allergies"),  # Saturday only
     "tor": ("who",),
     "eva": ALL,
-    "jonas": ALL,  # no Sunday, but Friday gives meals and the hike
+    "jonas": ("who", "days", "overnight", "meals", "allergies"),  # no Sunday
 }
 
 
@@ -155,7 +152,7 @@ EXPECTED_WITH_DAYS = {
     ids=lambda household: household["key"],
 )
 def test_form_steps_with_the_seeded_days(household):
-    """FR-14, FR-17, FR-70, UX-DR19: each answered seed household with its seeded
+    """FR-14, FR-70, UX-DR19: each answered seed household with its seeded
     days gives its steps."""
     attendance = [guest["coming"] for guest in household["guests"]]
     days = [guest.get("days") for guest in household["guests"]]
@@ -166,7 +163,10 @@ def test_form_steps_with_the_seeded_days(household):
     ("days", "expected"),
     [
         ([["sat"]], ("who", "days", "allergies")),
-        ([["fri"]], ("who", "days", "meals", "allergies", "hike")),
+        ([["fri"]], ("who", "days", "meals", "allergies")),
+        ([["thu"]], ("who", "days", "allergies")),  # Thursday opens no stay or meal
+        ([["thu", "sat"]], ("who", "days", "allergies")),
+        ([["thu", "fri", "sat", "sun"]], ALL),
         ([["sun"]], ("who", "days", "meals", "allergies")),
         ([["sat", "sun"]], ("who", "days", "overnight", "meals", "allergies")),
         ([["fri", "sun"]], ALL),  # refused: counts as the whole weekend
@@ -181,7 +181,7 @@ def test_one_person_s_days(days, expected):
 
 
 def test_only_coming_members_count():
-    """FR-17: a member who is not coming does not bring the hike, whatever their days."""
+    """FR-14: a member who is not coming brings no step, whatever their days."""
     assert form_steps([True, False], [["sat"], ["fri", "sat"]]) == ("who", "days", "allergies")
     assert form_steps([False, False], [["fri"], ["fri"]]) == ("who",)
 
@@ -193,9 +193,9 @@ def test_only_coming_members_count():
         (("who",), "days", None),
         (("who",), "overnight", "days"),
         (("who",), None, "days"),
-        (("who", "days"), "hike", "overnight"),
-        (("who", "days", "overnight", "meals", "allergies"), "hike", None),
-        (("who", "days", "overnight", "meals", "allergies"), None, "hike"),
+        (("who", "days"), "allergies", "overnight"),
+        (("who", "days", "overnight", "meals"), "allergies", None),
+        (("who", "days", "overnight", "meals"), None, "allergies"),
         (ALL, None, None),
     ],
 )
@@ -215,6 +215,7 @@ def test_registry_has_each_day_with_its_date():
     """FR-14, FR-70: one entry per day key, with weekday, date and label."""
     assert tuple(DAYS) == DAY_KEYS
     assert [day.label for day in DAYS.values()] == [
+        "Torsdag 25. mai",
         "Fredag 26. mai",
         "Lørdag 27. mai",
         "Søndag 28. mai",
