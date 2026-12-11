@@ -281,7 +281,7 @@ Arrows show who may depend on whom. `guests` and `dashboard` never import each o
   - **Two files, front page only:** `static/js/envelope-gate.js` in `head` without `defer`, and `static/js/envelope.js` with `defer`, both from `guests/front_page.html`; the cover markup is `guests/includes/envelope.html`, first in the body. No other page includes them, and a test checks it.
   - **The gate decides before the first paint:** it puts `has-envelope` on `<html>` only when motion is allowed (`prefers-reduced-motion: no-preference`), forced colours are off, the browser can animate elements, `localStorage` can be read and holds no `konvolutt-apnet` flag. The stylesheet shows the cover only under that class, and only then fetches its background and seal. Otherwise the page is exactly as without JavaScript.
   - **The first visit lives on the device:** the flag is written in the browser when the guest opens the envelope, never on the server, so opening a link still writes nothing (FR-3) and a link preview never uses up the first visit.
-  - **Never stuck:** a second tap or key jumps to the end, Tab out of the cover skips it, and if `envelope.js` has not marked the cover ready by the `load` event, the gate removes the class again.
+  - **Never stuck:** a second tap or key jumps to the end, Tab out of the cover skips it, and if `envelope.js` has not marked the cover ready at `DOMContentLoaded` (which comes after deferred scripts), the gate removes the class again.
 
 ## Consistency Conventions
 
