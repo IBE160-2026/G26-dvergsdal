@@ -29,7 +29,7 @@ PANELS = [
     "Overnatting",
     "Mat",
     "Allergier (med samtykke)",
-    "Fjelltur fredag",
+    "Kommer torsdag",
     "Betaling (husstander som kommer)",
 ]
 
@@ -128,15 +128,23 @@ def test_a_zero_count_is_plain_text_on_oversikt(db):
     assert "<a" not in dd
 
 
-def test_the_hike_row_has_one_link_per_number(couple_page):
-    """FR-17, FR-55: «3 ja, 2 kanskje» is two links with their own addresses."""
-    hike = EXPECTED["counts"]["hike"]
-    dd = next(dd for dd, label in count_cells(main_html(couple_page)) if label == "Vil gå turen")
+def test_the_thursday_panel_links_the_count_and_names_the_people(couple_page):
+    """FR-54, FR-55, round five 2b: «Kommer torsdag» links its count and lists the names."""
+    html = main_html(couple_page)
+    dd = next(dd for dd, label in count_cells(html) if label == "Personer")
+    coming = EXPECTED["counts"]["thursday"]["coming"]
 
-    assert re.findall(r'href="([^"]*)"', dd) == ["/admin/tall/tur-ja/", "/admin/tall/tur-kanskje/"]
-    assert (
-        " ".join(re.sub(r"<[^>]+>", "", dd).split()) == f"{hike['yes']} ja, {hike['maybe']} kanskje"
-    )
+    assert re.findall(r'href="([^"]*)"', dd) == ["/admin/tall/kommer-torsdag/"]
+    assert page_text(dd) == f"{coming} person"
+    panel = html[html.index("Kommer torsdag") :]
+    assert '<p class="overview-note">Eva</p>' in panel[: panel.index("</section>")]
+
+
+def test_the_dashboard_never_mentions_the_hike(couple_page):
+    """Round five 2b: the hike and the rebus are gone from Oversikt."""
+    text = page_text(couple_page).lower()
+    assert "fjelltur" not in text
+    assert "rebus" not in text
 
 
 def test_the_panels_show_the_rows(couple_page):

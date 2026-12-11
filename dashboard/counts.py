@@ -11,7 +11,6 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
 from wedding.rules.allergies import ALLERGY_KEYS, HAS_ALLERGIES, NO_ALLERGIES, NOTHING_STORED
-from wedding.rules.days import HIKE_ANSWERS
 from wedding.rules.households import COMING, NOT_ANSWERED, NOT_COMING
 from wedding.rules.money import (
     NOT_PAID,
@@ -30,7 +29,6 @@ from wedding.rules.summary import (
     answered_households,
     beds,
     days_only,
-    hike_ids,
     households_by_payment,
     households_by_state,
     meal_eaters,
@@ -38,6 +36,7 @@ from wedding.rules.summary import (
     not_whole_weekend,
     other_days,
     people_by_state,
+    thursday_ids,
     whole_weekend,
 )
 
@@ -71,11 +70,8 @@ ALLERGY_NAMES = {
     "vegan": ("allergi-vegan", "Vegan"),
     "other": ("allergi-annet", "Annet"),
 }
-HIKE_NAMES = {
-    "yes": ("tur-ja", "Fjelltur: vil gå"),
-    "maybe": ("tur-kanskje", "Fjelltur: kanskje"),
-    "no": ("tur-nei", "Fjelltur: kommer ikke"),
-}
+# FR-54, round five 2b: the Thursday count's slug and title (it replaced the Friday hike).
+THURSDAY = ("kommer-torsdag", "Kommer torsdag")
 # FR-60: payment status -> (slug, label).
 PAYMENTS = (
     (NOTHING_TO_PAY, "betaling-ingenting", "Ingenting å betale"),
@@ -207,9 +203,7 @@ def _build() -> tuple[Count, ...]:
             lambda facts: allergy_state_ids(facts, NOTHING_STORED),
         )
     )
-    for answer in HIKE_ANSWERS:
-        slug, title = HIKE_NAMES[answer]
-        counts.append(_people(slug, title, lambda facts, answer=answer: hike_ids(facts, answer)))
+    counts.append(_people(*THURSDAY, thursday_ids))
     for status, slug, label in PAYMENTS:
         counts.append(
             Count(

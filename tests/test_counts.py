@@ -80,8 +80,7 @@ def test_an_unknown_slug_fails():
     [
         ("betaling-delbetalt", 0, "Betaling: Delbetalt · 0 husstander"),
         ("betaling-betalt", 1, "Betaling: Betalt · 1 husstand"),
-        ("tur-ja", 3, "Fjelltur: vil gå · 3 personer"),
-        ("tur-kanskje", 1, "Fjelltur: kanskje · 1 person"),
+        ("kommer-torsdag", 3, "Kommer torsdag: 3 personer"),
         ("kommer-husstander", 5, "Kommer: 5 husstander"),
     ],
 )

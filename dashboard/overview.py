@@ -14,9 +14,9 @@ from dataclasses import dataclass
 from dashboard.counts import (
     ALLERGY_NAMES,
     DAY_COMBOS,
-    HIKE_NAMES,
     MEALS,
     PAYMENTS,
+    THURSDAY,
     count_for,
     count_text,
     payment_statuses,
@@ -52,13 +52,15 @@ class Row:
 
 @dataclass(frozen=True)
 class Panel:
-    """A summary panel: its `h2` and its rows, an optional note under them and an optional
-    `link` (text, URL name) to a page of its own (Story 3.4; FR-58)."""
+    """A summary panel: its `h2` and its rows, an optional note under them, an optional
+    `link` (text, URL name) to a page of its own (Story 3.4; FR-58) and optional `names`,
+    the people behind its count (round five 2b, «Kommer torsdag»)."""
 
     title: str
     rows: tuple[Row, ...]
     note: str = ""
     link: tuple[str, str] | None = None
+    names: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -85,8 +87,11 @@ class _Counter:
         self._facts = facts
         self._statuses = statuses
 
+    def ids(self, slug: str) -> tuple[int, ...]:
+        return count_for(slug).ids(self._facts, self._statuses)
+
     def number(self, slug: str) -> int:
-        return len(count_for(slug).ids(self._facts, self._statuses))
+        return len(self.ids(slug))
 
     def cell(self, slug: str, text: str | None = None) -> Cell:
         """The cell of `slug`; `text` is how it is written, by default «9 personer»."""
@@ -161,23 +166,15 @@ def _allergies(counter: _Counter) -> Panel:
     )
 
 
-def _hike(counter: _Counter) -> Panel:
-    """FR-17: «ja» and «kanskje» are two counts in one row, never added."""
-    yes, maybe = (HIKE_NAMES[answer][0] for answer in ("yes", "maybe"))
-    yes_count, maybe_count = counter.number(yes), counter.number(maybe)
+def _thursday(counter: _Counter, names: Mapping[int, str]) -> Panel:
+    """FR-54, round five 2b (Rikke chose it): who comes on Thursday, the count and the
+    names, so the couple know whom to help with lodging. It replaced «Fjelltur fredag»."""
+    slug, title = THURSDAY
+    ids = counter.ids(slug)
     return Panel(
-        "Fjelltur fredag",
-        (
-            Row(
-                "Vil gå turen",
-                (
-                    Cell(f"{yes_count} ja", yes, yes_count),
-                    Cell(f"{maybe_count} kanskje", maybe, maybe_count),
-                ),
-                separator=", ",
-            ),
-            counter.row("Kommer ikke", HIKE_NAMES["no"][0]),
-        ),
+        title,
+        (counter.row("Personer", slug),),
+        names=tuple(names[guest_id] for guest_id in ids if guest_id in names),
     )
 
 
@@ -193,10 +190,12 @@ def build_overview(
     facts: Sequence[GuestFacts],
     totals: Mapping[int, int],
     positions: Mapping[int, PaymentPosition] | None = None,
+    names: Mapping[int, str] | None = None,
 ) -> Overview:
     """FR-54, FR-55, UX-DR39, UX-DR40: the Svar panel and the six summary panels, in order.
 
-    `facts` is `guest_facts()`, `totals` is `household_totals(facts, form_prices())`.
+    `facts` is `guest_facts()`, `totals` is `household_totals(facts, form_prices())` and
+    `names` each guest's name by id (`guest_names().guests`), for «Kommer torsdag».
     """
     counter = _Counter(facts, payment_statuses(facts, totals, positions))
     return Overview(
@@ -206,7 +205,7 @@ def build_overview(
             _overnight(counter),
             _meals(counter),
             _allergies(counter),
-            _hike(counter),
+            _thursday(counter, names or {}),
             _payment(counter),
         ),
     )

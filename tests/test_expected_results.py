@@ -22,7 +22,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from dashboard import counts
-from dashboard.counts import ALLERGY_NAMES, COUNTS, HIKE_NAMES, MEALS, PAYMENTS, count_for
+from dashboard.counts import ALLERGY_NAMES, COUNTS, MEALS, PAYMENTS, THURSDAY, count_for
 from dashboard.selectors import guest_facts, household_totals, payment_positions
 from tests.helpers import (
     guest_id,
@@ -72,7 +72,7 @@ PLACES = {
     "allergi-ingen-lagret": ("allergy_states", NOTHING_STORED),
     **{slug: ("meals", meal) for meal, slug, _ in MEALS},
     **{slug: ("allergy_categories", key) for key, (slug, _) in ALLERGY_NAMES.items()},
-    **{slug: ("hike", answer) for answer, (slug, _) in HIKE_NAMES.items()},
+    THURSDAY[0]: ("thursday", "coming"),
     **{slug: ("payment_status_coming", status) for status, slug, _ in PAYMENTS},
 }
 # The day combinations the list does not name: expected.toml says «not whole weekend» is exactly

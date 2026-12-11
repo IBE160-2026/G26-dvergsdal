@@ -36,9 +36,7 @@ KNOWN = {
     "senger": EXPECTED["overnight"]["beds"],
     "maltid-fredag-middag": EXPECTED["meals"]["friday_dinner"],
     "maltid-lordag-lunsj": EXPECTED["meals"]["saturday_lunch"],
-    "tur-ja": EXPECTED["hike"]["yes"],
-    "tur-kanskje": EXPECTED["hike"]["maybe"],
-    "tur-nei": EXPECTED["hike"]["no"],
+    "kommer-torsdag": EXPECTED["thursday"]["coming"],
     "allergi-notter": EXPECTED["allergy_categories"]["nuts"],
     "allergi-skalldyr": EXPECTED["allergy_categories"]["shellfish"],
     "allergi-har": EXPECTED["allergy_states"]["has_allergies"],
@@ -207,7 +205,7 @@ def test_a_person_keeps_their_name_as_text_and_the_household_is_the_link(couple)
 @pytest.mark.parametrize(
     ("slug", "expected"),
     [
-        ("tur-ja", f"Fjelltur: vil gå · {EXPECTED['hike']['yes']} personer"),
+        ("kommer-torsdag", f"Kommer torsdag: {EXPECTED['thursday']['coming']} person"),
         ("betaling-betalt", "Betaling: Betalt · "),
         ("kommer-husstander", f"Kommer: {EXPECTED['households']['coming']} husstander"),
     ],
