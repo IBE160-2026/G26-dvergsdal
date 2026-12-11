@@ -87,3 +87,19 @@ Blind hunter, 2026-12-11 (floor N = 4, 11 findings).
 | Unquoted `$FT` with `[woff]` can glob | low | Real in zsh. Patched: the full quoted command on each line. |
 | The architecture document was not updated | low | Patched: dated note in AD-15 Assets. |
 | The rule for new features lives only in the font README | low | Patched: a comment by the base type rules in `site.css`. |
+
+## Measured after the merge (2026-12-12)
+
+- **Page weight on the demo** (same setup as the Problem, no cache):
+  - front page 811 → 702 KB
+  - RSVP page 262 → 213 KB
+  - The fonts went from 273 KB to 164 KB.
+- **«Fast 4G»** (9 Mbit/s): LCP was 1.5–2.2 s, the same as before within the noise. At that speed 111 KB is only about 0.1 s.
+- **«Slow 4G»** (1.6 Mbit/s, 150 ms latency, CPU 4×): measured locally, same server, three runs each after a warm-up run, old fonts against new.
+
+| Page | LCP before → after (median) | Load before → after |
+|---|---|---|
+| Front page, first visit (envelope) | 3.31 s → 2.60 s | 5.12 s → 4.64 s |
+| RSVP page | 2.51 s → 2.33 s | 2.45 s → 2.28 s |
+
+On slow 4G the front page now shows its content within NFR-7's 3 s. The cold start (about 2 s after a few idle minutes) comes on top, and is still the known limit.
