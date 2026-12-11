@@ -12,8 +12,9 @@
  *    open flap and all, while the card stays where it is;
  * 4. 4.9–6.3 s: the card moves into the hero's place and becomes the
  *    invitation, while the cover fades.
- * Then the cover is removed, the flag `konvolutt-apnet` is stored, the page is
- * at the top and focus is on the hero sheet.
+ * Then the cover is removed, the page is at the top and focus is on the hero
+ * sheet. The flag `konvolutt-apnet` is stored at the tap (and again at the
+ * end), so a guest who leaves during the opening goes straight in next time.
  *
  * A second tap or key during the opening jumps straight to the end. Tabbing
  * out of the cover skips it too and leaves focus where Tab put it, so no
@@ -113,8 +114,10 @@
     cover.classList.add("is-opening");
     // From the next task on, so the tap or key that opened it is not a skip.
     window.setTimeout(function () {
-      document.addEventListener("click", skip, true);
-      document.addEventListener("keydown", skipByKey);
+      if (!done) {
+        document.addEventListener("click", skip, true);
+        document.addEventListener("keydown", skipByKey);
+      }
     }, 0);
 
     window.setTimeout(function () {
