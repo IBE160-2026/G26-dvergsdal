@@ -40,7 +40,6 @@ GUEST_PATHS = (
     "svar/overnatting/",
     "svar/maltider/",
     "svar/allergier/",
-    "svar/fjelltur/",
     "svar/se-over/",
     "svar/sendt/",
     "svar/betal/",

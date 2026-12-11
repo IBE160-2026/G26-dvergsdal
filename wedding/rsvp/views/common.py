@@ -8,20 +8,20 @@ own view (guests/views.py for guests) resolves the actor, reads the settings,
 checks the deadline and loads the members, then calls `handle_step`.
 
 Step 1 «Hvem kommer?» (FR-12, FR-13, FR-14, FR-22, Story 2.1) and step 2
-«Er alle som kommer, med hele helgen?» (FR-14, FR-70, Story 2.2) are built
-here. Step 2 is one address: after «Nei» it shows a day group per coming
-person at `#velg-dager`. Step 3 «Skal du/dere bo på Hardingasete?» and
-step 4 «Hvilke måltider skal vi bestille?» (FR-15, FR-16, FR-32, FR-33,
-FR-70, FR-73, Story 2.3) show their prices first and the household total
-from `household_total` (AD-12, NFR-2); `render_total` answers the running
+«Hvilke dager skal dere være med?» (FR-14, FR-70, Story 2.2, round five 2b)
+are built here. Step 2 is one address: after the third choice it shows a day
+group per coming person at `#velg-dager` (at once with rsvp-days.js).
+Step 3 «Skal du/dere bo på Hardingasete?» and step 4 «Hvilke måltider skal
+vi bestille?» (FR-15, FR-16, FR-32, FR-33, FR-70, FR-73, Story 2.3) show
+their prices first and the household total from `household_total` (AD-12,
+NFR-2); `render_total` answers the running
 total's `POST <base>/sum/?steg=<slug>` with the same fragment and writes
 nothing. Step 5 «Allergier og matbehov» (FR-25 to FR-28, AD-18, UX-DR21,
 Story 2.4) asks each coming person for allergies and a «Ja»/«Nei» to
 storing them; it is done when nobody has a conflict, a missing confirmation
 or a note that is too long, and it warns, without blocking, whose
-information will not be saved. Nothing is stored before send. Step 6
-«Hvem blir med på fjellturen fredag?» (FR-17, Story 2.5) asks «Ja», «Nei»
-or «Kanskje» of each coming person present on Friday. The check page (FR-21,
+information will not be saved. Nothing is stored before send. The Friday
+hike step (Story 2.5) was removed in round five 2b. The check page (FR-21,
 FR-28, UX-DR23, Story 2.5) shows the answer from `check_parts`
 (wedding/rsvp/summary.py) with an «Endre» link per part; a step opened with
 `?fra=se-over` returns to the check page on «Fortsett» (`_continue_url`).
@@ -83,7 +83,6 @@ from wedding.rsvp.field_context import (
     _allergy_problems,
     allergy_fields,
     days_fields,
-    hike_fields,
     meal_groups,
     meals_fields,
     overnight_fields,
@@ -92,7 +91,6 @@ from wedding.rsvp.field_context import (
 from wedding.rsvp.forms import (
     AllergiesForm,
     DaysForm,
-    HikeForm,
     MealsForm,
     OvernightForm,
     WhoIsComingForm,
@@ -101,10 +99,7 @@ from wedding.rsvp.forms import (
 from wedding.rsvp.steps import CHECK, CHECK_SLUG, KEY_BY_SLUG, STEPS, FormMount
 from wedding.rsvp.summary import FROM_QUERY, check_parts
 from wedding.rules.answer import Answer, normalise_answer, present_days
-from wedding.rules.days import (
-    day_error,
-    joins_hike,
-)
+from wedding.rules.days import PICK, day_error
 from wedding.rules.form_steps import (
     first_unfinished,
     form_steps,
@@ -145,7 +140,7 @@ ERRORS_QUERY = "feil"
 DAY_GROUPS_ANCHOR = "velg-dager"
 # FR-75, AD-7 (Story 2.3): the steps whose questions follow from who is there
 # on which days, so a change in that sends the guest through them again.
-REOPENED_ON_CHANGE = ("overnight", "meals", "allergies", "hike")
+REOPENED_ON_CHANGE = ("overnight", "meals", "allergies")
 # FR-33, AD-7: the steps with prices, which show the running total.
 PAID_STEPS = ("overnight", "meals")
 Members = list[tuple[int, str]]
@@ -191,15 +186,16 @@ def _coming(draft: Draft, members: Members) -> Members:
 
 
 def _steps(draft: Draft | None, members: Members) -> tuple[str, ...]:
-    """UX-DR19, FR-17: the applicable steps; all of them until step 1 is completed.
+    """UX-DR19: the applicable steps; all of them until step 1 is completed.
 
-    After «Nei» on step 2 each member counts with their chosen days; an
-    unchosen or refused set, or no «Nei», counts as the whole weekend.
+    After the third choice on step 2 each member counts with their chosen days;
+    an unchosen or refused set, or another choice, counts as the whole weekend
+    (Thursday never changes which steps apply).
     """
     if draft is None or "who" not in draft.done:
         return form_steps(None)
     attendance = _attendance(draft, members)
-    days = [draft.days.get(guest_id) for guest_id, _ in members] if draft.whole is False else None
+    days = [draft.days.get(guest_id) for guest_id, _ in members] if draft.whole == PICK else None
     return form_steps([attendance[guest_id] for guest_id, _ in members], days)
 
 
@@ -214,7 +210,6 @@ def _answer(draft: Draft, members: Members) -> Answer:
         draft.alg,
         draft.cons,
         frozenset(draft.conf),
-        draft.hike,
     )
 
 
@@ -231,22 +226,13 @@ def _total(draft: Draft, members: Members, prices: Prices) -> int:
 
 
 def _days_complete(draft: Draft, members: Members) -> bool:
-    """FR-14, FR-70: step 2 is answered: «Ja», or «Nei» with an allowed set for everyone coming."""
+    """FR-14, FR-70: step 2 is answered: one of the first two choices, or the third with an
+    allowed set for everyone coming."""
     if draft.whole is None:
         return False
-    return draft.whole or all(
+    return draft.whole != PICK or all(
         day_error(draft.days.get(guest_id, ())) is None for guest_id, _ in _coming(draft, members)
     )
-
-
-def _hiking(draft: Draft, members: Members) -> Members:
-    """FR-17: the coming members present on Friday as (id, name), in household order."""
-    present = present_days(_answer(draft, members))
-    return [
-        (guest_id, name)
-        for guest_id, name in members
-        if guest_id in present and joins_hike(present[guest_id])
-    ]
 
 
 def _settled(draft: Draft, members: Members, *, couple_form: bool = False) -> Draft:
@@ -260,15 +246,12 @@ def _settled(draft: Draft, members: Members, *, couple_form: bool = False) -> Dr
     (Story 2.4), so a guest «Bytt» that leaves a confirmation missing reopens
     it. The couple has no respondent confirmation and skips that guest-only
     check.
-    Step 6 stays done only while every member present on Friday has a hike
-    answer (Story 2.5, FR-17).
     """
     answer = normalise_answer(_answer(draft, members))
     draft.whole, draft.days = answer.whole, dict(answer.days)
     draft.night, draft.meals = dict(answer.night), dict(answer.meals)
     draft.alg, draft.cons = dict(answer.allergies), dict(answer.consent)
     draft.conf = [guest_id for guest_id in draft.conf if guest_id in answer.confirmed]
-    draft.hike = dict(answer.hike)
     if "days" in draft.done and not _days_complete(draft, members):
         draft.done.remove("days")
     coming = _coming(draft, members)
@@ -283,9 +266,6 @@ def _settled(draft: Draft, members: Members, *, couple_form: bool = False) -> Dr
         )
     ):
         draft.done.remove("allergies")
-    hiking = _hiking(draft, members)
-    if "hike" in draft.done and any(guest_id not in draft.hike for guest_id, _ in hiking):
-        draft.done.remove("hike")
     return draft
 
 
@@ -376,7 +356,7 @@ def _render_step(
     household of one where the step has one, UX-DR51), the progress line, the
     respondent line and «Tilbake». `fields` is the step's own context
     (`who_fields`, `days_fields`, `overnight_fields`, `meals_fields`,
-    `allergy_fields`, `hike_fields`), shown through the registry's
+    `allergy_fields`), shown through the registry's
     `fields_template`; with fields, the page also has «Fortsett», which reads
     «Se over svarene» on the last step before the check page (`continue_label`,
     round five 2a). `errors`

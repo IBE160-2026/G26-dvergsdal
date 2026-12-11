@@ -18,7 +18,8 @@ outside the form so it holds no nested form; rsvp-info-dialog.js, loaded only
 there, opens it.
 Each step's fields are the include the step registry names
 (`fields_template`, wedding/rsvp/steps.py); the `h1` always has the id
-`sporsmal`, which names step 2's «Ja»/«Nei» group. Step 5's FR-28 warning sits at
+`sporsmal`, which names step 2's choice group; rsvp-days.js, loaded only on
+step 2, shows its day groups at once on the third choice (round five 2b). Step 5's FR-28 warning sits at
 the top of its own include (allergy_fields.html), above the fieldsets.
 
 On steps 3 and 4 (`total` given) the household total from `household_total`
@@ -59,6 +60,8 @@ and swaps in the fragment; without JavaScript the next page shows the total.
         <script src="{% static 'js/rsvp-total.js' %}" defer></script>
     {% elif key == "allergies" and has_fields %}
         <script src="{% static 'js/rsvp-allergies.js' %}" defer></script>
+    {% elif key == "days" and has_fields %}
+        <script src="{% static 'js/rsvp-days.js' %}" defer></script>
     {% endif %}
 {% endblock head %}
 {% block content %}

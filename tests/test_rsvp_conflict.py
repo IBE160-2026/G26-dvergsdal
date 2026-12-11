@@ -72,18 +72,17 @@ def test_the_notice_names_who_sent_when_and_what_differs(seeded_with_answers):
 
 
 def test_each_topic_is_worded_as_the_check_page_words_it(seeded_with_answers):
-    """FR-38, UX-DR28: «kommer ikke», the day names, meal names, the hike words and the topic
-    only for allergies (never the note)."""
+    """FR-38, UX-DR28: «kommer ikke», the day names (Thursday too, round five 2b), meal
+    names and the topic only for allergies (never the note)."""
     actor, members = _arild()
     ids = _ids()
     mine = sent_answer(actor.household)
     mine = replace(
         mine,
         attendance=mine.attendance | {ids["Filippa"]: False},
-        whole=False,
-        days={ids["Arild"]: ["fri", "sat", "sun"], ids["Marie"]: ["sat", "sun"]},
+        whole="pick",
+        days={ids["Arild"]: ["thu", "fri", "sat", "sun"], ids["Marie"]: ["sat", "sun"]},
         meals=mine.meals | {ids["Arild"]: ["friday_dinner", "sunday_breakfast"]},
-        hike=mine.hike | {ids["Arild"]: "maybe"},
         allergies=mine.allergies | {ids["Arild"]: AllergyEntry(("gluten",), False, "hemmelig")},
     )
     items = conflict_notice(actor, mine, members).items
@@ -93,7 +92,7 @@ def test_each_topic_is_worded_as_the_check_page_words_it(seeded_with_answers):
         "Arild: du svarte middag fredag og frokost søndag, "
         "Arild sendte middag fredag, frokost lørdag og frokost søndag"
     ) in items
-    assert "Arild: du svarte kanskje, Arild sendte ja" in items
+    assert "Arild: du svarte torsdag til søndag, Arild sendte hele helgen" in items
     assert "Arild: du og Arild har ulike opplysninger om allergier og matbehov" in items
     assert "hemmelig" not in " ".join(items)
 
@@ -322,11 +321,13 @@ def test_without_a_named_sender_no_line_names_one(seeded_with_answers):
     mine = sent_answer(actor.household)
     mine = replace(
         mine,
-        hike=mine.hike | {ids["Arild"]: "maybe"},
+        whole="pick",
+        days={guest: ["fri", "sat", "sun"] for guest, coming in mine.attendance.items() if coming}
+        | {ids["Arild"]: ["thu", "fri", "sat", "sun"]},
         allergies=mine.allergies | {ids["Marie"]: AllergyEntry(("gluten",), False, "")},
     )
     items = conflict_notice(actor, mine, members).items
-    assert "Arild: du svarte kanskje, svaret som er lagret, sier ja" in items
+    assert "Arild: du svarte torsdag til søndag, svaret som er lagret, sier hele helgen" in items
     assert "Marie: allergier og matbehov er ikke de samme som i svaret som er lagret" in items
     assert not any("sendte" in item or "du og" in item for item in items)
 

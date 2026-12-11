@@ -87,6 +87,15 @@ def test_the_receipt_when_nothing_is_owed(client, seeded_with_answers):
     assert html.index("Totalt for husstanden") < html.index("Du kan nå trygt lukke")
 
 
+def test_the_receipt_says_thursday_to_sunday(client, seeded_with_answers):
+    """Round five 2b: Eva answered the second choice in the seed; the receipt reads
+    «Eva: torsdag til søndag», and her row has Thursday to Sunday."""
+    text = page_text(_sent(client, EVA))
+    assert "Eva: torsdag til søndag" in text
+    row = Guest.objects.get(code=EVA).answer
+    assert (row.thursday, row.friday, row.saturday, row.sunday) == (True, True, True, True)
+
+
 def test_the_receipt_when_nobody_comes(client, seeded_with_answers):
     """FR-23, UX-DR51 (matrix «Nobody coming»): Rikke's «Så leit at dere …», total 0."""
     text = page_text(_sent(client, TOR))
@@ -179,15 +188,15 @@ def test_payment_page_keeps_head_support(client, seeded_with_answers):
 def test_sent_answer_round_trip(client, seeded):
     """AD-4, AD-12, FR-33: what `send_answer` stores reads back as the same answer,
     so the receipt's total equals the check page's for the draft; Mona's
-    receipt then shows 3 000 kr and «Bryllup Mona og Geir»."""
+    receipt then shows 3 000 kr and «Bryllup Mona og Geir». The second day choice
+    (Thursday to Sunday, round five 2b) costs the same and reads back as itself."""
     mona, geir = _ids(MONA)
     draft = Answer(
         {mona: True, geir: True},
-        True,
+        "early",
         night={mona: True, geir: True},
         allergies={mona: AllergyEntry(cats=("nuts",), note="Litt")},
         consent={mona: True, geir: False},
-        hike={mona: "yes"},
     )
     household = Guest.objects.get(code=MONA).household
     prices = form_prices()
@@ -206,10 +215,10 @@ def test_sent_answer_round_trip(client, seeded):
     stored = sent_answer(household)
     assert household_total(stored, prices) == total == 3000
     assert stored.attendance == {mona: True, geir: True}
-    assert stored.whole is True
+    assert stored.whole == "early"
     assert stored.allergies == {mona: AllergyEntry(cats=("nuts",), note="Litt")}
     assert stored.consent == {mona: True, geir: False}
-    assert stored.hike == {mona: "yes"}
+    assert stored.days == {}
     text = page_text(_sent(client, MONA))
     assert "Totalt for husstanden: 3 000 kr" in text
     assert "Mona: nøtter" in text
@@ -257,7 +266,7 @@ def test_sent_answer_partial_days_and_withdrawn_consent(seeded):
     mona, geir = _ids(MONA)
     draft = Answer(
         {mona: True, geir: True},
-        False,
+        "pick",
         days={mona: ["sat"], geir: ["fri", "sat"]},
         meals={geir: ["friday_dinner"]},
         allergies={mona: AllergyEntry(none=True)},
@@ -276,7 +285,7 @@ def test_sent_answer_partial_days_and_withdrawn_consent(seeded):
         consent_version=CONSENT_TEXT_VERSION,
     )
     stored = sent_answer(household)
-    assert stored.whole is False
+    assert stored.whole == "pick"
     assert stored.days == {mona: ["sat"], geir: ["fri", "sat"]}
     assert stored.meals == {mona: [], geir: ["friday_dinner"]}
     assert stored.consent == {mona: True}

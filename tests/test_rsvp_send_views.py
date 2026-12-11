@@ -29,7 +29,7 @@ from django.test import Client
 from django.utils import timezone
 
 from tests.helpers import page_text, row_counts, tag_attrs
-from tests.test_rsvp_hike_check import _arild_to_hike, _ids, _sigmund_to_check, _url
+from tests.test_rsvp_check_page import _arild_to_check, _ids, _sigmund_to_check, _url
 from wedding.actors import SYSTEM
 from wedding.models import (
     Allergy,
@@ -94,7 +94,6 @@ def test_sigmund_sends(client, seeded):
     sent = HouseholdAnswer.objects.get()
     assert (sent.sent_by_id, sent.sent_by_name) == (sigmund, "Sigmund")
     assert PersonAnswer.objects.filter(guest_id__in=[sigmund, bestemor], coming=True).count() == 2
-    assert PersonAnswer.objects.get(guest_id=sigmund).hike == "maybe"
     assert Guest.objects.get(code=SIGMUND).household.revision == 1
     assert "sessionid" not in response.cookies
     assert "messages" not in response.cookies
@@ -104,15 +103,14 @@ def test_sigmund_sends(client, seeded):
 def test_the_switched_respondent_is_the_sender(client, seeded):
     """FR-12, FR-74 (matrix «Bytt»): Arild's household with Marie as respondent
     records Marie; Leone not coming has every field False."""
-    arild, marie, filippa, leone = _arild_to_hike(client)
-    client.post(_url(ARILD, "fjelltur"), {"action": "choose", "respondent": marie})
-    client.post(_url(ARILD, "fjelltur"), {f"hike_{arild}": "yes", f"hike_{marie}": "no"})
+    _, marie, filippa, leone = _arild_to_check(client)
+    client.post(_url(ARILD, "allergier"), {"action": "switch", "respondent": marie})
     response = _send(client, ARILD)
     assert response["Location"] == _url(ARILD, "sendt")
     assert HouseholdAnswer.objects.get().sent_by_name == "Marie"
     assert PersonAnswer.objects.get(guest_id=leone).coming is False
     filippa_row = PersonAnswer.objects.get(guest_id=filippa)
-    assert (filippa_row.friday, filippa_row.saturday, filippa_row.hike) == (False, True, "")
+    assert (filippa_row.thursday, filippa_row.friday, filippa_row.saturday) == (False, False, True)
 
 
 def test_the_sent_page(client, seeded):
@@ -148,7 +146,7 @@ def test_the_sent_line_is_in_oslo_time(client, seeded):
         SYSTEM,
         household=guest.household,
         respondent=bestemor,
-        answer=Answer({sigmund: True, bestemor: False}, True),
+        answer=Answer({sigmund: True, bestemor: False}, "weekend"),
         now=datetime.datetime(2027, 6, 1, 22, 30, tzinfo=datetime.UTC),
         submission=uuid.uuid4(),
         revision=0,
@@ -295,17 +293,13 @@ def _sigmund_with_allergies(client, allergies: dict) -> None:
     with `allergies` posted on step 5."""
     sigmund, bestemor = _ids(SIGMUND)
     client.post(_url(SIGMUND), {f"attendance_{sigmund}": "yes", f"attendance_{bestemor}": "yes"})
-    client.post(_url(SIGMUND, "dager"), {"whole": "yes"})
+    client.post(_url(SIGMUND, "dager"), {"whole": "weekend"})
     client.post(
         _url(SIGMUND, "overnatting"),
         {f"overnight_{sigmund}": "yes", f"overnight_{bestemor}": "yes"},
     )
     client.post(_url(SIGMUND, "maltider"), {"action": "continue"})
     response = client.post(_url(SIGMUND, "allergier"), allergies | {"action": "continue"})
-    assert response["Location"] == _url(SIGMUND, "fjelltur")
-    response = client.post(
-        _url(SIGMUND, "fjelltur"), {f"hike_{sigmund}": "maybe", f"hike_{bestemor}": "no"}
-    )
     assert response["Location"] == _url(SIGMUND, "se-over")
 
 
@@ -536,7 +530,7 @@ def test_another_households_id_goes_back_to_the_check_page(client, seeded):
         SYSTEM,
         household=Guest.objects.get(code=ARILD).household,
         respondent=arild,
-        answer=Answer({arild: False, marie: False, filippa: False, leone: False}, True),
+        answer=Answer({arild: False, marie: False, filippa: False, leone: False}, "weekend"),
         now=datetime.datetime(2027, 1, 1, tzinfo=datetime.UTC),
         submission=key,
         revision=0,

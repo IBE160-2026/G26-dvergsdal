@@ -43,7 +43,7 @@ def _to_overnight(client, code: str) -> list[int]:
     """Everyone «Kommer», the whole weekend."""
     ids = _ids(code)
     client.post(_url(code), {f"attendance_{guest_id}": "yes" for guest_id in ids})
-    client.post(_url(code, "dager"), {"whole": "yes"})
+    client.post(_url(code, "dager"), {"whole": "weekend"})
     return ids
 
 
@@ -199,7 +199,7 @@ def test_the_csrf_failure_page_has_the_programme_prices_and_no_lone_privacy_pop_
     client = Client()
     _to_overnight(client, SIGMUND)
     client.handler.enforce_csrf_checks = True
-    response = client.post(_url(SIGMUND, "dager"), {"whole": "yes"})
+    response = client.post(_url(SIGMUND, "dager"), {"whole": "weekend"})
     assert response.status_code == 403
     text = page_text(_dialog(response.content.decode(), "info-programmet"))
     assert "Middagen betales selv: 340 kr." in text
@@ -280,12 +280,11 @@ def _forward(html: str) -> str:
 
 
 def test_only_the_last_step_before_the_check_page_says_se_over_svarene(client, seeded):
-    """Sigmund's household comes Friday, so the hike is the last step."""
+    """Since round five 2b removed the hike, allergies is the last step."""
     _to_allergies(client, SIGMUND)
-    for slug in ("", "dager", "overnatting", "maltider", "allergier"):
+    for slug in ("", "dager", "overnatting", "maltider"):
         assert _forward(_get(client, SIGMUND, slug)) == "Fortsett", slug
-    client.post(_url(SIGMUND, "allergier"), {"action": "continue"})
-    html = _get(client, SIGMUND, "fjelltur")
+    html = _get(client, SIGMUND, "allergier")
     assert _forward(html) == "Se over svarene"
     assert '<button type="submit" hidden>Se over svarene</button>' in html
 
@@ -303,7 +302,7 @@ def test_without_friday_the_allergy_step_says_se_over_svarene(client, seeded):
     client.post(_url(SYNNE), {f"attendance_{synne}": "yes"})
     client.post(
         _url(SYNNE, "dager"),
-        {"whole": "no", "day_groups": "shown", f"days_{synne}": ["sat", "sun"]},
+        {"whole": "pick", "day_groups": "shown", f"days_{synne}": ["sat", "sun"]},
     )
     client.post(_url(SYNNE, "overnatting"), {f"overnight_{synne}": "no"})
     client.post(_url(SYNNE, "maltider"), {"action": "continue"})

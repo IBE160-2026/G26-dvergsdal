@@ -1,9 +1,10 @@
 """The RSVP form's Django forms and their texts (Stories 2.1 to 2.5).
 
 FR-13, FR-14, FR-22: step 1 asks, for each household member, «Kommer» or
-«Kommer ikke», with nothing chosen in advance. Step 2 asks whether everyone
-coming is there the whole weekend, «Ja» or «Nei», and after «Nei» which days
-each coming person comes (FR-14, FR-70). Step 3 asks each coming person
+«Kommer ikke», with nothing chosen in advance. Step 2 asks «Hvilke dager skal
+dere være med?» with three choices (round five 2b): everyone Friday to Sunday,
+everyone Thursday to Sunday, or days per person, and after the third which
+days each coming person comes (FR-14, FR-70). Step 3 asks each coming person
 «Ja» or «Nei» to a cabin for the whole weekend, and step 4 which paid meals
 each wants, both with their prices, and step 4 why guests pay (FR-15, FR-16,
 FR-32, FR-70, FR-73, Story 2.3; step 3's pay note was struck in round five
@@ -20,31 +21,45 @@ Step 5 (Story 2.4; FR-25 to FR-28, UX-DR21) asks each coming person for
 «Jeg bekrefter at <name> vet om dette og er enig». Its texts are avgjort av
 Claude 2026-11-23 (EXPERIENCE.md, Microcopy).
 
-Step 6 (Story 2.5; FR-17, FR-22) asks each coming person present on Friday
-«Ja», «Nei» or «Kanskje» to the Friday hike, with nothing chosen in advance;
-its texts are avgjort av Claude 2026-11-23 (EXPERIENCE.md, Microcopy).
+The Friday hike step (Story 2.5) was removed in round five 2b.
 """
 
 from collections.abc import Iterable
 
 from django import forms
 
-from wedding.rsvp.steps import ALLERGIES, DAYS, HIKE, MEALS
+from wedding.rsvp.steps import ALLERGIES, DAYS, MEALS
 from wedding.rsvp.text import join_words
 from wedding.rules.allergies import NOTE_MAX, AllergyEntry, clean_note
-from wedding.rules.days import DAY_KEYS, GAP, NO_DAY
+from wedding.rules.days import (
+    DAY_CHOICES,
+    DAY_KEYS,
+    EARLY,
+    GAP,
+    NO_DAY,
+    PICK,
+    WEEKEND,
+    WEEKEND_KEYS,
+)
 from wedding.templatetags.money import kroner
 
 YES = "yes"
 NO = "no"
 ATTENDANCE_CHOICES = ((YES, "Kommer"), (NO, "Kommer ikke"))
+# Round five 2b: Rikke's three answers to «Hvilke dager skal dere være med?», in her
+# order, with an en dash and her typo fixed.
 WHOLE_CHOICES = (
-    (YES, "Ja, alle er med fra fredag til søndag"),
-    (NO, "Nei, velg dager for hver person"),
+    (WEEKEND, "Alle er med på hele bryllupshelgen (fredag\N{EN DASH}søndag)"),
+    (
+        EARLY,
+        "Alle er med på hele bryllupshelgen (fredag\N{EN DASH}søndag), "
+        "og vi ønsker å komme tidligere",
+    ),
+    (PICK, "Velg spesifikke dager for hver person i husstanden"),
 )
 WHOLE_FIELD = "whole"
 # FR-14: the hidden marker written with step 2's day groups, so a POST says
-# whether they were on the page (autosave may already have saved «Nei»).
+# whether they were on the page (autosave may already have saved the third answer).
 GROUPS_FIELD = "day_groups"
 GROUPS_SHOWN = "shown"
 # FR-32: the en dash between a choice and its price, as on the mockup.
@@ -111,11 +126,6 @@ def confirm_field(guest_id: int) -> str:
     return f"confirm_{guest_id}"
 
 
-def hike_field(guest_id: int) -> str:
-    """FR-17: the POST name of a member's hike radios."""
-    return f"hike_{guest_id}"
-
-
 def _priced(label: str, price: int) -> str:
     """FR-32: the label, a dash and the price, or the label alone at price 0 (Rikke 2026-11-21)."""
     return f"{label} {DASH} {kroner(price)}" if price else label
@@ -174,17 +184,18 @@ class WhoIsComingForm(forms.Form):
 
 
 class DaysForm(forms.Form):
-    """FR-14, FR-22, FR-70: step 2, «Er alle som kommer, med hele helgen?».
+    """FR-14, FR-22, FR-70: step 2, «Hvilke dager skal dere være med?».
 
-    `whole` is «yes» or «no»; after «Nei», `days_<id>` holds the ticked day
-    keys of each coming member. `coming` is the coming members as (id, name).
+    `whole` is one of `DAY_CHOICES`; after `PICK`, `days_<id>` holds the ticked
+    day keys of each coming member. `coming` is the coming members as (id, name).
     Whether a set of days is allowed is the rule `day_error`
     (wedding/rules/days.py); this form only reads what was posted, ignoring a
     forged value, a day key that does not exist and a member who is not coming.
     """
 
-    WHOLE_ERROR = "Velg «Ja» eller «Nei»."
-    WHOLE_SUMMARY = "Svar på om alle er med hele helgen"
+    # Round five 2b, avgjort av Claude 2026-12-09: the three choices have no «Ja»/«Nei».
+    WHOLE_ERROR = "Velg ett av de tre svarene."
+    WHOLE_SUMMARY = "Svar på hvilke dager dere skal være med"
 
     def __init__(self, coming: list[tuple[int, str]], *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
@@ -207,12 +218,10 @@ class DaysForm(forms.Form):
         """FR-22, UX-DR16: the error summary's link to a member's day group."""
         return f"Velg dager for {name}"
 
-    def posted_whole(self) -> bool | None:
-        """FR-14: True for «Ja», False for «Nei», None when missing or forged."""
+    def posted_whole(self) -> str | None:
+        """FR-14: the posted one of `DAY_CHOICES`, None when missing or forged."""
         value = self.data.get(WHOLE_FIELD)
-        if value in (YES, NO):
-            return value == YES
-        return None
+        return value if value in DAY_CHOICES else None
 
     def has_posted_days(self) -> bool:
         """FR-14: whether any day checkbox of a coming member was posted."""
@@ -221,9 +230,11 @@ class DaysForm(forms.Form):
     def groups_shown(self) -> bool:
         """FR-14: whether the day groups were on the page that posted.
 
-        The page writes `GROUPS_FIELD` with the groups. The draft cannot tell:
-        autosave saves «Nei» as soon as it is clicked, before any group is shown
-        (brukertest 2026-12-06). Posted days also count, for an older page.
+        The page writes `GROUPS_FIELD` with the groups, and disables it while
+        they are hidden (rsvp-days.js, round five 2b). The draft cannot tell:
+        autosave saves the third answer as soon as it is clicked, before any
+        group is shown (brukertest 2026-12-06). Posted days also count, for an
+        older page.
         """
         return self.data.get(GROUPS_FIELD) == GROUPS_SHOWN or self.has_posted_days()
 
@@ -268,7 +279,7 @@ class OvernightForm(forms.Form):
         paying. Round five 2a (Rikke, 2026-12-09): «Hyttene er leid» became «Rommene
         bookes».
         """
-        first, last = DAYS[DAY_KEYS[0]], DAYS[DAY_KEYS[-1]]
+        first, last = DAYS[WEEKEND_KEYS[0]], DAYS[WEEKEND_KEYS[-1]]
         rented = (
             f"Rommene bookes for hele helgen, fra {first.name.lower()} {first.date} til "
             f"{last.name.lower()} {last.date}."
@@ -289,8 +300,15 @@ class OvernightForm(forms.Form):
 
     @staticmethod
     def blocked_text(name: str, days: list[str]) -> str:
-        """FR-22, FR-70: the error line for a member whose days do not allow a stay."""
-        day_names = " og ".join(DAYS[day].name.lower() for day in DAY_KEYS if day in days)
+        """FR-22, FR-70: the error line for a member whose days do not allow a stay.
+
+        Thursday's lodging is not booked in the form, so only the weekend days are
+        named, and Thursday only when it is the member's one day (round five 2b).
+        """
+        named = [day for day in WEEKEND_KEYS if day in days] or [
+            day for day in DAY_KEYS if day in days
+        ]
+        day_names = " og ".join(DAYS[day].name.lower() for day in named)
         return (
             "For å overnatte må man være med minst to dager på rad, og "
             f"{name} kommer bare {day_names}. Velg «Nei», eller gå tilbake og velg flere "
@@ -469,45 +487,6 @@ class AllergiesForm(forms.Form):
             for guest_id, _ in self.coming
             if guest_id != respondent and self.data.get(confirm_field(guest_id)) == YES
         ]
-
-
-class HikeForm(forms.Form):
-    """FR-17, FR-22: step 6, «Hvem blir med på fjellturen fredag?».
-
-    `hike_<id>` is «yes», «no» or «maybe» for each member in `asked`, given
-    as (id, name) for every coming member present on Friday. This form reads
-    what was posted, ignoring a forged value and anyone not asked, and holds
-    the step's texts.
-    """
-
-    LEAD = (
-        "Fjellturen er fredag, for dem som kommer tidlig. "
-        "Svar «Kanskje» hvis dere ikke har bestemt dere ennå."
-    )
-    CHOICES = tuple(HIKE.items())
-
-    def __init__(self, asked: list[tuple[int, str]], *args, **kwargs) -> None:
-        super().__init__(*args, **kwargs)
-        self.asked = asked
-
-    @staticmethod
-    def error_text(name: str) -> str:
-        """FR-22: the error line under a member's legend when they have no answer."""
-        return f"Velg «Ja», «Nei» eller «Kanskje» for {name}."
-
-    @staticmethod
-    def summary_text(name: str) -> str:
-        """FR-22, UX-DR16: the error summary's link to a member's hike group."""
-        return f"Svar om fjellturen for {name}"
-
-    def posted_hike(self) -> dict[int, str]:
-        """FR-17: each asked member's valid posted answer key."""
-        posted = {}
-        for guest_id, _ in self.asked:
-            value = self.data.get(hike_field(guest_id))
-            if value in HIKE:
-                posted[guest_id] = value
-        return posted
 
 
 def posted_respondent(data, member_ids: set[int]) -> int | None:

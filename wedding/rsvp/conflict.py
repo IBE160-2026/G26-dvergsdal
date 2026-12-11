@@ -23,12 +23,12 @@ from django.utils import dateformat, timezone
 
 from wedding.actors import Actor, GuestActor
 from wedding.models import Household
-from wedding.rsvp.steps import HIKE, MEALS
-from wedding.rsvp.summary import day_names
+from wedding.rsvp.steps import MEALS
+from wedding.rsvp.summary import days_text
 from wedding.rsvp.text import join_words
 from wedding.rules import differences as diff
 from wedding.rules.answer import Answer
-from wedding.rules.days import MEAL_KEYS, WHOLE_WEEKEND
+from wedding.rules.days import MEAL_KEYS
 from wedding.selectors import household_answer, sent_answer
 
 NOT_SENT = "Svaret ble ikke sendt, fordi "
@@ -55,17 +55,9 @@ def _attendance(coming: bool | None) -> str:
     return "kommer" if coming else "kommer ikke"
 
 
-def _days(days: frozenset[str]) -> str:
-    return "hele helgen" if days == WHOLE_WEEKEND else day_names(days)
-
-
 def _meals(chosen: frozenset[str]) -> str:
     names = [MEALS[meal].name.lower() for meal in MEAL_KEYS if meal in chosen]
     return join_words(names) if names else "ingen måltider"
-
-
-def _hike(choice: str) -> str:
-    return HIKE[choice].lower() if choice else "ikke oppgitt"
 
 
 def _cabin(stays: bool) -> str:
@@ -74,10 +66,9 @@ def _cabin(stays: bool) -> str:
 
 _WORDS = {
     diff.ATTENDANCE: _attendance,
-    diff.DAYS: _days,
+    diff.DAYS: days_text,
     diff.CABIN: _cabin,
     diff.MEALS: _meals,
-    diff.HIKE: _hike,
 }
 
 

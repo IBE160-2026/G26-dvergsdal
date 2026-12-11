@@ -12,21 +12,26 @@ than 90 days (the server checks the age too), a payload that is not zlib or
 not JSON, another format version, wrong types, a start time in the future, a
 guest id (respondent, key or list entry) that is not a positive whole
 number, an attendance value that is not true or false, an unknown step key,
-a `whole` that is not true, false or null (Story 2.2), `days` with an empty
+a `whole` that is not a string, a boolean or null (Story 2.2), `days` with an empty
 list, a key that is not a day, or the same day twice, `night` (Story 2.3)
 with a value that is not true or false, or `meals` with an empty list, a key
 that is not a meal, or the same meal twice. Story 2.4 adds `alg` (an entry
 without exactly `c`, `n` and `t`, a category that is not one of
 `ALLERGY_KEYS` or repeated, `n` not true or false, `t` not text or longer
 than `NOTE_MAX`), `cons` (a value not true or false) and `conf` and `long`
-(not a list, or the same id twice). Story 2.5 adds `hike` (a value that is
-not one of `HIKE_ANSWERS`). Story 2.6c (format 6, AD-18) adds `cv` (not null
+(not a list, or the same id twice). Story 2.6c (format 6, AD-18) adds `cv` (not null
 and not a string of at most 20 characters). A cookie of format 1 to 5 is
 broken too; nothing was live then. The check page's one-time submission id
 and the total it showed are hidden fields of its form, not draft fields: they
 belong to the rendered page, and neither is an answer.
 A broken draft is deleted and the form starts empty, never with a server
 error.
+
+Round five 2b: `whole` is one of `DAY_CHOICES`, the days may include Thursday,
+and the Friday hike is gone. A draft from before (still format 6) is not
+broken: a `hike` key and a done «hike» step are dropped, and a two-choice
+`whole` (true or false) or any other unknown string is read as unchosen, so
+step 2 is no longer done and asks again.
 
 Story 2.9 (FR-78, AD-8, AD-18): a household that changed after the draft
 started does not make it broken. A draft that names a guest who is no
@@ -52,7 +57,7 @@ from django.utils import timezone
 
 from wedding.rsvp.steps import FormMount
 from wedding.rules.allergies import ALLERGY_KEYS, NOTE_MAX, AllergyEntry
-from wedding.rules.days import DAY_KEYS, HIKE_ANSWERS, MEAL_KEYS
+from wedding.rules.days import DAY_CHOICES, DAY_KEYS, MEAL_KEYS
 from wedding.rules.form_steps import STEP_KEYS
 
 COOKIE_NAME = "rsvp_draft"
@@ -65,6 +70,8 @@ CONSENT_VERSION_MAX = 20
 MAX_AGE = timedelta(days=90)
 # A draft that says it started later than this after now is not ours.
 FUTURE_SKEW = timedelta(seconds=60)
+# Round five 2b: the removed Friday hike's payload key and step key, ignored in an older draft.
+OLD_HIKE = "hike"
 
 
 @dataclass
@@ -81,10 +88,9 @@ class Draft:
     FR-16). Story 2.4 (FR-25 to FR-27): `alg` each member's allergy entry,
     `cons` each member's «Ja»/«Nei» to consent (none: unanswered), `conf` the
     members the respondent confirmed know and agree, and `long` the members
-    whose last posted note was too long and was not kept. Story 2.5 (FR-17):
-    `hike` each member's answer to the Friday hike, one of `HIKE_ANSWERS`.
-    Story 2.6c (AD-18): `cv` the consent-text version step 5 showed when the
-    guest last posted it (None before that, or after the text changed).
+    whose last posted note was too long and was not kept. Story 2.6c (AD-18):
+    `cv` the consent-text version step 5 showed when the guest last posted it
+    (None before that, or after the text changed).
     """
 
     started: str
@@ -92,7 +98,7 @@ class Draft:
     resp: int
     att: dict[int, bool] = field(default_factory=dict)
     done: list[str] = field(default_factory=list)
-    whole: bool | None = None
+    whole: str | None = None
     days: dict[int, list[str]] = field(default_factory=dict)
     night: dict[int, bool] = field(default_factory=dict)
     meals: dict[int, list[str]] = field(default_factory=dict)
@@ -100,7 +106,6 @@ class Draft:
     cons: dict[int, bool] = field(default_factory=dict)
     conf: list[int] = field(default_factory=list)
     long: list[int] = field(default_factory=list)
-    hike: dict[int, str] = field(default_factory=dict)
     cv: str | None = None
 
     @classmethod
@@ -128,7 +133,6 @@ class Draft:
             "cons": {str(guest_id): given for guest_id, given in self.cons.items()},
             "conf": list(self.conf),
             "long": list(self.long),
-            "hike": {str(guest_id): choice for guest_id, choice in self.hike.items()},
             "cv": self.cv,
         }
 
@@ -148,7 +152,6 @@ PAYLOAD_KEYS = (
     "cons",
     "conf",
     "long",
-    "hike",
     "cv",
 )
 
@@ -229,19 +232,6 @@ def _bools(night: object) -> dict[int, bool] | None:
     return stays
 
 
-def _hike(value: object) -> dict[int, str] | None:
-    """AD-8, FR-17: `hike` with guest ids as ints, or None when any is off."""
-    if not isinstance(value, dict):
-        return None
-    answers = {}
-    for key, choice in value.items():
-        guest_id = _guest_key(key)
-        if guest_id is None or not (isinstance(choice, str) and choice in HIKE_ANSWERS):
-            return None
-        answers[guest_id] = choice
-    return answers
-
-
 def _allergy_entries(value: object) -> dict[int, AllergyEntry] | None:
     """AD-8, FR-25: `alg` with guest ids as ints, or None when any entry is off."""
     if not isinstance(value, dict):
@@ -278,8 +268,11 @@ def _parse(payload: object) -> Draft | None:
     """AD-8: the draft in `payload`, or None when anything is off.
 
     Membership is not checked here; `read_draft` cleans a changed household.
+    Round five 2b: an older draft's `hike` and done «hike» step are dropped,
+    and a `whole` that is not one of `DAY_CHOICES` is read as unchosen, with
+    step 2 no longer done.
     """
-    if not isinstance(payload, dict) or set(payload) != set(PAYLOAD_KEYS):
+    if not isinstance(payload, dict) or set(payload) - {OLD_HIKE} != set(PAYLOAD_KEYS):
         return None
     (
         version,
@@ -296,7 +289,6 @@ def _parse(payload: object) -> Draft | None:
         cons,
         conf,
         long,
-        hike,
         consent_version,
     ) = (payload[key] for key in PAYLOAD_KEYS)
     attendance = _attendance(att)
@@ -307,7 +299,8 @@ def _parse(payload: object) -> Draft | None:
     consent = _bools(cons)
     confirmed = _id_list(conf)
     too_long = _id_list(long)
-    hike_answers = _hike(hike)
+    if isinstance(done, list):
+        done = [step for step in done if step != OLD_HIKE]
     if (
         not (_is_int(version) and version == VERSION)
         or not _is_start_time(started)
@@ -316,7 +309,7 @@ def _parse(payload: object) -> Draft | None:
         or attendance is None
         or not isinstance(done, list)
         or not all(isinstance(step, str) and step in STEP_KEYS for step in done)
-        or not (whole is None or isinstance(whole, bool))
+        or not (whole is None or isinstance(whole, bool | str))
         or chosen_days is None
         or stays is None
         or chosen_meals is None
@@ -324,13 +317,15 @@ def _parse(payload: object) -> Draft | None:
         or consent is None
         or confirmed is None
         or too_long is None
-        or hike_answers is None
         or not (
             consent_version is None
             or (isinstance(consent_version, str) and len(consent_version) <= CONSENT_VERSION_MAX)
         )
     ):
         return None
+    if whole not in DAY_CHOICES:
+        whole = None
+        done = [step for step in done if step != "days"]
     return Draft(
         started=started,
         rev=rev,
@@ -345,7 +340,6 @@ def _parse(payload: object) -> Draft | None:
         cons=consent,
         conf=confirmed,
         long=too_long,
-        hike=hike_answers,
         cv=consent_version,
     )
 
@@ -374,7 +368,6 @@ def _guest_ids(draft: Draft) -> set[int]:
         draft.meals,
         draft.alg,
         draft.cons,
-        draft.hike,
     ):
         ids |= set(answers)
     return ids
@@ -404,7 +397,6 @@ def _cleaned(draft: Draft, member_ids: set[int], owner: int) -> Draft:
         meals=kept(draft.meals),
         alg=kept(draft.alg),
         long=[guest_id for guest_id in draft.long if guest_id in member_ids],
-        hike=kept(draft.hike),
     )
 
 

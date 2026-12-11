@@ -22,15 +22,15 @@ Names and days are joined «a, b og c» by `join_words` (wedding/rsvp/text.py).
 from collections.abc import Sequence
 
 from wedding.rsvp import forms
-from wedding.rsvp.steps import ALLERGIES, CHECK_SLUG, DAYS, HIKE, MEALS, STEPS, FormMount
+from wedding.rsvp.steps import ALLERGIES, CHECK_SLUG, DAYS, MEALS, STEPS, FormMount
 from wedding.rsvp.text import join_words
 from wedding.rules.allergies import EMPTY, has_allergy_info, not_saved
 from wedding.rules.answer import Answer, normalise_answer, present_days
 from wedding.rules.days import (
     DAY_KEYS,
+    THURSDAY_TO_SUNDAY,
     WHOLE_WEEKEND,
     can_stay_overnight,
-    joins_hike,
     offered_meals,
 )
 
@@ -61,14 +61,20 @@ def day_names(days: frozenset[str]) -> str:
     )
 
 
+def days_text(days: frozenset[str]) -> str:
+    """FR-14: «hele helgen» for Friday to Sunday, «torsdag til søndag» for Thursday to
+    Sunday (round five 2b), otherwise the days (`day_names`)."""
+    if days == WHOLE_WEEKEND:
+        return "hele helgen"
+    if days == THURSDAY_TO_SUNDAY:
+        return "torsdag til søndag"
+    return day_names(days)
+
+
 def _days_lines(answer: Answer, members, present, _respondent) -> list[dict]:
-    """FR-14, FR-21: each coming member's days, «hele helgen» for all three."""
+    """FR-14, FR-21: each coming member's days (`days_text`)."""
     return [
-        _line(
-            f"{name}: hele helgen"
-            if present[guest_id] == WHOLE_WEEKEND
-            else f"{name}: {day_names(present[guest_id])}"
-        )
+        _line(f"{name}: {days_text(present[guest_id])}")
         for guest_id, name in members
         if guest_id in present
     ]
@@ -125,26 +131,12 @@ def _allergy_lines(answer: Answer, members, present, respondent) -> list[dict]:
     return lines
 
 
-def _hike_lines(answer: Answer, members, present, _respondent) -> list[dict]:
-    """FR-17, FR-21: each member present on Friday, «ja», «nei» or «kanskje»."""
-    lines = []
-    for guest_id, name in members:
-        if guest_id in present and joins_hike(present[guest_id]):
-            choice = answer.hike.get(guest_id)
-            if choice is None:
-                lines.append(_line(f"{name}: {MISSING}", missing=True))
-            else:
-                lines.append(_line(f"{name}: {HIKE[choice].lower()}"))
-    return lines
-
-
 _LINES = {
     "who": _who_lines,
     "days": _days_lines,
     "overnight": _overnight_lines,
     "meals": _meals_lines,
     "allergies": _allergy_lines,
-    "hike": _hike_lines,
 }
 
 

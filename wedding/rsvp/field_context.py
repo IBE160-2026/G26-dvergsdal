@@ -12,7 +12,6 @@ from wedding.rsvp.forms import (
     YES,
     AllergiesForm,
     DaysForm,
-    HikeForm,
     MealsForm,
     OvernightForm,
     WhoIsComingForm,
@@ -22,7 +21,6 @@ from wedding.rsvp.forms import (
     confirm_field,
     consent_field,
     days_field,
-    hike_field,
     meals_field,
     note_field,
     overnight_field,
@@ -38,7 +36,8 @@ from wedding.rules.allergies import (
     not_saved,
 )
 from wedding.rules.days import (
-    HIKE_ANSWERS,
+    DAY_CHOICES,
+    PICK,
     can_stay_overnight,
     day_error,
     offered_meals,
@@ -85,21 +84,28 @@ def who_fields(
 def days_fields(
     coming: Members,
     *,
-    whole: bool | None,
+    whole: str | None,
     days: dict[int, list[str]],
     show_groups: bool,
     show_errors: bool,
 ) -> tuple[dict[str, object], list[dict[str, str]]]:
-    """FR-14, FR-22, FR-70: step 2's whole-weekend choice, day groups and errors."""
+    """FR-14, FR-22, FR-70: step 2's three choices, day groups and errors.
+
+    Round five 2b: the day groups are always on the page, so rsvp-days.js can show
+    them at once on the third choice; `show_groups` says whether the server shows
+    them (the template hides and disables them otherwise, so nothing in them is sent).
+    """
     whole_error = DaysForm.WHOLE_ERROR if show_errors and whole is None else ""
     errors = (
-        [{"target": f"{WHOLE_FIELD}_{YES}", "text": DaysForm.WHOLE_SUMMARY}] if whole_error else []
+        [{"target": f"{WHOLE_FIELD}_{DAY_CHOICES[0]}", "text": DaysForm.WHOLE_SUMMARY}]
+        if whole_error
+        else []
     )
     groups = []
-    for guest_id, name in coming if show_groups else ():
+    for guest_id, name in coming:
         field = days_field(guest_id)
-        chosen = days.get(guest_id, [])
-        problem = day_error(chosen) if show_errors and whole is False else None
+        chosen = days.get(guest_id, []) if show_groups else []
+        problem = day_error(chosen) if show_errors and show_groups and whole == PICK else None
         error = DaysForm.day_error_text(name, problem) if problem else ""
         boxes = [
             {
@@ -115,8 +121,9 @@ def days_fields(
             errors.append({"target": boxes[0]["id"], "text": DaysForm.day_summary_text(name)})
     fields = {
         "whole_field": WHOLE_FIELD,
-        "whole_value": "" if whole is None else (YES if whole else NO),
+        "whole_value": whole or "",
         "whole_choices": WHOLE_CHOICES,
+        "pick_value": PICK,
         "whole_error": whole_error,
         "groups_anchor": DAY_GROUPS_ANCHOR,
         "show_groups": show_groups,
@@ -283,21 +290,3 @@ def allergy_fields(
         "groups": groups,
     }
     return fields, errors
-
-
-def hike_fields(
-    asked: Members, *, hike: dict[int, str], show_errors: bool
-) -> tuple[dict[str, object], list[dict[str, str]]]:
-    """FR-17, FR-22: step 6's Friday hike groups and errors."""
-    groups, errors = [], []
-    for guest_id, name in asked:
-        field = hike_field(guest_id)
-        error = HikeForm.error_text(name) if show_errors and guest_id not in hike else ""
-        groups.append(
-            {"name": name, "field": field, "value": hike.get(guest_id, ""), "error": error}
-        )
-        if error:
-            errors.append(
-                {"target": f"{field}_{HIKE_ANSWERS[0]}", "text": HikeForm.summary_text(name)}
-            )
-    return {"lead": HikeForm.LEAD, "choices": HikeForm.CHOICES, "groups": groups}, errors

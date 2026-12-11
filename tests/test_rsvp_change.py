@@ -40,7 +40,6 @@ def test_arilds_seed_equals_the_stored_answer(seeded_with_answers):
     assert seeded.night == stored.night
     assert seeded.meals == stored.meals
     assert seeded.allergies == stored.allergies
-    assert seeded.hike == stored.hike
     assert (draft.rev, draft.resp) == (household.revision, Guest.objects.get(code=ARILD).pk)
 
 

@@ -1,14 +1,15 @@
-"""The Friday hike and the check page (Story 2.5).
+"""The check page (Story 2.5).
 
-FR-17, FR-21, FR-22, FR-28, FR-33, FR-75, AD-1, AD-7, AD-8, AD-12, UX-DR16,
-UX-DR23, UX-DR52. Every row of the story's I/O matrix over HTTP for Sigmund
-and Arild's households: step 6 only for people present on Friday, skipped
-and not counted when nobody comes Friday, its errors and «Velg»; the check
-page's order (notice, `h1`, one block per applicable step, the total from
-`household_total`, «Send svaret» above «Tilbake»), «Ikke oppgitt», the FR-28
-warning, each «Endre» link and its return with `?fra=se-over`; a POST to the
+FR-21, FR-22, FR-28, FR-33, FR-75, AD-1, AD-7, AD-8, AD-12, UX-DR16, UX-DR23,
+UX-DR52. Every row of the story's I/O matrix over HTTP for Sigmund and
+Arild's households. Round five 2b removed the Friday hike step (it was step
+6, and this file was test_rsvp_hike_check.py): no step asks about it, and its
+old address is gone. The check page's order (notice, `h1`, one block per
+applicable step, the total from `household_total`, «Send svaret» above
+«Tilbake»), «Ikke oppgitt», the FR-28 warning,
+each «Endre» link and its return with `?fra=se-over`; a POST to the
 check page without `action=send` writes nothing, and a walk through steps 1
-to 6 and the check page, stopping before the send, writes no row and is never
+to 5 and the check page, stopping before the send, writes no row and is never
 cached. Sending itself is tested in test_rsvp_send_views.py (Story 2.6a). The rule
 is in test_answer_rules.py; the browser runs are MT-36 to MT-38 in docs/manual-test-plan.md.
 """
@@ -20,7 +21,7 @@ from django.contrib.sessions.models import Session
 from django.core import signing
 from django.test import Client
 
-from tests.helpers import checked_radios, page_text, row_counts
+from tests.helpers import page_text, row_counts
 from wedding.models import Guest
 from wedding.rsvp.draft import COOKIE_NAME, SALT
 from wedding.rules.answer import Answer
@@ -57,12 +58,12 @@ def _title(html: str) -> str:
     return re.search(r"<title>(.*?)</title>", html, re.DOTALL).group(1).strip()
 
 
-def _sigmund_to_hike(client, *, bestemor_lactose: bool = True) -> tuple[int, int]:
+def _sigmund_to_check(client, *, bestemor_lactose: bool = True) -> tuple[int, int]:
     """MT-36: both «Kommer», the whole weekend, both cabin, no meals, Laktose for
-    bestemor without consent."""
+    bestemor without consent; the last step goes to the check page."""
     sigmund, bestemor = _ids(SIGMUND)
     client.post(_url(SIGMUND), {f"attendance_{sigmund}": "yes", f"attendance_{bestemor}": "yes"})
-    client.post(_url(SIGMUND, "dager"), {"whole": "yes"})
+    client.post(_url(SIGMUND, "dager"), {"whole": "weekend"})
     client.post(
         _url(SIGMUND, "overnatting"),
         {f"overnight_{sigmund}": "yes", f"overnight_{bestemor}": "yes"},
@@ -70,21 +71,11 @@ def _sigmund_to_hike(client, *, bestemor_lactose: bool = True) -> tuple[int, int
     client.post(_url(SIGMUND, "maltider"), {"action": "continue"})
     data = {f"allergies_{bestemor}": "lactose"} if bestemor_lactose else {}
     response = client.post(_url(SIGMUND, "allergier"), data | {"action": "continue"})
-    assert response["Location"] == _url(SIGMUND, "fjelltur")
-    return sigmund, bestemor
-
-
-def _sigmund_to_check(client) -> tuple[int, int]:
-    """MT-36 b): Sigmund «Kanskje», bestemor «Nei»."""
-    sigmund, bestemor = _sigmund_to_hike(client)
-    response = client.post(
-        _url(SIGMUND, "fjelltur"), {f"hike_{sigmund}": "maybe", f"hike_{bestemor}": "no"}
-    )
     assert response["Location"] == _url(SIGMUND, "se-over")
     return sigmund, bestemor
 
 
-def _arild_to_hike(client) -> list[int]:
+def _arild_to_check(client) -> list[int]:
     """MT-36 f): Arild, Marie and Filippa «Kommer», Leone not; Arild and Marie all
     days, Filippa only Saturday; nobody staying, no meals, no allergies."""
     arild, marie, filippa, leone = ids = _ids(ARILD)
@@ -97,11 +88,11 @@ def _arild_to_hike(client) -> list[int]:
             f"attendance_{leone}": "no",
         },
     )
-    client.post(_url(ARILD, "dager"), {"whole": "no"})
+    client.post(_url(ARILD, "dager"), {"whole": "pick"})
     client.post(
         _url(ARILD, "dager"),
         {
-            "whole": "no",
+            "whole": "pick",
             f"days_{arild}": ["fri", "sat", "sun"],
             f"days_{marie}": ["fri", "sat", "sun"],
             f"days_{filippa}": ["sat"],
@@ -113,7 +104,7 @@ def _arild_to_hike(client) -> list[int]:
     )
     client.post(_url(ARILD, "maltider"), {"action": "continue"})
     response = client.post(_url(ARILD, "allergier"), {"action": "continue"})
-    assert response["Location"] == _url(ARILD, "fjelltur")
+    assert response["Location"] == _url(ARILD, "se-over")
     return ids
 
 
@@ -128,103 +119,40 @@ def _headings(html: str) -> list[str]:
     return re.findall(r"<h2>([^<]+)</h2>", html)
 
 
-# Step 6
-
-
-def test_the_hike_step(client, seeded):
-    """FR-17 (AC): a «Ja»/«Nei»/«Kanskje» group for each, nothing checked, the
-    lead, «Steg 6 av 6: Fjelltur fredag», no total and no price."""
-    sigmund, bestemor = _sigmund_to_hike(client)
-    html = client.get(_url(SIGMUND, "fjelltur")).content.decode()
-    assert '<p class="form-progress">Steg 6 av 6: Fjelltur fredag</p>' in html
-    assert _title(html) == "Steg 6 av 6: Fjelltur fredag \N{EN DASH} Invitasjon"
-    text = page_text(html)
-    assert (
-        "Fjellturen er fredag, for dem som kommer tidlig. Svar «Kanskje» hvis dere ikke "
-        "har bestemt dere ennå." in text
-    )
-    for guest_id in (sigmund, bestemor):
-        assert re.findall(rf'id="hike_{guest_id}_(\w+)"', html) == ["yes", "no", "maybe"]
-    assert re.findall(r"<legend>([^<]+)</legend>", html)[-2:] == ["Sigmund", "bestemor"]
-    assert "Sigmund Ja Nei Kanskje bestemor Ja Nei Kanskje" in text
-    assert checked_radios(html) == {"respondent": str(sigmund)}
-    assert "Totalt for husstanden" not in html
-    assert " kr" not in text.split("Hvem blir med")[1].split("Fortsett")[0]
+# Round five 2b: no hike step
 
 
 def test_sigmund_s_journey_ends_on_the_check_page(client, seeded):
-    """FR-17, matrix «Sigmund's journey»: «Kanskje» and «Nei» complete the step."""
-    sigmund, bestemor = _sigmund_to_hike(client)
-    response = client.post(
-        _url(SIGMUND, "fjelltur"), {f"hike_{sigmund}": "maybe", f"hike_{bestemor}": "no"}
-    )
-    assert response.status_code == 302
+    """Round five 2b: «Se over svarene» on the allergy step goes to the check page; the
+    draft has no hike and no hike step."""
+    _sigmund_to_check(client)
+    response = client.post(_url(SIGMUND, "allergier"), {"action": "continue"})
     assert response["Location"] == _url(SIGMUND, "se-over")
     draft = _draft(response)
-    assert draft["hike"] == {str(sigmund): "maybe", str(bestemor): "no"}
-    assert "hike" in draft["done"]
+    assert "hike" not in draft
+    assert draft["done"] == ["who", "days", "overnight", "meals", "allergies"]
 
 
-def test_a_missing_hike_answer(client, seeded):
-    """FR-22, matrix «Missing answer»: PRG to `?feil=1`, Sigmund's choice kept,
-    the error line and the summary link, title «Feil: …»."""
-    sigmund, bestemor = _sigmund_to_hike(client)
-    response = client.post(_url(SIGMUND, "fjelltur"), {f"hike_{sigmund}": "maybe"})
-    assert response.status_code == 303
-    assert response["Location"] == f"{_url(SIGMUND, 'fjelltur')}?feil=1"
-    assert "hike" not in _draft(response)["done"]
-    html = client.get(response["Location"]).content.decode()
-    assert _title(html).startswith("Feil: ")
-    assert _links(html) == [(f"#hike_{bestemor}_yes", "Svar om fjellturen for bestemor")]
-    assert "Feil: Velg «Ja», «Nei» eller «Kanskje» for bestemor." in page_text(html)
-    assert f'aria-describedby="hike_{bestemor}_error"' in html
-    assert checked_radios(html)[f"hike_{sigmund}"] == "maybe"
-    assert client.get(_url(SIGMUND, "se-over"))["Location"] == _url(SIGMUND, "fjelltur")
+def test_no_step_asks_about_the_hike(client, seeded):
+    """Round five 2b: the old `/fjelltur/` address is not a step any more, and neither
+    the form nor the check page says «fjelltur» or «rebus»."""
+    _sigmund_to_check(client)
+    assert client.get(_url(SIGMUND, "fjelltur")).status_code == 404
+    for slug in ("", "dager", "overnatting", "maltider", "allergier", "se-over"):
+        html = client.get(_url(SIGMUND, slug)).content.decode()
+        form = html[html.index('<form class="paper-sheet') : html.index("</form>")]
+        assert "fjelltur" not in form.lower(), slug
+        assert "rebus" not in form.lower(), slug
 
 
-def test_forged_hike_values_are_ignored(client, seeded):
-    """FR-17, matrix «Forged value»: an unknown answer, or a field for someone not
-    asked, is never kept."""
-    arild, marie, filippa, leone = _arild_to_hike(client)
-    response = client.post(
-        _url(ARILD, "fjelltur"),
-        {
-            f"hike_{arild}": "perhaps",
-            f"hike_{marie}": "yes",
-            f"hike_{filippa}": "yes",
-            f"hike_{leone}": "yes",
-        },
-    )
-    assert response.status_code == 303
-    assert _draft(response)["hike"] == {str(marie): "yes"}
-
-
-def test_only_people_present_on_friday_are_asked(client, seeded):
-    """FR-17 (AC), matrix «Only some Friday»: Filippa on Saturday only has no group
-    and no Fjelltur line."""
-    arild, marie, filippa, _ = _arild_to_hike(client)
-    html = client.get(_url(ARILD, "fjelltur")).content.decode()
-    assert f"hike_{arild}_yes" in html
-    assert f"hike_{marie}_yes" in html
-    assert f"hike_{filippa}" not in html
-    client.post(_url(ARILD, "fjelltur"), {f"hike_{arild}": "yes", f"hike_{marie}": "no"})
-    check = client.get(_url(ARILD, "se-over")).content.decode()
-    hike = _blocks(check)[-1]
-    assert "<h2>Fjelltur fredag</h2>" in hike
-    assert "Arild: ja" in page_text(hike)
-    assert "Marie: nei" in page_text(hike)
-    assert "Filippa" not in hike
-
-
-def test_nobody_on_friday_skips_the_hike(client, seeded):
-    """FR-17 (AC), matrix «Nobody Friday»: step 6 is not counted, step 5 goes to the
-    check page, `/fjelltur/` redirects there, and there is no Fjelltur block."""
+def test_nobody_on_friday_goes_through_five_steps(client, seeded):
+    """FR-14: Saturday and Sunday for both: five steps, step 5 goes to the check page."""
     sigmund, bestemor = _ids(SIGMUND)
     client.post(_url(SIGMUND), {f"attendance_{sigmund}": "yes", f"attendance_{bestemor}": "yes"})
-    client.post(_url(SIGMUND, "dager"), {"whole": "no"})
+    client.post(_url(SIGMUND, "dager"), {"whole": "pick"})
     client.post(
         _url(SIGMUND, "dager"),
-        {"whole": "no", f"days_{sigmund}": ["sat", "sun"], f"days_{bestemor}": ["sat", "sun"]},
+        {"whole": "pick", f"days_{sigmund}": ["sat", "sun"], f"days_{bestemor}": ["sat", "sun"]},
     )
     html = client.get(_url(SIGMUND, "overnatting")).content.decode()
     assert "Steg 3 av 5: Overnatting" in html
@@ -238,52 +166,8 @@ def test_nobody_on_friday_skips_the_hike(client, seeded):
     )
     response = client.post(_url(SIGMUND, "allergier"), {"action": "continue"})
     assert response["Location"] == _url(SIGMUND, "se-over")
-    assert client.get(_url(SIGMUND, "fjelltur"))["Location"] == _url(SIGMUND, "se-over")
     check = client.get(_url(SIGMUND, "se-over")).content.decode()
-    assert "Fjelltur fredag" not in _headings(check)
     assert f'href="{_url(SIGMUND, "allergier")}">Tilbake</a>' in check
-
-
-def test_removing_friday_drops_the_hike_answer(client, seeded):
-    """FR-75, matrix «Friday removed»: after a hike answer, Saturday and Sunday drop it."""
-    sigmund, bestemor = _sigmund_to_check(client)
-    response = client.post(
-        _url(SIGMUND, "dager"),
-        {
-            "whole": "no",
-            f"days_{sigmund}": ["sat", "sun"],
-            f"days_{bestemor}": ["fri", "sat", "sun"],
-        },
-    )
-    assert _draft(response)["hike"] == {str(bestemor): "no"}
-
-
-def test_velg_on_the_hike_keeps_the_posted_answers(client, seeded):
-    """FR-12, UX-DR18: «Velg» keeps the posted answers unvalidated, not done."""
-    sigmund, bestemor = _sigmund_to_hike(client)
-    response = client.post(
-        _url(SIGMUND, "fjelltur"),
-        {"action": "switch", "respondent": str(bestemor), f"hike_{sigmund}": "yes"},
-    )
-    assert response["Location"] == _url(SIGMUND, "fjelltur")
-    draft = _draft(response)
-    assert draft["resp"] == bestemor
-    assert draft["hike"] == {str(sigmund): "yes"}
-    assert "hike" not in draft["done"]
-
-
-def test_csrf_failure_on_the_hike_keeps_the_posted_radios(seeded):
-    """UX-DR52, matrix «CSRF on hike»: 403, the posted radios checked, the focused
-    notice, and no draft write."""
-    client = Client()
-    sigmund, _ = _sigmund_to_hike(client)
-    client.handler.enforce_csrf_checks = True
-    response = client.post(_url(SIGMUND, "fjelltur"), {f"hike_{sigmund}": "maybe"})
-    assert response.status_code == 403
-    html = response.content.decode()
-    assert checked_radios(html)[f"hike_{sigmund}"] == "maybe"
-    assert 'tabindex="-1" autofocus' in html
-    assert COOKIE_NAME not in response.cookies
 
 
 def test_csrf_failure_on_the_check_page_shows_the_check_page(seeded):
@@ -323,7 +207,7 @@ def test_a_format_4_draft_is_deleted(client, seeded):
         salt=SALT,
         compress=True,
     )
-    response = client.get(_url(SIGMUND, "fjelltur"))
+    response = client.get(_url(SIGMUND, "dager"))
     assert response["Location"] == _url(SIGMUND)
     assert response.cookies[COOKIE_NAME]["max-age"] == 0
 
@@ -343,7 +227,7 @@ def test_leaving_the_check_page_does_not_send(client, seeded):
 
 
 def test_the_check_page_in_order(client, seeded):
-    """FR-21, FR-33 (AC): the notice before the `h1`, the six blocks in step order
+    """FR-21, FR-33 (AC): the notice before the `h1`, the five blocks in step order
     with each person's answer, the total equal to `household_total`, «Send
     svaret» as the first button above «Tilbake», and no respondent line."""
     sigmund, bestemor = _sigmund_to_check(client)
@@ -360,7 +244,6 @@ def test_the_check_page_in_order(client, seeded):
         "Overnatting",
         "Måltider",
         "Allergier og matbehov",
-        "Fjelltur fredag",
     ]
     blocks = [page_text(block) for block in _blocks(html)]
     assert "Sigmund: kommer bestemor: kommer" in blocks[0]
@@ -368,10 +251,9 @@ def test_the_check_page_in_order(client, seeded):
     assert "Sigmund: hytte hele helgen bestemor: hytte hele helgen" in blocks[2]
     assert "Sigmund: ingen måltider bestemor: ingen måltider" in blocks[3]
     assert "Sigmund: Ikke oppgitt bestemor: laktose" in blocks[4]
-    assert "Sigmund: kanskje bestemor: nei" in blocks[5]
     prices = form_prices()
     expected = household_total(
-        Answer({sigmund: True, bestemor: True}, True, night={sigmund: True, bestemor: True}),
+        Answer({sigmund: True, bestemor: True}, "weekend", night={sigmund: True, bestemor: True}),
         prices,
     )
     assert f"Totalt for husstanden: <strong>{kroner(expected)}</strong>" in html
@@ -380,7 +262,7 @@ def test_the_check_page_in_order(client, seeded):
     first = re.search(r"<button[^>]*>[^<]*</button>", form).group(0)
     assert 'name="action" value="send">Send svaret</button>' in first
     assert form.index("Send svaret") < form.index(">Tilbake</a>")
-    assert f'href="{_url(SIGMUND, "fjelltur")}">Tilbake</a>' in html
+    assert f'href="{_url(SIGMUND, "allergier")}">Tilbake</a>' in html
     assert "Jeg er" not in text
     assert re.findall(r"<script[^>]*>", html) == [
         '<script src="/static/js/rsvp-leave.js" defer>',
@@ -417,7 +299,7 @@ def test_consent_and_confirmation_lines(client, seeded):
     Sigmund's «Nei» to «Ingen …» brings the FR-28 warning."""
     sigmund, bestemor = _ids(SIGMUND)
     client.post(_url(SIGMUND), {f"attendance_{sigmund}": "yes", f"attendance_{bestemor}": "yes"})
-    client.post(_url(SIGMUND, "dager"), {"whole": "yes"})
+    client.post(_url(SIGMUND, "dager"), {"whole": "weekend"})
     client.post(
         _url(SIGMUND, "overnatting"), {f"overnight_{sigmund}": "no", f"overnight_{bestemor}": "no"}
     )
@@ -435,7 +317,6 @@ def test_consent_and_confirmation_lines(client, seeded):
             f"confirm_{bestemor}": "yes",
         },
     )
-    client.post(_url(SIGMUND, "fjelltur"), {f"hike_{sigmund}": "yes", f"hike_{bestemor}": "no"})
     html = client.get(_url(SIGMUND, "se-over")).content.decode()
     blocks = _blocks(html)
     assert "bestemor: middag fredag og frokost søndag" in page_text(blocks[3])
@@ -454,12 +335,11 @@ def test_consent_and_confirmation_lines(client, seeded):
 
 def test_a_note_without_a_category(client, seeded):
     """FR-21, FR-25: a note alone is information: «Merknad om …» and the consent line."""
-    sigmund, bestemor = _sigmund_to_hike(client, bestemor_lactose=False)
+    _, bestemor = _sigmund_to_check(client, bestemor_lactose=False)
     client.post(
         f"{_url(SIGMUND, 'allergier')}{FROM}",
         {f"note_{bestemor}": "Tåler ikke koriander", f"consent_{bestemor}": "no"},
     )
-    client.post(_url(SIGMUND, "fjelltur"), {f"hike_{sigmund}": "yes", f"hike_{bestemor}": "no"})
     allergies = page_text(_blocks(client.get(_url(SIGMUND, "se-over")).content.decode())[4])
     assert "Merknad om bestemor: Tåler ikke koriander" in allergies
     assert "Samtykke for bestemor: nei" in allergies
@@ -469,8 +349,8 @@ def test_a_gate_redirect_keeps_fra(client, seeded):
     """UX-DR23, AD-7: «Endre» to a step whose earlier step is unfinished keeps `fra`
     on the gate redirect."""
     _sigmund_to_check(client)
-    client.post(_url(SIGMUND, "dager"), {"whole": "no"})
-    response = client.get(f"{_url(SIGMUND, 'fjelltur')}{FROM}")
+    client.post(_url(SIGMUND, "dager"), {"whole": "pick"})
+    response = client.get(f"{_url(SIGMUND, 'allergier')}{FROM}")
     assert response["Location"] == f"{_url(SIGMUND, 'dager')}{FROM}"
 
 
@@ -510,8 +390,7 @@ def test_summary_imports_first_in_a_fresh_interpreter():
 def test_days_lines_for_mixed_days(client, seeded):
     """FR-14, FR-21: per-person day lines, chosen days by weekday and date; no
     overnight line for Filippa, who cannot stay."""
-    arild, marie, _, _ = _arild_to_hike(client)
-    client.post(_url(ARILD, "fjelltur"), {f"hike_{arild}": "yes", f"hike_{marie}": "maybe"})
+    _arild_to_check(client)
     html = client.get(_url(ARILD, "se-over")).content.decode()
     blocks = [page_text(block) for block in _blocks(html)]
     assert "Arild: kommer Marie: kommer Filippa: kommer Leone: kommer ikke" in blocks[0]
@@ -537,7 +416,6 @@ def test_each_endre_link(client, seeded):
         (f"{_url(SIGMUND, 'overnatting')}{FROM}", "overnatting"),
         (f"{_url(SIGMUND, 'maltider')}{FROM}", "måltider"),
         (f"{_url(SIGMUND, 'allergier')}{FROM}", "allergier og matbehov"),
-        (f"{_url(SIGMUND, 'fjelltur')}{FROM}", "fjelltur fredag"),
     ]
 
 
@@ -545,11 +423,10 @@ def test_each_endre_link(client, seeded):
     ("slug", "data"),
     [
         ("", lambda s, b: {f"attendance_{s}": "yes", f"attendance_{b}": "yes"}),
-        ("dager", lambda s, b: {"whole": "yes"}),
+        ("dager", lambda s, b: {"whole": "weekend"}),
         ("overnatting", lambda s, b: {f"overnight_{s}": "yes", f"overnight_{b}": "yes"}),
         ("maltider", lambda s, b: {"action": "continue"}),
         ("allergier", lambda s, b: {f"allergies_{b}": "lactose"}),
-        ("fjelltur", lambda s, b: {f"hike_{s}": "maybe", f"hike_{b}": "no"}),
     ],
 )
 def test_fortsett_from_endre_returns_to_the_check_page(client, seeded, slug, data):
@@ -599,10 +476,10 @@ def test_endre_keeps_fra_on_velg_and_the_day_groups(client, seeded):
         f"{_url(SIGMUND, 'dager')}{FROM}", {"action": "switch", "respondent": str(bestemor)}
     )
     assert response["Location"] == f"{_url(SIGMUND, 'dager')}{FROM}"
-    response = client.post(f"{_url(SIGMUND, 'dager')}{FROM}", {"whole": "no"})
+    response = client.post(f"{_url(SIGMUND, 'dager')}{FROM}", {"whole": "pick"})
     assert response["Location"] == f"{_url(SIGMUND, 'dager')}{FROM}#velg-dager"
     response = client.post(
-        f"{_url(SIGMUND, 'dager')}{FROM}", {"whole": "no", "day_groups": "shown", "days_0": "fri"}
+        f"{_url(SIGMUND, 'dager')}{FROM}", {"whole": "pick", "day_groups": "shown", "days_0": "fri"}
     )
     assert response["Location"] == f"{_url(SIGMUND, 'dager')}?feil=1&fra=se-over"
 
@@ -621,14 +498,13 @@ def test_without_fra_fortsett_goes_to_the_next_step(client, seeded):
 
 def test_endre_adding_a_day_goes_through_the_new_questions(client, seeded):
     """AD-7, FR-75 (AC), matrix «Endre adds a day»: Filippa all days from «Endre
-    dager» lands on step 3, then the steps in order, then the check page with a
-    Fjelltur line for her once answered."""
-    arild, marie, filippa, _ = _arild_to_hike(client)
-    client.post(_url(ARILD, "fjelltur"), {f"hike_{arild}": "yes", f"hike_{marie}": "no"})
+    dager» lands on step 3, then the steps in order, then the check page with her
+    new days and meal line."""
+    arild, marie, filippa, _ = _arild_to_check(client)
     response = client.post(
         f"{_url(ARILD, 'dager')}{FROM}",
         {
-            "whole": "no",
+            "whole": "pick",
             f"days_{arild}": ["fri", "sat", "sun"],
             f"days_{marie}": ["fri", "sat", "sun"],
             f"days_{filippa}": ["fri", "sat", "sun"],
@@ -642,18 +518,11 @@ def test_endre_adding_a_day_goes_through_the_new_questions(client, seeded):
     )
     client.post(_url(ARILD, "maltider"), {"action": "continue"})
     assert client.post(_url(ARILD, "allergier"), {"action": "continue"})["Location"] == _url(
-        ARILD, "fjelltur"
+        ARILD, "se-over"
     )
-    html = client.get(_url(ARILD, "fjelltur")).content.decode()
-    assert checked_radios(html)[f"hike_{arild}"] == "yes"
-    assert f"hike_{filippa}" not in checked_radios(html)
-    response = client.post(
-        _url(ARILD, "fjelltur"),
-        {f"hike_{arild}": "yes", f"hike_{marie}": "no", f"hike_{filippa}": "maybe"},
-    )
-    assert response["Location"] == _url(ARILD, "se-over")
-    hike = page_text(_blocks(client.get(_url(ARILD, "se-over")).content.decode())[-1])
-    assert "Filippa: kanskje" in hike
+    blocks = _blocks(client.get(_url(ARILD, "se-over")).content.decode())
+    assert "Filippa: hele helgen" in page_text(blocks[1])
+    assert "Filippa: ingen måltider" in page_text(blocks[3])
 
 
 def test_a_post_without_send_writes_nothing(client, seeded):
@@ -669,24 +538,21 @@ def test_a_post_without_send_writes_nothing(client, seeded):
 
 
 def test_the_walk_writes_nothing_and_is_never_cached(client, seeded):
-    """AD-1, AD-8, FR-3: steps 1 to 6 and the check page, before the send, write no row, use no
+    """AD-1, AD-8, FR-3: steps 1 to 5 and the check page, before the send, write no row, use no
     session and no messages, and every response is private and never stored."""
     before = row_counts()
     sigmund, bestemor = _ids(SIGMUND)
     requests = [
         ("post", _url(SIGMUND), {f"attendance_{sigmund}": "yes", f"attendance_{bestemor}": "yes"}),
-        ("post", _url(SIGMUND, "dager"), {"whole": "yes"}),
+        ("post", _url(SIGMUND, "dager"), {"whole": "weekend"}),
         (
             "post",
             _url(SIGMUND, "overnatting"),
             {f"overnight_{sigmund}": "no", f"overnight_{bestemor}": "no"},
         ),
         ("post", _url(SIGMUND, "maltider"), {"action": "continue"}),
-        ("post", _url(SIGMUND, "allergier"), {"action": "continue"}),
-        ("get", _url(SIGMUND, "fjelltur"), {}),
-        ("post", _url(SIGMUND, "fjelltur"), {f"hike_{sigmund}": "yes"}),
-        ("get", f"{_url(SIGMUND, 'fjelltur')}?feil=1", {}),
-        ("post", _url(SIGMUND, "fjelltur"), {f"hike_{sigmund}": "yes", f"hike_{bestemor}": "no"}),
+        ("get", _url(SIGMUND, "allergier"), {}),
+        ("post", _url(SIGMUND, "allergier"), {f"allergy_none_{sigmund}": "yes"}),
         ("get", _url(SIGMUND, "se-over"), {}),
         ("get", f"{_url(SIGMUND, 'maltider')}{FROM}", {}),
         ("post", _url(SIGMUND, "se-over"), {}),

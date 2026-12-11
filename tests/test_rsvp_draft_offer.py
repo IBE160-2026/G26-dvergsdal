@@ -27,7 +27,7 @@ STEP_1 = f"/{MONA}/svar/"
 NOTICE = "Du har et svar som ikke er sendt ennå."
 CHANGES = "Du har endringer som ikke er sendt ennå."
 OFFER = "Vil du fortsette der du slapp?"
-ALL_STEPS = ["who", "days", "overnight", "meals", "allergies", "hike"]
+ALL_STEPS = ["who", "days", "overnight", "meals", "allergies"]
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("local_env")]
 
@@ -54,7 +54,6 @@ def _payload(code: str = MONA, **changes) -> dict:
         "cons": {},
         "conf": [],
         "long": [],
-        "hike": {},
         "cv": None,
     }
     return payload | changes
@@ -168,7 +167,7 @@ def test_within_a_visit_the_step_is_shown(client, seeded):
 def test_yes_goes_to_the_first_unfinished_step(client, seeded):
     """FR-78, AD-8: «Ja, fortsett» writes the draft, sets `rsvp_visit` and goes
     (303) to the first unfinished step, whose answers are kept."""
-    _with_draft(client, _payload(whole=True, done=["who", "days"]))
+    _with_draft(client, _payload(whole="weekend", done=["who", "days"]))
     response = client.post(STEP_1, {"action": "resume"})
     assert response.status_code == 303
     assert response["Location"] == f"/{MONA}/svar/overnatting/"
@@ -182,7 +181,7 @@ def test_yes_goes_to_the_first_unfinished_step(client, seeded):
     assert visit["path"] == FRONT
     step_2 = client.get(f"/{MONA}/svar/dager/").content.decode()
     assert OFFER not in step_2
-    assert checked_radios(step_2)["whole"] == "yes"
+    assert checked_radios(step_2)["whole"] == "weekend"
 
 
 def test_yes_goes_to_the_check_page_when_all_is_done(client, seeded):
@@ -253,12 +252,11 @@ def test_a_removed_member_is_dropped_and_yes_goes_to_step_1(client, seeded):
         _payload(
             resp=geir,
             done=ALL_STEPS,
-            whole=True,
+            whole="weekend",
             night={str(mona): True, str(geir): False},
             alg={str(geir): {"c": ["nuts"], "n": False, "t": ""}},
             cons={str(mona): True, str(geir): True},
             conf=[geir],
-            hike={str(geir): "yes"},
             cv="2026-11-23",
         ),
     )
@@ -268,7 +266,7 @@ def test_a_removed_member_is_dropped_and_yes_goes_to_step_1(client, seeded):
     assert response.status_code == 303
     assert response["Location"] == STEP_1
     written = _written(response)
-    assert all(str(geir) not in written[key] for key in ("att", "night", "alg", "cons", "hike"))
+    assert all(str(geir) not in written[key] for key in ("att", "night", "alg", "cons"))
     assert written["resp"] == mona
     assert written["cons"] == {}
     assert written["conf"] == []
@@ -284,7 +282,7 @@ def test_a_member_added_after_step_1_goes_to_step_1(client, seeded):
     """FR-78, AD-8: a member added after step 1 is missing from the attendance,
     so «Ja» goes to step 1."""
     mona = _ids(MONA)[0]
-    _with_draft(client, _payload(att={str(mona): True}, whole=True, done=["who", "days"]))
+    _with_draft(client, _payload(att={str(mona): True}, whole="weekend", done=["who", "days"]))
     response = client.post(STEP_1, {"action": "resume"})
     assert response["Location"] == STEP_1
     assert _written(response)["done"] == []

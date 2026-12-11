@@ -1,12 +1,16 @@
 """Which days each person comes: step 2 of the RSVP form (Story 2.2).
 
-FR-14, FR-17, FR-22, FR-70, FR-75, AD-1, AD-7, AD-8, UX-DR16, UX-DR19,
-UX-DR52. Every row of the story's I/O matrix over HTTP: opening step 2, «Ja»,
-the reveal after «Nei», a gap, no day, no «Ja»/«Nei», valid days, the step
+FR-14, FR-22, FR-70, FR-75, AD-1, AD-7, AD-8, UX-DR16, UX-DR19, UX-DR52.
+Every row of the story's I/O matrix over HTTP: opening step 2, the first
+choice, the reveal after the third, a gap, no day, no choice, valid days, the step
 count following the days, a person who stops coming or starts coming, nobody
 coming, the gate on later steps, a broken draft and a CSRF failure. Also
 «Velg» on step 2, Enter as «Fortsett», and a flow that writes no row, uses no
-session and is never cached. The rules are in test_days_rules.py and
+session and is never cached. Round five 2b: Rikke's question and three
+choices, the second giving everyone Thursday to Sunday, Thursday per person
+(alone too), the day groups always in the markup but hidden and disabled until
+the third choice, and rsvp-days.js loaded only on step 2. The rules are in
+test_days_rules.py and
 test_form_steps.py; the browser runs are MT-27 to MT-29 in
 docs/manual-test-plan.md.
 """
@@ -84,7 +88,7 @@ def _arild_to_step_2(client) -> None:
 def _days(code: str, **chosen: list[str]) -> dict[str, list[str]]:
     """POST data for «Nei» with days, by position name a/b/c/d in the household."""
     ids = _ids(code)
-    data = {"whole": "no"}
+    data = {"whole": "pick"}
     for position, days in chosen.items():
         data[f"days_{ids['abcd'.index(position)]}"] = days
     return data
@@ -92,7 +96,7 @@ def _days(code: str, **chosen: list[str]) -> dict[str, list[str]]:
 
 def _arild_revealed(client) -> None:
     _arild_to_step_2(client)
-    response = client.post(_url(ARILD, "dager"), {"whole": "no"})
+    response = client.post(_url(ARILD, "dager"), {"whole": "pick"})
     assert response["Location"] == f"{_url(ARILD, 'dager')}#velg-dager"
 
 
@@ -100,29 +104,35 @@ def _arild_revealed(client) -> None:
 
 
 def test_open(client, seeded, django_assert_num_queries):
-    """FR-14, FR-70, UX-DR19: «Steg 2 av 6: Dager», the question as `h1`, «Se
-    programmet» instead of the list of days (round five 2a), «Ja»/«Nei» with
-    nothing chosen, no day checkbox yet, in five SELECTs (Story 2.8 adds the
-    answer check)."""
+    """FR-14, FR-70, UX-DR19: «Steg 2 av 5: Dager», Rikke's question as `h1`, «Se
+    programmet» instead of the list of days (round five 2a), the three choices with
+    nothing chosen, the day groups hidden with every input disabled (round five 2b),
+    in five SELECTs (Story 2.8 adds the answer check)."""
     _arild_to_step_2(client)
     with django_assert_num_queries(5):
         response = client.get(_url(ARILD, "dager"))
     assert response.status_code == 200
     html = response.content.decode()
-    assert _title(html) == "Steg 2 av 6: Dager \N{EN DASH} Invitasjon"
-    assert '<h1 id="sporsmal">Er alle som kommer, med hele helgen?</h1>' in html
-    assert _progress(html) == "Steg 2 av 6: Dager"
+    assert _title(html) == "Steg 2 av 5: Dager \N{EN DASH} Invitasjon"
+    assert '<h1 id="sporsmal">Hvilke dager skal dere være med?</h1>' in html
+    assert _progress(html) == "Steg 2 av 5: Dager"
     text = page_text(html)
     assert "Fjelltur, middag og rebus" not in text
     assert "<strong>Fredag 26. mai</strong>" not in html
     assert "Se programmet" in text
     assert re.search(r'<fieldset class="form-group"\s+aria-labelledby="sporsmal"', html)
-    assert "Ja, alle er med fra fredag til søndag" in text
-    assert "Nei, velg dager for hver person" in text
-    assert 'id="whole_yes"' in html
+    assert re.findall(r'name="whole"\s+id="whole_(\w+)"', html) == ["weekend", "early", "pick"]
+    assert "Alle er med på hele bryllupshelgen (fredag\N{EN DASH}søndag)" in text
+    assert (
+        "Alle er med på hele bryllupshelgen (fredag\N{EN DASH}søndag), "
+        "og vi ønsker å komme tidligere"
+    ) in text
+    assert "Velg spesifikke dager for hver person i husstanden" in text
     assert checked_radios(html) == {"respondent": str(_ids(ARILD)[0])}
-    assert 'type="checkbox"' not in html
-    assert "velg-dager" not in html
+    assert re.search(r'<div class="day-groups"\s+data-day-groups\s+hidden>', html)
+    assert html.count('type="checkbox"') == 12
+    assert html.count("disabled") == 13  # 12 day boxes and the groups marker
+    assert re.search(r'id="whole_pick"\s+value="pick"\s+data-day-pick', html)
 
 
 def test_the_page_follows_the_order(client, seeded):
@@ -135,8 +145,10 @@ def test_the_page_follows_the_order(client, seeded):
         'class="form-progress"',
         'class="respondent"',
         'data-info-dialog="info-programmet"',
-        'id="whole_yes"',
-        'id="whole_no"',
+        'id="whole_weekend"',
+        'id="whole_early"',
+        'id="whole_pick"',
+        'class="day-groups"',
         'value="continue">Fortsett</button>',
         'value="back">Tilbake</button>',
     ]
@@ -144,39 +156,110 @@ def test_the_page_follows_the_order(client, seeded):
     assert positions == sorted(positions)
 
 
-def test_ja(client, seeded):
-    """FR-14: «Ja» completes the step and goes to the overnight step."""
+@pytest.mark.parametrize("whole", ["weekend", "early"])
+def test_the_first_two_choices(client, seeded, whole):
+    """FR-14: the first and the second choice complete the step and go to the overnight
+    step; posted days, as from a page whose script failed, are dropped."""
     _arild_to_step_2(client)
-    response = client.post(_url(ARILD, "dager"), {"whole": "yes"})
+    arild = _ids(ARILD)[0]
+    response = client.post(_url(ARILD, "dager"), {"whole": whole, f"days_{arild}": ["sat"]})
     assert response.status_code == 302
     assert response["Location"] == _url(ARILD, "overnatting")
     draft = _draft(response)
-    assert draft["whole"] is True
+    assert draft["whole"] == whole
     assert draft["days"] == {}
     assert draft["done"] == ["who", "days"]
+    html = client.get(_url(ARILD, "dager")).content.decode()
+    assert checked_radios(html)["whole"] == whole
+    assert re.search(r"data-day-groups\s+hidden>", html)
+
+
+def test_the_second_choice_gives_everyone_thursday_to_sunday(client, seeded):
+    """Round five 2b: the second choice reads «torsdag til søndag» on the check page,
+    with the cabin, the meals and the steps of the whole weekend."""
+    _arild_to_step_2(client)
+    client.post(_url(ARILD, "dager"), {"whole": "early"})
+    html = client.get(_url(ARILD, "overnatting")).content.decode()
+    assert _progress(html) == "Steg 3 av 5: Overnatting"
+    arild, marie, filippa, _ = _ids(ARILD)
+    client.post(
+        _url(ARILD, "overnatting"),
+        {f"overnight_{arild}": "yes", f"overnight_{marie}": "no", f"overnight_{filippa}": "no"},
+    )
+    client.post(_url(ARILD, "maltider"), {f"meals_{arild}": "friday_dinner"})
+    client.post(_url(ARILD, "allergier"), {"action": "continue"})
+    text = page_text(client.get(_url(ARILD, "se-over")).content.decode())
+    assert "Arild: torsdag til søndag" in text
+    assert "Filippa: torsdag til søndag" in text
+    assert "Arild: hytte hele helgen" in text
+
+
+def test_thursday_alone_is_accepted_with_no_stay_or_meal(client, seeded):
+    """Round five 2b, «Torsdag fritt»: Synne on Thursday only goes straight to allergies,
+    with no overnight or meal offer, and the check page names the day."""
+    synne = _ids(SYNNE)[0]
+    client.post(_url(SYNNE), _answers(SYNNE, True))
+    client.post(_url(SYNNE, "dager"), {"whole": "pick"})
+    response = client.post(
+        _url(SYNNE, "dager"), {"whole": "pick", "day_groups": "shown", f"days_{synne}": "thu"}
+    )
+    assert response["Location"] == _url(SYNNE, "allergier")
+    assert _draft(response)["days"] == {str(synne): ["thu"]}
+    assert client.get(_url(SYNNE, "overnatting"))["Location"] == _url(SYNNE, "allergier")
+    assert client.get(_url(SYNNE, "maltider"))["Location"] == _url(SYNNE, "allergier")
+    client.post(_url(SYNNE, "allergier"), {"action": "continue"})
+    text = page_text(client.get(_url(SYNNE, "se-over")).content.decode())
+    assert "Synne: torsdag 25. mai" in text
+    assert "Overnatting" not in text
+
+
+def test_thursday_with_the_gap_is_still_refused(client, seeded):
+    """Round five 2b: Thursday does not mend Friday + Sunday without Saturday."""
+    _arild_revealed(client)
+    response = client.post(
+        _url(ARILD, "dager"), _days(ARILD, a=ALL, b=ALL, c=["thu", "fri", "sun"])
+    )
+    assert response.status_code == 303
+    assert GAP_TEXT in page_text(client.get(response["Location"]).content.decode())
+
+
+def test_the_days_script_loads_only_on_step_2(client, seeded):
+    """Round five 2b: rsvp-days.js, which shows the day groups at once, is on step 2 only."""
+    _arild_to_step_2(client)
+    assert "js/rsvp-days" in client.get(_url(ARILD, "dager")).content.decode()
+    assert "js/rsvp-days" not in client.get(_url(ARILD)).content.decode()
+    client.post(_url(ARILD, "dager"), {"whole": "weekend"})
+    for slug in ("overnatting", "maltider", "allergier"):
+        assert "js/rsvp-days" not in client.get(_url(ARILD, slug)).content.decode(), slug
 
 
 def test_reveal(client, seeded):
-    """FR-14, AD-7: «Nei» the first time saves «Nei» and shows the day groups at
-    the same address: one per coming person (not Leone), nothing ticked, still
-    «Steg 2 av 6»; not an error."""
+    """FR-14, AD-7: without JavaScript, the third choice and «Fortsett» save it and show
+    the day groups at the same address: one per coming person (not Leone), Thursday to
+    Sunday, nothing ticked, still «Steg 2 av 5»; not an error."""
     _arild_to_step_2(client)
-    response = client.post(_url(ARILD, "dager"), {"whole": "no"})
+    response = client.post(_url(ARILD, "dager"), {"whole": "pick"})
     assert response.status_code == 302
     assert response["Location"] == f"{_url(ARILD, 'dager')}#velg-dager"
     draft = _draft(response)
-    assert draft["whole"] is False
+    assert draft["whole"] == "pick"
     assert draft["done"] == ["who"]
     html = client.get(_url(ARILD, "dager")).content.decode()
-    assert checked_radios(html)["whole"] == "no"
+    assert checked_radios(html)["whole"] == "pick"
+    assert re.search(r'<div class="day-groups"\s+data-day-groups\s*>', html)
+    assert "disabled" not in html
     assert (
         '<h2 class="day-groups__heading" id="velg-dager">Velg dagene for hver person</h2>' in html
     )
     groups = _day_groups(html)
     assert [_legend(group) for group in groups] == ["Arild", "Marie", "Filippa"]
-    assert sum(group.count('type="checkbox"') for group in groups) == 9
+    assert sum(group.count('type="checkbox"') for group in groups) == 12
+    assert re.findall(r"Torsdag 25. mai|Fredag 26. mai", groups[0]) == [
+        "Torsdag 25. mai",
+        "Fredag 26. mai",
+    ]
     assert ticked_boxes(html) == []
-    assert _progress(html) == "Steg 2 av 6: Dager"
+    assert _progress(html) == "Steg 2 av 5: Dager"
     assert "error-summary" not in html
     arild = _ids(ARILD)[0]
     assert re.search(
@@ -196,19 +279,19 @@ def test_gap(client, seeded):
     assert response["Location"] == f"{_url(ARILD, 'dager')}?feil=1"
     assert "days" not in _draft(response)["done"]
     html = client.get(response["Location"]).content.decode()
-    assert _title(html).startswith("Feil: Steg 2 av 6: Dager")
+    assert _title(html).startswith("Feil: Steg 2 av 5: Dager")
     summary = re.search(r'<div class="notice notice--error error-summary"[^>]*>', html).group(0)
     assert 'tabindex="-1"' in summary
     assert "autofocus" in summary
     links = re.findall(r'<li>\s*<a href="(#[^"]+)">([^<]+)</a>\s*</li>', html)
-    assert links == [(f"#days_{filippa}_fri", "Velg dager for Filippa")]
+    assert links == [(f"#days_{filippa}_thu", "Velg dager for Filippa")]
     group = _day_groups(html)[2]
     assert f'aria-describedby="days_{filippa}_error"' in group
     error = re.search(r'<p class="field-error" id="([^"]+)">(.*?)</p>', group, re.DOTALL)
     assert error.group(1) == f"days_{filippa}_error"
     assert page_text(error.group(2)) == GAP_TEXT
     assert group.index("</legend>") < group.index("field-error")
-    assert group.count('aria-invalid="true"') == 3
+    assert group.count('aria-invalid="true"') == 4
     assert "aria-invalid" not in _day_groups(html)[0]
     assert [box for box in ticked_boxes(html) if box.startswith(f"days_{filippa}_")] == [
         f"days_{filippa}_fri",
@@ -224,26 +307,27 @@ def test_no_day(client, seeded):
     html = client.get(response["Location"]).content.decode()
     assert "Feil: Velg minst én dag for Marie." in page_text(html)
     links = re.findall(r'<li>\s*<a href="(#[^"]+)">([^<]+)</a>\s*</li>', html)
-    assert links == [(f"#days_{_ids(ARILD)[1]}_fri", "Velg dager for Marie")]
+    assert links == [(f"#days_{_ids(ARILD)[1]}_thu", "Velg dager for Marie")]
 
 
 @pytest.mark.parametrize("data", [{}, {"whole": "maybe"}, {"whole": ""}])
 def test_no_whole(client, seeded, data):
-    """FR-22: no or a forged «Ja»/«Nei» gives «Velg «Ja» eller «Nei».», linked to «Ja»."""
+    """FR-22: no or a forged choice gives «Velg ett av de tre svarene.», linked to the
+    first choice."""
     _arild_to_step_2(client)
     response = client.post(_url(ARILD, "dager"), data)
     assert response.status_code == 303
     assert response["Location"] == f"{_url(ARILD, 'dager')}?feil=1"
     html = client.get(response["Location"]).content.decode()
     links = re.findall(r'<li>\s*<a href="(#[^"]+)">([^<]+)</a>\s*</li>', html)
-    assert links == [("#whole_yes", "Svar på om alle er med hele helgen")]
-    assert "Feil: Velg «Ja» eller «Nei»." in page_text(html)
+    assert links == [("#whole_weekend", "Svar på hvilke dager dere skal være med")]
+    assert "Feil: Velg ett av de tre svarene." in page_text(html)
     assert 'aria-describedby="whole_error"' in html
-    assert html.count('aria-invalid="true"') == 2
+    assert html.count('aria-invalid="true"') == 3
 
 
 def test_valid_days(client, seeded):
-    """FR-14, FR-70: Filippa Saturday + Sunday, the others all: on to step 3 of 6."""
+    """FR-14, FR-70: Filippa Saturday + Sunday, the others all: on to step 3 of 5."""
     _arild_revealed(client)
     ids = _ids(ARILD)
     response = client.post(_url(ARILD, "dager"), _days(ARILD, a=ALL, b=ALL, c=["sun", "sat"]))
@@ -253,16 +337,16 @@ def test_valid_days(client, seeded):
     assert draft["done"] == ["who", "days"]
     assert draft["days"] == {str(ids[0]): ALL, str(ids[1]): ALL, str(ids[2]): ["sat", "sun"]}
     html = client.get(response["Location"]).content.decode()
-    assert _progress(html) == "Steg 3 av 6: Overnatting"
+    assert _progress(html) == "Steg 3 av 5: Overnatting"
 
 
 def test_m_follows_the_days(client, seeded):
-    """FR-17, UX-DR19: Synne on Saturday only has no overnight, meals or hike: step
+    """FR-14, UX-DR19: Synne on Saturday only has no overnight or meals: step
     3 of 3 is allergies, and back on step 2 it says «Steg 2 av 3»."""
     synne = _ids(SYNNE)[0]
     client.post(_url(SYNNE), _answers(SYNNE, True))
-    client.post(_url(SYNNE, "dager"), {"whole": "no"})
-    response = client.post(_url(SYNNE, "dager"), {"whole": "no", f"days_{synne}": "sat"})
+    client.post(_url(SYNNE, "dager"), {"whole": "pick"})
+    response = client.post(_url(SYNNE, "dager"), {"whole": "pick", f"days_{synne}": "sat"})
     assert response["Location"] == _url(SYNNE, "allergier")
     assert _progress(client.get(response["Location"]).content.decode()) == (
         "Steg 3 av 3: Allergier og matbehov"
@@ -304,7 +388,7 @@ def test_a_new_comer_reopens_step_2(client, seeded):
 
 
 def test_nobody_coming_after_days(client, seeded):
-    """FR-75: everyone «Kommer ikke» after step 2: no «Ja»/«Nei», no days, check page."""
+    """FR-75: everyone «Kommer ikke» after step 2: no choice, no days, check page."""
     _arild_revealed(client)
     client.post(_url(ARILD, "dager"), _days(ARILD, a=ALL, b=ALL, c=ALL))
     response = client.post(_url(ARILD), _answers(ARILD, False, False, False, False))
@@ -316,7 +400,7 @@ def test_nobody_coming_after_days(client, seeded):
     assert client.get(_url(ARILD, "se-over")).status_code == 200
 
 
-@pytest.mark.parametrize("slug", ["overnatting", "fjelltur", "se-over"])
+@pytest.mark.parametrize("slug", ["overnatting", "allergier", "se-over"])
 def test_gate(client, seeded, slug):
     """AD-7: with step 1 done and step 2 not, a later step goes to step 2."""
     _arild_to_step_2(client)
@@ -328,7 +412,7 @@ def test_gate(client, seeded, slug):
 def test_step_2_before_step_1_goes_to_step_1(client, seeded):
     """AD-7: step 2 needs step 1 done."""
     assert client.get(_url(ARILD, "dager"))["Location"] == _url(ARILD)
-    assert client.post(_url(ARILD, "dager"), {"whole": "yes"})["Location"] == _url(ARILD)
+    assert client.post(_url(ARILD, "dager"), {"whole": "weekend"})["Location"] == _url(ARILD)
 
 
 def test_broken_days_start_empty(client, seeded):
@@ -341,7 +425,7 @@ def test_broken_days_start_empty(client, seeded):
         "resp": ids[0],
         "att": {str(guest_id): True for guest_id in ids},
         "done": ["who"],
-        "whole": "no",
+        "whole": "pick",
         "days": {},
         "night": {},
         "meals": {},
@@ -360,11 +444,11 @@ def test_csrf(seeded):
     _arild_to_step_2(client)
     filippa = _ids(ARILD)[2]
     client.handler.enforce_csrf_checks = True
-    response = client.post(_url(ARILD, "dager"), {"whole": "no", f"days_{filippa}": "sat"})
+    response = client.post(_url(ARILD, "dager"), {"whole": "pick", f"days_{filippa}": "sat"})
     assert response.status_code == 403
     html = response.content.decode()
     assert "Prøv igjen." in page_text(html)
-    assert checked_radios(html)["whole"] == "no"
+    assert checked_radios(html)["whole"] == "pick"
     assert len(_day_groups(html)) == 3
     assert ticked_boxes(html) == [f"days_{filippa}_sat"]
     assert COOKIE_NAME not in response.cookies
@@ -379,7 +463,7 @@ def test_csrf_keeps_the_saved_groups(seeded):
     response = client.post(_url(ARILD, "dager"))
     assert response.status_code == 403
     html = response.content.decode()
-    assert checked_radios(html)["whole"] == "no"
+    assert checked_radios(html)["whole"] == "pick"
     assert len(_day_groups(html)) == 3
 
 
@@ -397,7 +481,7 @@ def test_velg_on_step_2_keeps_the_choices(client, seeded):
     assert response["Location"] == _url(ARILD, "dager")
     draft = _draft(response)
     assert draft["resp"] == ids[1]
-    assert draft["whole"] is False
+    assert draft["whole"] == "pick"
     assert draft["days"] == {str(ids[2]): ["fri", "sun"]}
     assert draft["done"] == ["who"]
     html = client.get(_url(ARILD, "dager")).content.decode()
@@ -409,8 +493,8 @@ def test_velg_on_step_2_keeps_the_choices(client, seeded):
 def test_velg_before_the_reveal_keeps_ja_or_nei(client, seeded):
     """FR-12: «Velg» with «Nei» chosen but no groups saves «Nei»."""
     _arild_to_step_2(client)
-    response = client.post(_url(ARILD, "dager"), {"action": "switch", "whole": "no"})
-    assert _draft(response)["whole"] is False
+    response = client.post(_url(ARILD, "dager"), {"action": "switch", "whole": "pick"})
+    assert _draft(response)["whole"] == "pick"
 
 
 def test_enter_submits_as_fortsett(client, seeded):
@@ -441,7 +525,7 @@ def test_the_flow_writes_nothing_and_is_never_cached(client, seeded, monkeypatch
         ("get", days, {}, 200),
         ("post", days, {}, 303),
         ("get", f"{days}?feil=1", {}, 200),
-        ("post", days, {"whole": "no"}, 302),
+        ("post", days, {"whole": "pick"}, 302),
         ("get", days, {}, 200),
         ("post", days, {"action": "switch", "respondent": str(ids[1])}, 302),
         ("post", days, _days(ARILD, a=ALL, b=["fri"], c=["fri", "sun"]), 303),
@@ -460,8 +544,8 @@ def test_the_flow_writes_nothing_and_is_never_cached(client, seeded, monkeypatch
         assert "no-store" in response["Cache-Control"]
         # Story 2.3: only the paid steps load the running total's script; every
         # page also has the leave warning's, and these two (round five 2a) the
-        # pop-ups'.
-        scripts = 2 if path.endswith("/overnatting/") else 1
+        # pop-ups'; step 2 also the day groups' (round five 2b).
+        scripts = 2 if path.endswith("/overnatting/") or "/dager/" in path else 1
         assert response.content.decode().count("<script") == scripts * int(status == 200) + int(
             status == 200
         )
@@ -474,7 +558,7 @@ def test_the_flow_writes_nothing_and_is_never_cached(client, seeded, monkeypatch
 def test_one_person_has_one_group(client, seeded):
     """FR-14: Sigmund's household of two, bestemor not coming: one group after «Nei»."""
     client.post(_url(SIGMUND), _answers(SIGMUND, True, False))
-    client.post(_url(SIGMUND, "dager"), {"whole": "no"})
+    client.post(_url(SIGMUND, "dager"), {"whole": "pick"})
     html = client.get(_url(SIGMUND, "dager")).content.decode()
     assert [_legend(group) for group in _day_groups(html)] == ["Sigmund"]
 
@@ -483,7 +567,7 @@ def test_no_day_for_anyone_after_the_reveal(client, seeded):
     """FR-14, FR-22: «Nei» again with no box ticked is an error for every coming
     person, and step 2 stays not done."""
     _arild_revealed(client)
-    response = client.post(_url(ARILD, "dager"), {"whole": "no", "day_groups": "shown"})
+    response = client.post(_url(ARILD, "dager"), {"whole": "pick", "day_groups": "shown"})
     assert response.status_code == 303
     assert response["Location"] == f"{_url(ARILD, 'dager')}?feil=1"
     assert "days" not in _draft(response)["done"]
@@ -492,7 +576,7 @@ def test_no_day_for_anyone_after_the_reveal(client, seeded):
     links = re.findall(r'<li>\s*<a href="(#[^"]+)">([^<]+)</a>\s*</li>', html)
     ids = _ids(ARILD)
     assert links == [
-        (f"#days_{guest_id}_fri", f"Velg dager for {name}")
+        (f"#days_{guest_id}_thu", f"Velg dager for {name}")
         for guest_id, name in zip(ids, ["Arild", "Marie", "Filippa"], strict=False)
     ]
     for name in ("Arild", "Marie", "Filippa"):
@@ -504,17 +588,17 @@ def test_nei_after_autosave_reveals_the_groups_without_an_error(client, seeded):
     draft already holds «Nei» when «Fortsett» posts it. The day groups were never
     on the page (no `day_groups` marker), so this is the reveal, not an error."""
     _arild_to_step_2(client)
-    saved = client.post(_url(ARILD, "dager"), {"action": "autosave", "whole": "no"})
+    saved = client.post(_url(ARILD, "dager"), {"action": "autosave", "whole": "pick"})
     assert saved.status_code == 204
-    assert _draft(saved)["whole"] is False
-    response = client.post(_url(ARILD, "dager"), {"whole": "no"})
+    assert _draft(saved)["whole"] == "pick"
+    response = client.post(_url(ARILD, "dager"), {"whole": "pick"})
     assert response.status_code == 302
     assert response["Location"] == f"{_url(ARILD, 'dager')}#velg-dager"
     assert "days" not in _draft(response)["done"]
     html = client.get(_url(ARILD, "dager")).content.decode()
     assert "error-summary" not in html
     assert len(_day_groups(html)) == 3
-    assert '<input type="hidden" name="day_groups" value="shown">' in html
+    assert re.search(r'<input type="hidden"\s+name="day_groups"\s+value="shown"\s*>', html)
 
 
 def test_autosave_with_the_groups_and_no_box_ticked_clears_the_days(client, seeded):
@@ -526,15 +610,20 @@ def test_autosave_with_the_groups_and_no_box_ticked_clears_the_days(client, seed
     saved = client.post(_url(ARILD, "dager"), _days(ARILD, a=ALL) | marked | {"action": "autosave"})
     assert _draft(saved)["days"] == {str(_ids(ARILD)[0]): ALL}
     for action in ("autosave", "switch"):
-        response = client.post(_url(ARILD, "dager"), {"whole": "no", "action": action} | marked)
+        response = client.post(_url(ARILD, "dager"), {"whole": "pick", "action": action} | marked)
         assert _draft(response)["days"] == {}
 
 
-def test_the_marker_is_only_written_with_the_groups(client, seeded):
+def test_the_marker_is_only_sent_with_the_groups(client, seeded):
     """The hidden `day_groups` marker says the groups were on the page; before the
-    reveal there are no groups and no marker."""
+    reveal the groups and the marker are in the markup (for rsvp-days.js) but hidden
+    and disabled, so a browser never sends them (round five 2b)."""
     _arild_to_step_2(client)
-    assert 'name="day_groups"' not in client.get(_url(ARILD, "dager")).content.decode()
+    html = client.get(_url(ARILD, "dager")).content.decode()
+    assert re.search(r'name="day_groups"\s+value="shown"\s+disabled>', html)
+    boxes = re.findall(r'<input type="checkbox"[^>]*>', html)
+    assert len(boxes) == 12
+    assert all("disabled" in box for box in boxes)
 
 
 def test_valid_days_with_the_marker_complete_the_step(client, seeded):
@@ -550,11 +639,11 @@ def test_changing_ja_to_nei_reopens_the_day_groups(client, seeded):
     """FR-14, FR-75: «Nei» after «Ja» was done reveals the groups and step 2 is
     no longer done."""
     _arild_to_step_2(client)
-    client.post(_url(ARILD, "dager"), {"whole": "yes"})
-    response = client.post(_url(ARILD, "dager"), {"whole": "no"})
+    client.post(_url(ARILD, "dager"), {"whole": "weekend"})
+    response = client.post(_url(ARILD, "dager"), {"whole": "pick"})
     assert response["Location"] == f"{_url(ARILD, 'dager')}#velg-dager"
     draft = _draft(response)
-    assert draft["whole"] is False
+    assert draft["whole"] == "pick"
     assert "days" not in draft["done"]
     assert len(_day_groups(client.get(_url(ARILD, "dager")).content.decode())) == 3
 
@@ -564,16 +653,16 @@ def test_changing_nei_to_ja_drops_the_days(client, seeded):
     are the whole weekend's again."""
     synne = _ids(SYNNE)[0]
     client.post(_url(SYNNE), _answers(SYNNE, True))
-    client.post(_url(SYNNE, "dager"), {"whole": "no"})
-    client.post(_url(SYNNE, "dager"), {"whole": "no", f"days_{synne}": "sat"})
-    response = client.post(_url(SYNNE, "dager"), {"whole": "yes"})
+    client.post(_url(SYNNE, "dager"), {"whole": "pick"})
+    client.post(_url(SYNNE, "dager"), {"whole": "pick", f"days_{synne}": "sat"})
+    response = client.post(_url(SYNNE, "dager"), {"whole": "weekend"})
     assert response["Location"] == _url(SYNNE, "overnatting")
     draft = _draft(response)
-    assert draft["whole"] is True
+    assert draft["whole"] == "weekend"
     assert draft["days"] == {}
     assert draft["done"] == ["who", "days"]
     html = client.get(response["Location"]).content.decode()
-    assert _progress(html) == "Steg 3 av 6: Overnatting"
+    assert _progress(html) == "Steg 3 av 5: Overnatting"
 
 
 @pytest.mark.parametrize("slug", ["overnatting", "se-over"])
