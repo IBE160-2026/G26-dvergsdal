@@ -62,7 +62,7 @@ Brukes på nettsida: Nei. Forslag I8 til toppfeltet; 04 ble valgt.
 ## 06-Stamp.jpg
 Tidligere: 19-Stamp.jpg
 Viser: Et blankt, mørkegrønt voksegl med «R&V», på svart bakgrunn.
-Brukes på nettsida: Ja, som ikon i nettleserfanen og på hjemskjermen. Lå 74 px over toppkanten på invitasjonen til 2026-12-08 (runde to: ikke segl på arket). Utklipp: `mockups/segl.png`.
+Brukes på nettsida: Nei, siden 2026-12-11, da bronseseglet (17) overtok som ikon i nettleserfanen og på hjemskjermen. Lå 74 px over toppkanten på invitasjonen til 2026-12-08 (runde to: ikke segl på arket). Utklipp: `mockups/segl.png`.
 
 ## 07-Flowers.jpg
 Tidligere: 20-Flowers.jpg
@@ -105,7 +105,7 @@ Brukes på nettsida: Ja. Ett ikon over hver hendelse i tidslinja på Programmet,
 
 ## 15-Bakgrunn.jpg
 Viser: Tunet på Hardingasete mellom høye furutrær, som akvarell i stående format.
-Brukes på nettsida: Skal bli bakgrunnen på startskjermen med konvolutten, «Du er invitert!», med en mørk tone over så teksten kan leses (Rikke, 2026-12-07). [Spec](../../../implementation-artifacts/spec-konvolutt-og-nye-farger.md)
+Brukes på nettsida: Ja, siden 2026-12-11. Bakgrunnen bak konvolutten ved første besøk, under «Du er invitert!», med en mørk tone over så teksten kan leses (Rikke, 2026-12-07), som `konvolutt-bakgrunn.jpg` ([del B](../../../implementation-artifacts/spec-konvolutt-apning.md)). [Spec](../../../implementation-artifacts/spec-konvolutt-og-nye-farger.md)
 
 ## 16-Konvolutt.jpg
 Viser: En grønn konvolutt med gullsegl, lukket og åpen.
@@ -113,7 +113,7 @@ Brukes på nettsida: Nei. Forbilde for konvolutten, som er tegnet i kode etter d
 
 ## 17-Stamp.jpg
 Viser: Et matt, varmt bronsefarget voksegl med «R&V» i skråskrift, på svart bakgrunn.
-Brukes på nettsida: Skal erstatte seglet fra 06 på konvolutten og som ikon (del B av konvoluttspecen). Etter runde to (2026-12-08) er det ikke segl over invitasjonen. Valgt 2026-12-07 etter 14 forsøk i grønt, elfenben og bronse, laget med en prompt fra Claude. Rikke syntes det gamle seglet så «litt rart» ut på den mørkegrønne konvolutten. Lagret fra «Varm gyllen bronseforsegling med R&V.png».
+Brukes på nettsida: Ja, siden 2026-12-11. Seglet på klaffen på konvolutten (`segl.png`) og ikonet i fanen og på hjemskjermen, i stedet for seglet fra 06 ([del B](../../../implementation-artifacts/spec-konvolutt-apning.md)). Etter runde to (2026-12-08) er det ikke segl over invitasjonen. Valgt 2026-12-07 etter 14 forsøk i grønt, elfenben og bronse, laget med en prompt fra Claude. Rikke syntes det gamle seglet så «litt rart» ut på den mørkegrønne konvolutten. Lagret fra «Varm gyllen bronseforsegling med R&V.png».
 
 ## 18-Illustration.jpg
 Viser: Klokkehuset og hovedhuset mellom furutrær, som lys akvarell som toner ut i hvitt.

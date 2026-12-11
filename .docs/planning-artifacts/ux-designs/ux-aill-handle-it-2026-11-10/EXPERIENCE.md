@@ -48,7 +48,7 @@ sources:
 | G10 | ~~Ask us~~ | — | **Removed 2026-11-15**: guests call or message the couple, whose numbers are in the footer (PRD FR-43 to FR-45) |
 | G11 | Consent withdrawal | Answer view (G4/G9) **and** G12 (its last sheet lists each household member's allergy data with «Trekk samtykket for <name>») | Delete one person's allergy data (FR-30; memlog) |
 | G12 | Privacy page | Footer "Personvern", consent text | The info-page frame (back link, title «Personvern», jump links, one sheet per part): Hva vi lagrer, og hvorfor · Hvem som ser det · Når det slettes · Rettighetene dine · Trekke samtykket. FR-66 and NFR-3 content in plain words; contacts in the footer. Approved in [mockups/privacy-1.html](mockups/privacy-1.html) |
-| G13 | Envelope reveal [If time] | First visit to G2 | See Interaction Primitives |
+| G13 | Envelope reveal | First visit to G2 on a device | See Interaction Primitives *(built 2026-12-11, [spec](../../../implementation-artifacts/spec-konvolutt-apning.md))* |
 | G14–G15 | Speech sign-up, English [If time] | — | Not specified further here |
 
 **Navigation.** A sticky nav bar at the top of G2, G3 and G12 (on G12 no word is current): nav words Program · Praktisk · Vår historie on the left, a **"Svar" button** on the right; no hamburger (memlog, *Guest navigation*, *Front page redesign*; «Stedet» dropped with its page, 2026-11-15). The words open the info pages, matching the three topics (FR-8 gives each topic its own page). "Svar" — in the bar and as the link in the hero's deadline line — jumps to the RSVP sheet on G2 (`#svar`); from G3 it opens G2 at `#svar`. **Once the household has answered, the nav "Svar" keeps its label and goes to the household status block** (so does the hero's deadline-line link). The status block sits where the RSVP sheet was (decided 2026-11-15, Open Question 1). In the form (G4–G5) and on the receipt (G6) there is no nav bar: the progress line and "Tilbake" do the job (as rendered in the key-screen mockups). The footer band with phone numbers and "Personvern" is on every valid-link page, including error pages (FR-6).
@@ -222,7 +222,7 @@ Behavioural. Visual specs: DESIGN.md › Components (same names). Visual-only co
 | Check-answers list | Page `h1` «Se over svaret før du sender», after the «Obs: Svaret er ikke sendt ennå.» notice (decided in Story 2.5). One "Endre" per part; it jumps to that step and returns to the check page after "Fortsett"; each has hidden context ("Endre måltider"). Skipped optional answers show "Ikke oppgitt". *(Added 2026-11-23 in Story 2.5: blocks only for the steps that apply to the answer, since a block for a skipped step would have no answers and an «Endre» to an address that redirects away; «Tilbake» on a step opened from «Endre» returns to the check page; when the change adds a person or a day, the steps with new questions come first; no prices per line, only the household total (AD-12); unconsented allergies show the FR-28 warning inside the allergy block.)* |
 | Receipt panel | Success notice with the `h1` «Svaret er sendt» and who sent it when; then the message by answer (coming / not coming), the summary and the total. If something is owed: "Betal nå" / "Betal senere", and the closing line is shown **at once, directly below them** (it does not wait for a choice); "Betal senere" adds that the link always shows what is left to pay. Nothing owed → no payment buttons; the closing line follows the summary (FR-23). The coming message is shown when at least one person in the household comes **[ASSUMPTION]**. |
 | Payment details | Payment message is "Bryllup" + household names (FR-71). "Kopier" buttons are shown only where the clipboard is available; "Kopiert" in a polite live region until the next copy. If a copy fails, the value is selected with «Trykk og hold for å kopiere». Values are always plain selectable text. QR is [If time]. |
-| Envelope reveal [If time] | See Interaction Primitives. |
+| Envelope reveal | «Du er invitert!» · «Trykk på konvolutten for å åpne invitasjonen» · the button's name «Åpne invitasjonen». See Interaction Primitives. |
 | Admin nav | Plain links, `aria-current`, not sticky. *(Changed 2026-11-26 in Story 3.1: an item whose page is not built yet is plain text, not a link, until its story: Gjester in 3.4 (built 2026-11-27), Betalinger in 5.3 and Innstillinger in 4.5, so the frame shows the final nav without a dead link. «Logg ut» is a POST button, drawn as a nav word.)* |
 | Attention panel | First thing on A2 under the Admin nav, `h2` «Trenger oppfølging (n)» (FR-56). Lists the FR-56 items; shows **as many as fit while the answer-progress line stays on the first screen** (two at 360 × 560 in the render) and then «Vis alle n», which shows the whole list on the same page **[ASSUMPTION — mechanism; the fixed count is set by measuring the build]**. Order of items **[ASSUMPTION]**: payment mismatches first (as rendered), then the rest. |
 | Attention empty state | When nothing needs attention the panel reads «Ingenting trenger oppfølging nå» with a check icon (as its heading, so the page outline still says what the panel is) and «Vis håndterte» below; the answer progress moves up accordingly. |
@@ -319,15 +319,19 @@ Principle: **prefer undo over "Er du sikker?"** wherever possible.
 
 Guest-side consent withdrawal: one confirmation dialog naming what is deleted: «Trekke samtykket for bestemor?», «Allergiopplysningene til bestemor slettes. Dersom kjøkkenet allerede har fått dem, ber vi kjøkkenet slette dem også.», «Avbryt» (focused) and «Slett allergiopplysningene» (Rikke approved the wording, 2026-11-15, [mockups/privacy-1.html](mockups/privacy-1.html); *changed 2026-12-05 by Rikke: the earlier «Kjøkkenet får ikke vite om laktoseallergien.» was wrong once the kitchen has the list, and the privacy page already says the kitchen is asked to delete it*). Afterwards the sheet says «Allergiopplysningene til bestemor er slettet.» and the household is tagged «Endret» in admin.
 
-### Envelope reveal [If time]
+### Envelope reveal
 
-Green envelope closed with the couple's wax seal opens and unfolds into a **plain paper sheet** (no heart shape, no lace) that becomes the hero sheet; afterwards the envelope and folds are gone, but the sheet keeps its paper edge (DESIGN › Elevation & Depth; PRD addendum updated 2026-11-14). Acceptance:
+*(Built 2026-12-11, part B of the envelope spec, [spec](../../../implementation-artifacts/spec-konvolutt-apning.md); Rikke's decisions 1–5 of 2026-12-07 in [spec-konvolutt-og-nye-farger.md](../../../implementation-artifacts/spec-konvolutt-og-nye-farger.md), approved in [.working/konvolutt-14-gyllen.html](.working/konvolutt-14-gyllen.html). It replaces the «[If time]» version, which played by itself in at most 5 seconds with a «Hopp over» button: Rikke wanted the guest to start it with a tap, and chose the slower timing after «går litt for fort».)*
 
-- first visit only; skipped entirely under reduced motion, without scripts or without storage;
-- "Hopp over" visible and focusable from the first frame;
-- 5 seconds or less;
+On the first visit the guest sees a cover over G2: watercolour 15, «Du er invitert!» above a closed green envelope with the bronze seal, and «Trykk på konvolutten for å åpne invitasjonen» below (DESIGN › Envelope reveal). A tap on the envelope opens it: the flap opens and carries the seal with it, turning behind it (0–1.4 s); a **plain paper sheet**, a copy of the hero sheet, rises a little out of the pocket (1.3–2.5 s); the envelope falls in one continuous movement down and out of the screen, open flap and all, while the sheet stays still (2.6–4.8 s); then the sheet moves into place as the hero sheet while the cover fades (4.9–6.3 s). Afterwards the envelope is gone, and the sheet keeps its paper edge. Acceptance:
+
+- first visit only, per device (a flag in `localStorage`); skipped entirely, with the page exactly as without the envelope, under reduced motion, under forced colours, without scripts or without storage, and on every page other than G2;
+- no flash: on a first visit the invitation is never seen before the cover, and on a later visit the cover is never seen;
+- nothing moves until the guest taps; no sound;
+- the envelope is a button named «Åpne invitasjonen», the first thing Tab reaches; Enter and Space open it like a tap;
+- a second tap or key during the opening jumps straight to the invitation, and so does Tab out of the cover (focus then stays where Tab put it), so no hidden link is ever focused; there is no «Hopp over» button (Rikke);
 - the static invitation is in the page and readable by screen readers underneath, not hidden until the end;
-- afterwards scroll and focus are at the top of G2.
+- afterwards scroll is at the top of G2 and focus is on the hero sheet.
 
 ## Accessibility Floor
 
@@ -344,7 +348,7 @@ Behavioural; contrast values live in DESIGN.md. Target WCAG 2.2 AA (NFR-5).
 - **Forced colours (Windows high-contrast mode):** checked under `@media (forced-colors: active)`: illustration blend off, choice marks visible, buttons keep an outline, and paper sheets, admin panels and dialogs get a 1px `CanvasText` border so their edges survive (DESIGN › Elevation & Depth).
 - **Input:** don't ask for what the link knows (3.3.7); admin login allows paste and password managers (3.3.8).
 - **Time:** no guest time limit loses input; admin expiry per Open Question 5.
-- **Motion:** only the [If time] envelope and the smooth jump to the RSVP sheet; both respect reduce-motion.
+- **Motion:** only the envelope (after a tap, first visit only), the scroll hint and the smooth jump to the RSVP sheet; all respect reduce-motion. *(Changed 2026-12-11: the envelope is built and moves only after the guest taps it.)*
 
 ## Consent & Privacy UX
 
@@ -363,7 +367,7 @@ Quality bar for every guest flow: each screen has one obvious next step (NFR-6).
 
 Quality bar (memlog override): the **whole journey from link to sent answer** must feel nice and simple, evenly at every step; the receipt is not singled out.
 
-1. Opens the link → G2 (rendered in [mockups/front-page-3.html](mockups/front-page-3.html)). [If time: envelope on first visit, skippable.] On the first screen he sees a paper invitation: the farmyard, the names *(the seal over the top edge was removed 2026-12-08, round two; gypsophila branches lie in two corners)*, «inviterer dere til sitt bryllup», the date, the place, «for Sigmund og bestemor» *(since 2026-12-06 «Kjære Sigmund og bestemor» above the names)* and «Svar innen 4. januar 2028» — and "Svar" twice: in the bar at the top and in the deadline line.
+1. Opens the link → G2 (rendered in [mockups/front-page-3.html](mockups/front-page-3.html)). [Since 2026-12-11, on his first visit: the envelope over the page; he taps it and it opens into the invitation.] On the first screen he sees a paper invitation: the farmyard, the names *(the seal over the top edge was removed 2026-12-08, round two; gypsophila branches lie in two corners)*, «inviterer dere til sitt bryllup», the date, the place, «for Sigmund og bestemor» *(since 2026-12-06 «Kjære Sigmund og bestemor» above the names)* and «Svar innen 4. januar 2028» — and "Svar" twice: in the bar at the top and in the deadline line.
 2. Scrolls past the lead-in to «Alt om helgen» between the two flower lines: three topics, each with a picture in an oak frame *(lily garlands and lace frames until 2026-12-08; the info pages have the lace frame again since round three)*; may open one with "Les mer" — on Praktisk informasjon he taps «Komme dit» in the jump links to check the parking ([mockups/info-praktisk.html](mockups/info-praktisk.html)) — and return with "Tilbake til invitasjonen". The bar with "Svar" stays at the top while he scrolls.
 3. Taps "Svar" (or reaches the RSVP sheet by scrolling), reads «Barnefritt bryllup», taps "Svar på invitasjonen" → G4 ([mockups/key-form-steps.html](mockups/key-form-steps.html)). "Jeg er Sigmund" is preset and stays visible on every step. Marks both "Kommer"; "Hvilke dager?" → «Alle er med på hele bryllupshelgen (fredag–søndag)».
 4. Overnight, then meals, prices shown before choosing; opens "Les mer om hyttene" in place *(since round five 2a, 2026-12-09: «Praktisk informasjon om Hardingasete», a pop-up he closes again)*. Running total updates.
@@ -472,7 +476,7 @@ Failure: logs in with wrong password → plain error, slowed retries.
 | Admin on phone | Quick tasks fit one screen (FR-48); tables become stacked rows with visible labels. |
 | Admin on PC | May use a wider column for A4 (FR-48) **[ASSUMPTION — width not set]**. |
 | In-app browsers | Messenger/Facebook must work, checked on a real old device [2027]; the device draft covers reloads; copy buttons feature-detected. |
-| No JavaScript | Every guest and admin page works without scripts, including the form steps, the draft and the confirmations (Open Question 4, resolved; architecture AD-1, AD-7). Running-total updates within a step, the leave warning and copy buttons need scripts. |
+| No JavaScript | Every guest and admin page works without scripts, including the form steps, the draft and the confirmations (Open Question 4, resolved; architecture AD-1, AD-7). Running-total updates within a step, the leave warning and copy buttons need scripts. *(Added 2026-12-11, [spec](../../../implementation-artifacts/spec-konvolutt-apning.md), architecture AD-21: the guest front page had no script at all until the envelope; the envelope is its one script, progressive enhancement only. Without scripts the cover never shows and G2 is exactly as before.)* |
 
 ## Open Questions
 
