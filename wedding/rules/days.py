@@ -71,11 +71,6 @@ def day_error(days: Iterable[str]) -> str | None:
     return None
 
 
-def weekend_days(days: Iterable[str]) -> frozenset[str]:
-    """Round five 2b: the Friday-to-Sunday days of `days`, Thursday left out."""
-    return _day_set(days) & WHOLE_WEEKEND
-
-
 def can_stay_overnight(days: Iterable[str]) -> bool:
     """FR-16, FR-70: True for an allowed set with two or more weekend days in a row.
 

@@ -45,7 +45,7 @@ KNOWN = {
 
 
 # The day sub-rows are left out on Oversikt at 0; every other count has its row there.
-SUB_ROWS = {*(slug for slug, _, _ in DAY_COMBOS), "andre-kombinasjoner"}
+SUB_ROWS = {*(slug for slug, _, _ in DAY_COMBOS), "bare-torsdag", "andre-kombinasjoner"}
 
 
 @pytest.fixture

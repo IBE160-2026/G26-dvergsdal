@@ -184,10 +184,28 @@ def test_day_rows_show_only_above_zero_and_sum_to_not_whole_weekend():
     sub_rows = [row for row in when.rows if row.indent]
 
     assert rows["Ikke hele helgen"] == "5 personer"
-    assert "Bare fredag" not in rows
-    assert "Bare søndag" not in rows
+    assert "Fredag" not in rows
+    assert "Søndag" not in rows
     assert rows["Andre kombinasjoner"] == "2 personer"
     assert sum(int(row.text.split()[0]) for row in sub_rows) == 5
+
+
+def test_thursday_guests_are_counted_by_their_weekend_days():
+    """FR-54, round five 2b: Thursday + Saturday counts as «Lørdag», Thursday only as
+    «Bare torsdag» (not «Andre kombinasjoner»), and the panel says where Thursday is
+    counted."""
+    facts = [
+        GuestFacts(1, 1, True, True, frozenset({"sat"}), thursday=True),
+        GuestFacts(2, 1, True, True, frozenset(), thursday=True),
+        GuestFacts(3, 1, True, True, frozenset(), thursday=False),
+    ]
+    when = build_overview(facts, {}).panels[0]
+    rows = {row.label: row.text for row in when.rows}
+
+    assert rows["Lørdag"] == "1 person"
+    assert rows["Bare torsdag"] == "1 person"
+    assert rows["Andre kombinasjoner"] == "1 person"
+    assert when.note == "Torsdag telles i «Kommer torsdag»."
 
 
 def test_no_other_combinations_row_when_all_fit():
@@ -298,3 +316,23 @@ def test_the_thursday_panel_names_who_comes_early(facts):
     assert panel.names == ("Eva",)
     bare = next(p for p in build_overview(facts, totals).panels if p.title == "Kommer torsdag")
     assert bare.names == ()
+
+
+@pytest.mark.parametrize(
+    ("coming_thursday", "expected"),
+    [((3, 1, 2), ("anne", "Bjørn", "Carl")), ((), ())],
+)
+def test_the_thursday_names_are_in_alphabetical_order(coming_thursday, expected):
+    """FR-54, round five 2b: the names are sorted (case ignored), not in guest-id order;
+    with nobody on Thursday there are none."""
+    names = {1: "Carl", 2: "anne", 3: "Bjørn"}
+    facts = [
+        GuestFacts(number, 1, True, True, frozenset({"sat"}), thursday=number in coming_thursday)
+        for number in names
+    ]
+    panel = next(
+        panel
+        for panel in build_overview(facts, {}, None, names).panels
+        if panel.title == "Kommer torsdag"
+    )
+    assert panel.names == expected

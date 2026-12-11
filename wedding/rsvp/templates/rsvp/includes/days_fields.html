@@ -14,7 +14,9 @@ the markup: while the server does not show them they are `hidden` and every
 input in them is `disabled`, so nothing in them is sent. rsvp-days.js shows and
 enables them at once when the third choice is picked, and hides and disables
 them on the first two. Without JavaScript the guest picks the third choice and
-«Fortsett», and the same page shows the groups.
+«Fortsett», and the same page shows the groups. The third choice names the groups
+with `aria-controls`, and the script sets its `aria-expanded` (the GOV.UK
+conditional-reveal pattern), so a screen reader hears that they opened.
 Errors follow step 1: the error line under the legend (at the top of the
 choice group, which has no legend), `aria-describedby` and `aria-invalid`.
 {% endcomment %}
@@ -43,7 +45,7 @@ choice group, which has no legend), `aria-describedby` and `aria-invalid`.
                    id="{{ whole_field }}_{{ value }}"
                    value="{{ value }}"
                    {% if whole_value == value %}checked{% endif %}
-                   {% if value == pick_value %}data-day-pick{% endif %}
+                   {% if value == pick_value %}data-day-pick aria-controls="dagene-per-person"{% endif %}
                    {% if whole_error %}aria-invalid="true"{% endif %}>
             {{ label }}
         </label>
@@ -51,6 +53,7 @@ choice group, which has no legend), `aria-describedby` and `aria-invalid`.
 </fieldset>
 <div class="day-groups"
      data-day-groups
+     id="dagene-per-person"
      {% if not show_groups %}hidden{% endif %}>
     <h2 class="day-groups__heading" id="{{ groups_anchor }}">Velg dagene for hver person</h2>
     <input type="hidden"

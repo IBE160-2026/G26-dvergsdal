@@ -302,12 +302,10 @@ class OvernightForm(forms.Form):
     def blocked_text(name: str, days: list[str]) -> str:
         """FR-22, FR-70: the error line for a member whose days do not allow a stay.
 
-        Thursday's lodging is not booked in the form, so only the weekend days are
-        named, and Thursday only when it is the member's one day (round five 2b).
+        Every chosen day is named in order, Thursday included (round five 2b), so
+        «kommer bare torsdag og fredag» says why two days give no stay.
         """
-        named = [day for day in WEEKEND_KEYS if day in days] or [
-            day for day in DAY_KEYS if day in days
-        ]
+        named = [day for day in DAY_KEYS if day in days]
         day_names = " og ".join(DAYS[day].name.lower() for day in named)
         return (
             "For å overnatte må man være med minst to dager på rad, og "

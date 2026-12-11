@@ -76,8 +76,8 @@ PLACES = {
     **{slug: ("payment_status_coming", status) for status, slug, _ in PAYMENTS},
 }
 # The day combinations the list does not name: expected.toml says «not whole weekend» is exactly
-# the three it names, so these three together are what is left over (a guard test keeps it so).
-UNLISTED_DAYS = ("bare-fredag", "bare-sondag", "andre-kombinasjoner")
+# the three it names, so these four together are what is left over (a guard test keeps it so).
+UNLISTED_DAYS = ("bare-fredag", "bare-sondag", "bare-torsdag", "andre-kombinasjoner")
 # `counts.households` keys with no registry slug: they have their own rule functions.
 HOUSEHOLD_RULES = {"total": all_households, "answered": answered_households}
 OSLO = ZoneInfo("Europe/Oslo")

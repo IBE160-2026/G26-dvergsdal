@@ -225,6 +225,23 @@ def test_one_day_is_blocked(client, seeded):
     assert _links(html) == [(f"#overnight_{filippa}_yes", "Velg overnatting for Filippa")]
 
 
+@pytest.mark.parametrize(
+    ("filippa_days", "named"), [(["thu", "sat"], "torsdag og lørdag"), (["thu"], "torsdag")]
+)
+def test_one_day_with_thursday_is_blocked(client, seeded, filippa_days, named):
+    """FR-70, round five 2b: the refusal names all of Filippa's days, Thursday included,
+    in order."""
+    arild, marie, filippa, _ = _ids(ARILD)
+    _arild_to_overnight(client, filippa_days)
+    response = client.post(
+        _url(ARILD, "overnatting"),
+        {f"overnight_{arild}": "no", f"overnight_{marie}": "no", f"overnight_{filippa}": "yes"},
+    )
+    assert response.status_code == 303
+    group = _groups(client.get(response["Location"]).content.decode())[2]
+    assert f"og Filippa kommer bare {named}. Velg «Nei»" in page_text(group)
+
+
 def test_meals(client, seeded):
     """FR-15, FR-33: Sigmund all three, bestemor Sunday breakfast plus a forged key:
     on to allergies, total 3 000 + 860 + 260 = 4 120 kr."""

@@ -37,6 +37,7 @@ from wedding.rules.summary import (
     other_days,
     people_by_state,
     thursday_ids,
+    thursday_only,
     whole_weekend,
 )
 
@@ -45,12 +46,15 @@ HOUSEHOLDS = "households"
 
 # FR-54: the day combinations that «Ikke hele helgen» is broken down by: (slug, days, label).
 DAY_COMBOS = (
-    ("bare-lordag-sondag", ("sat", "sun"), "Bare lørdag\u2013søndag"),
-    ("bare-lordag", ("sat",), "Bare lørdag"),
-    ("bare-fredag-lordag", ("fri", "sat"), "Bare fredag\u2013lørdag"),
-    ("bare-fredag", ("fri",), "Bare fredag"),
-    ("bare-sondag", ("sun",), "Bare søndag"),
+    ("bare-lordag-sondag", ("sat", "sun"), "Lørdag\u2013søndag"),
+    ("bare-lordag", ("sat",), "Lørdag"),
+    ("bare-fredag-lordag", ("fri", "sat"), "Fredag\u2013lørdag"),
+    ("bare-fredag", ("fri",), "Fredag"),
+    ("bare-sondag", ("sun",), "Søndag"),
 )
+# FR-54, round five 2b: guests with Thursday and no weekend day. The labels above have no
+# «Bare», since a Thursday guest is counted by their weekend days (and in «Kommer torsdag»).
+THURSDAY_ONLY = ("bare-torsdag", "Bare torsdag")
 # FR-54: the meals in the order of the weekend (Saturday lunch and dinner sit between the
 # breakfasts): (meal key, slug, label).
 MEALS = (
@@ -164,6 +168,7 @@ def _build() -> tuple[Count, ...]:
     counts.append(_people("ikke-hele-helgen", "Ikke hele helgen", not_whole_weekend))
     for slug, combo, label in DAY_COMBOS:
         counts.append(_people(slug, label, lambda facts, combo=combo: days_only(facts, combo)))
+    counts.append(_people(*THURSDAY_ONLY, thursday_only))
     counts.append(
         _people(
             "andre-kombinasjoner",

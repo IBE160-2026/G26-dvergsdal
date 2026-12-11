@@ -136,7 +136,7 @@ def test_the_thursday_panel_links_the_count_and_names_the_people(couple_page):
 
     assert re.findall(r'href="([^"]*)"', dd) == ["/admin/tall/kommer-torsdag/"]
     assert page_text(dd) == f"{coming} person"
-    panel = html[html.index("Kommer torsdag") :]
+    panel = html[html.index(">Kommer torsdag</h2>") :]
     assert '<p class="overview-note">Eva</p>' in panel[: panel.index("</section>")]
 
 

@@ -17,6 +17,7 @@ from dashboard.counts import (
     MEALS,
     PAYMENTS,
     THURSDAY,
+    THURSDAY_ONLY,
     count_for,
     count_text,
     payment_statuses,
@@ -126,11 +127,12 @@ def _when(counter: _Counter) -> Panel:
         counter.row(label, slug, indent=True)
         for slug, label in (
             *((slug, label) for slug, _, label in DAY_COMBOS),
+            THURSDAY_ONLY,
             ("andre-kombinasjoner", "Andre kombinasjoner"),
         )
         if counter.number(slug)
     ]
-    return Panel("Når kommer de?", tuple(rows))
+    return Panel("Når kommer de?", tuple(rows), note="Torsdag telles i «Kommer torsdag».")
 
 
 def _overnight(counter: _Counter) -> Panel:
@@ -174,7 +176,9 @@ def _thursday(counter: _Counter, names: Mapping[int, str]) -> Panel:
     return Panel(
         title,
         (counter.row("Personer", slug),),
-        names=tuple(names[guest_id] for guest_id in ids if guest_id in names),
+        names=tuple(
+            sorted((names[guest_id] for guest_id in ids if guest_id in names), key=str.casefold)
+        ),
     )
 
 
