@@ -773,6 +773,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 - source_spec: `.docs/implementation-artifacts/spec-konvolutt-og-nye-farger.md`
   summary: The green envelope as the link preview (part C, decision 12): render the closed envelope with the seal at 1000 × 525 as the new `og:image`, after Rikke has picked the background from rendered options.
   evidence: Split off on 2026-12-08 with part B. It reuses the envelope SVG from part B, and its background is an open choice for Rikke.
+  status (2026-12-13): done in [spec-konvolutt-forhandsvisning.md](spec-konvolutt-forhandsvisning.md). Rikke chose no background: «skal bare være kovloutten. Den skal fylle hele uten bakgrunn». After seeing the rendered picture she kept the seal's R&V (option A). `tools/link_preview.py` draws it from the page's envelope; Rikke checks it in an SMS in MT-157.
 
 ## From part B of the envelope spec, 2026-12-11
 

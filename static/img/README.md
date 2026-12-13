@@ -22,7 +22,7 @@ Filene her er laget av [tools/prepare_images.py](../../tools/prepare_images.py) 
 | `treskilt-kant.png` | `ux/egne-bilder/24-WoodSign.png`, de fire hjørnene og kantene av lista rundt plata, mørknet som treverket | Kantlista rundt bunnfeltet, `border-image` 7 px. Midten er gjennomsiktig | 228 px |
 | `treskilt-oppe-venstre.png`, `treskilt-oppe-hoyre.png`, `treskilt-nede-venstre.png`, `treskilt-nede-hoyre.png` | `ux/egne-bilder/24-WoodSign.png`, de utskårne bladene i hvert hjørne, mørknet som treverket. De ytterste 17 px langs de to ytre sidene, der lista lå, tones bort over 5 px, så skiltets egen kant er den eneste kanten (runde fire) | Bladhjørnene i bunnfeltet, 36 px (64 px til runde fire), som glir over i treverket | 128 px (beholdt fra 64 px-tida; mer enn dobbelt visningsbredde, men filene er bare om lag 5 KB) |
 | `illustrasjon.jpg` | `ux/egne-bilder/18-Illustration.jpg` (sjekket for øyet 2026-12-08: ingen signatur eller tekst) | Akvarellen av klokkehuset og hovedhuset i toppen, 262 px (byttet fra 04 i runde to) | 524 px |
-| `forhandsvisning.jpg` | `ux/egne-bilder/04-Illustration.jpg`, utsnitt fra midten til 1000 × 525 (1,91:1) | Forhåndsvisningen når en lenke deles i Messenger, SMS og lignende (`og:image`, story 1.4c, FR-4). Samme bilde for alle gjester, uten navn, segl, dato eller sted. Ingen side laster det, så det teller ikke med i forsidebudsjettet. Del C av konvoluttspecen bytter det ut | 1000 px |
+| `forhandsvisning.jpg` | Den lukkede konvolutten fra `guests/templates/guests/includes/envelope.html` med seglet fra `ux/egne-bilder/17-Stamp.jpg`, tegnet i en nettleser av [tools/link_preview.py](../../tools/link_preview.py) til 1000 × 525 (1,91:1). Konvolutten fyller hele bildet uten bakgrunn (Rikke, 2026-12-13, [spec](../../.docs/implementation-artifacts/spec-konvolutt-forhandsvisning.md)) | Forhåndsvisningen når en lenke deles i SMS, Messenger og lignende (`og:image`, story 1.4c, FR-4). Samme bilde for alle gjester, uten navn, dato eller sted; seglets R&V er det samme for alle (Rikkes valg). Ingen side laster det, så det teller ikke med i forsidebudsjettet | 1000 px |
 | `papirkant.png` | Filteret `edge-b3` i `wedding/templates/wedding/components/paper-filters.html`, kjørt én gang i en nettleser på et hvitt kvadrat (AD-22, 2026-12-13). Bare alfakanalen brukes | Den revne kanten på papirarkene, `mask-border` på `.paper-sheet::before`: fire hjørner og 360 px kant mellom dem som gjentas langs arket uten skjøt. Erstatter filteret, som var for tregt på iPhone («Vår historie») | 1224 px (3 px per CSS-piksel) |
 | `papirskygge.png` | Samme filter, bare skyggen | Skyggen under papirarkene, `border-image` på `.paper-sheet::after`, 20 px ut fra arket. Midten er tom | 864 px (2 px per CSS-piksel) |
 | `oss-strand.jpg` | `mockups/us1-utsnitt.jpg` (utsnitt av egne-bilder 12-Us1.jpg) | Brudeparet, «Vår historie» på forsiden | 400 px (kilden er 400) |
@@ -49,6 +49,12 @@ Papirkanten og skyggen (`papirkant.png`, `papirskygge.png`) lages ikke av Rikkes
 
 ```bash
 uvx --with playwright==1.66.0 --with pillow==13.0.0 python -I tools/paper_edge.py
+```
+
+Forhåndsvisningsbildet (`forhandsvisning.jpg`) tegnes på samme måte av konvolutten på forsida, med [tools/link_preview.py](../../tools/link_preview.py). Endres konvolutten eller seglet, kjøres det på nytt:
+
+```bash
+uvx --with playwright==1.66.0 --with pillow==13.0.0 python -I tools/link_preview.py
 ```
 
 Pillow brukes bare av disse skriptene og er ikke en avhengighet for appen. Skriptet gir de samme filene hver gang, så `git status` er ren etter en ny kjøring. Bytter Rikke ut et bilde, legges den nye kilden der tabellen viser, og kommandoen kjøres på nytt; filene her redigeres aldri for hånd.
