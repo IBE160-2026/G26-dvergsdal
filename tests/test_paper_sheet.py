@@ -47,13 +47,18 @@ def test_the_live_filter_stays_the_fallback():
     assert "canvas = null; // a browser that will not draw it keeps the live filter" in SCRIPT
 
 
-def test_the_sheet_is_drawn_in_two_steps_without_losing_grain():
-    """Safari turns the sheet yellow in one step (2026-12-11); a JPEG, or a
-    picture scaled by a fraction of a pixel, smooths the grain by half
-    (measured 2026-12-12)."""
-    assert '<image filter="url(#edge-b3)"' in SCRIPT
-    assert '.toDataURL("image/png")' in SCRIPT
-    assert "image/jpeg" not in SCRIPT
+def test_the_filter_gives_only_the_outline_and_shadow():
+    """Safari turns the sheet yellow when the textures go through the filter
+    (2026-12-11), and a picture of the paper inside the SVG cost a PNG and its
+    decoding, about 1 s a band on a slow phone (2026-12-13): the filter works on
+    a plain white sheet, and the paper is cut to its outline on the canvas. A
+    picture scaled by a fraction of a pixel smooths the grain by half
+    (2026-12-12)."""
+    assert '<rect filter="url(#edge-b3)"' in SCRIPT
+    assert 'shape("shadow")' in SCRIPT
+    assert 'shape("sheet")' in SCRIPT
+    assert 'cut.globalCompositeOperation = "destination-in";' in SCRIPT
+    assert "toDataURL" not in SCRIPT
     assert "Math.ceil(length * ratio - 0.001)" in SCRIPT
     assert 'rendering: ratio < screen ? "auto" : "pixelated"' in SCRIPT
     assert 'context.globalCompositeOperation = "overlay";' in SCRIPT
