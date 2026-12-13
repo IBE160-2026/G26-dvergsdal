@@ -69,7 +69,9 @@ def test_info_page_frame(
 
     assert "<footer" in html
     assert 'href="tel:+4700000101"' in html
-    assert "<script" not in html
+    # The only script draws the paper sheets' edge once (AD-22).
+    scripts = re.findall(r"<script\b[^>]*>", html)
+    assert scripts == ['<script src="/static/js/paper-sheet.js" defer>']
     if path == "praktisk/":
         # Map link (Story 1.6) and the venue's own site and Instagram (round five, Rikke).
         venue = ("www.google.com", "www.hardingasete.no", "www.instagram.com")

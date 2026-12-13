@@ -528,7 +528,8 @@ def test_paper_sheet_draws_everything_on_a_layer_behind_the_content():
     Elevation & Depth), which hold no text, the wood plaque's drop shadow,
     whose hover lightens the wood and its cream word together (round three),
     and the envelope's shadow, on its back only (spec-konvolutt-apning.md); the
-    moving copies of the sheet show it drawn once as a picture (is-baked)."""
+    sheets and the envelope's moving copies show it drawn once as a picture
+    (is-baked, AD-22)."""
     css = _css()
     sheet = _declarations(css, ".paper-sheet")
     assert "position: relative;" in sheet
@@ -563,7 +564,7 @@ def test_paper_sheet_draws_everything_on_a_layer_behind_the_content():
         ".photo-frame__frame": "drop-shadow(0 2px 3px rgba(10, 14, 6, 0.4))",
         ".lace-frame__lace": "drop-shadow(0 1px 1.5px rgba(10, 14, 6, 0.35))",
         ".envelope__back": "drop-shadow(0 12px 20px rgb(20 26 12 / 50%))",
-        # The moving copies show the sheet drawn once as a picture (smoothness, 2026-12-11).
+        # A sheet drawn once as a picture (smoothness 2026-12-11, AD-22 2026-12-12).
         ".is-baked::before": "none",
     }
 

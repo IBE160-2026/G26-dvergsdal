@@ -4,6 +4,7 @@
 {# Story 1.4b: the tab icon made from the seal (UX-DR4) and the paper sheet's edge filter (UX-DR3). #}
 {# Story 1.4c: noindex and the link preview sit outside every block, so no page can change them per guest (FR-4, NFR-4, AD-15). #}
 {# Story 3.1: `body_class` lets the admin pages switch off the page grain (UX-DR34); guest pages leave it empty. #}
+{# Speed round 3 (AD-22): `paper_script` draws each paper sheet's edge once; the admin pages have no paper sheets and leave it out. #}
 <html lang="nb">
     <head>
         <meta charset="utf-8">
@@ -26,6 +27,9 @@
                   href="{% static 'img/favicon-32.png' %}">
             <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
         {% endblock icons %}
+        {% block paper_script %}
+            <script src="{% static 'js/paper-sheet.js' %}" defer></script>
+        {% endblock paper_script %}
         {% block head %}
         {% endblock head %}
     </head>

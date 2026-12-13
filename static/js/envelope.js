@@ -113,126 +113,35 @@
   }
 
   // The torn paper edge (filter #edge-b3 on `.paper-sheet::before`) is costly
-  // to redraw while the card moves and grows, and phones stutter. So at the
-  // tap it is drawn once, at the hero's own size, into a plain picture, and
-  // the moving copies show that picture instead (`is-baked`). It is the same
-  // filter on the same sheet, so the copy and the real sheet match when they
-  // meet. If anything fails, the copies keep the live filter.
-  var baked = "";
-
-  function cssUrl(name) {
-    var value = getComputedStyle(root).getPropertyValue(name).trim();
-    var match = /^url\(["']?data:image\/svg\+xml,(.*?)["']?\)$/.exec(value);
-    return match
-      ? "data:image/svg+xml," + encodeURIComponent(match[1].replace(/%23/g, "#"))
-      : "";
-  }
-
-  // Draws an SVG into a canvas of the given size and hands the canvas on.
-  function paint(svg, pixelWidth, pixelHeight, then) {
-    afterFlap(function () {
-      paintNow(svg, pixelWidth, pixelHeight, then);
-    });
-  }
-
-  // Drawing the sheet takes a moment on a slow phone. If the guest taps before
-  // it is done, the rest waits until the flap is open, so the flap never
-  // stalls and then jumps open (Rikke, 2026-12-11: «den hopper åpen»).
-  var openedAt = 0;
-
-  function afterFlap(step) {
-    var wait = openedAt ? openedAt + FLAP_MS - Date.now() : 0;
-    if (wait > 0) {
-      window.setTimeout(step, wait);
-    } else {
-      step();
-    }
-  }
-
-  function paintNow(svg, pixelWidth, pixelHeight, then) {
-    var picture = new Image();
-    picture.onload = function () {
-      try {
-        var canvas = document.createElement("canvas");
-        canvas.width = pixelWidth;
-        canvas.height = pixelHeight;
-        canvas.getContext("2d").drawImage(picture, 0, 0, pixelWidth, pixelHeight);
-        then(canvas);
-      } catch (error) {
-        // A browser that will not let the canvas be read keeps the live filter.
-      }
-    };
-    picture.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-  }
-
-  // Two steps: first the paper (cream and its two textures), then the torn
-  // edge around that picture. In one step Safari blends the textures wrongly
-  // under the filter and the sheet turns yellow (Rikke, 2026-12-11).
-  function bake(width, height) {
-    try {
-      var filter = document.getElementById("edge-b3");
-      var grain = cssUrl("--grain-sheet");
-      var fibre = cssUrl("--fibre-sheet");
-      var cream = getComputedStyle(root).getPropertyValue("--color-panel-cream").trim();
-      if (!filter || !grain || !fibre || !cream) {
-        return;
-      }
-      var ratio = Math.min(window.devicePixelRatio || 1, 2);
-      var size = function (w, h) {
-        return 'width="' + Math.round(w * ratio) + '" height="' + Math.round(h * ratio) + '"';
-      };
-      var tile = function (id, href, side) {
-        return '<pattern id="' + id + '" patternUnits="userSpaceOnUse" width="' + side +
-          '" height="' + side + '"><image href="' + href + '" width="' + side +
-          '" height="' + side + '"/></pattern>';
-      };
-      // Square corners: the torn edge hides them, and with no transparent pixel
-      // the paper can go as a JPEG, much quicker to make than a PNG.
-      var sheet = function (fill, blend) {
-        return '<rect width="' + width + '" height="' + height + '" fill="' + fill + '"' +
-          (blend ? ' style="mix-blend-mode:overlay"' : "") + "/>";
-      };
-      var paper = '<svg xmlns="http://www.w3.org/2000/svg" ' + size(width, height) +
-        ' viewBox="0 0 ' + width + " " + height + '"><defs>' + tile("g", grain, 240) +
-        tile("f", fibre, 360) + '</defs><g style="isolation:isolate">' + sheet(cream, false) +
-        sheet("url(#f)", true) + sheet("url(#g)", true) + "</g></svg>";
-      var boxWidth = 1.2 * width;
-      var boxHeight = 1.25 * height;
-      paint(paper, Math.round(width * ratio), Math.round(height * ratio), function (plain) {
-        var torn = '<svg xmlns="http://www.w3.org/2000/svg" ' + size(boxWidth, boxHeight) +
-          ' viewBox="' + [-0.1 * width, -0.1 * height, boxWidth, boxHeight].join(" ") +
-          '"><defs>' + filter.outerHTML + '</defs><image filter="url(#edge-b3)" href="' +
-          plain.toDataURL("image/jpeg", 0.92) + '" width="' + width + '" height="' + height + '"/></svg>';
-        paint(torn, Math.round(boxWidth * ratio), Math.round(boxHeight * ratio), function (canvas) {
-          canvas.toBlob(function (blob) {
-            if (blob && !done) {
-              baked = 'url("' + URL.createObjectURL(blob) + '")';
-              [copy, flyer].forEach(useBaked);
-            }
-          });
-        });
-      });
-    } catch (error) {
-      // As above: the live filter stays.
-    }
-  }
+  // to redraw while the card moves and grows, and phones stutter. So the sheet
+  // is drawn once, at the hero's own size, into a plain picture
+  // (paper-sheet.js), and the moving copies show that picture instead
+  // (`is-baked`). It is the same picture the real sheet shows, so the copy and
+  // the sheet match when they meet. If anything fails, the copies keep the
+  // live filter.
+  var baked = null;
 
   // Drawn while the guest is still looking at the closed envelope, so the
   // picture is ready long before the card starts to move.
   var bakingStarted = false;
 
   function startBaking() {
-    if (!bakingStarted) {
+    if (!bakingStarted && window.paperSheet) {
       bakingStarted = true;
       var box = hero.getBoundingClientRect();
-      bake(box.width, box.height);
+      window.paperSheet.bake(box.width, box.height, function (picture) {
+        if (!done) {
+          baked = picture;
+          [copy, flyer].forEach(useBaked);
+        }
+      });
     }
   }
 
   function useBaked(element) {
     if (element && baked) {
-      element.style.setProperty("--sheet-baked", baked);
-      element.classList.add("is-baked");
+      // Scaled up and down while it moves, so drawn smoothly, not pixelated.
+      window.paperSheet.show(element, Object.assign({}, baked, { rendering: "auto" }));
     }
   }
 
@@ -258,7 +167,12 @@
 
   function open() {
     opening = true;
-    openedAt = Date.now();
+    // Drawing a sheet takes a moment on a slow phone, so none starts while the
+    // flap opens: it never stalls and then jumps open (Rikke, 2026-12-11:
+    // «den hopper åpen»).
+    if (window.paperSheet) {
+      window.paperSheet.holdFor(FLAP_MS);
+    }
     remember();
     toTop();
     prepare();

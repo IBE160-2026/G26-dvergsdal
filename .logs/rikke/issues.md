@@ -226,3 +226,4 @@
 - [ ] 2026-12-11 [konvolutt-apning](888-2026-12-11-20-02-00-konvolutt-apning.md) — **Rikke:** test konvolutten på telefonen igjen (MT-154): klaffen skal gli opp, ikke hoppe.
 - [x] 2026-12-12 [hastighet-runde-2](887-2026-12-12-00-12-32-hastighet-runde-2.md) — Mål demoen etter deploy (samme oppsett) og før etter-tallene inn i spec-hastighet-runde-2.md. (løst 2026-12-12: forsida 811 → 702 KB; langsom 4G LCP 3,3 → 2,6 s)
 - [ ] 2026-12-12 [hastighet-runde-2](887-2026-12-12-00-12-32-hastighet-runde-2.md) — **Rikke:** prøv siden på telefonen og si om den føles raskere. Kaldstarten (cirka 2 s etter en pause) er den kjente begrensningen.
+- [ ] 2026-12-13 [papirark-i-safari](886-2026-12-13-14-19-00-papirark-i-safari.md) — **Rikke:** MT-155 på telefonen: programsida og «Vår historie» skal ikke komme tomme og hoppe på plass når du blar, og arkene skal se ut som før.
