@@ -74,3 +74,30 @@ A blind review subagent read the code diff without the spec (2026-12-13).
 
 - `uv run pytest -q -p no:cacheprovider`, `ruff check`, `ruff format --check`, `djlint --check .`, `makemigrations --check`.
 - `tests/test_paper_sheet.py`: script on every guest page with sheets and not on admin pages; fallback; two steps, PNG, whole pixels, bands, WebKit only, no stretched picture; the CSS box and clip.
+
+## After Rikke's phone test (2026-12-13)
+
+Rikke, verbatim: «vår historie siden er velig treg på å laste».
+- **Not the network:** the page is 471 KB.
+- **The cost:** it was drawing the one tall sheet (358 × 3,025 px, about 15 million screen pixels at 3x). In Edge at CPU 6x it took 95 long tasks, 35.5 s in total, and was ready after 43 s:
+  - turning each band's paper into a PNG: 10.6 s;
+  - the SVG with that PNG inside being decoded and filtered: 19 s.
+- **The filter itself was cheap.** A canvas filter would skip both steps, but WebKit 27.2 has none (`"filter" in context` is false).
+
+**Change:** the filter now works on a plain white sheet in the SVG, which holds no picture.
+- It is drawn twice per band, with only the shadow and with only the sheet left in `feMerge`. This gives the shadow and the torn outline.
+- The paper canvas is cut to that outline (`destination-in`) and laid on the shadow, as the filter's own `feMerge` lays them.
+- The outline and shadow are the filter's own. The grain inside is no longer nudged by the edge's ±4 px wave. It is the same noise, unmoved, and the spread and mean match.
+
+| «Vår historie», Edge CPU 6x, 3x | Before | After |
+|---|---|---|
+| Long tasks | 95, 35.5 s in all, longest 0.67 s | 26, 7.7 s in all, longest 0.92 s |
+| Sheet ready | 43 s | 16 s |
+
+- **Look, drawn vs live:**
+  - programme page grain spread: Edge 3x 3.59 vs 3.62, WebKit 2x 3.57 vs 3.58;
+  - WebKit's mean is now exact (it was 1 of 255 darker);
+  - edge within half a page pixel;
+  - no seam rows (Edge 3x, WebKit 2x).
+- **Envelope:** works in Edge and WebKit.
+- **WebKit test browser:** still about 30 s for the tall sheet. There the deferred filter work lands in the compose step, about 0.4 s a band, plus its own fixed stalls. A real iPhone is much faster, but that is not measured here.
