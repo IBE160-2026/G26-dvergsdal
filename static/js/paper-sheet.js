@@ -171,15 +171,17 @@
     return canvas;
   }
 
-  // Two steps: first the paper, then the torn edge around that picture. In
-  // one step Safari blends the textures wrongly under the filter and the
-  // sheet turns yellow (Rikke, 2026-12-11).
+  // The paper is drawn on a canvas, and the filter gives only the torn
+  // outline and the shadow; the two are laid together on the canvas. The
+  // textures never go through the filter: there Safari blends them wrongly
+  // and the sheet turns yellow (Rikke, 2026-12-11).
   //
   // The picture covers the filter's own region (10 % out to each side and
-  // above, 15 % below, at most REACH) and is drawn one canvas pixel per screen pixel, every
-  // edge on a whole pixel: scaled even by a fraction of a pixel, the fine
-  // grain would be smoothed away by half. Sizes below are in screen pixels,
-  // with the sheet's top left corner at 0, as in the filter's own space.
+  // above, 15 % below, at most REACH) and is drawn one canvas pixel per
+  // screen pixel, every edge on a whole pixel: scaled even by a fraction of a
+  // pixel, the fine grain would be smoothed away by half. Sizes below are in
+  // screen pixels, with the sheet's top left corner at 0, as in the filter's
+  // own space.
   function draw(width, height, screen, job) {
     var cream = getComputedStyle(root).getPropertyValue("--color-panel-cream").trim();
     if (!cream || !width || !height) {
@@ -290,18 +292,12 @@
           next();
           return;
         }
-        var plain = "";
-        try {
-          // PNG, not JPEG: a JPEG is quicker to make, but it smooths the grain.
-          plain = paper(paperWidth, paperFrom, paperTo - paperFrom).toDataURL("image/png");
-        } catch (error) {
-          stop(); // the live filter stays
-        }
         next();
-        if (!plain) {
-          return;
-        }
-        // The filter works only on this band and its reach.
+        // The filter on a plain white sheet of this band and its reach gives
+        // the torn outline and the shadow: they come from the sheet's shape
+        // only, not from its paper, so no picture of the paper has to go into
+        // the SVG (that cost a PNG and its decoding, about 1 s per band on a
+        // slow phone).
         var region = filter.cloneNode(true);
         var regionFrom = Math.max(-top, sheetFrom - reach);
         var regionTo = Math.min(boxHeight - top, sheetTo + reach);
@@ -310,23 +306,54 @@
         region.setAttribute("y", units(regionFrom));
         region.setAttribute("width", units(boxWidth));
         region.setAttribute("height", units(regionTo - regionFrom));
-        var torn = '<svg xmlns="http://www.w3.org/2000/svg" width="' + boxWidth + '" height="' +
-          (to - from) + '" viewBox="' + [units(-left), units(sheetFrom), units(boxWidth),
-          units(to - from)].join(" ") + '"><defs>' + region.outerHTML +
-          '</defs><image filter="url(#edge-b3)" y="' + units(paperFrom) + '" href="' + plain +
-          '" width="' + units(paperWidth) + '" height="' + units(paperTo - paperFrom) +
-          '"/></svg>';
-        paint(svgSource(torn), boxWidth, to - from, function (canvas) {
-          canvas.toBlob(function (blob) {
-            if (blob && !failed) {
-              layer.url = URL.createObjectURL(blob);
-            } else {
-              stop();
+        var shape = function (part) {
+          var only = region.cloneNode(true);
+          var merge = only.querySelector("feMerge");
+          [].slice.call(merge.children).forEach(function (node) {
+            if (node.getAttribute("in") !== part) {
+              node.remove();
             }
-            waiting -= 1;
-            finished();
           });
+          return svgSource('<svg xmlns="http://www.w3.org/2000/svg" width="' + boxWidth +
+            '" height="' + (to - from) + '" viewBox="' + [units(-left), units(sheetFrom),
+            units(boxWidth), units(to - from)].join(" ") + '"><defs>' + only.outerHTML +
+            '</defs><rect filter="url(#edge-b3)" y="' + units(paperFrom) + '" width="' +
+            units(paperWidth) + '" height="' + units(paperTo - paperFrom) +
+            '" fill="#fff"/></svg>');
+        };
+        paint(shape("shadow"), boxWidth, to - from, function (canvas) {
+          paint(shape("sheet"), boxWidth, to - from, function (outline) {
+            try {
+              // The paper, cut to the torn outline, on top of the shadow, as
+              // the filter's own feMerge lays them.
+              var sheet = paper(paperWidth, paperFrom, paperTo - paperFrom);
+              var cut = sheet.getContext("2d");
+              cut.globalCompositeOperation = "destination-in";
+              cut.drawImage(outline, -left, sheetFrom - paperFrom);
+              canvas.getContext("2d").drawImage(sheet, left, paperFrom - sheetFrom);
+            } catch (error) {
+              stop(); // the live filter stays
+              return;
+            }
+            keep(canvas, layer);
+          }, stop);
         }, stop);
+      });
+    }
+
+    // The band's picture becomes a blob for the sheet's background.
+    function keep(canvas, layer) {
+      if (failed) {
+        return;
+      }
+      canvas.toBlob(function (blob) {
+        if (blob && !failed) {
+          layer.url = URL.createObjectURL(blob);
+        } else {
+          stop();
+        }
+        waiting -= 1;
+        finished();
       });
     }
 
