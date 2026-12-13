@@ -215,13 +215,13 @@ def test_opening_stores_the_same_flag_with_the_spec_timing():
 
 def test_moving_copies_use_the_sheet_drawn_once():
     """Smoothness (Rikke, 2026-12-11): the torn edge is drawn once into a picture
-    before the tap, the moving copies show it, and the live filter stays as the
-    fallback; the envelope has no phone tap box."""
-    assert "function bake(" in OPENING
-    assert 'classList.add("is-baked")' in OPENING
+    before the tap (paper-sheet.js, AD-22), the moving copies show it, and the
+    live filter stays as the fallback; the envelope has no phone tap box."""
+    assert "window.paperSheet.bake(box.width, box.height," in OPENING
+    assert "window.paperSheet.show(element, baked);" in OPENING
     assert "startBaking();" in OPENING
+    assert "function bake(" not in OPENING  # one drawing code, in paper-sheet.js
     css = _css()
-    assert "inset: -10% -10% -15%;" in _declarations(css, ".is-baked::before")
     assert "-webkit-tap-highlight-color: transparent;" in _declarations(css, ".envelope")
 
 
@@ -233,20 +233,12 @@ def test_envelope_has_no_press_ring_but_keeps_its_focus_ring():
     assert "outline-offset: 8px;" in _declarations(css, ".envelope:focus-visible")
 
 
-def test_the_sheet_is_baked_in_two_steps():
-    """Safari blends the textures wrongly under the edge filter and the sheet
-    turned yellow (Rikke, 2026-12-11): the paper is drawn first, then the edge."""
-    assert "function paint(" in OPENING
-    assert '<image filter="url(#edge-b3)"' in OPENING
-    assert 'plain.toDataURL("image/jpeg", 0.92)' in OPENING
-
-
 def test_the_tap_only_starts_the_flap():
     """Rikke, 2026-12-11: «den hopper åpen». The card is made before the tap and
     stays hidden until the envelope opens, and drawing the sheet's picture waits
     until the flap is open if the guest taps first."""
     assert "window.setTimeout(prepare, 200);" in OPENING
-    assert "openedAt + FLAP_MS" in OPENING
+    assert "window.paperSheet.holdFor(FLAP_MS);" in OPENING
     assert "var FLAP_MS = 2200;" in OPENING
     css = _css()
     assert "transition: transform 2.2s" in css
