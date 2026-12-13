@@ -1122,14 +1122,35 @@ a:active {
   will-change: transform, opacity;
 }
 
-/* The moving copies show the sheet drawn once as a picture (envelope.js,
- * bake()): the same sheet, torn edge and shadow, but no filter to redraw in
- * every frame. The picture covers the filter's own region around the sheet. */
+/* A paper sheet drawn once as a picture (paper-sheet.js, AD-22): the same
+ * sheet, torn edge and shadow, but no filter to run again for every piece of
+ * the page the browser shows, or in every frame of the envelope's card. The
+ * picture covers the filter's own region around the sheet, in bands (one
+ * background layer each), one picture pixel per screen pixel, so `pixelated`
+ * only keeps the browser from smoothing the grain when the sheet sits between
+ * two screen pixels. */
 .is-baked::before {
-  inset: -10% -10% -15%;
+  inset: auto;
+  left: calc(-1 * var(--sheet-baked-left, 0px));
+  top: calc(-1 * var(--sheet-baked-top, 0px));
+  width: var(--sheet-baked-width, 100%);
+  height: var(--sheet-baked-height, 100%);
   border-radius: 0;
-  background: var(--sheet-baked, none) 0 0 / 100% 100% no-repeat;
+  background: none;
+  background-image: var(--sheet-baked, none);
+  background-position: var(--sheet-baked-position, 0 0);
+  background-size: var(--sheet-baked-size, 100% 100%);
+  background-repeat: no-repeat;
+  image-rendering: var(--sheet-baked-rendering, auto);
   filter: none;
+}
+
+/* The live filter's edge and shadow are paint only, but the picture is a box,
+ * and a box out past the screen's side would let the page scroll sideways.
+ * So a column holding a drawn sheet clips at its own sides: on a phone the
+ * screen's edges, on a wide screen the gutter, wider than the edge reaches. */
+.column:has(.is-baked) {
+  overflow-x: clip;
 }
 
 

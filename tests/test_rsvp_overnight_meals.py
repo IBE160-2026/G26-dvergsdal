@@ -154,7 +154,7 @@ def test_open_overnight(client, seeded, django_assert_num_queries):
     )
     assert button < html.index("Dere kan også bo") < html.index("<legend>Sigmund</legend>")
     assert _total(html) == "0 kr"
-    assert html.count("<script") == 3
+    assert html.count("<script") == 4  # with the paper edge's (AD-22)
     assert re.search(r'<script src="/static/js/rsvp-total\.js" defer></script>', html)
     assert '<p class="visually-hidden" role="status" id="total-status"></p>' in html
     assert f'data-total-url="{_url(SIGMUND, "sum")}?steg=overnatting"' in html
@@ -183,7 +183,7 @@ def test_both_stay(client, seeded):
         assert label in text
     assert "Kryss av for måltidene hver person skal ha. Det er greit å ikke velge noen." in text
     assert "Lunsj" not in page_text("".join(groups))
-    assert html.count("<script") == 2
+    assert html.count("<script") == 3  # with the paper edge's (AD-22)
 
 
 def test_missing(client, seeded):
@@ -578,12 +578,13 @@ def test_the_flow_writes_nothing_and_is_never_cached(client, seeded):
         html = response.content.decode()
         paid = method == "get" and path.split("?")[0] in (over, meals)
         allergies = method == "get" and path == _url(SIGMUND, "allergier")
-        # The leave warning's script on every page, and (round five 2a) the
-        # pop-ups' on the days, overnight and allergy steps.
+        # The paper edge's (AD-22) and the leave warning's script on every
+        # page, and (round five 2a) the pop-ups' on the days, overnight and
+        # allergy steps.
         popup = method == "get" and path.split("?")[0] in (days, over, _url(SIGMUND, "allergier"))
         # Round five 2b: step 2 also loads the day groups' script.
         day_groups = method == "get" and path.split("?")[0] == days
-        assert html.count("<script") == int(method == "get") + int(paid or allergies) + int(
+        assert html.count("<script") == 2 * int(method == "get") + int(paid or allergies) + int(
             popup
         ) + int(day_groups), path
         if total is not None:
