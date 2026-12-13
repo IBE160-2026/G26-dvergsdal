@@ -6,15 +6,24 @@ Gruppeprosjekt i **IBE160 Programmering med KI** ved Høgskolen i Molde, høsten
 
 Repoet inneholder applikasjonen og dokumentasjonen av utvikling, testing og kvalitetssikring med KI.
 
-> **Status (4. desember 2026):** Alle de åtte epicene i [planen](.docs/planning-artifacts/epics.md) er bygd, og siden kjører på Vercel med en PostgreSQL-database hos Neon (se [Publisere på Vercel og Neon](#publisere-på-vercel-og-neon)). Adressen står ikke her, fordi invitasjonen er privat og bare åpnes med gjestenes personlige lenker. Sensor kan kjøre appen lokalt med testdata, eller prøve [demoen](#demo-på-nett), som er en egen kopi med bare oppdiktede gjester.
+| Første besøk | Invitasjonen | Programmet | Svarskjemaet |
+|---|---|---|---|
+| ![Den grønne konvolutten med seglet over en akvarell av tunet, og teksten «Du er invitert!»](docs/skjermbilder/konvolutt-mobil.jpg) | ![Invitasjonen på et papirark: «Kjære Mona og Geir», «Rikke & Valdemar», dato og sted, og «Svar innen»](docs/skjermbilder/invitasjon-mobil.jpg) | ![Programmet med dagene fredag, lørdag og søndag som tidslinje med ikoner](docs/skjermbilder/program-mobil.jpg) | ![Første steg i svarskjemaet: «Hvem kommer?» med valgene «Kommer» og «Kommer ikke» for hver person](docs/skjermbilder/svarskjema-mobil.jpg) |
+
+![Brudeparets Oversikt i admin: «Trenger oppfølging», svar, dager, overnatting og mat](docs/skjermbilder/oversikt-admin.jpg)
+
+*Skjermbildene er tatt med testdataene (oppdiktede gjester), på mobil (390 px) og PC (1280 px).*
+
+> **Status (13. desember 2026):** Alle de åtte epicene i [planen](.docs/planning-artifacts/epics.md) er bygd, og siden kjører på Vercel med en PostgreSQL-database hos Neon (se [Publisere på Vercel og Neon](#publisere-på-vercel-og-neon)). Adressen står ikke her, fordi invitasjonen er privat og bare åpnes med gjestenes personlige lenker. Sensor kan kjøre appen lokalt med testdata, eller prøve [demoen](#demo-på-nett), som er en egen kopi med bare oppdiktede gjester.
 >
-> - **Gjestene** kan svare, endre svaret fram til fristen, melde fra om betaling, lese personvernsiden og trekke tilbake samtykke.
+> - **Gjestene** åpner invitasjonen fra en konvolutt ved første besøk, kan svare, endre svaret fram til fristen, melde fra om betaling, lese personvernsiden og trekke tilbake samtykke.
 > - **Brudeparet** kan følge med på svar, allergier, betalinger og oppfølging. Paret kan også redigere husstander og innstillinger. Hjelperne kan se alt, men ikke endre noe.
+> - Etter epicene er utseendet laget om i flere runder etter Rikkes tilbakemeldinger, siden er gjort raskere på iPhone, og familien har brukertestet den 6. desember. Telefontestene står i [testplanen](docs/manual-test-plan.md).
 >
 > Dette gjenstår:
 >
-> - Fakta om programmet, adressen og transporten mangler. Til de er bekreftet, står plassholdere i hakeparentes («[…]»).
-> - Siden skal testes på telefon og med skjermleser før brukertesten.
+> - Fakta om vielsen, adressen, transporten, antrekket og turmålene på «Praktisk informasjon» mangler, og Rikkes stilling i «Vår historie». Til de er bekreftet, står plassholdere i hakeparentes («[…]»).
+> - Prisen per gjest for hytta bestemmes når 2028-prisene fra Hardingasete kommer i slutten av 2027.
 > - Sikkerhetskopiering av databasen hos Neon er ikke løst (se [Publisere på Vercel og Neon](#publisere-på-vercel-og-neon)).
 >
 > Hva som er gjort og hva som gjenstår, står i [sprintstatus](.docs/implementation-artifacts/sprint-status.yaml), [utsatt arbeid](.docs/implementation-artifacts/deferred-work.md) og [åpne punkter](.logs/rikke/issues.md).
@@ -290,7 +299,7 @@ Kjør aldri `seed_testdata` med adressen til den ekte databasen. Kommandoen stop
 ├── vercel.json               Vercel: funksjonene kjører i Frankfurt (fra1), bare main deployes, og /static/ caches i ett år
 ├── config/                   Django-innstillinger, rot-URL-er, WSGI/ASGI, mellomvare og loggfilter
 │   ├── env.py                Leser miljøvariabler og vakten for produksjon
-│   ├── middleware.py         Mellomvare: X-Robots-Tag: noindex på hvert svar
+│   ├── middleware.py         Mellomvare: X-Robots-Tag: noindex på hvert svar, og grensen for ukjente lenkekoder per adresse
 │   ├── error_handlers.py     Feilsidene for hele nettstedet: brudeparets egne under /admin/, gjestenes ellers
 │   ├── admin_rsvp.py         Kobler svarskjemaet inn under /admin/ for brudeparet og hjelperne (story 4.4 og 6.1)
 │   ├── admin_household.py    Viser det lagrede svaret på husstandssiden i admin (story 6.3)
@@ -321,7 +330,7 @@ Kjør aldri `seed_testdata` med adressen til den ekte databasen. Kommandoen stop
 │   └── img/                  Rikkes bilder (blomster, eikeramme, blonderamme, treknapp, treskilt, illustrasjon, foto, ikoner), med README
 ├── tests/                    pytest-testene, én fil per område (for eksempel test_admin_payments.py, test_consent_withdrawal.py og test_guest_moves.py). test_expected_results.py sjekker tallene mot fasiten, og test_architecture_imports.py passer på at modulene ikke importerer hverandre på tvers
 ├── tools/                    Hjelpeskript for utviklere: prepare_images.py lager bildene i static/img/, paper_edge.py papirkanten og link_preview.py forhåndsvisningsbildet med konvolutten, text_pixel_check.py sammenligner skjermbilder av sidene før og etter en endring
-├── docs/                     Referansestoff: sensorveiledningen og manuell testplan
+├── docs/                     Referansestoff: sensorveiledningen, manuell testplan og skjermbildene i README (skjermbilder/)
 ├── .docs/                    Det som lages underveis: planlegging og implementering (BMAD)
 ├── .logs/rikke/              Logg over KI-økter og issues.md med åpne punkter
 ├── .github/workflows/        GitHub Actions: tester og kodesjekker
