@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.helpers import without_link_preview
 from tests.test_design_system import REDUCED_MOTION_QUERY, _block, _css, _declarations, _rules
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -116,7 +117,7 @@ def test_scripts_only_on_the_front_page_and_the_gate_blocks(client, seeded):
 def test_no_envelope_anywhere_else(client, seeded, path, status):
     """The never-list: the envelope is only on the guest front page; no other
     page, the impersonal G1 included, carries its markup, scripts or seal."""
-    html = _page(client, path, status)
+    html = without_link_preview(_page(client, path, status))
     for word in ("envelope", "konvolutt", "segl"):
         assert word not in html, word
 

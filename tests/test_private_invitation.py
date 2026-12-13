@@ -16,7 +16,13 @@ from io import StringIO
 import pytest
 from django.core.management import call_command
 
-from tests.helpers import IMPERSONAL_FORBIDDEN, LIMITER_LOCK_QUERIES, load_seed, page_text
+from tests.helpers import (
+    IMPERSONAL_FORBIDDEN,
+    LIMITER_LOCK_QUERIES,
+    load_seed,
+    page_text,
+    without_link_preview,
+)
 from wedding.models import Guest, Household
 
 SEED = load_seed()
@@ -50,7 +56,7 @@ def assert_is_g1(assert_loads_only_own_host):
         assert 'width="180"' in flowers
         # Nothing on G1 may name or place the wedding (FR-5, EXPERIENCE.md G1).
         for forbidden in IMPERSONAL_FORBIDDEN:
-            assert forbidden not in html, forbidden
+            assert forbidden not in without_link_preview(html), forbidden
         assert "favicon" not in html
         assert "apple-touch-icon" not in html
         icons = re.findall(r"<link[^>]*\bicon\b[^>]*>", html)

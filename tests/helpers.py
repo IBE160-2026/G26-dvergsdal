@@ -69,6 +69,19 @@ IMPERSONAL_FORBIDDEN = (
     "tel:",
 )
 
+_PREVIEW_IMAGE_ALT = re.compile(r'<meta\s+property="og:image:alt"[^>]*>', re.S)
+
+
+def without_link_preview(html: str) -> str:
+    """`html` without the link preview's image description. The link preview is
+    the same on every page (FR-4, AD-15), the impersonal ones included, so a
+    guessed code gets the same card as a real one; since part C
+    (spec-konvolutt-forhandsvisning.md) its picture is the envelope with the
+    seal, and `og:image:alt` says so. IMPERSONAL_FORBIDDEN and the envelope's
+    never-list guard what the page itself shows, so they skip that one tag; the
+    other Open Graph tags are still checked."""
+    return _PREVIEW_IMAGE_ALT.sub("", html)
+
 
 FIXTURES = Path(__file__).resolve().parent.parent / "wedding" / "fixtures"
 SEED_FILE = FIXTURES / "seed.toml"

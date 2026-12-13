@@ -32,12 +32,10 @@ Round five (spec-runde-fem-innhold.md, 2026-12-09) made the flower line from
 Rikke's all-white flower line (26) instead of 25. It is white as she drew it,
 so the cream recolouring of 25's straight line went.
 
-It also writes the link-preview image `forhandsvisning.jpg` (Story 1.4c, FR-4,
-AD-15): a centre crop of watercolour 04 at 1000 x 525 (1.91:1, at least
-600 x 315 so Messenger shows the large card). Every guest link shows this one
-image, so it names nobody and carries no seal, initials, date or place. No page
-loads it; only apps that build a link preview fetch it. Part C of the envelope
-spec replaces it.
+The link-preview image `forhandsvisning.jpg` (Story 1.4c, FR-4, AD-15) was a
+crop of watercolour 04 made here. Since part C of the envelope spec
+(spec-konvolutt-forhandsvisning.md, 2026-12-13) it is the closed envelope,
+drawn by tools/link_preview.py, so this script leaves it alone.
 
 Part B of the envelope spec (spec-konvolutt-apning.md, 2026-12-11) brought the
 bronze seal (egne bilder 17): it is cut out of its black background here, the
@@ -194,9 +192,6 @@ PHOTOS = [
     ("sted-kirka.jpg", VENUE / "18-Kirka.jpg", 440),  # Vielsen sheet
     ("sted-omradet.jpg", VENUE / "12-Area.jpg", 440),  # Området rundt sheet
 ]
-# Link preview (og:image, Story 1.4c, FR-4): watercolour 04, centre-cropped, until
-# part C of the envelope spec gives the preview its own image.
-PREVIEW = ("forhandsvisning.jpg", OWN_IMAGES / "04-Illustration.jpg", (1000, 525))
 
 
 def scaled(image: Image.Image, width: int) -> Image.Image:
@@ -490,13 +485,6 @@ def main() -> None:
     name, source, width = COVER
     cover = ImageOps.exif_transpose(Image.open(source)).convert("RGB")
     save_jpeg(scaled(cover, width), name, COVER_QUALITY)
-
-    name, source, size = PREVIEW
-    illustration = ImageOps.exif_transpose(Image.open(source)).convert("RGB")
-    if illustration.width < size[0] or illustration.height < size[1]:
-        # ImageOps.fit would quietly upscale a smaller replacement (never upscale).
-        raise SystemExit(f"{source.name} is {illustration.size}; the preview needs {size}")
-    save_jpeg(ImageOps.fit(illustration, size, Image.Resampling.LANCZOS), name)
 
 
 if __name__ == "__main__":
