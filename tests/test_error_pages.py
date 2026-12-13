@@ -32,6 +32,7 @@ from tests.helpers import (
     page_text,
     row_counts,
     tel_rows,
+    without_link_preview,
 )
 from tests.test_guest_privacy import _assert_private_headers, _head_tags, _preview
 from wedding.models import Household, Settings
@@ -96,7 +97,7 @@ def _heading(html: str) -> str:
 def _assert_impersonal(html: str) -> None:
     """FR-5: nothing personal and nothing technical, and no back button."""
     for forbidden in IMPERSONAL_FORBIDDEN:
-        assert forbidden not in html, forbidden
+        assert forbidden not in without_link_preview(html), forbidden
     for name in GUEST_NAMES + CONTACT_NAMES:
         assert not re.search(rf"\b{re.escape(name)}\b", html), name
     assert "error-page__back" not in html

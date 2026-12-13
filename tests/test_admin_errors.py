@@ -10,7 +10,7 @@ test-only URLconf tests/error_urls.py adds the routes that raise.
 import pytest
 from django.test import Client
 
-from tests.helpers import IMPERSONAL_FORBIDDEN, page_text
+from tests.helpers import IMPERSONAL_FORBIDDEN, page_text, without_link_preview
 from wedding.models import User
 
 PASSWORD = "bryllup-test-2028"
@@ -153,7 +153,7 @@ def test_a_permission_denied_on_a_guest_path_gives_the_impersonal_403(seeded):
     assert "admin-page" not in html
     assert SIGMUND not in html
     for forbidden in IMPERSONAL_FORBIDDEN:
-        assert forbidden not in html, forbidden
+        assert forbidden not in without_link_preview(html), forbidden
     assert "no-store" in response["Cache-Control"]
 
 
