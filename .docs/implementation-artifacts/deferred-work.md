@@ -839,3 +839,14 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 - source_spec: `.docs/implementation-artifacts/spec-konvolutt-forhandsvisning.md`
   summary: No automated test checks that `tools/link_preview.py` still finds the filters and four drawings in `envelope.html`, so a change to the envelope template breaks the preview's redrawing silently until someone reruns the tool.
   evidence: low. The tool imports Playwright, which the test environment does not have; the tool stops with a clear message when the template changes shape. A test would need the parsing split into a module without Playwright.
+
+## From the site review, 2026-12-13
+
+- source_spec: `.docs/implementation-artifacts/review-site-2026-12-13.md`
+  summary: Admin forms showed Django's own messages («Vennligst send inn minst 1 skjema», «Feltet er påkrevet.», «Velg et gyldig valg») for an empty household, an empty payment, an empty price and an empty move target.
+  evidence: found by sending empty and wrong input through Playwright and Django's test client.
+  status: done 2026-12-13. Each field has the couple's own sentence; `tests/test_admin_form_messages.py` and two tests in `tests/test_admin_household_edit.py` guard them.
+- source_spec: `.docs/implementation-artifacts/review-site-2026-12-13.md`
+  summary: The placeholders on «Praktisk informasjon» ([adresse], [rute], [antrekk], [turmål] and more) and [stilling] in «Vår historie» are still on the page at submission.
+  evidence: only Rikke has the facts; the review lists every placeholder. Story 7.4's open content item in `issues.md`.
+
