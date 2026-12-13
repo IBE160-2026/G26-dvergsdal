@@ -71,7 +71,7 @@
 
   // Draws a picture (here always an SVG) into a canvas of the given size and
   // hands the canvas on.
-  function paint(source, pixelWidth, pixelHeight, then) {
+  function paint(source, pixelWidth, pixelHeight, then, fail) {
     whenFree(function (next) {
       var picture = new Image();
       picture.onload = function () {
@@ -87,9 +87,16 @@
         next();
         if (canvas) {
           then(canvas);
+        } else if (fail) {
+          fail();
         }
       };
-      picture.onerror = next;
+      picture.onerror = function () {
+        next();
+        if (fail) {
+          fail();
+        }
+      };
       picture.src = source;
     });
   }
@@ -109,7 +116,15 @@
     if (!entry) {
       var source = cssUrl(name);
       entry = textures[key] = { tile: null, waiting: [] };
-      if (source) {
+      var failed = function () {
+        delete textures[key]; // tried again next time
+        entry.waiting.splice(0).forEach(function (waiter) {
+          waiter(null);
+        });
+      };
+      if (!source) {
+        window.setTimeout(failed, 0);
+      } else {
         var pixels = Math.round(side * ratio);
         paint(source, pixels, pixels, function (drawn) {
           // Copied out as plain pixels: Safari otherwise keeps the drawing
@@ -125,7 +140,7 @@
           entry.waiting.splice(0).forEach(function (waiter) {
             waiter(tile);
           });
-        });
+        }, failed);
       }
     }
     if (entry.tile) {
@@ -165,23 +180,30 @@
   // edge on a whole pixel: scaled even by a fraction of a pixel, the fine
   // grain would be smoothed away by half. Sizes below are in screen pixels,
   // with the sheet's top left corner at 0, as in the filter's own space.
-  function draw(width, height, then) {
+  function draw(width, height, screen, job) {
     var cream = getComputedStyle(root).getPropertyValue("--color-panel-cream").trim();
     if (!cream || !width || !height) {
+      job.giveUp();
       return;
     }
-    var screen = window.devicePixelRatio || 1;
     var ratio = Math.min(screen, 3);
     texture("--fibre-sheet", 360, ratio, function (fibre) {
       texture("--grain-sheet", 240, ratio, function (grain) {
+        if (!fibre || !grain) {
+          job.giveUp();
+          return;
+        }
         drawSheet(width, height, ratio, screen, function (width, from, height) {
           return paperBand(cream, fibre, grain, width, from, height);
-        }, then);
+        }, job);
       });
     });
   }
 
-  function drawSheet(width, height, ratio, screen, paper, then) {
+  // `job.wanted()` says whether anyone still needs the picture: a band that is
+  // no longer wanted is not drawn. `job.done(picture)` or `job.giveUp()` is
+  // called once.
+  function drawSheet(width, height, ratio, screen, paper, job) {
     var pixels = function (length) {
       return Math.ceil(length * ratio - 0.001); // up to a whole pixel
     };
@@ -199,10 +221,27 @@
     var boxWidth = side + paperWidth + side;
     var boxHeight = top + paperHeight + Math.min(pixels(0.15 * height), reach);
     var rows = Math.max(64, Math.floor(BAND_PIXELS / boxWidth));
+    if (ratio === Math.round(ratio)) {
+      // Each band starts on a whole page pixel, so the browser places the
+      // layers with no gap or overlap between them.
+      rows = Math.max(ratio, rows - (rows % ratio));
+    }
 
     var layers = [];
     var waiting = 0;
     var failed = false;
+
+    function stop() {
+      if (!failed) {
+        failed = true;
+        layers.forEach(function (layer) {
+          if (layer.url) {
+            URL.revokeObjectURL(layer.url);
+          }
+        });
+        job.giveUp();
+      }
+    }
 
     function finished() {
       if (failed || waiting > 0) {
@@ -211,7 +250,7 @@
       var list = function (part) {
         return layers.map(part).join(", ");
       };
-      then({
+      job.done({
         url: list(function (layer) {
           return 'url("' + layer.url + '")';
         }),
@@ -220,6 +259,9 @@
         }),
         size: list(function (layer) {
           return "100% " + units(layer.height) + "px";
+        }),
+        urls: layers.map(function (layer) {
+          return layer.url;
         }),
         left: units(left),
         top: units(top),
@@ -243,12 +285,17 @@
       layers.push(layer);
       waiting += 1;
       whenFree(function (next) {
+        if (failed || !job.wanted()) {
+          stop();
+          next();
+          return;
+        }
         var plain = "";
         try {
           // PNG, not JPEG: a JPEG is quicker to make, but it smooths the grain.
           plain = paper(paperWidth, paperFrom, paperTo - paperFrom).toDataURL("image/png");
         } catch (error) {
-          failed = true; // the live filter stays
+          stop(); // the live filter stays
         }
         next();
         if (!plain) {
@@ -271,15 +318,15 @@
           '"/></svg>';
         paint(svgSource(torn), boxWidth, to - from, function (canvas) {
           canvas.toBlob(function (blob) {
-            if (blob) {
+            if (blob && !failed) {
               layer.url = URL.createObjectURL(blob);
             } else {
-              failed = true;
+              stop();
             }
             waiting -= 1;
             finished();
           });
-        });
+        }, stop);
       });
     }
 
@@ -288,26 +335,64 @@
     }
   }
 
-  // Sheets of the same size share one picture.
+  // Sheets of the same size share one picture. A picture no sheet uses any
+  // more is freed; the envelope's card keeps its own (`kept`).
   var pictures = {};
+  var observed = [];
+  var sizes = new WeakMap();
 
-  function bake(width, height, then) {
-    var key = width + "x" + height;
+  function keyFor(width, height) {
+    return width + "x" + height + "@" + (window.devicePixelRatio || 1);
+  }
+
+  function inUse(key) {
+    return observed.some(function (sheet) {
+      return sizes.get(sheet) === key;
+    });
+  }
+
+  function free(key) {
+    var entry = pictures[key];
+    if (entry && !entry.kept && !inUse(key)) {
+      delete pictures[key];
+      if (entry.picture) {
+        entry.picture.urls.forEach(function (url) {
+          URL.revokeObjectURL(url);
+        });
+      }
+    }
+  }
+
+  // `forSheet` is false for the envelope's card, which is always wanted.
+  function bake(width, height, then, forSheet) {
+    var key = keyFor(width, height);
     var entry = pictures[key];
     if (!entry) {
-      entry = pictures[key] = { picture: null, waiting: [] };
-      draw(width, height, function (picture) {
-        entry.picture = picture;
-        entry.waiting.splice(0).forEach(function (waiter) {
-          waiter(picture);
-        });
+      entry = pictures[key] = { picture: null, waiting: [], kept: false };
+      draw(width, height, window.devicePixelRatio || 1, {
+        wanted: function () {
+          return entry.kept || inUse(key);
+        },
+        done: function (picture) {
+          entry.picture = picture;
+          entry.waiting.splice(0).forEach(function (waiter) {
+            waiter(picture);
+          });
+        },
+        giveUp: function () {
+          if (pictures[key] === entry) {
+            delete pictures[key]; // the live filter stays; tried again on a new size
+          }
+        }
       });
     }
+    entry.kept = entry.kept || !forSheet;
     if (entry.picture) {
       then(entry.picture);
     } else {
       entry.waiting.push(then);
     }
+    return key;
   }
 
   var PROPERTIES = {
@@ -347,7 +432,6 @@
 
   // Each sheet on the page, except the envelope's own copies (envelope.js
   // handles those).
-  var sizes = new WeakMap();
   var timers = new WeakMap();
 
   function measured(entries) {
@@ -360,21 +444,25 @@
       if (!box.inlineSize || !box.blockSize) {
         return; // not shown (a closed dialog): measured again when it opens
       }
-      var key = box.inlineSize + "x" + box.blockSize;
-      if (sizes.get(sheet) === key) {
+      var key = keyFor(box.inlineSize, box.blockSize);
+      var before = sizes.get(sheet);
+      if (before === key) {
         return;
       }
-      if (sizes.has(sheet)) {
+      if (before) {
         hide(sheet); // never a stretched picture
       }
       sizes.set(sheet, key);
+      if (before) {
+        free(before); // and an unfinished drawing for it stops
+      }
       window.clearTimeout(timers.get(sheet));
       timers.set(sheet, window.setTimeout(function () {
         bake(box.inlineSize, box.blockSize, function (picture) {
           if (sizes.get(sheet) === key) {
             show(sheet, picture);
           }
-        });
+        }, true);
       }, RESIZE_WAIT_MS));
     });
   }
@@ -394,9 +482,24 @@
     var observer = new ResizeObserver(measured);
     document.querySelectorAll(".paper-sheet").forEach(function (sheet) {
       if (!sheet.closest("[data-envelope], .envelope-flying")) {
+        observed.push(sheet);
         observer.observe(sheet);
       }
     });
+    // Forced colours switched on later drop the edge: back to the plain sheet.
+    var forced = window.matchMedia("(forced-colors: active)");
+    if (forced.addEventListener) {
+      forced.addEventListener("change", function () {
+        if (forced.matches) {
+          observer.disconnect();
+          observed.splice(0).forEach(function (sheet) {
+            window.clearTimeout(timers.get(sheet));
+            sizes.delete(sheet);
+            hide(sheet);
+          });
+        }
+      });
+    }
   }
 
   if (document.readyState === "complete") {

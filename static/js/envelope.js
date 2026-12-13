@@ -140,7 +140,8 @@
 
   function useBaked(element) {
     if (element && baked) {
-      window.paperSheet.show(element, baked);
+      // Scaled up and down while it moves, so drawn smoothly, not pixelated.
+      window.paperSheet.show(element, Object.assign({}, baked, { rendering: "auto" }));
     }
   }
 

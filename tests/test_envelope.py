@@ -218,7 +218,10 @@ def test_moving_copies_use_the_sheet_drawn_once():
     before the tap (paper-sheet.js, AD-22), the moving copies show it, and the
     live filter stays as the fallback; the envelope has no phone tap box."""
     assert "window.paperSheet.bake(box.width, box.height," in OPENING
-    assert "window.paperSheet.show(element, baked);" in OPENING
+    assert (
+        'window.paperSheet.show(element, Object.assign({}, baked, { rendering: "auto" }));'
+        in OPENING
+    )
     assert "startBaking();" in OPENING
     assert "function bake(" not in OPENING  # one drawing code, in paper-sheet.js
     css = _css()

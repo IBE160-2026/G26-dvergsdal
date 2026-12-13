@@ -25,7 +25,7 @@ def test_guest_pages_with_sheets_load_the_script(client, seeded):
     for path in ("", "program/", "praktisk/", "historie/", "personvern/", "svar/"):
         response = client.get(f"/{code}/{path}", follow=True)
         html = response.content.decode()
-        assert "paper-sheet" in html, path
+        assert re.search(r'class="[^"]*\bpaper-sheet\b', html), path
         assert html.count(TAG) == 1, path
 
 
@@ -43,7 +43,7 @@ def test_the_live_filter_stays_the_fallback():
     script does nothing, and a failed drawing changes nothing."""
     for needed in ("window.ResizeObserver", "URL.createObjectURL", "(forced-colors: active)"):
         assert needed in SCRIPT, needed
-    assert "picture.onerror = next;" in SCRIPT
+    assert "picture.onerror = function () {" in SCRIPT
     assert "canvas = null; // a browser that will not draw it keeps the live filter" in SCRIPT
 
 
@@ -67,6 +67,7 @@ def test_a_tall_sheet_is_drawn_in_bands():
     assert "var REACH = 32;" in SCRIPT
     assert 'region.setAttribute("filterUnits", "userSpaceOnUse");' in SCRIPT
     assert "putImageData" in SCRIPT
+    assert "rows = Math.max(ratio, rows - (rows % ratio));" in SCRIPT
 
 
 def test_a_sheet_never_shows_a_stretched_picture():
@@ -76,6 +77,12 @@ def test_a_sheet_never_shows_a_stretched_picture():
     assert "new ResizeObserver(measured)" in SCRIPT
     assert "hide(sheet); // never a stretched picture" in SCRIPT
     assert "if (sizes.get(sheet) === key) {" in SCRIPT
+    # An outdated drawing stops, and a picture no sheet uses is freed.
+    assert "if (failed || !job.wanted()) {" in SCRIPT
+    assert "free(before); // and an unfinished drawing for it stops" in SCRIPT
+    assert "URL.revokeObjectURL(url);" in SCRIPT
+    assert 'return width + "x" + height + "@" + (window.devicePixelRatio || 1);' in SCRIPT
+    assert 'forced.addEventListener("change", function () {' in SCRIPT
     assert '!sheet.closest("[data-envelope], .envelope-flying")' in SCRIPT
     assert 'window.addEventListener("load", start);' in SCRIPT
     assert "return; // not shown (a closed dialog): measured again when it opens" in SCRIPT

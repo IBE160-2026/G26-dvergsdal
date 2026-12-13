@@ -2,7 +2,7 @@
 title: 'Speed round 3: paper sheets drawn once in Safari'
 type: 'bugfix'
 created: '2026-12-13'
-status: 'in-review'
+status: 'done'
 route: 'oneshot'
 review_loop_iteration: 0
 context: ['spec-hastighet-runde-2.md', 'spec-konvolutt-justering.md']
@@ -54,6 +54,21 @@ context: ['spec-hastighet-runde-2.md', 'spec-konvolutt-justering.md']
 - **Envelope** (Edge and WebKit, 2x): the card flies as a picture, the cover goes, the hero is visible, no errors.
 
 **Follow-up for Rikke (MT-155):** on the phone, scroll the programme page and «Vår historie» right after opening them, and again after half a minute. The sheets should no longer come in blank or jump.
+
+## Review Triage Log
+
+A blind review subagent read the code diff without the spec (2026-12-13).
+
+| Finding | Severity | Outcome |
+|---|---|---|
+| Outdated drawings were never stopped, and pictures were never freed: a sheet that keeps changing size queued one full drawing per size | high–med | Patched: each drawing asks `job.wanted()` before every band, a size no sheet has any more stops, and its blob URLs are revoked. |
+| The envelope's card got `pixelated` while it is scaled during the flight | med | Patched: envelope.js shows its copies with `rendering: "auto"`. |
+| Possible one-pixel seams between bands at 3x (fractional layer positions) | med | Patched: bands are a whole number of page pixels high when the ratio is whole. Checked: no seam rows in Edge 3x or WebKit 2x. |
+| A failure left a cache entry stuck and drew the remaining bands for nothing | low | Patched: a failure stops the drawing, frees what was made and clears the entry, so a new size tries again. |
+| The cache key ignored the screen's pixel density | low | Patched: the key has `devicePixelRatio`. |
+| Forced colours switched on after load left an empty box | low | Patched: the sheets go back to the live (then flat) sheet. |
+| `.column:has(.is-baked)` clips anything meant to stand out of the column; Safari 15.4–15.x has `:has` but not `overflow: clip` | low | Accepted: nothing in these columns stands out sideways, and those Safari versions are from 2022. |
+| One test could never fail (`"paper-sheet" in html` matched the script tag) | low | Patched: it looks for the class. |
 
 ## Verification
 
