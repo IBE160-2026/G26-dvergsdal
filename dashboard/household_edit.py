@@ -73,6 +73,13 @@ class PersonForm(forms.Form):
 
 
 class PersonFormSet(forms.BaseFormSet):
+    # The couple's own words instead of Django's «Vennligst send inn minst 1
+    # skjema» (found in the site review, 2026-12-13).
+    default_error_messages = forms.BaseFormSet.default_error_messages | {
+        "too_few_forms": "Legg til minst én person.",
+        "too_many_forms": f"En husstand kan ha høyst {MAX_HOUSEHOLD_SIZE} personer.",
+    }
+
     def _construct_form(self, i, **kwargs):
         return super()._construct_form(i, **(kwargs | {"empty_permitted": False}))
 

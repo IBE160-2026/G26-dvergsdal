@@ -22,11 +22,18 @@ from wedding.services.moves import move_guest, move_target_problem
 _SIGNING_SALT = "dashboard.move-guest.v1"
 
 
+MOVE_CHOICE_MISSING = "Velg husstanden personen skal flyttes til."
+
+
 class MoveChoiceForm(forms.Form):
     target_id = forms.TypedChoiceField(label="Flytt til", coerce=int)
 
     def __init__(self, *args, households, **kwargs):
         super().__init__(*args, **kwargs)
+        for code in ("required", "invalid_choice"):
+            self.fields["target_id"].error_messages[code] = (
+                "Velg husstanden personen skal flyttes til."
+            )
         self.fields["target_id"].choices = [
             (household.pk, household_names([g.name for g in household.guests.all()]))
             for household in households
