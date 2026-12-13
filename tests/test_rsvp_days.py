@@ -566,10 +566,9 @@ def test_the_flow_writes_nothing_and_is_never_cached(client, seeded, monkeypatch
         assert "no-store" in response["Cache-Control"]
         # Story 2.3: only the paid steps load the running total's script; every
         # page also has the leave warning's, and these two (round five 2a) the
-        # pop-ups'; step 2 also the day groups' (round five 2b); and every
-        # page the paper sheets' edge (AD-22).
+        # pop-ups'; step 2 also the day groups' (round five 2b).
         scripts = 2 if path.endswith("/overnatting/") or "/dager/" in path else 1
-        assert response.content.decode().count("<script") == scripts * int(status == 200) + 2 * int(
+        assert response.content.decode().count("<script") == scripts * int(status == 200) + int(
             status == 200
         )
         assert "sessionid" not in response.cookies

@@ -13,9 +13,6 @@ logged in give no `nav_items`, so they show no nav. A helper also sees the read-
 {% endcomment %}
 {% block title %}Administrasjon{% endblock title %}
 {% block body_class %}admin-page{% endblock body_class %}
-{# No paper sheets on the admin pages, so no paper-sheet.js (AD-22). #}
-{% block paper_script %}
-{% endblock paper_script %}
 {% block content %}
     {% if nav_items %}
         <nav class="admin-nav" aria-label="Administrasjon">

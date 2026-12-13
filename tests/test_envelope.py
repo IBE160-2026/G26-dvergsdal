@@ -213,17 +213,13 @@ def test_opening_stores_the_same_flag_with_the_spec_timing():
     assert "hero.focus({ preventScroll: true });" in OPENING
 
 
-def test_moving_copies_use_the_sheet_drawn_once():
-    """Smoothness (Rikke, 2026-12-11): the torn edge is drawn once into a picture
-    before the tap (paper-sheet.js, AD-22), the moving copies show it, and the
-    live filter stays as the fallback; the envelope has no phone tap box."""
-    assert "window.paperSheet.bake(box.width, box.height," in OPENING
-    assert (
-        'window.paperSheet.show(element, Object.assign({}, baked, { rendering: "auto" }));'
-        in OPENING
-    )
-    assert "startBaking();" in OPENING
-    assert "function bake(" not in OPENING  # one drawing code, in paper-sheet.js
+def test_moving_copies_are_plain_copies_of_the_hero():
+    """Smoothness (Rikke, 2026-12-11): the torn edge is pictures, not a filter
+    (AD-22, 2026-12-13), so the moving copies need nothing drawn for them; the
+    envelope has no phone tap box."""
+    for gone in ("paperSheet", "baked", "is-baked", "FLAP_MS"):
+        assert gone not in OPENING, gone
+    assert "flyer = copy.cloneNode(true);" in OPENING
     css = _css()
     assert "-webkit-tap-highlight-color: transparent;" in _declarations(css, ".envelope")
 
@@ -238,11 +234,8 @@ def test_envelope_has_no_press_ring_but_keeps_its_focus_ring():
 
 def test_the_tap_only_starts_the_flap():
     """Rikke, 2026-12-11: «den hopper åpen». The card is made before the tap and
-    stays hidden until the envelope opens, and drawing the sheet's picture waits
-    until the flap is open if the guest taps first."""
+    stays hidden until the envelope opens."""
     assert "window.setTimeout(prepare, 200);" in OPENING
-    assert "window.paperSheet.holdFor(FLAP_MS);" in OPENING
-    assert "var FLAP_MS = 2200;" in OPENING
     css = _css()
     assert "transition: transform 2.2s" in css
     assert "visibility: hidden;" in _declarations(

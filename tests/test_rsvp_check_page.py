@@ -265,7 +265,6 @@ def test_the_check_page_in_order(client, seeded):
     assert f'href="{_url(SIGMUND, "allergier")}">Tilbake</a>' in html
     assert "Jeg er" not in text
     assert re.findall(r"<script[^>]*>", html) == [
-        '<script src="/static/js/paper-sheet.js" defer>',
         '<script src="/static/js/rsvp-leave.js" defer>',
         '<script src="/static/js/rsvp-send.js" defer>',
     ]

@@ -660,11 +660,7 @@ def test_the_whole_flow_writes_nothing_and_uses_no_session(client, seeded, monke
             if path.startswith(DAYS)
             else []
         )
-        assert scripts == (
-            ["/static/js/paper-sheet.js", "/static/js/rsvp-leave.js", *popup]
-            if status == 200
-            else []
-        )
+        assert scripts == (["/static/js/rsvp-leave.js", *popup] if status == 200 else [])
         assert "sessionid" not in response.cookies
         assert "messages" not in response.cookies
     assert "Jeg er Sigmund" in page_text(response.content.decode())

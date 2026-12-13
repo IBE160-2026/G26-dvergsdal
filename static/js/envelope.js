@@ -36,7 +36,6 @@
   var pocket = cover.querySelector(".envelope__window");
   var card = cover.querySelector(".envelope__card");
 
-  var FLAP_MS = 2200; // the flap's transition in site.css
   var RISE_AT = 2000;
   var FALL_AT = 3300;
   var SETTLE_AT = 5600;
@@ -112,43 +111,9 @@
     }
   }
 
-  // The torn paper edge (filter #edge-b3 on `.paper-sheet::before`) is costly
-  // to redraw while the card moves and grows, and phones stutter. So the sheet
-  // is drawn once, at the hero's own size, into a plain picture
-  // (paper-sheet.js), and the moving copies show that picture instead
-  // (`is-baked`). It is the same picture the real sheet shows, so the copy and
-  // the sheet match when they meet. If anything fails, the copies keep the
-  // live filter.
-  var baked = null;
-
-  // Drawn while the guest is still looking at the closed envelope, so the
-  // picture is ready long before the card starts to move.
-  var bakingStarted = false;
-
-  function startBaking() {
-    if (!bakingStarted && window.paperSheet) {
-      bakingStarted = true;
-      var box = hero.getBoundingClientRect();
-      window.paperSheet.bake(box.width, box.height, function (picture) {
-        if (!done) {
-          baked = picture;
-          [copy, flyer].forEach(useBaked);
-        }
-      });
-    }
-  }
-
-  function useBaked(element) {
-    if (element && baked) {
-      // Scaled up and down while it moves, so drawn smoothly, not pixelated.
-      window.paperSheet.show(element, Object.assign({}, baked, { rendering: "auto" }));
-    }
-  }
-
   // The card is a copy of the real hero sheet, scaled to the pocket's width.
-  // It is made, and the sheet's picture drawn, while the guest is still
-  // looking at the closed envelope, so the tap only has to start the flap
-  // (Rikke, 2026-12-11: «den hopper åpen»).
+  // It is made while the guest is still looking at the closed envelope, so
+  // the tap only has to start the flap (Rikke, 2026-12-11: «den hopper åpen»).
   function prepare() {
     if (copy) {
       return;
@@ -162,17 +127,10 @@
     copy.style.width = hero.getBoundingClientRect().width + "px";
     card.append(copy);
     cover.classList.add("is-prepared");
-    startBaking();
   }
 
   function open() {
     opening = true;
-    // Drawing a sheet takes a moment on a slow phone, so none starts while the
-    // flap opens: it never stalls and then jumps open (Rikke, 2026-12-11:
-    // «den hopper åpen»).
-    if (window.paperSheet) {
-      window.paperSheet.holdFor(FLAP_MS);
-    }
     remember();
     toTop();
     prepare();
@@ -218,11 +176,9 @@
         cardHeight * 0.7 - envelopeHeight * POCKET_DEPTH + 40
       );
       cover.classList.add("is-falling");
-      // The flying copy is drawn now, at its full size and unseen, so the torn
-      // paper edge is painted once before the glide instead of in every frame
-      // while the card grows (Rikke: torn edges all the way, 2026-12-11).
+      // The flying copy is made now, at its full size and unseen, and glides
+      // up to the hero sheet (Rikke: torn edges all the way, 2026-12-11).
       flyer = copy.cloneNode(true);
-      useBaked(flyer);
       var to = hero.getBoundingClientRect();
       flyer.classList.add("envelope-flying");
       Object.assign(flyer.style, {

@@ -365,13 +365,11 @@ def test_images_are_exactly_the_front_page_set(client, seeded):
 def test_no_script_but_the_envelope_no_form_and_only_our_own_host(
     client, seeded, assert_loads_only_own_host
 ):
-    """AD-15, Story 1.5, AD-21, AD-22: no JavaScript but the paper sheets' edge
-    and the envelope's two files (spec-konvolutt-apning.md), no CSRF token (so
-    no cookie), and every absolute address is our own host (`tel:` links reach
-    no site)."""
+    """AD-15, Story 1.5, AD-21: no JavaScript but the envelope's two files
+    (spec-konvolutt-apning.md), no CSRF token (so no cookie), and every
+    absolute address is our own host (`tel:` links reach no site)."""
     html = _page(client, SIGMUND)
     assert re.findall(r"<script\b[^>]*>", html) == [
-        '<script src="/static/js/paper-sheet.js" defer>',
         '<script src="/static/js/envelope-gate.js">',
         '<script src="/static/js/envelope.js" defer>',
     ]
