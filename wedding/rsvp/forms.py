@@ -459,8 +459,16 @@ class AllergiesForm(forms.Form):
         return f"Kort ned merknaden om {name}"
 
     @staticmethod
-    def warning_text(names: list[str]) -> str:
-        """FR-28: the warning when someone's allergy information will not be saved."""
+    def warning_text(names: list[str], *, to_one: bool = False) -> str:
+        """FR-28: the warning when someone's allergy information will not be saved.
+
+        `to_one` (UX-DR51): a household of one is spoken to as «du» (Rikke,
+        2026-12-13: «endre "om Eva" til "dine"»)."""
+        if to_one:
+            return (
+                "Allergiopplysningene dine blir ikke lagret uten et «Ja» til samtykke. "
+                "Du kan sende svaret likevel, og heller si fra til oss direkte."
+            )
         return (
             f"Allergiopplysningene om {join_words(names)} blir ikke lagret uten et «Ja» til "
             "samtykke. "

@@ -370,6 +370,7 @@ def _allergies_step(
             draft=draft,
             show_errors=ERRORS_QUERY in request.GET,
             couple_form=page_context.get("couple_form", False),
+            to_one=speaks_to_one(len(members)),
         )
         response = _render_step(
             request,
@@ -729,6 +730,7 @@ def render_after_csrf_failure(
                 respondent=draft.resp if posted is None else posted,
                 draft=merged,
                 show_errors=False,
+                to_one=speaks_to_one(len(members)),
             )
     else:
         return None
