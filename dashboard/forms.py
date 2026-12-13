@@ -84,6 +84,7 @@ class SettingsForm(forms.Form):
         self.fields["rsvp_deadline"].error_messages["required"] = "Velg en svarfrist."
         self.fields["rsvp_deadline"].error_messages["invalid"] = "Skriv inn en gyldig dato."
         for name in PRICE_FIELDS:
+            self.fields[name].error_messages["required"] = "Skriv en pris i hele kroner, eller 0."
             self.fields[name].error_messages["min_value"] = "Prisen kan ikke være negativ."
             self.fields[name].error_messages["invalid"] = "Skriv et helt antall kroner."
             self.fields[name].error_messages["max_value"] = (
@@ -127,6 +128,10 @@ class PaymentForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.refundable = refundable
         self.fields["amount"].widget.attrs["inputmode"] = "numeric"
+        self.fields["kind"].error_messages["required"] = (
+            "Velg om betalingen er mottatt eller tilbakebetalt."
+        )
+        self.fields["amount"].error_messages["required"] = "Skriv beløpet i hele kroner."
 
     def clean_amount(self) -> int:
         amount = parse_guest_amount(self.cleaned_data["amount"])
