@@ -241,3 +241,15 @@ def test_the_tap_only_starts_the_flap():
     assert "visibility: hidden;" in _declarations(
         css, ".envelope-cover:not(.is-opening) .envelope__card"
     )
+
+
+def test_the_tip_has_a_dense_dark_glow():
+    """Contrast (Rikke chose B, 2026-12-13): the tip under the envelope lies on
+    the light house wall, so its glow has a tight edge and two soft layers."""
+    hint = _declarations(_css(), ".envelope-cover__hint")
+    for layer in (
+        "0 0 2px rgb(20 26 12 / 95%)",
+        "0 1px 8px rgb(20 26 12 / 90%)",
+        "0 0 20px rgb(20 26 12 / 70%)",
+    ):
+        assert layer in hint, layer

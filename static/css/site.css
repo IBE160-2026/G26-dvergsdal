@@ -993,13 +993,20 @@ a:active {
   text-shadow: 0 0 2px rgb(20 26 12 / 90%), 0 2px 16px rgb(20 26 12 / 80%);
 }
 
+/* The tip lies on the lightest part of the watercolour (the house wall, 3.3:1
+ * for cream without the glow), so its dark glow is denser than the title's:
+ * a tight edge, and two soft layers that darken the wall behind the words
+ * (Rikke chose B, a stronger glow, over a visible band, 2026-12-13). */
 .envelope-cover__hint {
   max-width: 17em;
   margin: 0;
   font-size: 1.375rem;
   font-weight: 500;
   line-height: 1.35;
-  text-shadow: 0 0 2px rgb(20 26 12 / 90%), 0 1px 10px rgb(20 26 12 / 85%);
+  text-shadow:
+    0 0 2px rgb(20 26 12 / 95%),
+    0 1px 8px rgb(20 26 12 / 90%),
+    0 0 20px rgb(20 26 12 / 70%);
 }
 
 .is-opening .envelope-cover__fade {
