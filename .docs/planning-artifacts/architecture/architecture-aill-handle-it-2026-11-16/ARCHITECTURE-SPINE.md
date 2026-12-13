@@ -60,7 +60,7 @@ Arrows show who may depend on whom. `guests` and `dashboard` never import each o
 - **Prevents:** part of the app built as a JSON API with a JavaScript front end and part as server pages.
 - **Rule:**
   - **Pages:** every page is a Django template rendered on the server. There is no separate front-end app and no Node build step.
-  - **Without JavaScript:** guest pages and admin pages work fully without JavaScript. Scripts only enhance. *(Added 2026-12-11: the guest front page's one script, the envelope, is AD-21.)*
+  - **Without JavaScript:** guest pages and admin pages work fully without JavaScript. Scripts only enhance. *(Added 2026-12-11: the guest front page's one script, the envelope, is AD-21.)* *(Added 2026-12-13: every guest page also loads `paper-sheet.js`, AD-22, which only swaps the paper sheets' live filter for a picture of it.)*
   - **The one fragment endpoint:** the only endpoint that is not a full page is the running total (AD-7).
 
 ### AD-2: The rules live only in `wedding/rules/`
@@ -282,6 +282,17 @@ Arrows show who may depend on whom. `guests` and `dashboard` never import each o
   - **The gate decides before the first paint:** it puts `has-envelope` on `<html>` only when motion is allowed (`prefers-reduced-motion: no-preference`), forced colours are off, the browser can animate elements, `localStorage` can be read and holds no `konvolutt-apnet` flag. The stylesheet shows the cover only under that class, and only then fetches its background and seal. Otherwise the page is exactly as without JavaScript.
   - **The first visit lives on the device:** the flag is written in the browser when the guest opens the envelope, never on the server, so opening a link still writes nothing (FR-3) and a link preview never uses up the first visit.
   - **Never stuck:** a second tap or key jumps to the end, Tab out of the cover skips it, and if `envelope.js` has not marked the cover ready at `DOMContentLoaded` (which comes after deferred scripts), the gate removes the class again.
+  - *(Added 2026-12-13: the front page also loads `paper-sheet.js` (AD-22), like every guest page; envelope.js uses it to draw the card.)*
+
+### AD-22: The paper sheets' edge is drawn once in Safari
+
+- **Binds:** NFR-7, UX-DR3, DESIGN.md components.paper-sheet; [spec-hastighet-runde-3.md](../../../implementation-artifacts/spec-hastighet-runde-3.md)
+- **Prevents:** long guest pages that come in blank and jump into place while the guest scrolls in Safari or on an iPhone (Rikke, 2026-12-12), a picture of a sheet that looks different from the sheet, and a page that needs the script.
+- **Rule:** *(Added 2026-12-13, speed round 3. Rikke was away and asked Claude to decide.)*
+  - **One file, every guest page:** `static/js/paper-sheet.js` with `defer`, from `wedding/base.html` (`paper_script` block; `dashboard/admin_base.html` empties it, since the admin pages have no sheets).
+  - **WebKit only:** the page's sheets are drawn only where `navigator.vendor` is Apple (Safari and every iPhone browser), the one engine that runs the filter again while scrolling. Other browsers keep the live filter. The engine cannot be detected by a feature, so this is the one place the site asks who made the browser.
+  - **Progressive enhancement:** the live filter is the starting point and the fallback; a sheet shows the picture (`is-baked`) only when it is ready and the sheet still has the size it was drawn at.
+  - **One drawing code:** envelope.js draws its card with `paperSheet.bake` and holds all drawing while the flap opens (`paperSheet.holdFor`).
 
 ## Consistency Conventions
 
@@ -390,6 +401,7 @@ flowchart TB
 | Personal links and access (FR-1–FR-6) | `wedding/links.py`, `guests/` | AD-6, AD-15 |
 | Invitation and info pages (FR-7–FR-11) | `guests/` templates | AD-1, AD-15, AD-17 |
 | Envelope on the first visit (PRD 3.3) | `guests/includes/envelope.html`, `static/js/envelope-gate.js`, `static/js/envelope.js`, `static/css/site.css` | AD-1, AD-21 |
+| Paper sheets drawn once in Safari (NFR-7, UX-DR3) | `static/js/paper-sheet.js`, `wedding/templates/wedding/base.html`, `static/css/site.css` | AD-1, AD-22 |
 | RSVP form (FR-12–FR-24, FR-70, FR-78) | `wedding/rsvp/`, `wedding/rules/`, `wedding/services/` | AD-2, AD-7, AD-8, AD-9, AD-20 |
 | Allergies and consent (FR-25–FR-31) | `wedding/rsvp/`, `wedding/services/`, `wedding/rules/` | AD-3, AD-8, AD-18 |
 | Prices, totals and payment for guests (FR-32–FR-36, FR-71) | `wedding/rules/`, `guests/` | AD-2, AD-4, AD-12 |
