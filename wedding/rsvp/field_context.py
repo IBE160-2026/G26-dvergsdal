@@ -230,8 +230,11 @@ def allergy_fields(
     draft: Draft,
     show_errors: bool,
     couple_form: bool = False,
+    to_one: bool = False,
 ) -> tuple[dict[str, object], list[dict[str, str]]]:
-    """FR-22, FR-25 to FR-28, UX-DR21: step 5's groups, warning and errors."""
+    """FR-22, FR-25 to FR-28, UX-DR21: step 5's groups, warning and errors.
+
+    `to_one` (UX-DR51) gives the warning's «du» form for a household of one."""
     groups, errors = [], []
     for guest_id, name in coming:
         entry = draft.alg.get(guest_id, EMPTY)
@@ -292,7 +295,7 @@ def allergy_fields(
     warning_names = [name for guest_id, name in coming if guest_id in unsaved]
     fields = {
         "lead": AllergiesForm.LEAD,
-        "warning": AllergiesForm.warning_text(warning_names)
+        "warning": AllergiesForm.warning_text(warning_names, to_one=to_one)
         if warning_names and not couple_form
         else "",
         "none_label": AllergiesForm.NONE_LABEL,

@@ -637,3 +637,33 @@ def test_the_walk_writes_nothing_and_is_never_cached(client, seeded):
         assert "messages" not in response.cookies
     assert row_counts() == before
     assert Session.objects.count() == 0
+
+
+def test_the_warning_speaks_to_a_household_of_one_as_du():
+    """UX-DR51 (Rikke, 2026-12-13: «endre "om Eva" til "dine"»): alone, the
+    guest reads «Allergiopplysningene dine … Du kan …»; a household keeps «Dere»."""
+    from wedding.rsvp.forms import AllergiesForm
+
+    assert AllergiesForm.warning_text(["Eva"], to_one=True) == (
+        "Allergiopplysningene dine blir ikke lagret uten et «Ja» til samtykke. "
+        "Du kan sende svaret likevel, og heller si fra til oss direkte."
+    )
+    assert AllergiesForm.warning_text(["bestemor"]) == (
+        "Allergiopplysningene om bestemor blir ikke lagret uten et «Ja» til samtykke. "
+        "Dere kan sende svaret likevel, og heller si fra til oss direkte."
+    )
+
+
+def test_the_step_and_check_page_pass_du_for_a_household_of_one():
+    """UX-DR51: step 5 and the check page both choose the «du» form from the
+    household's size, not from who is named."""
+    from wedding.rsvp import field_context, summary
+    from wedding.rsvp.views import steps
+
+    assert "to_one=speaks_to_one(len(members))" in Path(steps.__file__).read_text(encoding="utf-8")
+    assert "warning_text(warning_names, to_one=to_one)" in Path(field_context.__file__).read_text(
+        encoding="utf-8"
+    )
+    assert "warning_text(names, to_one=speaks_to_one(len(members)))" in Path(
+        summary.__file__
+    ).read_text(encoding="utf-8")

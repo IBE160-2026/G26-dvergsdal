@@ -33,6 +33,7 @@ from wedding.rules.days import (
     can_stay_overnight,
     offered_meals,
 )
+from wedding.rules.households import speaks_to_one
 
 # UX-DR23: the query an «Endre» link adds, and its only value that counts.
 FROM_QUERY = "fra"
@@ -166,7 +167,11 @@ def check_parts(
             coming = [guest_id for guest_id, _ in members if guest_id in present]
             unsaved = set(not_saved(coming, answer.allergies, answer.consent))
             names = [name for guest_id, name in members if guest_id in unsaved]
-            warning = forms.AllergiesForm.warning_text(names) if names else ""
+            warning = (
+                forms.AllergiesForm.warning_text(names, to_one=speaks_to_one(len(members)))
+                if names
+                else ""
+            )
         parts.append(
             {
                 "key": key,
