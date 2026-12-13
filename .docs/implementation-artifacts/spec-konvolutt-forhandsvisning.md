@@ -2,7 +2,7 @@
 title: 'The closed envelope as the link preview (part C of the envelope spec)'
 type: 'feature'
 created: '2026-12-13'
-status: 'in-progress'
+status: 'done'
 route: 'oneshot'
 review_loop_iteration: 0
 context: []
@@ -28,3 +28,20 @@ context: []
 - Tests: `tests/test_guest_privacy.py` expects the new alt text; `tests/test_images.py` keeps its 1000 × 525 and no-metadata checks.
 - Docs: DESIGN.md (link preview), architecture AD-15's note, `static/img/README.md`, MT-10 and a new manual test MT-157 in `docs/manual-test-plan.md`, and the part-C entry in deferred-work.md.
 - **Surprise, decided by Claude (Rikke away):** 21 tests failed, because the new alt text says «konvolutt» and «segl» on every page, and the impersonal pages (G1, the error pages) may not hold «segl» (FR-5) and the envelope's never-list forbids both words off the front page. Two rules meet here. FR-4 and `test_preview_is_the_same_for_every_code_and_names_nobody` want one preview for every address, so a guessed code cannot be told from a real one by its card. FR-5 wants the impersonal pages free of the seal, which is why they have no tab icon. Kept: one preview everywhere, Rikke's envelope with R&V on G1's card too. FR-5 is read as what the page itself shows. The forbidden-word checks now run on the page without its Open Graph tags (`tests/helpers.py`, `without_link_preview`). Rikke can reverse this by choosing an envelope without the seal for every card (option B of 2026-12-13); it is in `issues.md`.
+
+## Review Triage Log
+
+Blind Hunter (one reviewer subagent, same model), 12 findings:
+
+- medium, patched: the tool's docstring said the picture carries no initials; it now names the seal's R&V and Rikke's option A.
+- low, patched: the tool quoted Rikke with her typo corrected; now verbatim («kovloutten»), as in the spec.
+- low, patched in the session log: the `issues.md` entry for option B is written with the log.
+- medium, patched: EXPERIENCE.md G1 now says FR-5 is what the page shows, and that its preview card is the same as everywhere (FR-4).
+- low, patched: MT-8 and MT-10 point to the envelope and MT-157; MT-10's «ingen initialer» allows the seal's R&V.
+- low, patched: deferred-work.md says «built», done once MT-157 passes; this spec is done.
+- medium, patched: `without_link_preview` stripped every `og:` tag; it now drops only `og:image:alt`, so the other Open Graph tags are still checked on the impersonal pages.
+- low, deferred: no test for the tool's parsing of `envelope.html` (deferred-work.md).
+- low, patched: the layout numbers are copied from site.css; the comment now says so.
+- low, patched: the seal sat on half pixels; it is now 148 px at whole-pixel offsets, and the picture is redrawn.
+- low, patched: `except Exception` became Playwright's own error, and the tool prints which browser it drew with.
+- low, patched: MT-157 now names Messenger and its known limitation.

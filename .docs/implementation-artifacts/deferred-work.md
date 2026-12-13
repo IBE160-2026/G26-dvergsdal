@@ -773,7 +773,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 - source_spec: `.docs/implementation-artifacts/spec-konvolutt-og-nye-farger.md`
   summary: The green envelope as the link preview (part C, decision 12): render the closed envelope with the seal at 1000 × 525 as the new `og:image`, after Rikke has picked the background from rendered options.
   evidence: Split off on 2026-12-08 with part B. It reuses the envelope SVG from part B, and its background is an open choice for Rikke.
-  status (2026-12-13): done in [spec-konvolutt-forhandsvisning.md](spec-konvolutt-forhandsvisning.md). Rikke chose no background: «skal bare være kovloutten. Den skal fylle hele uten bakgrunn». After seeing the rendered picture she kept the seal's R&V (option A). `tools/link_preview.py` draws it from the page's envelope; Rikke checks it in an SMS in MT-157.
+  status (2026-12-13): built in [spec-konvolutt-forhandsvisning.md](spec-konvolutt-forhandsvisning.md). Rikke chose no background: «skal bare være kovloutten. Den skal fylle hele uten bakgrunn». After seeing the rendered picture she kept the seal's R&V (option A). `tools/link_preview.py` draws it from the page's envelope; Done once Rikke has seen it in an SMS (MT-157).
 
 ## From part B of the envelope spec, 2026-12-11
 
@@ -833,3 +833,9 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 - source_spec: `.docs/implementation-artifacts/spec-konvolutt-apning.md`
   summary: The cover background `konvolutt-bakgrunn.jpg` (540 px) is stretched and soft on a wide PC screen.
   evidence: Blind review (2026-12-11). A wider file would break the 100 KB per-file budget; a second file for wide screens is possible if Rikke finds it too soft on a PC.
+
+## From part C of the envelope spec, 2026-12-13
+
+- source_spec: `.docs/implementation-artifacts/spec-konvolutt-forhandsvisning.md`
+  summary: No automated test checks that `tools/link_preview.py` still finds the filters and four drawings in `envelope.html`, so a change to the envelope template breaks the preview's redrawing silently until someone reruns the tool.
+  evidence: low. The tool imports Playwright, which the test environment does not have; the tool stops with a clear message when the template changes shape. A test would need the parsing split into a module without Playwright.
