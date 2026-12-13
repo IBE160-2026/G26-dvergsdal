@@ -239,3 +239,32 @@ def test_people_with_the_same_first_name_can_be_told_apart(couple):
         "Ola Hansen",
         "Ola d.y.",
     ]
+
+
+def test_an_empty_household_is_explained_in_the_couples_words(couple):
+    """Site review 2026-12-13: submitting «Legg til husstand» with no name says
+    «Legg til minst én person» and «Skriv inn navnet», never Django's own
+    «Vennligst send inn minst 1 skjema»; nothing is saved."""
+    url = _add()
+    before = Household.objects.count()
+
+    response = couple.post(url, _roster_data(couple, url, [""]))
+
+    text = page_text(main_html(response.content.decode()))
+    assert response.status_code == 200
+    assert "Legg til minst én person." in text
+    assert "Skriv inn navnet." in text
+    assert "skjema" not in text.lower()
+    assert Household.objects.count() == before
+
+
+def test_too_many_people_is_explained_in_the_couples_words(couple):
+    """A tampered count above the cap gets a plain sentence, not Django's «maks … skjemaer»."""
+    url = _add()
+    names = [f"Person {number}" for number in range(1, 10)]
+
+    response = couple.post(url, _roster_data(couple, url, names))
+
+    text = page_text(main_html(response.content.decode()))
+    assert "En husstand kan ha høyst 8 personer." in text
+    assert "skjemaer" not in text
