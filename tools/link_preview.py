@@ -2,7 +2,7 @@
 
 The link preview (`og:image`, Story 1.4c, FR-4, AD-15) is the green envelope
 with the bronze seal, closed, filling the whole 1000 x 525 picture with no
-background around it (Rikke, 2026-12-13: «skal bare være konvolutten. Den skal
+background around it (Rikke, 2026-12-13: «skal bare være kovloutten. Den skal
 fylle hele uten bakgrunn»). It is drawn from the guest page's own envelope, so
 the two never drift apart: the paper filter and the three drawings (the
 inside, the front and the closed flap) are read from
@@ -12,8 +12,9 @@ page's segl.png, so it stays sharp at this size. The drawings stretch to the
 picture (`preserveAspectRatio="none"`, as on the page); the seal stays round,
 on the flap's tip, at the page's share of the envelope's height.
 
-Every guest link shows this one picture, so it names nobody and carries no
-initials, date or place. No page loads it; only apps that build a link preview
+Every address shows this one picture, so it names nobody and carries no date
+or place. The seal's R&V is the same for every guest; Rikke chose to keep it
+(option A, 2026-12-13). No page loads it; only apps that build a link preview
 fetch it.
 
 Run from the repo root (it needs Playwright's Chromium or Microsoft Edge):
@@ -28,6 +29,7 @@ import sys
 from pathlib import Path
 
 from PIL import Image
+from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -40,13 +42,15 @@ ENVELOPE = ROOT / "guests" / "templates" / "guests" / "includes" / "envelope.htm
 OUT = ROOT / "static" / "img" / "forhandsvisning.jpg"
 WIDTH, HEIGHT = 1000, 525  # 1.91:1, at least 600 x 315, so Messenger shows the large card
 
-# The page's envelope is 750 x 510; its flap is 68 % of the height and the seal
-# 19 % of the width, centred at 91 % of the flap (site.css > Envelope). Here
+# Copied by hand from site.css > Envelope (keep them in step): the page's
+# envelope is 750 x 510; its flap is 68 % of the height and the seal 19 % of
+# the width, centred at 91 % of the flap. Here
 # the width grows more than the height, so the seal keeps its share of the
 # height instead, and stays round.
 FLAP_SHARE = 0.68
-SEAL_SIZE = round(0.19 * 750 / 510 * HEIGHT)
-SEAL_CENTRE_Y = round(0.91 * FLAP_SHARE * HEIGHT)
+SEAL_SIZE = 2 * round(0.19 * 750 / 510 * HEIGHT / 2)  # even, so it sits on whole pixels
+SEAL_TOP = round(0.91 * FLAP_SHARE * HEIGHT) - SEAL_SIZE // 2
+SEAL_LEFT = (WIDTH - SEAL_SIZE) // 2
 
 
 def envelope_parts() -> tuple[str, str, str, str]:
@@ -84,7 +88,7 @@ def page() -> str:
   .full {{ height: {HEIGHT}px; }}
   .flap {{ height: {round(FLAP_SHARE * HEIGHT)}px; }}
   .seal {{
-    position: absolute; left: {(WIDTH - SEAL_SIZE) / 2}px; top: {SEAL_CENTRE_Y - SEAL_SIZE / 2}px;
+    position: absolute; left: {SEAL_LEFT}px; top: {SEAL_TOP}px;
     width: {SEAL_SIZE}px; height: {SEAL_SIZE}px;
     background: url("{seal_data_url()}") center / contain no-repeat;
   }}
@@ -101,8 +105,10 @@ def main() -> None:
     with sync_playwright() as playwright:
         try:
             browser = playwright.chromium.launch()
-        except Exception:  # no bundled Chromium: use the installed Edge
+            print("Drawing with Playwright's Chromium")
+        except PlaywrightError:  # no bundled Chromium: use the installed Edge
             browser = playwright.chromium.launch(channel="msedge")
+            print("Drawing with Microsoft Edge")
         tab = browser.new_page(viewport={"width": WIDTH, "height": HEIGHT})
         tab.set_content(page())
         png = tab.screenshot(type="png")
