@@ -80,6 +80,10 @@ TARGETS = {
     "sted-kirka.jpg": 440,
     "sted-omradet.jpg": 440,
     "forhandsvisning.jpg": 1000,  # link preview (Story 1.4c, FR-4), never loaded by a page
+    # The paper sheet's torn outline and shadow, nine-slice pictures of the
+    # edge-b3 filter (tools/paper_edge.py, AD-22): 3 and 2 px per CSS px.
+    "papirkant.png": 1224,
+    "papirskygge.png": 864,
 } | {f"ikoner/ikon-{number:02d}-{name}.png": 112 for number, name in enumerate(ICONS, start=1)}
 
 FILE_BUDGET = 100 * 1024
@@ -184,7 +188,7 @@ def _luminance(rgb: tuple[float, ...]) -> float:
 # The wood the cream text stands on (round three). The grain, treskilt.jpg, is
 # JPEG, which these tests cannot decode without Pillow; prepare_images.py
 # decodes it after saving and stops if any pixel is too light for cream.
-WOOD_PNGS = [name for name in FRONT_PAGE_CSS if name.endswith(".png")]
+WOOD_PNGS = [name for name in FRONT_PAGE_CSS if name.startswith("tre") and name.endswith(".png")]
 
 
 @pytest.mark.parametrize("name", WOOD_PNGS)
@@ -379,6 +383,9 @@ def test_readme_lists_every_image_and_the_command():
     for name in TARGETS:
         assert f"`{name}`" in text, name
     assert "uvx --with pillow==13.0.0 python -I tools/prepare_images.py" in text
+    assert (
+        "uvx --with playwright==1.66.0 --with pillow==13.0.0 python -I tools/paper_edge.py" in text
+    )
 
 
 def _templates() -> list[Path]:

@@ -13,6 +13,18 @@ dialog.guest-dialog {
   background: transparent;
 }
 
+/* A dialog scrolls or clips at its own edge, so the paper sheet's layer may
+ * not reach 8px out past it, as on a page (AD-22): that would make the dialog
+ * scroll. The layer keeps the dialog's size and only the mask reaches out, so
+ * the edge is clipped where it tears outwards, as the filter's was. */
+@supports (-webkit-mask-box-image: none) or (mask-border: none) {
+  dialog.guest-dialog::before {
+    inset: 0;
+    -webkit-mask-box-image-outset: 8px;
+    mask-border-outset: 8px;
+  }
+}
+
 dialog.guest-dialog::backdrop {
   background: rgb(20 26 12 / 60%);
 }

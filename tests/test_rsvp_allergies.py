@@ -197,7 +197,6 @@ def test_the_allergy_step_uses_explicit_navigation_to_save(client, seeded):
     _sigmund_to_allergies(client)
     html = client.get(_url(SIGMUND, "allergier")).content.decode()
     assert re.findall(r'<script[^>]+src="([^"]+)"', html) == [
-        "/static/js/paper-sheet.js",
         "/static/js/rsvp-leave.js",
         "/static/js/rsvp-info-dialog.js",
         "/static/js/rsvp-allergies.js",
@@ -551,9 +550,8 @@ def test_csrf_failure_keeps_what_was_posted(seeded):
     assert checked_radios(html)[f"consent_{bestemor}"] == "yes"
     assert ticked_boxes(html) == [f"allergy_none_{bestemor}", f"allergies_{bestemor}_lactose"]
     assert f">{'x' * 201}</textarea>" in html
-    # The paper edge and the leave warning only: without the privacy button
-    # there is no pop-up.
-    assert html.count("<script") == 2
+    # The leave warning's only: without the privacy button there is no pop-up.
+    assert html.count("<script") == 1
     assert "info-personvern" not in html
 
 

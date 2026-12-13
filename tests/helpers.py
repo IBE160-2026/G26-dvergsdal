@@ -37,8 +37,9 @@ FRONT_PAGE = (
 )
 # The images the stylesheet loads on every guest page (round three): the walnut
 # plaque behind the front page's primary button and its taller copy behind the
-# nav «Svar» (round four), and the footer sign's grain, edge and four corners.
-# They count towards the front page's budget as well.
+# nav «Svar» (round four), the footer sign's grain, edge and four corners, and
+# the paper sheet's torn outline and shadow (AD-22). They count towards the
+# front page's budget as well.
 FRONT_PAGE_CSS = (
     "treknapp.png",
     "treknapp-nav.png",
@@ -48,6 +49,8 @@ FRONT_PAGE_CSS = (
     "treskilt-oppe-hoyre.png",
     "treskilt-nede-venstre.png",
     "treskilt-nede-hoyre.png",
+    "papirkant.png",
+    "papirskygge.png",
 )
 
 # FR-5, Story 1.8: what an impersonal page (G1 and the error pages without a
