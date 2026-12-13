@@ -69,17 +69,18 @@ IMPERSONAL_FORBIDDEN = (
     "tel:",
 )
 
-_LINK_PREVIEW_TAG = re.compile(r'<meta\s+property="og:[^>]*>', re.S)
+_PREVIEW_IMAGE_ALT = re.compile(r'<meta\s+property="og:image:alt"[^>]*>', re.S)
 
 
 def without_link_preview(html: str) -> str:
-    """`html` without its Open Graph tags. The link preview is the same on every
-    page (FR-4, AD-15), the impersonal ones included, so a guessed code gets the
-    same card as a real one; since part C (spec-konvolutt-forhandsvisning.md) its
-    picture is the envelope with the seal, and its alt text says so. What
-    IMPERSONAL_FORBIDDEN and the envelope's never-list guard is what the page
-    itself shows, so they check the page without these tags."""
-    return _LINK_PREVIEW_TAG.sub("", html)
+    """`html` without the link preview's image description. The link preview is
+    the same on every page (FR-4, AD-15), the impersonal ones included, so a
+    guessed code gets the same card as a real one; since part C
+    (spec-konvolutt-forhandsvisning.md) its picture is the envelope with the
+    seal, and `og:image:alt` says so. IMPERSONAL_FORBIDDEN and the envelope's
+    never-list guard what the page itself shows, so they skip that one tag; the
+    other Open Graph tags are still checked."""
+    return _PREVIEW_IMAGE_ALT.sub("", html)
 
 
 FIXTURES = Path(__file__).resolve().parent.parent / "wedding" / "fixtures"
