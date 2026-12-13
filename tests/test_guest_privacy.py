@@ -53,9 +53,7 @@ PREVIEW = {
     "og:image": "http://testserver/static/img/forhandsvisning.jpg",
     "og:image:width": "1000",
     "og:image:height": "525",
-    "og:image:alt": (
-        "Akvarell av et gammelt tun med et lite klokketårn, et våningshus og furutrær."
-    ),
+    "og:image:alt": "En mørkegrønn konvolutt, lukket med et segl i bronse.",
 }
 ROBOTS_TXT = (
     "# Every page says noindex in a meta tag and an X-Robots-Tag header (AD-15).\n"
