@@ -300,11 +300,18 @@ a:active {
 /* ---------- Surfaces (UX-DR1, UX-DR3, UX-DR53) ----------
  * Two cream surfaces share ink text, 5px corners and the dark green focus
  * ring. .surface-cream is flat cream. .paper-sheet is the guest
- * paper sheet (DESIGN.md components.paper-sheet): colour, texture, the
- * edge-b3 edge and its shadow all sit on ::before behind the content, so only
- * that layer is filtered and text, links and focus rings stay sharp. Without
- * filter support ::before is the flat 5px cream sheet, a complete design.
- * The filter itself is wedding/components/paper-filters.html. */
+ * paper sheet (DESIGN.md components.paper-sheet): colour and texture sit on
+ * ::before behind the content, so text, links and focus rings stay sharp.
+ *
+ * The torn edge and its shadow are two pictures of the edge-b3 filter
+ * (tools/paper_edge.py, AD-22): the outline masks ::before, and the shadow is
+ * the border-image of ::after, behind it. Each is a nine-slice picture whose
+ * edge repeats without a seam, every 360px across and 72px down. Running the
+ * filter itself on every sheet was too slow on iPhones (Rikke, 2026-12-13). A
+ * browser without mask-border (Firefox) runs the filter
+ * (wedding/components/paper-filters.html) instead, and one without that
+ * either shows the flat 5px cream sheet, a complete design. Dialogs keep the
+ * layer inside their own edge (guest-dialog.css). */
 
 .surface-cream,
 .paper-sheet {
@@ -332,6 +339,28 @@ a:active {
   background-image: var(--grain-sheet), var(--fibre-sheet);
   background-blend-mode: overlay, overlay;
   filter: url(#edge-b3);
+}
+
+/* The outline reaches 8px out from the sheet, so ::before does too; the
+ * shadow 20px, as ink only (border-image-outset), so neither makes the page
+ * scroll sideways (the narrowest gutter is 8px). */
+@supports (-webkit-mask-box-image: none) or (mask-border: none) {
+  .paper-sheet::before {
+    inset: -8px;
+    border-radius: 0;
+    filter: none;
+    -webkit-mask-box-image: url("../img/papirkant.png") 72 fill / 24px round;
+    mask-border: url("../img/papirkant.png") 72 fill / 24px round;
+  }
+
+  .paper-sheet::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    border-image: url("../img/papirskygge.png") 72 / 36px / 20px round;
+  }
 }
 
 /* The SVG that holds the edge filter takes no space; display: none would
@@ -1121,38 +1150,6 @@ a:active {
 .envelope-flying {
   will-change: transform, opacity;
 }
-
-/* A paper sheet drawn once as a picture (paper-sheet.js, AD-22): the same
- * sheet, torn edge and shadow, but no filter to run again for every piece of
- * the page the browser shows, or in every frame of the envelope's card. The
- * picture covers the filter's own region around the sheet, in bands (one
- * background layer each), one picture pixel per screen pixel, so `pixelated`
- * only keeps the browser from smoothing the grain when the sheet sits between
- * two screen pixels. */
-.is-baked::before {
-  inset: auto;
-  left: calc(-1 * var(--sheet-baked-left, 0px));
-  top: calc(-1 * var(--sheet-baked-top, 0px));
-  width: var(--sheet-baked-width, 100%);
-  height: var(--sheet-baked-height, 100%);
-  border-radius: 0;
-  background: none;
-  background-image: var(--sheet-baked, none);
-  background-position: var(--sheet-baked-position, 0 0);
-  background-size: var(--sheet-baked-size, 100% 100%);
-  background-repeat: no-repeat;
-  image-rendering: var(--sheet-baked-rendering, auto);
-  filter: none;
-}
-
-/* The live filter's edge and shadow are paint only, but the picture is a box,
- * and a box out past the screen's side would let the page scroll sideways.
- * So a column holding a drawn sheet clips at its own sides: on a phone the
- * screen's edges, on a wide screen the gutter, wider than the edge reaches. */
-.column:has(.is-baked) {
-  overflow-x: clip;
-}
-
 
 /* After an opening made with the keyboard, focus lands on the hero sheet; its
  * ring lies on the green, so it is drawn in cream. After a tap, envelope.js
@@ -3041,7 +3038,15 @@ dialog.settings-confirm::backdrop {
   }
 
   .paper-sheet::before {
+    inset: 0;
+    border-radius: var(--radius-sheet);
     filter: none;
+    -webkit-mask-box-image: none;
+    mask-border: none;
+  }
+
+  .paper-sheet::after {
+    content: none;
   }
 
   /* Story 1.5: the illustration is shown as it is, not blended into the

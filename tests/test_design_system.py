@@ -13,6 +13,7 @@ docs/manual-test-plan.md.
 """
 
 import re
+import struct
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -527,9 +528,9 @@ def test_paper_sheet_draws_everything_on_a_layer_behind_the_content():
     other filters are the photo and lace frames' drop shadows (DESIGN.md >
     Elevation & Depth), which hold no text, the wood plaque's drop shadow,
     whose hover lightens the wood and its cream word together (round three),
-    and the envelope's shadow, on its back only (spec-konvolutt-apning.md); the
-    sheets and the envelope's moving copies show it drawn once as a picture
-    (is-baked, AD-22)."""
+    and the envelope's shadow, on its back only (spec-konvolutt-apning.md).
+    Where the browser has mask-border, pictures of the filter take its place
+    (AD-22); see the test below."""
     css = _css()
     sheet = _declarations(css, ".paper-sheet")
     assert "position: relative;" in sheet
@@ -548,7 +549,8 @@ def test_paper_sheet_draws_everything_on_a_layer_behind_the_content():
         assert declaration in layer, declaration
     filter_declaration = re.compile(r"(?<![-\w])filter:\s*([^;]+);")
     filtered = {}
-    for rule, body in _rules(_without_block(css, FORCED_COLORS_QUERY)):
+    plain = _without_block(_without_block(css, FORCED_COLORS_QUERY), PAPER_EDGE_QUERY)
+    for rule, body in _rules(plain):
         if "filter:" not in body:
             continue
         match = filter_declaration.search(body)
@@ -564,9 +566,66 @@ def test_paper_sheet_draws_everything_on_a_layer_behind_the_content():
         ".photo-frame__frame": "drop-shadow(0 2px 3px rgba(10, 14, 6, 0.4))",
         ".lace-frame__lace": "drop-shadow(0 1px 1.5px rgba(10, 14, 6, 0.35))",
         ".envelope__back": "drop-shadow(0 12px 20px rgb(20 26 12 / 50%))",
-        # A sheet drawn once as a picture (smoothness 2026-12-11, AD-22 2026-12-12).
-        ".is-baked::before": "none",
     }
+
+
+PAPER_EDGE_QUERY = "@supports (-webkit-mask-box-image: none) or (mask-border: none) {"
+
+
+def test_paper_sheet_edge_and_shadow_are_pictures_of_the_filter():
+    """AD-22 (Rikke, 2026-12-13: «vår historie er fortsatt veldig treg»): where
+    the browser has mask-border, the outline (papirkant.png, made from edge-b3 by
+    tools/paper_edge.py) masks the sheet's layer, which reaches 8px out for it,
+    and the shadow (papirskygge.png) is the border-image of `::after` behind it,
+    as ink only; no filter runs. A browser without mask-border keeps the filter."""
+    edge = _block(_css(), PAPER_EDGE_QUERY)
+    layer = _declarations(edge, ".paper-sheet::before")
+    for declaration in (
+        "inset: -8px;",
+        "border-radius: 0;",
+        "filter: none;",
+        '-webkit-mask-box-image: url("../img/papirkant.png") 72 fill / 24px round;',
+        'mask-border: url("../img/papirkant.png") 72 fill / 24px round;',
+    ):
+        assert declaration in layer, declaration
+    shadow = _declarations(edge, ".paper-sheet::after")
+    for declaration in (
+        'content: "";',
+        "inset: 0;",
+        "z-index: -2;",
+        'border-image: url("../img/papirskygge.png") 72 / 36px / 20px round;',
+    ):
+        assert declaration in shadow, declaration
+    # A dialog scrolls at its own edge: its layer stays inside, only the mask reaches out.
+    dialog_css = (STATIC_DIR / "css" / "guest-dialog.css").read_text(encoding="utf-8")
+    dialog = _declarations(_block(dialog_css, PAPER_EDGE_QUERY), "dialog.guest-dialog::before")
+    for declaration in ("inset: 0;", "mask-border-outset: 8px;"):
+        assert declaration in dialog, declaration
+    forced = _block(_css(), FORCED_COLORS_QUERY)
+    assert "mask-border: none;" in _declarations(forced, ".paper-sheet::before")
+    assert "content: none;" in _declarations(forced, ".paper-sheet::after")
+
+
+def test_paper_edge_pictures_match_their_slices():
+    """The nine-slice numbers above fit the pictures tools/paper_edge.py makes:
+    the outline at 3 px per CSS px (8 out and 16 in, 24px = 72), the shadow at
+    2 (20 out and 16 in, 36px = 72), each around 360px of repeating edge across
+    and 72px down (so a 64px sheet's side is not squeezed, 2026-12-13)."""
+    tool = (BASE_DIR / "tools" / "paper_edge.py").read_text(encoding="utf-8")
+    for constant in (
+        "ACROSS = 360",
+        "DOWN = 72",
+        "INSIDE = 16",
+        "MASK_OUT = 8",
+        "SHADOW_OUT = 20",
+        "MASK_SCALE = 3",
+        "SHADOW_SCALE = 2",
+    ):
+        assert constant in tool, constant
+    for name, corner, scale in (("papirkant.png", 24, 3), ("papirskygge.png", 36, 2)):
+        header = (STATIC_DIR / "img" / name).read_bytes()[16:24]
+        size = ((360 + 2 * corner) * scale, (72 + 2 * corner) * scale)
+        assert struct.unpack(">II", header) == size, name
 
 
 def test_page_has_the_green_paper_tile():
