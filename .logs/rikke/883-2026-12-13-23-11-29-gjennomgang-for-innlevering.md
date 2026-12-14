@@ -23,3 +23,25 @@ Rikke ba om en grundig gjennomgang før fristen, mens hun var borte i åtte time
 ### Åpne punkter
 - **Rikke:** fyll inn de faktaene du kan på «Praktisk informasjon» før innlevering (vielsen, kjøreruten, parkering, antrekk, turmål). Plassholderne i hakeparentes er det tydeligste som ser uferdig ut for sensor. Lista står i rapporten.
 - **Rikke:** «For de som ønsker å komme tidligere». Etter preposisjon er det strengt tatt «for dem som». Det er din ordlyd, så den er ikke endret.
+
+## 2026-12-14 kl. 07:53 — Rikke
+
+### Oppgave
+Rikke fortsatte gjennomgangen før innlevering. Hun ba om å få de praktiske plassholderne listet opp, bekreftet at konvolutten vises i SMS/Messenger, ønsket at «for de som» skulle rettes til «for dem som», og ønsket at tekstfeltet under meldingsbildet skulle få konvoluttens grønne farge.
+
+### Plan
+- Fortsette denne gjennomgangen og følge prosjektets `sesjonslogg`-skill.
+- Rette den godkjente språkendringen i visning, tester og planleggingsdokumenter.
+- Registrere den manuelle MT-157-bekreftelsen fra Rikke.
+- Avklare hva som kan styles i forhåndsvisningen; Messenger og iOS lager feltet under bildet selv.
+- Be Rikke fylle inn bare de praktiske faktaene hun kjenner.
+
+### Resultat
+- Endret «For de som ønsker å komme tidligere» og «For de som ønsker dette» til «For dem …» i gjestesiden, pop-up-testen, mockupen, testforventningene og tilhørende DESIGN, EXPERIENCE, PRD, epics, innholdsdokument og spec. Dette følger Rikkes beskjed «Endre så det er riktig».
+- Rikke bekreftet at konvolutten vises i SMS og Messenger. MT-157 og hennes valg av segl er lukket i issues; `docs/manual-test-plan.md` registrerer bestått 2026-12-14.
+- Undersøkte at feltet under bildet er meldingsappens kortgrensesnitt. Nettsiden setter bare Open Graph-bilde, tittel og beskrivelse; den kan ikke velge bakgrunnsfargen i feltet under bildet.
+- `git diff --check` er uten funn. Testpakken ble ikke kjørt i denne økten.
+
+### Åpne punkter
+- Rikke må sende de bekreftede opplysningene for «Praktisk informasjon» og stillingen i Volve; hun valgte å fylle inn alt hun vet, men sendte ikke verdiene ennå.
+- Avklare om Rikke ønsker et visuelt forsøk med en grønn tekststripe inne i selve Open Graph-bildet, siden appens eget felt ikke kan styles av nettstedet.
