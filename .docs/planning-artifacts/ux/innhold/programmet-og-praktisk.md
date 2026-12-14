@@ -14,13 +14,13 @@ Endelig tekst for sidene *Programmet* (FR-9) og *Praktisk informasjon* (FR-10), 
 
 Linja øverst (avgjort 2026-11-15): «Alt i programmet er frivillig. Bli med på det dere har lyst til.»
 
-### For de som ønsker å komme tidligere
+### For dem som ønsker å komme tidligere
 
 Et lite ark mellom linja øverst og fredag, lukket til gjesten åpner det (Rikke, 2026-12-09, runde fem):
 
 Torsdag 25. mai er en nasjonal helligdag. Vi vet at noen derfor tar seg fri fra jobb 26. mai og ønsker å komme tidligere til Hardanger. **Dette er ikke noe vi forventer.**
 
-For de som ønsker dette, kan vi hjelpe med å finne overnatting torsdag til fredag. Formiddagen fredag 26. mai tenker vi å gå en fjelltur, og alle som vil, er hjertelig velkommen til å bli med!
+For dem som ønsker dette, kan vi hjelpe med å finne overnatting torsdag til fredag. Formiddagen fredag 26. mai tenker vi å gå en fjelltur, og alle som vil, er hjertelig velkommen til å bli med!
 
 ### Fredag 26. mai
 
@@ -133,3 +133,4 @@ Rundt Hardingasete er det fjord, frukthager og fjell. Kommer dere tidlig, er det
 | 2026-11-20 | Utkast laget av Claude fra planleggingsdokumentene, med hullene markert. Prisene hentes fra innstillingene (FR-64) i stedet for å skrives inn i teksten, så programmet og svarskjemaet ikke kan vise ulike priser. |
 | 2026-11-29 | Rikke ba om at manglende tider og steder står synlig som `[tid]`-lignende plassholdere. Tidene som kun fantes i mockupen, ble derfor ikke behandlet som fakta. Hardingasetes bekreftede «fredag ettermiddag» og «søndag formiddag» beholdes. |
 | 2026-12-09 | Runde fem, del 1 ([spec](../../../implementation-artifacts/spec-runde-fem-innhold.md)): Rikkes tider i programmet, skrevet med punktum og tankestrek, og vielsen kl. 14.00. Fjellturen og rebusen er tatt ut av programmet, og fjellturen står i stedet i arket «For de som ønsker å komme tidligere». Lunsjen heter «Lunsj og cider utenfor kirka». Rikkes tider fra 2026-12-09 (hyttene klare kl. 12.00, tomme kl. 13.00) erstatter Hardingasetes perioder «fredag ettermiddag» og «søndag formiddag» fra 2026-11-29. Rikkes nye tekst om Hardingasete og hyttene (2026-12-09) erstatter den gamle, så setningen om romdeling fra brukertesten 2026-12-06 og «Prisen for hytta står i svarskjemaet» er tatt ut. |
+| 2026-12-14 | På Rikkes ønske er «de» rettet til «dem» etter preposisjonen i tittelen og teksten til arket om å komme tidligere. |

@@ -119,7 +119,7 @@ def test_the_days_step_opens_the_programme_in_a_pop_up(client, seeded):
     _assert_new_tab_hint(html, "info-programmet")
     dialog = _assert_dialog_frame(html, "info-programmet", "Programmet")
     text = page_text(dialog)
-    assert "For de som ønsker å komme tidligere" in text
+    assert "For dem som ønsker å komme tidligere" in text
     assert "Dette er ikke noe vi forventer." in text
     # The parts' headings are one level below the pop-up's h2.
     for day in ("Fredag", "Lørdag", "Søndag"):
