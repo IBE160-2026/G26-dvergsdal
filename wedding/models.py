@@ -210,7 +210,8 @@ class HouseholdAnswer(models.Model):
 
 
 class PersonAnswer(models.Model):
-    """One guest's sent answer (Story 2.6a, FR-13 to FR-17, FR-74, AD-4).
+    """One guest's sent answer (Story 2.6a, FR-13 to FR-16, FR-25 to FR-29,
+    FR-74, AD-4).
 
     The normalised answer as facts: coming, the days, the cabin and the paid
     meals. Someone not coming has every other field False. Round five 2b:

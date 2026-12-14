@@ -173,7 +173,7 @@ def check_consent_by(households: list[dict]) -> None:
 
 
 def seed_answer(household_seed: dict, ids: dict[str, int]) -> tuple[int, Answer]:
-    """FR-13 to FR-17, FR-25 to FR-29, FR-68, AD-2: the respondent's guest id and the
+    """FR-13 to FR-16, FR-25 to FR-29, FR-68, AD-2: the respondent's guest id and the
     `Answer` a seed household describes, with `ids` mapping guest keys to guest ids.
 
     `whole` is `whole_choice` of the coming guests' days: `WEEKEND` for Friday to

@@ -16,6 +16,8 @@ deferred:
   evidence: "Edge Case Hunter and Blind review; reload restores it today."
 ---
 
+> **Current data model:** This original implementation spec records the answer model when it included a hike field. Rikke removed that field in [round five, part 2b](spec-runde-fem-dager.md), and migration 0026 drops it; use the later spec and current models for the course version.
+
 <intent-contract>
 
 ## Intent

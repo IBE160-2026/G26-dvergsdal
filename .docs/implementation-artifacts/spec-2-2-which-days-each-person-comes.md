@@ -49,6 +49,8 @@ deferred:
     severity: low
 ---
 
+> **Current flow:** This original spec records the two-choice days step. Rikke replaced it with three choices, Thursday and per-person day groups shown at once in [round five, part 2b](spec-runde-fem-dager.md). That spec and the current acceptance criteria in `epics.md` define the shipped flow.
+
 <intent-contract>
 
 ## Intent

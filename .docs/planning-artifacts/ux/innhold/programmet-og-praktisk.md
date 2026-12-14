@@ -69,9 +69,10 @@ For dem som ønsker dette, kan vi hjelpe med å finne overnatting torsdag til fr
 ### Vielsen
 
 Lørdag 27. mai kl. 14.00
-Strandebarm kirke, Strandebarmsvegen 250, 5630 Strandebarm
+Strandebarm kirke
+Adresse: Strandebarmsvegen 250, 5630 Strandebarm
 
-Vielsen er omtrent 11 km og 15 minutter med bil fra Hardingasete. Har du ikke bil, hjelper vi deg gjerne med å ordne skyss med en annen gjest.
+Vielsen er omtrent 15 minutter med bil fra Hardingasete. Har du ikke bil, hjelper vi deg gjerne med å ordne skyss med en annen gjest.
 
 Vi drar til kirka kl. 13.15. Kom til Hardingasete i god tid før avreise. Resten av helgen står i programmet.
 

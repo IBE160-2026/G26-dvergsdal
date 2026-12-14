@@ -4,7 +4,7 @@
 
 ## Goal
 
-Let one person answer the invitation for their whole household on a phone, step by step, without help: who is coming, which days, overnight stay and meals with prices and a running total, allergies with per-person consent, and the Friday hike. The guest checks everything before sending, gets a receipt in Rikke's words with how to pay now or later, and later sees the household's status on the invitation. An interrupted answer is kept on the guest's own phone and offered back. The epic is part of the T1 usability-test build, and its saved answers are what the couple's numbers in Epic 3 count.
+Let one person answer the invitation for their whole household on a phone, step by step, without help: who is coming, which days, overnight stay and meals with prices and a running total, and allergies with per-person consent. The guest checks everything before sending, gets a receipt in Rikke's words with how to pay now or later, and later sees the household's status on the invitation. An interrupted answer is kept on the guest's own phone and offered back. The hike is described only in the programme's early-arrival sheet, not asked in the RSVP form. The epic is part of the T1 usability-test build, and its saved answers are what the couple's numbers in Epic 3 count.
 
 ## Stories
 
@@ -12,7 +12,7 @@ Let one person answer the invitation for their whole household on a phone, step 
 - Story 2.2: Which days each person comes
 - Story 2.3: Overnight stay, meals and the running total
 - Story 2.4: Allergies and consent
-- Story 2.5: The Friday hike and the check page
+- Story 2.5: The check page
 - Story 2.6a: Send the answer
 - Story 2.6b: Allergies are stored only with consent
 - Story 2.6c: A send that fails or repeats is safe
@@ -24,7 +24,7 @@ Let one person answer the invitation for their whole household on a phone, step 
 ## Requirements & Constraints
 
 - **Respondent:** the form says «Jeg er <name>», preset to the link's owner; in a household of more than one, «Bytt» picks another member, and that person is recorded as the sender. Switching never changes answers already filled in.
-- **Steps:** one task per step, each with its own address, a visible «Tilbake», and a progress line «Steg n av m: <name>». Order: who is coming → whole weekend or days per person → overnight → meals → allergies and consent → Friday hike (only if someone comes Friday) → check page. Before step 1 is answered, m counts every step as if everyone comes all weekend; afterwards it follows the answers, and moving forward or back never changes it.
+- **Steps:** one task per step, each with its own address, a visible «Tilbake», and a progress line «Steg n av m: <name>». Order: who is coming → choose whole weekend, Thursday–Sunday, or days per person → overnight → meals → allergies and consent → check page. Before step 1 is answered, m counts every step as if everyone comes all weekend; afterwards it follows the answers, and moving forward or back never changes it. The hike is informational only.
 - **Choices:** attendance starts with nothing selected. A person's days must follow each other (no Friday + Sunday without Saturday). Overnight needs two or more days in a row; a cabin is booked and paid for the whole weekend. Paid meals are Friday dinner, Saturday breakfast (only if present Friday and Saturday) and Sunday breakfast; Saturday lunch and dinner are not asked. Contradictions are blocked with an explanation. When a person stops coming or a day is removed, their later choices are removed and never count.
 - **Errors:** server-validated; a failed step redirects to its own address with `?feil=1` (POST-redirect-GET, so Back never asks to resubmit), the valid choices kept in the draft, the error next to the field («Feil: …»), and a focused error summary at the top linking to each field; the page title starts with «Feil: ». A step that fails the CSRF check is shown again with status 403, the posted choices kept and a focused error notice.
 - **Money:** prices shown before choosing, with a short note on why guests pay; the household total is visible along the way, identical on check page and receipt, always computed from answers and current prices, whole kroner.
