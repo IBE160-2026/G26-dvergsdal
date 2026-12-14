@@ -75,6 +75,12 @@ Use plain text placeholders such as `[tid]`, `[adresse]`, `[rute]`, `[buss]`, `[
 - `uv run ruff check .` and `uv run djlint --check .` -- repository checks pass.
 - `uv run ruff format --check tests/conftest.py tests/test_info_pages.py tests/test_practical_and_story_pages.py tests/test_programme_page.py tests/test_privacy_page.py` -- changed Python files are formatted.
 
+## Follow-up · 2026-12-14
+
+Rikke supplied the previously missing practical details: Strandebarm kirke is at Strandebarmsvegen 250, 5630 Strandebarm; it is about 11 km / 15 minutes by car from Hardingasete; guests leave for the church at 13.15, and the couple can arrange lifts with other guests. Hardingasete's guest address is Tangavegen 131, 5620 Tørvikbygd; the drive from Bergen is about 1 hour 40 minutes and bus takes about 3 hours. Guest parking is free with EV charging. Saturday dress is smart wedding clothes. Rikke asked guests to contact the couple for a hike suggestion. Her job title remains open on purpose.
+
+The page and content source now use those facts, the map link opens Google Maps directions to the exact venue address, and the placeholder guard no longer allows placeholders on Praktisk. The manual phone check MT-158 remains to be run after the updated page is deployed. Tests and deployment checks will run in the PR; none were run locally in this session.
+
 **Manual checks:** Edge confirms no horizontal scroll at 360×560 and 320×568, plus the map destination and privacy disclosure. The browser viewport tool enforces a 240px CSS minimum, so the 180px check remains open and is recorded in MT-119.
 
 ## Review 2026-11-29

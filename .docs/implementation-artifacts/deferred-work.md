@@ -75,11 +75,13 @@ Use the linked story for implementation and verification. The original entries b
   summary: Story 7.4: add «Åpne veibeskrivelse i kart» to «Hvordan komme seg dit» on Praktisk informasjon once the real address exists. Choose the map service first, give the link `rel="noreferrer"` (AD-15), and say on the privacy page (Story 7.1) that the link leaves the site for that service.
   evidence: medium. The approved mockup has the button, but there is no address yet and no map service decided, so Story 1.6 leaves it out (DESIGN.md › Info pages and EXPERIENCE.md › Info sheet carry the dated note).
   triage (2026-11-29, DW-11): Routed for when the address is confirmed · P2. [Story 7.4](spec-7-4-programme-and-practical-information.md).
+  status (2026-12-14): done. Rikke supplied the Hardingasete address; the link opens Google Maps directions to Tangavegen 131, 5620 Tørvikbygd, with `rel="noreferrer"`. MT-158 checks it on her phone after deployment.
 
 - <a id="dw-12"></a>source_spec: `.docs/implementation-artifacts/spec-1-7-the-programme-page.md`
   summary: Story 7.4: the programme's placeholder times are plain («10:00», as approved in the mockup), not bracketed, so the «[…]» placeholder test does not catch them. Replace them, and the rest of the programme text, from the content draft `ux/innhold/programmet-og-praktisk.md`, and decide du/dere for the lines that say «dere» (the voluntary line and «Meld dere på»), since a one-person household reads the same text today. The ceremony time stands both on Praktisk informasjon («Lørdag 27. mai kl. [14:00]», `guests/templates/guests/practical.html`) and in the programme («14:00 Vielsen»), with nothing tying them, so update both pages together.
   evidence: medium. Story 1.7 keeps the mockup's times and text on purpose (AD-17, the real text belongs to 7.4); `tests/test_programme_page.py` compares the page with the mockup, so it will fail when 7.4 changes the text and must be updated with it.
   triage (2026-11-29, DW-12): Routed for before hand-in and when facts are confirmed · P2. [Story 7.4](spec-7-4-programme-and-practical-information.md).
+  status (2026-12-14): done for the ceremony and travel facts Rikke supplied. Remaining Hardingasete schedule facts are outside the course submission and are not shown as invented times.
 
 - source_spec: `.docs/implementation-artifacts/spec-1-7-the-programme-page.md`
   summary: Story 2.3: when the RSVP form picks a kroner display (thousands with a space, for example «1 450 kr»), use the same display for the programme's meal prices in «Godt å vite», which today print the plain int («340 kr.»).
@@ -232,7 +234,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   summary: Story 7.4: the placeholder test (a guest page with a square-bracket placeholder fails) must allow «[stilling]» in Vår historie (`guests/templates/guests/our_story.html`). Rikke's job title is not decided before the course submission, so the placeholder stays on purpose through submission. Allow exactly that one string on that one page, and fill it in, and remove the exception, once the title is decided.
   evidence: high. Rikke, 2026-11-23: «[Stilling] skal stå slik den er siden det ikke er bestemt enda. Blir ikke bestemt før innlevering.»
   triage (2026-11-29, DW-37): Routed for before hand-in · P2. [Story 7.4](spec-7-4-programme-and-practical-information.md).
-  status (2026-12-04): done in [a follow-up](spec-7-4-placeholder-guard-and-4-4-first-member.md): `tests/test_guest_page_placeholders.py` opens every guest address for every guest (open and after the deadline, plus a 404 under a code), and reads every guest template's source outside comments, so states only a draft cookie or a POST shows are covered too. Only Vår historie («[stilling]», kept by Rikke's decision), Program and Praktisk may have placeholders, and exactly the approved ones (listed in the PRD changelog, 2026-12-04): a filled-in fact fails the test until its exception is removed. «[?]», «[…]» and «[...]» are caught too. The content itself (DW-39) still needs Rikke.
+  status (2026-12-04, updated 2026-12-14): done in [a follow-up](spec-7-4-placeholder-guard-and-4-4-first-member.md): `tests/test_guest_page_placeholders.py` opens every guest address for every guest (open and after the deadline, plus a 404 under a code), and reads every guest template's source outside comments, so states only a draft cookie or a POST shows are covered too. Rikke has now supplied the practical facts; `APPROVED` allows no placeholders on Praktisk. Only Vår historie («[stilling]», intentionally retained at her request) remains. «[?]», «[…]» and «[...]» are caught too.
 
 ## From Story 2.2 (2026-11-23)
 
@@ -542,6 +544,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   summary: The final programme and practical copy still await confirmed schedule, travel and address details in `programmet-og-praktisk.md`.
   evidence: The source is marked draft and leaves ceremony time, venue street address and transport unanswered. The fallback for unconfirmed times begins on 10 December 2026.
   triage (2026-11-29, DW-88): Routed for when content is confirmed · P2. [Story 7.4](spec-7-4-programme-and-practical-information.md).
+  status (2026-12-14): done for the confirmed practical facts. `[stilling]` in Vår historie is intentionally still open; Rikke asked that it stay blank.
 
 - source_spec: `.docs/implementation-artifacts/spec-7-2-confirm-withdrawal-dialog.md`
   summary: The withdrawal dialog's approved wording «Kjøkkenet får ikke vite om dem» contradicts the privacy page («Har kjøkkenet allerede fått dem, ber vi kjøkkenet om å slette dem også») once allergy data has gone to Hardingasete; Rikke should choose one wording before any handoff.
@@ -849,4 +852,5 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 - source_spec: `.docs/implementation-artifacts/review-site-2026-12-13.md`
   summary: The placeholders on «Praktisk informasjon» ([adresse], [rute], [antrekk], [turmål] and more) and [stilling] in «Vår historie» are still on the page at submission.
   evidence: only Rikke has the facts; the review lists every placeholder. Story 7.4's open content item in `issues.md`.
+  status (2026-12-14): done for Praktisk information. Confirmed details are in the Story 7.4 follow-up and content source. `[stilling]` remains intentionally in Vår historie by Rikke's choice.
 

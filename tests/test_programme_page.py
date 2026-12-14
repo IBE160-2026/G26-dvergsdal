@@ -83,11 +83,11 @@ TIME = re.compile(rf"(Fra )?\d\d\.\d\d({DASH}\d\d\.\d\d)?|Etter vielsen")
 SEED_PRICES = {"fredag": 340, "lordag": 260, "sondag": 260}
 JUMP_DOT = '<span class="jump-links__dot" aria-hidden="true">·</span>'
 VOLUNTARY = "Alt i programmet er frivillig. Bli med på det dere har lyst til."
-EARLY_SUMMARY = "For de som ønsker å komme tidligere"
+EARLY_SUMMARY = "For dem som ønsker å komme tidligere"
 EARLY_TEXT = [
     "Torsdag 25. mai er en nasjonal helligdag. Vi vet at noen derfor tar seg fri fra jobb "
     "26. mai og ønsker å komme tidligere til Hardanger. Dette er ikke noe vi forventer.",
-    "For de som ønsker dette, kan vi hjelpe med å finne overnatting torsdag til fredag. "
+    "For dem som ønsker dette, kan vi hjelpe med å finne overnatting torsdag til fredag. "
     "Formiddagen fredag 26. mai tenker vi å gå en fjelltur, og alle som vil, er hjertelig "
     "velkommen til å bli med!",
 ]

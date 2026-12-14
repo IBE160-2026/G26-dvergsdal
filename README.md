@@ -14,7 +14,7 @@ Repoet inneholder applikasjonen og dokumentasjonen av utvikling, testing og kval
 
 *Skjermbildene er tatt med testdataene (oppdiktede gjester), på mobil (390 px) og PC (1280 px).*
 
-> **Status (13. desember 2026):** Alle de åtte epicene i [planen](.docs/planning-artifacts/epics.md) er bygd, og siden kjører på Vercel med en PostgreSQL-database hos Neon (se [Publisere på Vercel og Neon](#publisere-på-vercel-og-neon)). Adressen står ikke her, fordi invitasjonen er privat og bare åpnes med gjestenes personlige lenker. Sensor kan kjøre appen lokalt med testdata, eller prøve [demoen](#demo-på-nett), som er en egen kopi med bare oppdiktede gjester.
+> **Status (14. desember 2026):** Alle de åtte epicene i [planen](.docs/planning-artifacts/epics.md) er bygd, og siden kjører på Vercel med en PostgreSQL-database hos Neon (se [Publisere på Vercel og Neon](#publisere-på-vercel-og-neon)). Adressen står ikke her, fordi invitasjonen er privat og bare åpnes med gjestenes personlige lenker. Sensor kan kjøre appen lokalt med testdata, eller prøve [demoen](#demo-på-nett), som er en egen kopi med bare oppdiktede gjester.
 >
 > - **Gjestene** åpner invitasjonen fra en konvolutt ved første besøk, kan svare, endre svaret fram til fristen, melde fra om betaling, lese personvernsiden og trekke tilbake samtykke.
 > - **Brudeparet** kan følge med på svar, allergier, betalinger og oppfølging. Paret kan også redigere husstander og innstillinger. Hjelperne kan se alt, men ikke endre noe.
@@ -22,7 +22,7 @@ Repoet inneholder applikasjonen og dokumentasjonen av utvikling, testing og kval
 >
 > Dette gjenstår:
 >
-> - Fakta om vielsen, adressen, transporten, antrekket og turmålene på «Praktisk informasjon» mangler, og Rikkes stilling i «Vår historie». Til de er bekreftet, står plassholdere i hakeparentes («[…]»).
+> - Praktiske opplysninger om vielsen, adressene, transporten, parkeringen og antrekket er fylt inn etter Rikkes bekreftelse 14. desember. Gjestene kan kontakte paret for turforslag. Rikkes stillingstittel står med vilje åpen i «Vår historie» til hun har bestemt den.
 > - Prisen per gjest for hytta bestemmes når 2028-prisene fra Hardingasete kommer i slutten av 2027.
 > - Sikkerhetskopiering av databasen hos Neon er ikke løst (se [Publisere på Vercel og Neon](#publisere-på-vercel-og-neon)).
 >
