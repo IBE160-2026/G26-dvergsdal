@@ -54,10 +54,25 @@ Rikke fortsatte gjennomgangen før innlevering. Hun ba om å få de praktiske pl
 ### Oppgave
 Rikke ba om å fjerne avstandsangivelsen i kilometer ved vielsen, skrive at den er i Strandebarm kirke og sette «Adresse» foran gateadressen. Ordrett: «struk 11km fra vielsen. og skriv at den er i strandebarm kirke. og før adressen skriv "adresse"».
 
+### Plan
+- Lese sensorveiledningen og sammenholde den aktive PRD-en med brief, epics, stories, implementasjon, tester, manuell testplan, README og arkitekturvedtak.
+- Rette avvik i gjeldende krav og gjøre eldre, supersederte storykrav tydelig historiske.
+- Dokumentere krav-for-krav-funn, NFR-status og det som fortsatt må testes manuelt; kjøre statiske kontroller for endrede filer.
+- Følge prosjektets `sesjonslogg`-skill og speile åpne brukeroppgaver i `issues.md`.
+
 ### Resultat
 - Vielsesfeltet sier nå «Strandebarm kirke» og «Adresse: Strandebarmsvegen 250, 5630 Strandebarm». Fjernet 11 km; beholdt kjøretiden på omtrent 15 minutter.
 - Oppdatert testsjekk, MT-158 og Story 7.4-spesifikasjonen så de følger den nye ordlyden.
 - Ikke kjørt tester lokalt. MT-158 på Rikkes telefon må gjentas etter deploy.
+- På Rikkes oppfølging «kontroller også at alt stemmer med PRD fila. det er et viktig kriterie i faget. Gjør en grundig jobb» ble PRD-en kontrollert mot stories, implementasjon, tester, README, arkitektur og kursdemo. Rettet konkrete uoverensstemmelser i D15, konvoluttforhåndsvisning, bryllupssted, FR-10, fjernet FR-17 fra T1-lista, dagens RSVP-/turflyt, samtykketekst, Epic 2-kontrakter, produktbrief og aktive kodekommentarer. Historiske storyversjoner er merket som supersedert.
+- La til [PRD-tilpasningsrapporten](../../.docs/implementation-artifacts/review-prd-alignment-2026-12-14.md), med sporbarhet for FR-1–FR-78 og vurdering av NFR-1–NFR-9. Ingen gjenværende uoverensstemmelse i kravsporet for kursversjonen ble funnet etter retting. Rapporten presiserer at dette er dokument-/kodekryssjekk, ikke ny full funksjonstest.
+- Oppdaterte sprintstatusdatoen og briefens endringslogg. Fjernet utdaterte FR-17-henvisninger fra aktive kode-/testkommentarer.
+- Lukket tre gamle `issues.md`-punkter som feilaktig fortsatt sa at Story 7.4 manglet programtider, adresse og transport. Uavklarte driftsopplysninger fra Hardingasete er fortsatt ført som et separat 2028-punkt.
+- Samlet PRD- og sporingsrettelsene i commit `bbfb6b9`.
+- Statiske kontroller bestod: Ruff, Ruff format, djLint og `git diff --check`. Ingen tester ble kjørt i denne dokumentasjons-/kommentarøkten. PR #166s CI var grønn på SQLite og PostgreSQL.
+- Åpne QA-punkter er beholdt i `issues.md`: MT-158 etter deploy, måling av RSVP under 10 minutter med en eldre gjest (SM-3/NFR-6), skjermleser/tvingede farger, mobilkontroller og mobil hastighetskontroll. «[stilling]» står fortsatt med vilje etter Rikkes ønske.
 
 ### Åpne punkter
 - Rikke må gjenta MT-158 på telefonen etter at denne rettelsen er deployet.
+- Rikke bør få en eldre gjest til å fullføre hele RSVP-en alene og måle SM-3/NFR-6-målet på under 10 minutter; familietesten dokumenterer ikke dette.
+- Skjermleser/tvingede farger, rullehint på telefon, siste kontroll av Evas demo-RSVP og ny hastighetsfølelse på telefon står fortsatt åpne i `issues.md`.
