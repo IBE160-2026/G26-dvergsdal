@@ -63,16 +63,16 @@ Rikke ba om å fjerne avstandsangivelsen i kilometer ved vielsen, skrive at den 
 ### Resultat
 - Vielsesfeltet sier nå «Strandebarm kirke» og «Adresse: Strandebarmsvegen 250, 5630 Strandebarm». Fjernet 11 km; beholdt kjøretiden på omtrent 15 minutter.
 - Oppdatert testsjekk, MT-158 og Story 7.4-spesifikasjonen så de følger den nye ordlyden.
-- Ikke kjørt tester lokalt. MT-158 på Rikkes telefon må gjentas etter deploy.
+- Ingen tester ble kjørt lokalt i denne dokumentasjonsøkten; MT-158 ble senere bekreftet bestått på Rikkes telefon.
 - På Rikkes oppfølging «kontroller også at alt stemmer med PRD fila. det er et viktig kriterie i faget. Gjør en grundig jobb» ble PRD-en kontrollert mot stories, implementasjon, tester, README, arkitektur og kursdemo. Rettet konkrete uoverensstemmelser i D15, konvoluttforhåndsvisning, bryllupssted, FR-10, fjernet FR-17 fra T1-lista, dagens RSVP-/turflyt, samtykketekst, Epic 2-kontrakter, produktbrief og aktive kodekommentarer. Historiske storyversjoner er merket som supersedert.
 - La til [PRD-tilpasningsrapporten](../../.docs/implementation-artifacts/review-prd-alignment-2026-12-14.md), med sporbarhet for FR-1–FR-78 og vurdering av NFR-1–NFR-9. Ingen gjenværende uoverensstemmelse i kravsporet for kursversjonen ble funnet etter retting. Rapporten presiserer at dette er dokument-/kodekryssjekk, ikke ny full funksjonstest.
 - Oppdaterte sprintstatusdatoen og briefens endringslogg. Fjernet utdaterte FR-17-henvisninger fra aktive kode-/testkommentarer.
 - Lukket tre gamle `issues.md`-punkter som feilaktig fortsatt sa at Story 7.4 manglet programtider, adresse og transport. Uavklarte driftsopplysninger fra Hardingasete er fortsatt ført som et separat 2028-punkt.
 - Rikke bekreftet at telefonkontrollen MT-158 og eldre-gjestetesten er «good». Begge er registrert i `docs/manual-test-plan.md` og lukket i `issues.md`. Nøyaktig varighet for SM-3 ble ikke oppgitt, så rapporten later ikke som den inneholder et målt minuttall.
-- Forklarte at «hastighetskontroll på telefonen» bare betyr å si om forsiden kjennes raskere etter bildeoptimaliseringen; dette er fortsatt et eget åpent punkt fordi Rikkes bekreftelse ikke spesifikt sa om farten kjennes bedre.
+- Rikke bekreftet også at hastigheten er bedre på telefonen («hastigheten er bedre ja»). Registrert som MT-159 i testplanen og lukket i `issues.md`; dette er en subjektiv opplevelse, adskilt fra 2,6 s LCP-målingen.
 - Samlet PRD- og sporingsrettelsene i commit `bbfb6b9`.
 - Statiske kontroller bestod: Ruff, Ruff format, djLint og `git diff --check`. Ingen tester ble kjørt i denne dokumentasjons-/kommentarøkten. PR #166s CI var grønn på SQLite og PostgreSQL.
-- Åpne QA-punkter er beholdt i `issues.md`: skjermleser/tvingede farger, rullehint på telefon, siste kontroll av Evas demo-RSVP og mobilens hastighetsfølelse. «[stilling]» står fortsatt med vilje etter Rikkes ønske.
+- Åpne QA-punkter er beholdt i `issues.md`: skjermleser/tvingede farger, rullehint på telefon og siste kontroll av Evas demo-RSVP. «[stilling]» står fortsatt med vilje etter Rikkes ønske.
 
 ### Åpne punkter
-- Skjermleser/tvingede farger, rullehint på telefon, siste kontroll av Evas demo-RSVP og om forsiden kjennes raskere etter bildeoptimaliseringen står fortsatt åpne i `issues.md`.
+- Skjermleser/tvingede farger, rullehint på telefon og siste kontroll av Evas demo-RSVP står fortsatt åpne i `issues.md`.
