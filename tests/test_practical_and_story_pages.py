@@ -252,8 +252,9 @@ def test_practical_details_map_link_and_one_person_copy(
     assert "Godt å vite" not in main
     text = page_text(main)
     for detail in (
-        "Strandebarmsvegen 250, 5630 Strandebarm",
-        "11 km og 15 minutter med bil",
+        "Strandebarm kirke",
+        "Adresse: Strandebarmsvegen 250, 5630 Strandebarm",
+        "15 minutter med bil fra Hardingasete",
         "Vi drar til kirka kl. 13.15",
         "Tangavegen 131, 5620 Tørvikbygd",
         "1 time og 40 minutter med bil",
@@ -264,6 +265,7 @@ def test_practical_details_map_link_and_one_person_copy(
         "Ta kontakt med oss for forslag til turmål",
     ):
         assert detail in text
+    assert "11 km" not in text
     with django_assert_num_queries(4):
         one = client.get(f"/{SYNNE}/praktisk/").content.decode()
     assert page_text(main_html(one)) == page_text(main)
