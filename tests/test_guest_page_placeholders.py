@@ -45,22 +45,11 @@ GUEST_PATHS = (
     "svar/betal/",
 )
 
-# The approved placeholders, also listed in the PRD changelog (2026-12-04). Round
-# five (2026-12-09) filled in the programme's times and the wedding's time.
+# The remaining approved placeholder, also listed in the PRD changelog. Rikke's
+# 2026-12-14 confirmation filled the practical details; her Volve title stays open.
 APPROVED = {
     "historie/": {"[stilling]"},
-    "praktisk/": {
-        "[adresse]",
-        "[antall minutter]",
-        "[antall timer]",
-        "[antrekk]",
-        "[kollektivtransport og eventuell skyss]",
-        "[parkeringsinformasjon]",
-        "[rute]",
-        "[transport til og fra kirka]",
-        "[turmål]",
-        "[veibeskrivelse]",
-    },
+    "praktisk/": set(),
 }
 
 # The 404 page under a valid code, the privacy page's way back to a step, and

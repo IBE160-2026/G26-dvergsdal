@@ -2,7 +2,7 @@
 
 Endelig tekst for sidene *Programmet* (FR-9) og *Praktisk informasjon* (FR-10), skrevet av Rikke og Valdemar før story 7.4 ([epics.md](../../epics.md), story 7.4). Story 7.4 bytter plassholderne i [info-program.html](../../ux-designs/ux-aill-handle-it-2026-11-10/mockups/info-program.html) og [info-praktisk.html](../../ux-designs/ux-aill-handle-it-2026-11-10/mockups/info-praktisk.html) med teksten her. Formen, rekkefølgen og overskriftene er godkjent i EXPERIENCE.md og endres ikke her.
 
-**Status:** utkast tatt i bruk i Story 7.4 (2026-11-29). Synlige plassholdere som `[tid]` står der opplysninger fortsatt mangler; ingenting er gjettet. Bruk teksten som kilde når Rikke og Valdemar bekrefter nye detaljer.
+**Status:** utkast tatt i bruk i Story 7.4 (2026-11-29), med bekreftede praktiske opplysninger lagt til 2026-12-14. «Vår historie» beholder `[stilling]` til Rikke velger å fylle inn jobbtittelen. Ingenting er gjettet.
 
 ## Slik brukes dokumentet
 
@@ -69,11 +69,11 @@ For dem som ønsker dette, kan vi hjelpe med å finne overnatting torsdag til fr
 ### Vielsen
 
 Lørdag 27. mai kl. 14.00
-Strandebarm kirke, [adresse]
+Strandebarm kirke, Strandebarmsvegen 250, 5630 Strandebarm
 
-Vi gifter oss i Strandebarm kirke, [antall minutter] fra tunet. [transport til og fra kirka]
+Vielsen er omtrent 11 km og 15 minutter med bil fra Hardingasete. Har du ikke bil, hjelper vi deg gjerne med å ordne skyss med en annen gjest.
 
-Kom gjerne [antall minutter] før. Resten av helgen står i programmet.
+Vi drar til kirka kl. 13.15. Kom til Hardingasete i god tid før avreise. Resten av helgen står i programmet.
 
 ### Hardingasete og hyttene
 
@@ -91,13 +91,11 @@ For mer informasjon om Hardingasete, se deres [nettside](https://www.hardingaset
 
 ### Hvordan komme seg dit
 
-Adresse: Hardingasete, [adresse]
+Adresse: Hardingasete, Tangavegen 131, 5620 Tørvikbygd
 
-Fra Bergen tar det rundt [antall timer] med bil. Kjør [rute], og ta av ved [veibeskrivelse].
+Fra Bergen tar det rundt 1 time og 40 minutter med bil. Bruk Google Maps for veibeskrivelse. Buss fra Bergen tar rundt 3 timer.
 
-[Uten bil: kollektivtransport og eventuell skyss]
-
-Parkering: [parkeringsinformasjon]
+Parkering er gratis for Hardingasetes gjester, rett utenfor området. Det er også elbillading.
 
 Lenken «Åpne veibeskrivelse i kart» bruker adressen over.
 
@@ -111,7 +109,7 @@ Vi ønsker at dere legger bort mobilen under vielsen og middagen, så vi er til 
 
 ### Antrekk
 
-Lørdag: [antrekk]. Ta med noe varmt til kvelden.
+Lørdag: Pent antrekk (bryllupsklær). Ta med noe varmt til kvelden.
 Fredag og søndag: det dere trives i.
 
 ### Ta med
@@ -124,7 +122,7 @@ Fredag og søndag: det dere trives i.
 
 ### Området rundt
 
-Rundt Hardingasete er det fjord, frukthager og fjell. Kommer dere tidlig, er det fine turer i nærheten, blant annet [turmål].
+Rundt Hardingasete er det fjord, frukthager og fjell. Kommer dere tidlig, er det fine turer i nærheten. Ta kontakt med oss for forslag til turmål.
 
 ## Endringslogg
 
@@ -134,3 +132,4 @@ Rundt Hardingasete er det fjord, frukthager og fjell. Kommer dere tidlig, er det
 | 2026-11-29 | Rikke ba om at manglende tider og steder står synlig som `[tid]`-lignende plassholdere. Tidene som kun fantes i mockupen, ble derfor ikke behandlet som fakta. Hardingasetes bekreftede «fredag ettermiddag» og «søndag formiddag» beholdes. |
 | 2026-12-09 | Runde fem, del 1 ([spec](../../../implementation-artifacts/spec-runde-fem-innhold.md)): Rikkes tider i programmet, skrevet med punktum og tankestrek, og vielsen kl. 14.00. Fjellturen og rebusen er tatt ut av programmet, og fjellturen står i stedet i arket «For de som ønsker å komme tidligere». Lunsjen heter «Lunsj og cider utenfor kirka». Rikkes tider fra 2026-12-09 (hyttene klare kl. 12.00, tomme kl. 13.00) erstatter Hardingasetes perioder «fredag ettermiddag» og «søndag formiddag» fra 2026-11-29. Rikkes nye tekst om Hardingasete og hyttene (2026-12-09) erstatter den gamle, så setningen om romdeling fra brukertesten 2026-12-06 og «Prisen for hytta står i svarskjemaet» er tatt ut. |
 | 2026-12-14 | På Rikkes ønske er «de» rettet til «dem» etter preposisjonen i tittelen og teksten til arket om å komme tidligere. |
+| 2026-12-14 | Rikke bekreftet adressene, kjøretid og avstand til kirka, transport, skyss, parkering med elbillading og antrekk. Praktisk informasjon er oppdatert, Google Maps-lenken bruker besøksadressen, og hun ønsker at gjestene tar kontakt for turforslag. `[stilling]` står fortsatt åpen etter Rikkes ønske. |

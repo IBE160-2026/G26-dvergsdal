@@ -235,33 +235,42 @@ def test_practical_images_are_framed_with_alt_size_and_loading(practical):
             assert image.get("loading") == expected, (part_id, image["src"])
 
 
-def test_practical_map_link_and_one_person_copy(client, practical, django_assert_num_queries):
-    """Story 7.4: map search is venue-only; no «Godt å vite» or guest-code leak."""
+def test_practical_details_map_link_and_one_person_copy(client, practical, django_assert_num_queries):
+    """Story 7.4: confirmed venue facts, map directions, and no guest-code leak."""
     main = main_html(practical)
     map_link = re.search(r"<a\b[^>]*>Åpne veibeskrivelse i kart</a>", main)
     assert map_link
     attrs = tag_attrs(map_link.group(0).split(">", 1)[0] + ">")
     assert attrs["class"] == "button button--secondary"
     assert attrs["rel"] == "noreferrer"
-    assert "google.com/maps/search/" in attrs["href"]
-    assert "Hardingasete" in attrs["href"]
+    assert "google.com/maps/dir/" in attrs["href"]
+    assert "Tangavegen+131" in attrs["href"]
+    assert "5620+T%C3%B8rvikbygd" in attrs["href"]
     assert CODE not in attrs["href"]
     assert "Godt å vite" not in main
+    text = page_text(main)
+    for detail in (
+        "Strandebarmsvegen 250, 5630 Strandebarm",
+        "11 km og 15 minutter med bil",
+        "Vi drar til kirka kl. 13.15",
+        "Tangavegen 131, 5620 Tørvikbygd",
+        "1 time og 40 minutter med bil",
+        "Buss fra Bergen tar rundt 3 timer",
+        "gratis for Hardingasetes gjester",
+        "elbillading",
+        "Pent antrekk (bryllupsklær)",
+        "Ta kontakt med oss for forslag til turmål",
+    ):
+        assert detail in text
     with django_assert_num_queries(4):
         one = client.get(f"/{SYNNE}/praktisk/").content.decode()
     assert page_text(main_html(one)) == page_text(main)
 
 
-def test_unknown_practical_facts_are_visible_placeholders(practical):
-    """The user-approved exception permits only clear, unconfirmed tokens."""
+def test_practical_has_no_placeholders_after_facts_are_confirmed(practical):
+    """Rikke supplied the practical facts on 2026-12-14; no tokens remain."""
     text = page_text(main_html(practical))
-    for placeholder in (
-        "[adresse]",
-        "[antall minutter]",
-        "[transport til og fra kirka]",
-        "[turmål]",
-    ):
-        assert placeholder in text
+    assert "[" not in text
     assert "[?" not in text
 
 
