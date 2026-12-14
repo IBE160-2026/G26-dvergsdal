@@ -76,3 +76,26 @@ Rikke ba om å fjerne avstandsangivelsen i kilometer ved vielsen, skrive at den 
 
 ### Åpne punkter
 - Skjermleser/tvingede farger, rullehint på telefon og siste kontroll av Evas demo-RSVP står fortsatt åpne i `issues.md`.
+
+## 2026-12-14 kl. 19:42 — Rikke
+
+### Oppgave
+Rikke oppga stillingstittelen «Bussiness Development Manager», ba om å pushe klart arbeid, ba om Evas lenke og konkrete teststeg, og minnet om å starte en ny 30-dagers svarfrist for sensoren. Ordrett: «Stilling: Bussiness Development Manager. Bare å pushe det arbdeidet somer klart til å pushes. Gi meg Evas lenke og si akkurta hva jeg skal gjøre. Du glemte å nevne det å starte en ny 30 dagers for sensor. Viktig at du ikke overser ting».
+
+### Plan
+- Fylle inn tittelen i gjestesiden og dens godkjente innholdskilder, og fjerne den nå overflødige plassholderunntaksregelen.
+- Oppdatere README og manuell testplan for sensordemoens ferske 30-dagersfrist og Eva-kontrollen.
+- Verifisere riktig demo-prosjekt og tilgjengelig databaseforbindelse før eventuell reset; aldri bruke produksjonsdatabasen.
+- Følge repoets `sesjonslogg`-skill, kjøre statiske kontroller og pushe på en egen gren etter loggcommit.
+
+### Resultat
+- «Vår historie» sier nå «Business Development Manager i Volve». Brukerens melding stavet «Bussiness»; den åpenbare skrivefeilen er normalisert. Oppdatert mockup, EXPERIENCE, innholdskilde, PRD, statusdokumenter, README og testplan; fjernet den godkjente `[stilling]`-unntaksregelen.
+- README viser Eva-lenken og sier nå at sensordemoen resettes med `seed_testdata`, som gir 30 dagers åpen svarfrist. MT-160 beskriver den manuelle kontrollen av du-formen uten å sende et nytt svar.
+- Statisk kvalitetskontroll bestod: Ruff, Ruff format, djLint og `git diff --check`. Testpakken ble ikke kjørt lokalt.
+- Vercel CLI viste at dette er prosjektet `g26-dvergsdal-demo`, men skjulte `DATABASE_URL` som `[SENSITIVE]`. Ingen databasekommando ble kjørt. Rikke ble bedt om å legge den direkte Neon-adressen (uten `-pooler`) i den Git-ignorerte `.env.demo.local`, eller å kjøre resetten selv etter README.
+- Endringene er i commit `349bde8` på `codex/innlevering-klargjoring`; pushes etter denne loggcommiten.
+
+### Åpne punkter
+- Tilbakestill sensordemoen mot direkte Neon-adresse og kontroller at svarfristen er 30 dager fram.
+- Rikke kjører MT-160 på Eva etter reset: åpne Dager og Overnatting, bekreft du-form, og ikke send svaret.
+- MT-137 (skjermleser/tvungne farger) og MT-138 (rullehint i iPhone/Safari) står fortsatt åpne i `issues.md`.
