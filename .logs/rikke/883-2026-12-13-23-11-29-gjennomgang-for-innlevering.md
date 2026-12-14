@@ -42,7 +42,8 @@ Rikke fortsatte gjennomgangen før innlevering. Hun ba om å få de praktiske pl
 - Fylt inn Rikkes bekreftede adresser, kjøreavstand og -tid til kirka, avreise 13.15, skysshjelp, reise fra Bergen med bil og buss, parkering med elbillading, pent bryllupsantrekk og kontakt for turforslag. «Vår historie» beholder `[stilling]` som Rikke ba om.
 - Oppdatert Google Maps til veibeskrivelse mot Tangavegen 131, fjernet alle plassholdere fra Praktisk i testreglene, oppdatert PRD, Story 7.4, innholdsutkast, utsatt arbeid og README, og lagt til MT-158 for telefonkontroll etter deploy.
 - Rikke avviste både tekststripe og fargetest. iOS velger selv fargetonen i feltet under bildet; nettsiden kan ikke stille inn akkurat denne paneltonen ([Apple](https://developer.apple.com/documentation/technotes/tn3156-create-rich-previews-for-messages), [forklaring av iOS 18s kortfarge](https://apple.gadgethacks.com/how-to/apple-messages-lets-you-switch-rich-link-previews-and-use-plain-text-urls-for-webpages-more-easily-heres-0385591/)). Konvoluttbildet og dagens farger er beholdt.
-- Produktendringene er samlet i `f94fa35` på PR #164. CI kjørte 2437 tester (4 hoppet over), men Ruff fant en for lang testfunksjonssignatur. Den ble linjedelt i `7720d7c`; CI må kjøre på nytt.
+- Produktendringene er samlet i `f94fa35` på [PR #164](https://github.com/IBE160-2026/G26-dvergsdal/pull/164). CI fant først en for lang testfunksjonssignatur; den ble linjedelt i `7720d7c`. Deretter besto alle CI-sjekker, inkludert 2437 tester (4 hoppet over) og Ruff. PR-en ble merget til `main` med `fa668d2`.
+- Etter deploy svarte demoens `/test-sigmund0000000000/praktisk/` med HTTP 200. Bekreftet kirkens adresse, Hardingasetes adresse, kjøreavstand, reisetid fra Bergen og antrekk i live HTML. MT-158 på Rikkes telefon gjenstår.
 - `git diff --check` er uten funn. Testpakken ble ikke kjørt lokalt i denne økten.
 
 ### Åpne punkter
