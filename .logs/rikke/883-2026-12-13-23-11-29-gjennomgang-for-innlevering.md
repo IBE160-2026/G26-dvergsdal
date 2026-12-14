@@ -48,3 +48,16 @@ Rikke fortsatte gjennomgangen før innlevering. Hun ba om å få de praktiske pl
 
 ### Åpne punkter
 - Rikke må kjøre MT-158 på telefonen etter at opplysningene er deployet.
+
+## 2026-12-14 kl. 08:42 — Rikke
+
+### Oppgave
+Rikke ba om å fjerne avstandsangivelsen i kilometer ved vielsen, skrive at den er i Strandebarm kirke og sette «Adresse» foran gateadressen. Ordrett: «struk 11km fra vielsen. og skriv at den er i strandebarm kirke. og før adressen skriv "adresse"».
+
+### Resultat
+- Vielsesfeltet sier nå «Strandebarm kirke» og «Adresse: Strandebarmsvegen 250, 5630 Strandebarm». Fjernet 11 km; beholdt kjøretiden på omtrent 15 minutter.
+- Oppdatert testsjekk, MT-158 og Story 7.4-spesifikasjonen så de følger den nye ordlyden.
+- Ikke kjørt tester lokalt. MT-158 på Rikkes telefon må gjentas etter deploy.
+
+### Åpne punkter
+- Rikke må gjenta MT-158 på telefonen etter at denne rettelsen er deployet.

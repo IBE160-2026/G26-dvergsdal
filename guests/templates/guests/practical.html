@@ -8,8 +8,8 @@ never starts a line; each dot is an aria-hidden span, so screen readers do not
 read it. Then one paper sheet per part, each a `section` that takes focus from
 its jump link (tabindex="-1") and is labelled by its `h2`. The text lives here
 in the template (AD-17). Unknown details remain clearly marked in square
-brackets. The map action searches for the known venue name without including a
-guest link or an unverified address. «Hardingasete og hyttene» is an include
+brackets. The map action uses the confirmed Hardingasete address and never
+includes a guest link. «Hardingasete og hyttene» is an include
 (round five 2a), so the RSVP form's Hardingasete pop-up shows the same text.
 {% endcomment %}
 {% block title %}Praktisk informasjon – Invitasjon{% endblock title %}
@@ -64,9 +64,11 @@ guest link or an unverified address. «Hardingasete og hyttene» is an include
         <p>
             <strong>Lørdag 27. mai kl. 14.00</strong>
             <br>
-            Strandebarmsvegen 250, 5630 Strandebarm
+            Strandebarm kirke
+            <br>
+            Adresse: Strandebarmsvegen 250, 5630 Strandebarm
         </p>
-        <p>Vielsen er omtrent 11 km og 15 minutter med bil fra Hardingasete. Har du ikke bil, hjelper vi deg gjerne med å ordne skyss med en annen gjest.</p>
+        <p>Det tar omtrent 15 minutter med bil fra Hardingasete. Har du ikke bil, hjelper vi deg gjerne med å ordne skyss med en annen gjest.</p>
         <p>
             Vi drar til kirka kl. 13.15. Kom til Hardingasete i god tid før avreise. Resten av helgen står i <a href="{% url 'guests:programme' code %}">programmet</a>.
         </p>
