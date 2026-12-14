@@ -103,3 +103,7 @@ Blind hunter, 2026-12-11 (floor N = 4, 11 findings).
 | RSVP page | 2.51 s → 2.33 s | 2.45 s → 2.28 s |
 
 On slow 4G the front page now shows its content within NFR-7's 3 s. The cold start (about 2 s after a few idle minutes) comes on top, and is still the known limit.
+
+## Phone check · 2026-12-14
+
+After the optimization was deployed, Rikke checked the site on her phone and confirmed that it feels faster: «hastigheten er bedre ja». This is a subjective user check and is separate from the measured 2.60 s slow-4G LCP above. The roughly 2-second cold start after a pause remains the known hosting limitation.
