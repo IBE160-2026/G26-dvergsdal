@@ -68,11 +68,11 @@ Rikke ba om å fjerne avstandsangivelsen i kilometer ved vielsen, skrive at den 
 - La til [PRD-tilpasningsrapporten](../../.docs/implementation-artifacts/review-prd-alignment-2026-12-14.md), med sporbarhet for FR-1–FR-78 og vurdering av NFR-1–NFR-9. Ingen gjenværende uoverensstemmelse i kravsporet for kursversjonen ble funnet etter retting. Rapporten presiserer at dette er dokument-/kodekryssjekk, ikke ny full funksjonstest.
 - Oppdaterte sprintstatusdatoen og briefens endringslogg. Fjernet utdaterte FR-17-henvisninger fra aktive kode-/testkommentarer.
 - Lukket tre gamle `issues.md`-punkter som feilaktig fortsatt sa at Story 7.4 manglet programtider, adresse og transport. Uavklarte driftsopplysninger fra Hardingasete er fortsatt ført som et separat 2028-punkt.
+- Rikke bekreftet at telefonkontrollen MT-158 og eldre-gjestetesten er «good». Begge er registrert i `docs/manual-test-plan.md` og lukket i `issues.md`. Nøyaktig varighet for SM-3 ble ikke oppgitt, så rapporten later ikke som den inneholder et målt minuttall.
+- Forklarte at «hastighetskontroll på telefonen» bare betyr å si om forsiden kjennes raskere etter bildeoptimaliseringen; dette er fortsatt et eget åpent punkt fordi Rikkes bekreftelse ikke spesifikt sa om farten kjennes bedre.
 - Samlet PRD- og sporingsrettelsene i commit `bbfb6b9`.
 - Statiske kontroller bestod: Ruff, Ruff format, djLint og `git diff --check`. Ingen tester ble kjørt i denne dokumentasjons-/kommentarøkten. PR #166s CI var grønn på SQLite og PostgreSQL.
-- Åpne QA-punkter er beholdt i `issues.md`: MT-158 etter deploy, måling av RSVP under 10 minutter med en eldre gjest (SM-3/NFR-6), skjermleser/tvingede farger, mobilkontroller og mobil hastighetskontroll. «[stilling]» står fortsatt med vilje etter Rikkes ønske.
+- Åpne QA-punkter er beholdt i `issues.md`: skjermleser/tvingede farger, rullehint på telefon, siste kontroll av Evas demo-RSVP og mobilens hastighetsfølelse. «[stilling]» står fortsatt med vilje etter Rikkes ønske.
 
 ### Åpne punkter
-- Rikke må gjenta MT-158 på telefonen etter at denne rettelsen er deployet.
-- Rikke bør få en eldre gjest til å fullføre hele RSVP-en alene og måle SM-3/NFR-6-målet på under 10 minutter; familietesten dokumenterer ikke dette.
-- Skjermleser/tvingede farger, rullehint på telefon, siste kontroll av Evas demo-RSVP og ny hastighetsfølelse på telefon står fortsatt åpne i `issues.md`.
+- Skjermleser/tvingede farger, rullehint på telefon, siste kontroll av Evas demo-RSVP og om forsiden kjennes raskere etter bildeoptimaliseringen står fortsatt åpne i `issues.md`.
