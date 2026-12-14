@@ -24,24 +24,26 @@ Rikke ba om en grundig gjennomgang før fristen, mens hun var borte i åtte time
 - **Rikke:** fyll inn de faktaene du kan på «Praktisk informasjon» før innlevering (vielsen, kjøreruten, parkering, antrekk, turmål). Plassholderne i hakeparentes er det tydeligste som ser uferdig ut for sensor. Lista står i rapporten.
 - **Rikke:** «For de som ønsker å komme tidligere». Etter preposisjon er det strengt tatt «for dem som». Det er din ordlyd, så den er ikke endret.
 
-## 2026-12-14 kl. 07:53 — Rikke
+## 2026-12-14 kl. 08:15 — Rikke
 
 ### Oppgave
-Rikke fortsatte gjennomgangen før innlevering. Hun ba om å få de praktiske plassholderne listet opp, bekreftet at konvolutten vises i SMS/Messenger, ønsket at «for de som» skulle rettes til «for dem som», og ønsket at tekstfeltet under meldingsbildet skulle få konvoluttens grønne farge.
+Rikke fortsatte gjennomgangen før innlevering. Hun ba om å få de praktiske plassholderne listet opp, bekreftet at konvolutten vises i SMS/Messenger, ba om grammatikkretting og ga de manglende opplysningene om vielse og reise. Ordrett: «3. Endre så det er riktig» og «grønne fletett med tekst nederst har samme farge som Den nedre delen av konvolutten. Slik at det bare er en stor kovoltt».
 
 ### Plan
 - Fortsette denne gjennomgangen og følge prosjektets `sesjonslogg`-skill.
 - Rette den godkjente språkendringen i visning, tester og planleggingsdokumenter.
 - Registrere den manuelle MT-157-bekreftelsen fra Rikke.
-- Avklare hva som kan styles i forhåndsvisningen; Messenger og iOS lager feltet under bildet selv.
-- Be Rikke fylle inn bare de praktiske faktaene hun kjenner.
+- Avklare hva som kan styles i forhåndsvisningen, samtidig som bildefilen fortsatt bare viser konvolutten. Rikke svarte «Nei, behold dagens farger» på forslag om å prøve mørkere grønntoner.
+- Bruke bare de praktiske faktaene Rikke oppga; la stillingstittelen stå åpen.
 
 ### Resultat
 - Endret «For de som ønsker å komme tidligere» og «For de som ønsker dette» til «For dem …» i gjestesiden, pop-up-testen, mockupen, testforventningene og tilhørende DESIGN, EXPERIENCE, PRD, epics, innholdsdokument og spec. Dette følger Rikkes beskjed «Endre så det er riktig».
 - Rikke bekreftet at konvolutten vises i SMS og Messenger. MT-157 og hennes valg av segl er lukket i issues; `docs/manual-test-plan.md` registrerer bestått 2026-12-14.
-- Undersøkte at feltet under bildet er meldingsappens kortgrensesnitt. Nettsiden setter bare Open Graph-bilde, tittel og beskrivelse; den kan ikke velge bakgrunnsfargen i feltet under bildet.
-- `git diff --check` er uten funn. Testpakken ble ikke kjørt i denne økten.
+- Fylt inn Rikkes bekreftede adresser, kjøreavstand og -tid til kirka, avreise 13.15, skysshjelp, reise fra Bergen med bil og buss, parkering med elbillading, pent bryllupsantrekk og kontakt for turforslag. «Vår historie» beholder `[stilling]` som Rikke ba om.
+- Oppdatert Google Maps til veibeskrivelse mot Tangavegen 131, fjernet alle plassholdere fra Praktisk i testreglene, oppdatert PRD, Story 7.4, innholdsutkast, utsatt arbeid og README, og lagt til MT-158 for telefonkontroll etter deploy.
+- Rikke avviste både tekststripe og fargetest. iOS velger selv fargetonen i feltet under bildet; nettsiden kan ikke stille inn akkurat denne paneltonen ([Apple](https://developer.apple.com/documentation/technotes/tn3156-create-rich-previews-for-messages), [forklaring av iOS 18s kortfarge](https://apple.gadgethacks.com/how-to/apple-messages-lets-you-switch-rich-link-previews-and-use-plain-text-urls-for-webpages-more-easily-heres-0385591/)). Konvoluttbildet og dagens farger er beholdt.
+- Produktendringene er samlet i `f94fa35` på PR #164. CI-sjekkene på PR-en var grønne før denne siste endringen ble pushet; de må kjøre på nytt etter push.
+- `git diff --check` er uten funn. Testpakken ble ikke kjørt lokalt i denne økten.
 
 ### Åpne punkter
-- Rikke må sende de bekreftede opplysningene for «Praktisk informasjon» og stillingen i Volve; hun valgte å fylle inn alt hun vet, men sendte ikke verdiene ennå.
-- Avklare om Rikke ønsker et visuelt forsøk med en grønn tekststripe inne i selve Open Graph-bildet, siden appens eget felt ikke kan styles av nettstedet.
+- Rikke må kjøre MT-158 på telefonen etter at opplysningene er deployet.
