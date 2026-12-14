@@ -235,7 +235,9 @@ def test_practical_images_are_framed_with_alt_size_and_loading(practical):
             assert image.get("loading") == expected, (part_id, image["src"])
 
 
-def test_practical_details_map_link_and_one_person_copy(client, practical, django_assert_num_queries):
+def test_practical_details_map_link_and_one_person_copy(
+    client, practical, django_assert_num_queries
+):
     """Story 7.4: confirmed venue facts, map directions, and no guest-code leak."""
     main = main_html(practical)
     map_link = re.search(r"<a\b[^>]*>Åpne veibeskrivelse i kart</a>", main)
