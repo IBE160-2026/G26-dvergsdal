@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-16-2026 13:02
-last_updated: 12-14-2026 09:16
+last_updated: 12-15-2026 12:39
 project: AI'll handle it
 project_key: NOKEY
 tracking_system: file-system
@@ -118,7 +118,8 @@ action_items:
       the error-page and link-preview wording; run MT-1 (1.4b), MT-6 with a real contrast
       theme and an iPhone/iPad check"
     owner: "Rikke"
-    status: open
+    status: done
+    note: "Closed across 2026-11-21–2026-12-06: Rikke chose the final hero spacing and place-line treatment; approved the error-page and preview wording; MT-6 passed with the real Windows contrast theme; MT-1/browser and iPhone checks are recorded in issues.md and the manual test plan. The current scroll-hint checks MT-137/138 are separate later changes."
     ref: ".docs/implementation-artifacts/epic-1-retro-2026-11-21.md"
   - id: "epic-1-retro-item-2-reconcile-the-prd-with-the-build-fr-6-40"
     epic: 1
@@ -149,7 +150,8 @@ action_items:
       tests (2.6d), phone without digit (4.5), pin runserver_nostatic; 2.6d part done
       2026-11-25"
     owner: "Claude, named stories"
-    status: open
+    status: done
+    note: "Completed in the named stories/follow-ups: safe guest reads and cache headers (2.1), seed/settings handling and error paths (2.6d), phone normalization (4.5; DW-22), and the pinned runserver_nostatic test runner. See deferred-work.md."
     ref: ".docs/implementation-artifacts/epic-1-retro-2026-11-21.md"
   - id: "epic-1-retro-item-6-go-live-hardening-when-hosting-is-chosen"
     epic: 1
@@ -158,6 +160,7 @@ action_items:
       production"
     owner: "Claude, hosting story"
     status: open
+    note: "App-side production HTTPS/proxy/cookie settings, the production guard and check --deploy are implemented (spec-hosting-production-settings.md). Before real guests, a person still needs to verify the live Secure cookie, run/remove a synthetic RSVP, and confirm production has no fixture/test records or placeholder wedding settings."
     ref: ".docs/implementation-artifacts/epic-1-retro-2026-11-21.md"
   - id: "epic-1-retro-item-7-runner-process-for-epic-2-smaller-commit"
     epic: 1
@@ -172,23 +175,24 @@ action_items:
     action: "Run Impeccable critique and audit on the guest pages before the usability
       test and route the findings"
     owner: "Claude, Rikke reviews"
-    status: open
+    status: done
+    note: "Critique/audit completed 2026-12-04 and followed by the 2026-12-13 site review; findings and fixes are linked in spec-pretest-polish.md."
     ref: ".docs/implementation-artifacts/epic-1-retro-2026-11-21.md"
   - id: "epic-2-retro-item-9-rikke-before-the-usability-test-test-the"
     epic: 2
-    action: "Rikke: before the usability test, test the draft offer in Messenger on
-      a phone, hear Kopiert and the error summary in NVDA or VoiceOver, run the form
-      on an iPhone, read the [forslag] wording in EXPERIENCE.md and DESIGN.md, and
-      run MT-1 (1.4b)"
+    action: "Rikke: with NVDA or VoiceOver, confirm the RSVP error summary is
+      announced and its link moves focus to the unanswered choice (MT-161)"
     owner: "Rikke"
     status: open
+    note: "The other parts of the original pre-usability action are recorded as complete: iPhone form/leave warning, Messenger draft behavior (DW-64 limitation documented), VoiceOver announces «Kopiert» (MT-52), approved copy, and MT-1. The screen-reader announcement of the RSVP error summary has no recorded result yet; MT-161 is now in docs/manual-test-plan.md."
     ref: ".docs/implementation-artifacts/epic-2-retro-2026-11-26.md"
   - id: "epic-2-retro-item-10-story-4-4-split-wedding-rsvp-views-py-15"
     epic: 2
     action: "Story 4.4: split wedding/rsvp/views.py (1528 lines) and move the answer
       views out of guests/views.py (600 lines) before the couples mount"
     owner: "Claude, Story 4.4"
-    status: open
+    status: done
+    note: "Story 4.4 split the shared flow into wedding/rsvp/views/common.py, steps.py, send.py and draft_offer.py before mounting it for the couple. Commit 1bb1342 records the extraction; guest URL adapters remain in guests/views.py. DW-67 is closed."
     ref: ".docs/implementation-artifacts/epic-2-retro-2026-11-26.md"
   - id: "epic-2-retro-item-11-polish-story-before-the-usability-test-i"
     epic: 2
@@ -196,7 +200,8 @@ action_items:
       on the guest pages, convert the three px breakpoints in site.css to em, map
       raw px to tokens"
     owner: "Claude, Rikke reviews"
-    status: open
+    status: done
+    note: "Critique/audit and the approved fixes are recorded in spec-pretest-polish.md; the breakpoints and applicable RSVP spacing values were updated in the 2026-12-04 follow-up. MT-137/138/161 remain separately scoped manual checks."
     ref: ".docs/implementation-artifacts/epic-2-retro-2026-11-26.md"
   - id: "epic-2-retro-item-12-runner-process-for-epic-3-split-the-firs"
     epic: 2
@@ -221,14 +226,16 @@ action_items:
     status: done
     note: "Decided by Rikke 2026-11-27 («ja»): the usability test waits for a polish
       story (Impeccable critique and audit), planned after epic 4/5. Opening the
-      admin pages on a real phone and reading the [forslag] wording stay with Rikke."
+      admin pages on a real phone and reading the [forslag] wording were completed
+      in the 2026-11-30 phone test and 2026-12-05 copy review (issues.md and log 901)."
     ref: ".docs/implementation-artifacts/epic-3-retro-2026-11-27.md"
   - id: "epic-3-retro-item-14-story-7-2-when-the-seed-loads-synne-s-wi"
     epic: 3
     action: "Story 7.2: when the seed loads Synne's withdrawal, delete seeded_with_synne_withdrawal,
       the seed-alone pin test and SYNNE_UNTIL_7_2"
     owner: "Claude, Story 7.2"
-    status: open
+    status: done
+    note: "Completed by Story 7.2 and verified in DW-85: the seed applies the withdrawal, the interim fixture/pin test/constant were removed, and the plain seed matches expected.toml."
     ref: ".docs/implementation-artifacts/epic-3-retro-2026-11-27.md"
   - id: "epic-3-retro-item-15-stories-5-2-and-5-3-test-payment_status"
     epic: 3
@@ -242,5 +249,6 @@ action_items:
     action: "Runner process for Epic 4: keep commits near 600 changed lines (two 3.1
       commits missed it); split wedding/rsvp/views.py first in Story 4.4"
     owner: "Claude"
-    status: open
+    status: done
+    note: "The view split was completed before the couple's mount (Story 4.4, DW-67). The mechanical extraction commit 1bb1342 contains 1,644 changed lines, above the ~600 target; this exception is recorded rather than rewriting merged history."
     ref: ".docs/implementation-artifacts/epic-3-retro-2026-11-27.md"
