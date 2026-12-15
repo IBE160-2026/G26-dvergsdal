@@ -22,8 +22,8 @@ Repoet inneholder applikasjonen og dokumentasjonen av utvikling, testing og kval
 >
 > **Før innlevering:**
 >
-> - Rikke har tre manuelle tilgjengelighetskontroller igjen: MT-137 (skjermleser og tvungne farger for bla-ned-pila), MT-138 (pila på iPhone/Safari) og MT-161 (skjermleser leser opp feiloppsummeringen i svarskjemaet). Stegene står i [testplanen](docs/manual-test-plan.md).
-> - Ta stilling til kjente visnings- og kvalitetsfunn før de eventuelt endres: arket på forsida går under skjermkanten ved 340 × 568, og det gjenstår en automatisert kontrastregresjonstest for treskiltet. De er ført i [åpne punkter](.logs/rikke/issues.md); NFR-7s mål under 3 sekunder på treg 4G er målt til 2,60 sekunder.
+> - Rikke bekreftet MT-137 (skjermleser og tvungne farger for bla-ned-pila), MT-138 (pila på iPhone/Safari) og MT-161 (skjermleserens feiloppsummering i svarskjemaet) som godkjent 15. desember. Bekreftelsene står i [testplanen](docs/manual-test-plan.md).
+> - Rikke godkjenner som kjente begrensninger for innleveringen at arket på forsida går under skjermkanten ved 340 × 568, at det ikke finnes en automatisert kontrastregresjonstest for treskiltet, og at `/favicon.ico` og `/apple-touch-icon.png` gir 404. Funnene er dokumentert i [åpne punkter](.logs/rikke/issues.md); NFR-7s mål under 3 sekunder på treg 4G er målt til 2,60 sekunder.
 >
 > **Før ekte gjester:**
 >

@@ -42,7 +42,7 @@ Layers run: Blind Hunter only (oneshot route).
 - B6 On 360 × 560 the hint would fade as it scrolled into view: medium, patched (range 40px to 160px, measured).
 - B7 Spec unfinished: true at review time; finished here.
 - B8 Open phone question not in issues.md: low, patched in the session log.
-- B9 Fallback path and real devices untested: maybe-false, deferred to Rikke (iPhone/Safari check in issues.md); the fallback is pinned by the design test.
+- B9 Fallback path and real devices untested: maybe-false, deferred to Rikke (iPhone/Safari check in issues.md); the fallback is pinned by the design test. Rikke reported the iPhone/Safari check approved on 2026-12-15; a browser without scroll-driven animations has not been tried manually.
 - B10 CSS section header named variant C: low, patched.
 - B11 Test checked strings, not which element: low, patched (selectors are pinned).
 - B12 Focused hint keeps bobbing, undecided: false as a bug. It is the intended hint; recorded as a decision above.

@@ -761,9 +761,11 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 - source_spec: `.docs/implementation-artifacts/spec-brukertest-familie-2026-12-06.md`
   summary: At 340 × 568 the hero sheet ends at 654px, below the fold, for every test household (662px before this story).
   evidence: Measured in Edge 158 with Playwright on 2026-12-06 (MT-11 row of the same date). The small-phone tightening starts below 21.25em (340px), so 340px gets the normal gutter and padding. This is pre-existing, and 340px is not one of DESIGN.md's checked widths.
+  status (2026-12-15): Rikke accepts this as a known limitation for course submission; no layout change was made.
 - source_spec: `.docs/implementation-artifacts/spec-brukertest-familie-2026-12-06.md`
   summary: The scroll hint has not been tried with a screen reader or under forced colours.
   evidence: MT-137 checked the animation, the reduced motion, the focus ring and the 44 × 44 target in Edge. The arrow uses `currentColor`, so forced colours should keep it visible, but this has not been checked.
+  status (2026-12-15): Rikke reported the MT-137 screen-reader/forced-colours follow-up approved; the confirmation did not identify the device, browser, screen reader or observed output.
 - source_spec: `.docs/implementation-artifacts/spec-hastighet-2026-12-06.md`
   summary: Production now depends on Vercel's Django preset running `collectstatic` in the build; without the manifest every page answers 500.
   evidence: Edge-case and verification-gap review, 2026-12-06 (medium, unverified for the future). The build log of `dpl_FhUc6XEmS4nsGaHb4sJZN7gciRt9` shows «Running collectstatic...», and two previews of the branch rendered with hashed names. Nothing in the repo pins the build step; MT-139 checks it after each deploy. A `buildCommand` in `vercel.json` would pin it, but might replace the preset's own steps and needs a trial deploy.
@@ -794,6 +796,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 - source_spec: `.docs/implementation-artifacts/spec-runde-tre-justeringer.md`
   summary: No automated test checks cream contrast on the footer grain `static/img/treskilt.jpg` (4.65:1, the tightest pair); only `tools/prepare_images.py` decodes it and checks.
   evidence: Verification-gap review (medium). Tests run without Pillow, so a re-exported or hand-edited JPEG with lighter grain would pass every test. A test with Pillow as a dev dependency, or a pinned hash of the file, would close it.
+  status (2026-12-15): Rikke accepts the missing regression test as a known quality limitation for course submission; the measured contrast remains 4.65:1.
 - source_spec: `.docs/implementation-artifacts/spec-runde-tre-justeringer.md`
   summary: NFR-7 (front page usable in under 3 s on 4G) is argued, not measured, for the 450 KB image budget with the footer sign's six images.
   evidence: Blind-hunter review (medium, unverified). CSS backgrounds on the always-rendered footer load with the page and compete with the fonts and hero; a throttled 4G measurement recorded in the manual test plan would settle it.

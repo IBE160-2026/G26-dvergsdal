@@ -183,8 +183,8 @@ action_items:
     action: "Rikke: with NVDA or VoiceOver, confirm the RSVP error summary is
       announced and its link moves focus to the unanswered choice (MT-161)"
     owner: "Rikke"
-    status: open
-    note: "The other parts of the original pre-usability action are recorded as complete: iPhone form/leave warning, Messenger draft behavior (DW-64 limitation documented), VoiceOver announces «Kopiert» (MT-52), approved copy, and MT-1. The screen-reader announcement of the RSVP error summary has no recorded result yet; MT-161 is now in docs/manual-test-plan.md."
+    status: done
+    note: "Rikke reported MT-161 approved on 2026-12-15; the result is recorded in docs/manual-test-plan.md. The confirmation did not specify the screen reader/browser or the exact spoken and focus results."
     ref: ".docs/implementation-artifacts/epic-2-retro-2026-11-26.md"
   - id: "epic-2-retro-item-10-story-4-4-split-wedding-rsvp-views-py-15"
     epic: 2
@@ -201,7 +201,7 @@ action_items:
       raw px to tokens"
     owner: "Claude, Rikke reviews"
     status: done
-    note: "Critique/audit and the approved fixes are recorded in spec-pretest-polish.md; the breakpoints and applicable RSVP spacing values were updated in the 2026-12-04 follow-up. MT-137/138/161 remain separately scoped manual checks."
+    note: "Critique/audit and the approved fixes are recorded in spec-pretest-polish.md; the breakpoints and applicable RSVP spacing values were updated in the 2026-12-04 follow-up. Rikke reported MT-137/138/161 approved on 2026-12-15; their result rows are in docs/manual-test-plan.md."
     ref: ".docs/implementation-artifacts/epic-2-retro-2026-11-26.md"
   - id: "epic-2-retro-item-12-runner-process-for-epic-3-split-the-firs"
     epic: 2
