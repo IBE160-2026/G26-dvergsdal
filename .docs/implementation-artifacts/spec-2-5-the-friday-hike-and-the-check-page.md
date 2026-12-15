@@ -16,6 +16,8 @@ deferred:
   evidence: "Blind review; recorded in deferred-work.md «From Story 2.5»."
 ---
 
+> **Current flow:** This original spec records the check page and the hike question as they were first built. Rikke later removed the hike field, step and count in [round five, part 2b](spec-runde-fem-dager.md); the current Story 2.5 covers the check page only, as reflected in `epics.md` and the current code.
+
 <intent-contract>
 
 ## Intent

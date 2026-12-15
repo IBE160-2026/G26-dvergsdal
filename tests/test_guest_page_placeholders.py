@@ -4,10 +4,9 @@ Every guest address is opened for every guest, before and after the
 deadline, and every square-bracket token with a letter in it («[stilling]»,
 «[forslag]», «[tid]») is collected from the HTML outside `script` and `style`,
 so a placeholder in visible text and in an attribute (`alt`, `aria-label`,
-`content`) both count. Only three pages may have any, and exactly the approved
-ones: Rikke's job title on Vår historie (her decision 2026-11-23: it stays
-until after hand-in) and the unknown facts on Program and Praktisk informasjon
-(her approval 2026-11-29, spec-7-4). The match is exact, so filling in a fact
+`content`) both count. Only pages with approved unknown facts on Program and
+Praktisk informasjon (Rikke's approval 2026-11-29, spec-7-4) may have them.
+The match is exact, so filling in a fact
 fails here until its exception is removed, and a new placeholder anywhere
 fails until it is approved and listed. The same rule is checked on every guest
 template's source, which also covers states a GET cannot reach.
@@ -45,10 +44,8 @@ GUEST_PATHS = (
     "svar/betal/",
 )
 
-# The remaining approved placeholder, also listed in the PRD changelog. Rikke's
-# 2026-12-14 confirmation filled the practical details; her Volve title stays open.
+# Approved practical placeholders are removed as facts arrive.
 APPROVED = {
-    "historie/": {"[stilling]"},
     "praktisk/": set(),
 }
 
@@ -65,7 +62,6 @@ GUEST_TEMPLATE_DIRS = (
     ROOT / "wedding" / "templates",
 )
 APPROVED_TEMPLATES = {
-    "our_story.html": APPROVED["historie/"],
     "practical.html": APPROVED["praktisk/"],
 }
 

@@ -234,7 +234,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   summary: Story 7.4: the placeholder test (a guest page with a square-bracket placeholder fails) must allow «[stilling]» in Vår historie (`guests/templates/guests/our_story.html`). Rikke's job title is not decided before the course submission, so the placeholder stays on purpose through submission. Allow exactly that one string on that one page, and fill it in, and remove the exception, once the title is decided.
   evidence: high. Rikke, 2026-11-23: «[Stilling] skal stå slik den er siden det ikke er bestemt enda. Blir ikke bestemt før innlevering.»
   triage (2026-11-29, DW-37): Routed for before hand-in · P2. [Story 7.4](spec-7-4-programme-and-practical-information.md).
-  status (2026-12-04, updated 2026-12-14): done in [a follow-up](spec-7-4-placeholder-guard-and-4-4-first-member.md): `tests/test_guest_page_placeholders.py` opens every guest address for every guest (open and after the deadline, plus a 404 under a code), and reads every guest template's source outside comments, so states only a draft cookie or a POST shows are covered too. Rikke has now supplied the practical facts; `APPROVED` allows no placeholders on Praktisk. Only Vår historie («[stilling]», intentionally retained at her request) remains. «[?]», «[…]» and «[...]» are caught too.
+  status (2026-12-14): done in [a follow-up](spec-7-4-placeholder-guard-and-4-4-first-member.md): `tests/test_guest_page_placeholders.py` opens every guest address for every guest (open and after the deadline, plus a 404 under a code), and reads every guest template's source outside comments, so states only a draft cookie or a POST shows are covered too. Rikke supplied the practical facts and her title, «Business Development Manager» in Volve; the page and mockup are updated and no placeholder exception remains. «[?]», «[…]» and «[...]» are caught too.
 
 ## From Story 2.2 (2026-11-23)
 
@@ -544,7 +544,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   summary: The final programme and practical copy still await confirmed schedule, travel and address details in `programmet-og-praktisk.md`.
   evidence: The source is marked draft and leaves ceremony time, venue street address and transport unanswered. The fallback for unconfirmed times begins on 10 December 2026.
   triage (2026-11-29, DW-88): Routed for when content is confirmed · P2. [Story 7.4](spec-7-4-programme-and-practical-information.md).
-  status (2026-12-14): done for the confirmed practical facts. `[stilling]` in Vår historie is intentionally still open; Rikke asked that it stay blank.
+  status (2026-12-14): done. Practical details and Rikke's confirmed title, «Business Development Manager» in Volve, are now on the guest pages; no visible placeholders remain.
 
 - source_spec: `.docs/implementation-artifacts/spec-7-2-confirm-withdrawal-dialog.md`
   summary: The withdrawal dialog's approved wording «Kjøkkenet får ikke vite om dem» contradicts the privacy page («Har kjøkkenet allerede fått dem, ber vi kjøkkenet om å slette dem også») once allergy data has gone to Hardingasete; Rikke should choose one wording before any handoff.
@@ -852,5 +852,5 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 - source_spec: `.docs/implementation-artifacts/review-site-2026-12-13.md`
   summary: The placeholders on «Praktisk informasjon» ([adresse], [rute], [antrekk], [turmål] and more) and [stilling] in «Vår historie» are still on the page at submission.
   evidence: only Rikke has the facts; the review lists every placeholder. Story 7.4's open content item in `issues.md`.
-  status (2026-12-14): done for Praktisk information. Confirmed details are in the Story 7.4 follow-up and content source. `[stilling]` remains intentionally in Vår historie by Rikke's choice.
+  status (2026-12-14, updated after the title was supplied): done. Practical information and the title in Vår historie are filled from Rikke's confirmed facts.
 

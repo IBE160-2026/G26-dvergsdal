@@ -61,7 +61,7 @@ The epics follow the PRD's priority tiers. Epics 1–3 are the T1 usability-test
 
 ### Epic 2: Guests answer for their household (T1)
 
-**FRs covered:** FR-12, FR-13, FR-14, FR-15, FR-16, FR-17, FR-21, FR-22, FR-23, FR-24, FR-25, FR-26, FR-27, FR-28, FR-29, FR-32, FR-33, FR-34, FR-41, FR-70, FR-71 (derived message shown), FR-73, FR-74, FR-75, FR-78; FR-68 (seeded answers through the send service)
+**FRs covered:** FR-12, FR-13, FR-14, FR-15, FR-16, FR-21, FR-22, FR-23, FR-24, FR-25, FR-26, FR-27, FR-28, FR-29, FR-32, FR-33, FR-34, FR-41, FR-70, FR-71 (derived message shown), FR-73, FR-74, FR-75, FR-78; FR-68 (seeded answers through the send service)
 **Also delivers:** AD-2, AD-3, AD-4, AD-7, AD-8, AD-9 (revision checked), AD-11 (deadline function), AD-12, AD-18, AD-20 (submission id); UX-DR10 (answered, before the deadline), UX-DR16, UX-DR18–UX-DR21, UX-DR23–UX-DR26, UX-DR52; NFR-1, NFR-2, NFR-3, NFR-6
 **Deviation from the PRD tiers:** FR-29 (consent record: who, when, text version) is pulled forward from T2 into Story 2.6b. Consent is stored in this epic anyway, and AD-3 already makes every service record its actor; adding the record later would mean a second migration of the same model.
 
@@ -405,14 +405,14 @@ So that I can decide which days to come before I answer.
 **Given** a day sheet
 **When** it renders
 **Then** the events are an `ol` in time order, each with Rikke's icon (decorative), the time as a `<time>` element and a short name, alternating sides by CSS only, and «Godt å vite» below with what costs money, what to bring and who covers what (UX-DR13)
-**And** the events and their order are those in EXPERIENCE.md (Friday: Fjelltur, Hyttene er klare, Middag, Rebus, Badstue, stamp og mingling; Saturday: Yoga, Frokost, Vi drar til kirka, Vielsen, Lunsj utenfor kirka, Middag og fest; Sunday: Frokost, Hyttene skal være tomme), with placeholder times until Story 7.4
+**And** the events and their order are those in EXPERIENCE.md (Friday: Hyttene er klare, Middag, Badstue, stamp og mingling; Saturday: Yoga, Frokost, Vi drar til kirka, Vielsen, Lunsj utenfor kirka, Middag og fest; Sunday: Frokost, Hyttene skal være tomme); the hike is described only in the early-arrival sheet, and the rebus is no longer listed
 
 **Given** a layout narrower than about 260px
 **When** the page renders
 **Then** the timeline becomes one-sided, with every event to the right of the line, and there is no horizontal scroll
 
 *(Changed 2026-12-08, round three ([spec-runde-tre-justeringer.md](../implementation-artifacts/spec-runde-tre-justeringer.md)): on Friday «Hyttene er klare» comes before «Fjelltur» (Rikke). «Fjellturen er for dem som kommer tidlig» in «Godt å vite» stays. EXPERIENCE.md has the new order.)*
-*(Changed 2026-12-09, round five, part 1 ([spec-runde-fem-innhold.md](../implementation-artifacts/spec-runde-fem-innhold.md))): the programme has Rikke's times, written with a full stop and an en dash («18.00–21.00»), as plain text rather than `<time>` elements, since some are words («Etter vielsen»). The hike and the rebus left Friday, and «Fjellturen er for dem som kommer tidlig» left «Godt å vite»; Saturday's lunch is «Lunsj og cider utenfor kirka». Between the voluntary line and Friday a closed `<details>` paper sheet, «For dem som ønsker å komme tidligere», tells about Thursday 25 May and the Friday hike (Rikke chose A, 2026-12-09; grammar corrected at her request, 2026-12-14). The ACs above are kept as written; EXPERIENCE.md, DESIGN.md › early-sheet and FR-9 have the new content. Whether the RSVP form still asks about the hike is part 2 (`deferred-work.md`).)*
+*(Changed 2026-12-09, round five, part 1 ([spec-runde-fem-innhold.md](../implementation-artifacts/spec-runde-fem-innhold.md))): the programme has Rikke's times, written with a full stop and an en dash («18.00–21.00»), as plain text rather than `<time>` elements, since some are words («Etter vielsen»). The hike and the rebus left Friday, and «Fjellturen er for dem som kommer tidlig» left «Godt å vite»; Saturday's lunch is «Lunsj og cider utenfor kirka». Between the voluntary line and Friday a closed `<details>` paper sheet, «For dem som ønsker å komme tidligere», tells about Thursday 25 May and the Friday hike (Rikke chose A, 2026-12-09; grammar corrected at her request, 2026-12-14). The acceptance criteria above now reflect the current event list. Part 2 later removed the hike question from the RSVP form; the hike remains informational in the early-arrival sheet.)*
 
 ### Story 1.8: Error pages that still show how to reach the couple
 
@@ -442,7 +442,7 @@ So that I am never stuck without a way to answer.
 
 ## Epic 2: Guests answer for their household
 
-Sigmund and Arild answer for everyone in their household on a phone: who is coming, which days, overnight stay, meals with prices, allergies with consent and the Friday hike. They see the running total, check everything before sending, get a receipt in Rikke's words, choose to pay now or later, and see their household's status on the invitation afterwards. An interrupted answer is offered back when they return.
+Sigmund and Arild answer for everyone in their household on a phone: who is coming, which days, overnight stay, meals with prices and allergies with consent. They see the running total, check everything before sending, get a receipt in Rikke's words, choose to pay now or later, and see their household's status on the invitation afterwards. An interrupted answer is offered back when they return. The hike is information in the early-arrival sheet, not an RSVP question.
 
 Deviation from the PRD tiers: FR-29 is pulled forward from T2 into Story 2.6b (see the Epic List).
 
@@ -506,7 +506,7 @@ So that the rest of the form only asks about the people who come.
 ### Story 2.2: Which days each person comes
 
 As onkel Arild,
-I want to say whether everyone who comes is there the whole weekend, and otherwise choose the days for each person,
+I want to choose whether everyone comes Friday–Sunday, Thursday–Sunday, or on specific days per person,
 So that Filippa can come only Saturday and Sunday while the rest of us come all weekend.
 
 **Covers:** FR-14 (step 2), FR-70 (dates), FR-75, AD-2
@@ -515,12 +515,13 @@ So that Filippa can come only Saturday and Sunday while the rest of us come all 
 
 **Given** step 2 after at least one person is marked «Kommer»
 **When** it opens
-**Then** it asks whether everyone who is coming is there the whole weekend, Friday to Sunday, and shows each day with its date and what happens that day (FR-14, FR-70)
+**Then** it offers three choices: everyone for the whole weekend (Friday–Sunday), everyone for Thursday–Sunday, or specific days for each person; each day shows its date and what happens that day (FR-14, FR-70)
 
-**Given** the answer «Nei»
-**When** the step continues
-**Then** the respondent chooses the days for each coming person, and a coming person must have at least one day
-**And** a person's days must follow each other (one day, Friday–Saturday, Saturday–Sunday or all three); Friday and Sunday without Saturday gives a field error that explains why (FR-14, FR-70)
+**Given** the choice «Velg spesifikke dager for hver person i husstanden»
+**When** it is selected
+**Then** day choices for Thursday, Friday, Saturday and Sunday appear for every coming person at once with JavaScript, or after «Fortsett» without JavaScript
+**And** Thursday is free, may be chosen alone or with other days, and never adds a price, cabin booking or meal
+**And** a coming person must have at least one day, and their days must follow each other; Friday and Sunday without Saturday gives a field error that explains why (FR-14, FR-70)
 
 **Given** nobody is marked «Kommer»
 **When** step 1 is sent
@@ -538,7 +539,7 @@ So that Filippa can come only Saturday and Sunday while the rest of us come all 
 **When** they are tested
 **Then** the tests pass plain values, cover all household shapes in `seed.toml`, and list every day combination in one table, including the refused Friday and Sunday
 
-*(Changed 2026-12-09, round five, part 2b ([spec-runde-fem-dager.md](../implementation-artifacts/spec-runde-fem-dager.md))): Rikke's question «Hvilke dager skal dere være med?» has three choices instead of «Ja»/«Nei»: the whole wedding weekend (Friday–Sunday), the same «og vi ønsker å komme tidligere» (Thursday–Sunday for everyone), or days per person. The per-person groups have Thursday 25 May too and show at once with JavaScript (without it, «Fortsett» still reveals them). Thursday is free (any days, or alone) and has no price, booking, meal or overnight rule; Friday and Sunday without Saturday is still refused. The ACs above are kept as written; FR-14 and EXPERIENCE.md have the new wording.)*
+*(Changed 2026-12-09, round five, part 2b ([spec-runde-fem-dager.md](../implementation-artifacts/spec-runde-fem-dager.md))): Rikke's question «Hvilke dager skal dere være med?» has three choices instead of «Ja»/«Nei»: the whole wedding weekend (Friday–Sunday), the same «og vi ønsker å komme tidligere» (Thursday–Sunday for everyone), or days per person. The per-person groups have Thursday 25 May too and show at once with JavaScript (without it, «Fortsett» still reveals them). Thursday is free (any days, or alone) and has no price, booking, meal or overnight rule; Friday and Sunday without Saturday is still refused. The acceptance criteria above now match the current flow and PRD FR-14.)*
 
 ### Story 2.3: Overnight stay, meals and the running total
 
@@ -552,7 +553,7 @@ So that I know what we will pay before I decide.
 
 **Given** the overnight step
 **When** it renders
-**Then** each coming person gets yes or no to staying overnight, with the cabin price shown first and the line that a cabin is booked for the whole weekend and both nights are paid; at cabin price 0 the line stops after the dates and the note says the couple covers it (FR-16, FR-32, DW-43, 2026-12-03)
+**Then** the question is «Skal du/dere bo på Hardingasete?»; each coming person gets yes or no, the price is labelled «Pris for overnatting hele helgen», and the text says rooms are booked for the whole weekend and both nights are paid even if a guest sleeps there only one night. At 0 kr, the couple-covering note is shown (FR-16, FR-32, DW-43)
 
 **Given** a person present on only one day
 **When** the respondent chooses to stay overnight
@@ -598,7 +599,7 @@ So that the kitchen can make safe food, and nothing is stored about our health w
 
 **Given** the consent block
 **When** it renders
-**Then** the text says what the information is for, who sees it (the couple, toastmaster, maid of honour and best man), that names and allergies go to Hardingasete's kitchen, and that consent can be withdrawn through the same link (FR-26)
+**Then** the text says what the information is for, that consent is asked per person, and that it can be withdrawn at any time; «Les mer om personvern» opens the privacy details before the respondent chooses Yes or No (FR-26)
 **And** inside each coming person's fieldset there is that person's own Ja/Nei consent choice, which starts unanswered, so consent is given or refused per person (FR-26, FR-29, UX-DR21)
 **And** every fieldset except the respondent's has «Jeg bekrefter at <name> vet om dette og er enig» (FR-27)
 
@@ -614,29 +615,21 @@ So that the kitchen can make safe food, and nothing is stored about our health w
 **When** a test measures the cookie
 **Then** it fits in 4 KB (AD-8)
 
-*(Changed 2026-12-09, round five, part 2a ([spec-runde-fem-skjema-tekst.md](../implementation-artifacts/spec-runde-fem-skjema-tekst.md))): Rikke shortened the step: the consent text is three sentences (what it is for, consent per person, withdraw any time; version 2026-12-09), with «Les mer om personvern» under it opening the privacy text as a pop-up. The overnight step (Story 2.3) asks «Skal du/dere bo på Hardingasete?», says «Rommene bookes» and «Pris for overnatting hele helgen», and has no pay note; the meals step keeps it. On the last step before the check page «Fortsett» reads «Se over svarene», and the forward buttons are the walnut plaque. The day choices, Thursday and the hike step are part 2b, in `deferred-work.md`.)*
+*(Changed 2026-12-09, round five, part 2a ([spec-runde-fem-skjema-tekst.md](../implementation-artifacts/spec-runde-fem-skjema-tekst.md))): Rikke shortened the step: the consent text is three sentences (what it is for, consent per person, withdraw any time; version 2026-12-09), with «Les mer om personvern» under it opening the privacy text as a pop-up. The overnight step (Story 2.3) asks «Skal du/dere bo på Hardingasete?», says «Rommene bookes» and «Pris for overnatting hele helgen», and has no pay note; the meals step keeps it. On the last step before the check page «Fortsett» reads «Se over svarene», and the forward buttons are the walnut plaque. Story 2.2's acceptance criteria now describe the three day choices. Story 2.5 covers the check page only; the removed hike question remains in the programme's early-arrival sheet.)*
 
-### Story 2.5: The Friday hike and the check page
+### Story 2.5: The check page
 
 As bestefar Sigmund,
-I want to answer about the Friday hike and then see everything I have answered before I send it,
+I want to see everything I have answered before I send it,
 So that I can catch mistakes and know that nothing is sent yet.
 
-**Covers:** FR-17, FR-21, FR-28, UX-DR23
+**Covers:** FR-21, FR-28, UX-DR23
 
 **Acceptance Criteria:**
 
-**Given** at least one person comes on Friday
-**When** the hike step renders
-**Then** each person present on Friday answers yes, no or maybe, and nobody else is asked (FR-17)
-
-**Given** nobody comes on Friday
-**When** the respondent finishes the previous step
-**Then** the hike step is skipped and not counted in the progress line
-
 **Given** the last step is done
 **When** the check page opens
-**Then** «Obs: Svaret er ikke sendt ennå.» is at the top, followed by the `h1` «Se over svaret før du sender», one block per part (Hvem kommer · Dager · Overnatting · Måltider · Allergier og matbehov · Fjelltur fredag) with each person's answer, and the household total (FR-21)
+**Then** «Obs: Svaret er ikke sendt ennå.» is at the top, followed by the `h1` «Se over svaret før du sender», one block per part (Hvem kommer · Dager · Overnatting · Måltider · Allergier og matbehov) with each person's answer, and the household total (FR-21)
 **And** skipped optional answers show «Ikke oppgitt», and allergies entered without consent show the FR-28 warning
 
 **Given** an «Endre» link on the check page
@@ -648,7 +641,7 @@ So that I can catch mistakes and know that nothing is sent yet.
 **When** it renders
 **Then** «Send svaret» is the primary button, above «Tilbake»
 
-*(Changed 2026-12-09, round five, part 2b ([spec-runde-fem-dager.md](../implementation-artifacts/spec-runde-fem-dager.md))): Rikke removed the Friday hike from the form: the step, its stored answer (`PersonAnswer.hike`), its check-page block, the admin panel and its count are gone (FR-17 removed). The form has at most five steps; the check page story is unchanged. The hike is told about only in the programme's «komme tidligere» sheet.)*
+*(Changed 2026-12-09, round five, part 2b ([spec-runde-fem-dager.md](../implementation-artifacts/spec-runde-fem-dager.md)): Rikke removed the Friday hike from the form; its answer field, check-page block, admin panel and count are gone. FR-17 is removed, and the hike appears only as information in the programme's early-arrival sheet.)*
 
 ### Story 2.6a: Send the answer
 
@@ -901,7 +894,7 @@ So that I can plan the weekend without counting by hand.
 
 **Given** the summary panels
 **When** they render
-**Then** they come in this order: Når kommer de? (whole weekend; not the whole weekend by day combination) · Overnatting (does not stay overnight; total beds) · Mat (one count per meal, Saturday lunch and dinner counting everyone present on Saturday) · Allergier (med samtykke) (per category, Ingen allergier eller matbehov, Ingen allergiopplysninger lagret) · Fjelltur fredag («n kommer, n kanskje», never added together) · Betaling (husstander som kommer) (FR-54, FR-73, UX-DR40)
+**Then** they come in this order: Når kommer de? (whole weekend; not the whole weekend by day combination) · Overnatting (does not stay overnight; total beds) · Mat (one count per meal, Saturday lunch and dinner counting everyone present on Saturday) · Allergier (med samtykke) (per category, Ingen allergier eller matbehov, Ingen allergiopplysninger lagret) · Kommer torsdag (count and names) · Betaling (husstander som kommer) (FR-54, FR-73, UX-DR40)
 
 **Given** every count
 **When** it is computed
@@ -1728,10 +1721,10 @@ The requirements as the stories use them, summarised from the PRD, which wins on
 
 - FR-12 (T1): The form shows "I am [name]", preset to the link's owner; the respondent can switch to another household member, and the choice records who answered. → Story 2.1
 - FR-13 (T1): The form goes step by step, one task per step, with a visible Back link and a progress indicator. → Story 2.1
-- FR-14 (T1): In step 1 the respondent marks each person "Coming" or "Not coming", with nothing preselected; step 2 asks whether everyone coming is there the whole weekend, and "No" lets the respondent choose days per person; a person's days must follow each other, so Friday and Sunday without Saturday is not possible. → Stories 2.1, 2.2
+- FR-14 (T1): Step 1 asks who is coming. Step 2 offers the whole weekend, whole weekend plus Thursday, or specific days per person; the choices cover Thursday–Sunday, Thursday is free, and each person's selected days must follow each other (Friday and Sunday without Saturday is not possible). → Stories 2.1, 2.2
 - FR-15 (T1): Later steps ask only about people who are coming and only for their days; a meal is offered only on days present, and Saturday breakfast only to those present on both Friday and Saturday. → Story 2.3
 - FR-16 (T1): Per coming person, yes/no to staying overnight; the form says a cabin is booked for the whole weekend and both nights are paid. → Story 2.3
-- FR-17 (T1): Each person present on Friday is asked about the Friday mountain hike: yes, no or maybe. → Story 2.5
+- FR-17: Removed 2026-12-09 by Rikke; hike information is in the programme's early-arrival sheet and there is no hike RSVP field or count.
 - FR-18: Removed 2026-11-11 (expected arrival).
 - FR-19 (T2): "Read more" inside a step opens in place, so the respondent never leaves the form. → Story 7.3
 - FR-20 (T2): Leaving the form before sending shows a warning that the answer is not sent yet. → Story 7.3
@@ -1768,7 +1761,7 @@ The requirements as the stories use them, summarised from the PRD, which wins on
 - FR-39 (T2): A household is marked "Changed" when a guest or the couple changes a sent answer, or consent is withdrawn; the first answer and payment reports don't count. → Stories 4.1, 4.4
 - FR-40 [2027]: Full change history per household; for allergies only that they changed, never the content. → not in v1
 - FR-41 (T1): The RSVP deadline is a date; guests can answer until 23:59 Norwegian time that day; shown with weekday, date and time next to the RSVP button and in the status; all times are Norwegian time. → Stories 1.5, 2.1, 2.6a, 4.1
-- FR-42 (T2): After the deadline guests can't change attendance, days, meals, overnight, hike or allergies; the button says "See answer" with deadline text and contacts; payment info, "I have paid", info pages and consent withdrawal still work; never-answered households see the same message. → Story 4.3
+- FR-42 (T2): After the deadline guests can't change attendance, days, meals, overnight or allergies; the button says "See answer" with deadline text and contacts; payment info, "I have paid", info pages and consent withdrawal still work; never-answered households see the same message. → Story 4.3
 
 **5.7 Questions to the couple**
 
@@ -1791,7 +1784,7 @@ The requirements as the stories use them, summarised from the PRD, which wins on
 
 **5.10 Overview and "Needs attention"**
 
-- FR-54 (T1): Below "Needs attention", the admin home shows "answered X of Y households" with a link to the full overview, then a summary in small groups: coming / not coming / not answered (people and households); whole weekend or not, by day combination; who does not stay overnight and the number of beds; count per meal and per allergy category; coming guests without an allergy answer; households per payment status; hike interest with "maybe" separate. → Story 3.2
+- FR-54 (T1): Below "Needs attention", the admin home shows "answered X of Y households" with a link to the full overview, then a summary in small groups: coming / not coming / not answered (people and households); whole weekend or not, by day combination; who does not stay overnight and the number of beds; count per meal and per allergy category; coming guests without an allergy answer; households per payment status; who comes Thursday. → Story 3.2
 - FR-55 (T1): Every count opens a list of the people behind it. → Story 3.3
 - FR-56 (T2): At the very top of the admin home, without scrolling, "Needs attention" lists households not answered, coming guests with nothing registered for allergies, "I have paid" reports without a matching payment (in red), refunds owed and households marked "Changed"; each item can be marked handled or seen and leaves the list; an empty list says so. → Story 6.2
 - FR-57 (T1 simple, T2 full): A full overview lists every household with who comes, the total and payment status, unanswered first; each household has its own page with every person's answers, contact details and notes; phone and email are tappable on a phone. → Stories 3.4, 6.3

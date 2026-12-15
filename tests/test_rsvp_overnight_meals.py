@@ -290,7 +290,7 @@ def test_filippa_meals(client, seeded):
 
 
 def test_no_meals_for_synne(client, seeded):
-    """FR-17, FR-73: Synne on Saturday only skips steps 3 and 4."""
+    """FR-15, FR-70, FR-73: Synne on Saturday only skips overnight and meal steps."""
     synne = _ids(SYNNE)[0]
     client.post(_url(SYNNE), _answers(SYNNE, True))
     client.post(_url(SYNNE, "dager"), {"whole": "pick"})

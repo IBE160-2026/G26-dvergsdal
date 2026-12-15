@@ -2,7 +2,7 @@
 
 Endelig tekst for sidene *Programmet* (FR-9) og *Praktisk informasjon* (FR-10), skrevet av Rikke og Valdemar før story 7.4 ([epics.md](../../epics.md), story 7.4). Story 7.4 bytter plassholderne i [info-program.html](../../ux-designs/ux-aill-handle-it-2026-11-10/mockups/info-program.html) og [info-praktisk.html](../../ux-designs/ux-aill-handle-it-2026-11-10/mockups/info-praktisk.html) med teksten her. Formen, rekkefølgen og overskriftene er godkjent i EXPERIENCE.md og endres ikke her.
 
-**Status:** utkast tatt i bruk i Story 7.4 (2026-11-29), med bekreftede praktiske opplysninger lagt til 2026-12-14. «Vår historie» beholder `[stilling]` til Rikke velger å fylle inn jobbtittelen. Ingenting er gjettet.
+**Status:** utkast tatt i bruk i Story 7.4 (2026-11-29), med bekreftede praktiske opplysninger og Rikkes stillingstittel lagt til 2026-12-14. Ingenting er gjettet.
 
 ## Slik brukes dokumentet
 
@@ -69,9 +69,10 @@ For dem som ønsker dette, kan vi hjelpe med å finne overnatting torsdag til fr
 ### Vielsen
 
 Lørdag 27. mai kl. 14.00
-Strandebarm kirke, Strandebarmsvegen 250, 5630 Strandebarm
+Strandebarm kirke
+Adresse: Strandebarmsvegen 250, 5630 Strandebarm
 
-Vielsen er omtrent 11 km og 15 minutter med bil fra Hardingasete. Har du ikke bil, hjelper vi deg gjerne med å ordne skyss med en annen gjest.
+Vielsen er omtrent 15 minutter med bil fra Hardingasete. Har du ikke bil, hjelper vi deg gjerne med å ordne skyss med en annen gjest.
 
 Vi drar til kirka kl. 13.15. Kom til Hardingasete i god tid før avreise. Resten av helgen står i programmet.
 
@@ -133,3 +134,4 @@ Rundt Hardingasete er det fjord, frukthager og fjell. Kommer dere tidlig, er det
 | 2026-12-09 | Runde fem, del 1 ([spec](../../../implementation-artifacts/spec-runde-fem-innhold.md)): Rikkes tider i programmet, skrevet med punktum og tankestrek, og vielsen kl. 14.00. Fjellturen og rebusen er tatt ut av programmet, og fjellturen står i stedet i arket «For de som ønsker å komme tidligere». Lunsjen heter «Lunsj og cider utenfor kirka». Rikkes tider fra 2026-12-09 (hyttene klare kl. 12.00, tomme kl. 13.00) erstatter Hardingasetes perioder «fredag ettermiddag» og «søndag formiddag» fra 2026-11-29. Rikkes nye tekst om Hardingasete og hyttene (2026-12-09) erstatter den gamle, så setningen om romdeling fra brukertesten 2026-12-06 og «Prisen for hytta står i svarskjemaet» er tatt ut. |
 | 2026-12-14 | På Rikkes ønske er «de» rettet til «dem» etter preposisjonen i tittelen og teksten til arket om å komme tidligere. |
 | 2026-12-14 | Rikke bekreftet adressene, kjøretid og avstand til kirka, transport, skyss, parkering med elbillading og antrekk. Praktisk informasjon er oppdatert, Google Maps-lenken bruker besøksadressen, og hun ønsker at gjestene tar kontakt for turforslag. `[stilling]` står fortsatt åpen etter Rikkes ønske. |
+| 2026-12-14 | Rikke oppga stillingstittelen «Bussiness Development Manager». Den åpenbare skrivefeilen er normalisert til den vanlige stavemåten «Business Development Manager» i «Vår historie». |
