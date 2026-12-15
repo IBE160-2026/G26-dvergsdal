@@ -121,3 +121,22 @@ Rikke viste PowerShell-feilen fra å skrive `DATABASE_URL=...` som en kommando o
 ### Åpne punkter
 - Rikke kjører MT-160 på Eva etter reset: åpne Dager og Overnatting, bekreft du-form, og ikke send svaret.
 - MT-137 (skjermleser/tvungne farger) og MT-138 (rullehint i iPhone/Safari) står fortsatt åpne i `issues.md`.
+
+## 2026-12-15 kl. 09:18 — Rikke
+
+### Oppgave
+Fullføre godkjent leveringsflyt for endringene: vente på CI, merge PR #168 etter grønne sjekker og bekrefte at Vercel-demoen publiserer den oppdaterte stillingstittelen.
+
+### Plan
+- Kontrollere alle fire CI-jobbene på siste PR-commit.
+- Merke PR-en klar, merge med repoets ordinære merge-commit-flyt og vente på produksjonsdeploy av demoen.
+- Åpne Evas «Vår historie» på den offentlige demoen og sjekke tittel, plassholder og HTTP-status.
+
+### Resultat
+- Alle fire CI-jobbene bestod (to `checks`, to `postgres`). PR [#168](https://github.com/IBE160-2026/G26-dvergsdal/pull/168) ble merget 2026-12-15.
+- Vercel-produksjonsdeployen ble klar etter 22 sekunder. Evas side «Vår historie» svarte HTTP 200; «Business Development Manager» vises og `[stilling]` er borte.
+- Evas lenke svarer HTTP 200, viser «Se eller endre svar» og svarfristen 14. januar 2027.
+
+### Åpne punkter
+- Rikke kjører MT-160 på Eva: åpne Dager og Overnatting, bekreft du-form, og ikke send svaret.
+- MT-137 (skjermleser/tvungne farger) og MT-138 (rullehint i iPhone/Safari) står fortsatt åpne i `issues.md`.
