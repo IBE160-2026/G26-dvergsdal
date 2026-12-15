@@ -14,6 +14,11 @@ Rikke ba: «hva gjenstår? Gjør en grundig vurdring og gjennomgang». Etterpå 
 
 Hun bekreftet de tre kontrollene, ba meg føre dem inn i testplanen, og godtok de kjente begrensningene for innleveringen.
 
+Rikke presiserte senere:
+
+> chrome  på iphone.
+> i en nettleser uten støtte for scroll-drevne animasjoner er godkjent
+
 ### Plan
 
 - Lese sensorveiledningen, `AGENTS.md`, `CLAUDE.md` og sesjonsloggkravet.
@@ -35,12 +40,12 @@ Hun bekreftet de tre kontrollene, ba meg føre dem inn i testplanen, og godtok d
 - Dokumentasjonsavstemmingen er i commit `129dff0` (`Avstem innleverings- og lanseringsstatus`): README, manual test plan, PRD-alignment, pretest/hosting, deferred work, sprint status og KI-styringsindeksen. Commits for sesjonsloggen og `issues.md` holdes separat.
 - Ingen produktkode ble endret. KI kjørte ingen testpakke eller live-tjeneste; `git diff --check` bestod.
 - Etter dokumentasjonscommiten ble PR #172 merget til `main` som `9828741`; alle fire CI-jobbene var grønne. Sluttkontrollen fant én utdatert parentes i en eldre, lukket issue om README-notatet for Story 7.2; den ble rettet i en egen dokumentasjonscommit.
-- Rikke bekreftet MT-137, MT-138 og MT-161 som «godkjent». Resultatene ble registrert i testplanen med dato og tydelig angivelse at enhet, nettleser/skjermleser og konkrete observasjoner ikke var oppgitt i chatten; KI har ikke observert testene selv.
+- Rikke bekreftet MT-137, MT-138 og MT-161 som «godkjent» og presiserte at MT-138 ble kjørt i Chrome på iPhone. Hun godkjente også fallback-kontrollen i en nettleser uten støtte for scroll-drevne animasjoner. Resultatene ble registrert i testplanen; nettleserversjon for fallback, iPhone-modell/iOS, skjermleser for MT-137/161 og detaljerte observasjoner ble ikke oppgitt. KI observerte ikke testene selv.
 - Rikke godtok 340 × 568-arket under folden, manglende kontrastregresjonstest og 404 for favicon/hjemskjermikon som kjente begrensninger for innleveringen. README, `issues.md` og utsatt arbeid oppgir at de ikke ble rettet.
 - Avstemmingen etter Rikkes bekreftelse er i dokumentasjonscommit `42ddaf2`: testplan, README, PRD-til-implementering-gjennomgang, pretest-/pilspesifikasjoner, sprintstatus, deferred work og KI-styringsindeks.
+- Rikke presiserte Chrome på iPhone for MT-138 og godkjente også fallback-kontrollen i en nettleser uten støtte for scroll-drevne animasjoner. Testplanen og PRD-/pretest-/pilspesifikasjonene ble justert i commit `4a080d2`; fallback-punktet ble lukket selv om nettleser og versjon ikke ble oppgitt.
 - PR #173 rettet den foreldede Story 7.2-parentesen og ble merget som `89ac4c0`; alle fire CI-jobbene bestod.
 
 ### Åpne punkter
 
-- Nettleserfallbacken for scroll-hint uten scroll-drevne animasjoner er ikke manuelt prøvd. Designtesten binder deklarasjonene; den valgfrie manuelle kontrollen står i `issues.md`.
 - Før ekte gjester i 2027: ta ekstern sikkerhetskopi og øv på restore; kontroller at produksjonen ikke har testdata/plassholdere, kjør og fjern et syntetisk RSVP og sjekk `csrftoken`-attributtet `Secure`; avtal databehandling, oppbevaring/sletting og varsling om feil; bestem hyttepris og endelig svarfrist når Hardingasete sender tallene; og oppgrader Django 6.1 til 6.2 LTS. Detaljene står i `issues.md` og hosting-storyen.
