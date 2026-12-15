@@ -26,6 +26,7 @@ Rikke ba: «hva gjenstår? Gjør en grundig vurdring og gjennomgang». Etterpå 
 - Første statuskontroll viste `origin/main` på `7891c40` og arbeidsgrenen `codex/refleksjonsrapport` 17 commits bak. Etter innhenting av siste `origin/main` (`6bbcfb0`) fortsatte arbeidet på `codex/finalize-submission-2026-12-15`.
 - Dokumentasjonsavstemmingen er i commit `129dff0` (`Avstem innleverings- og lanseringsstatus`): README, manual test plan, PRD-alignment, pretest/hosting, deferred work, sprint status og KI-styringsindeksen. Commits for sesjonsloggen og `issues.md` holdes separat.
 - Ingen produktkode ble endret. Ingen testpakke eller live-tjeneste ble kjørt; `git diff --check` bestod.
+- Etter dokumentasjonscommiten ble PR #172 merget til `main` som `9828741`; alle fire CI-jobbene var grønne. Sluttkontrollen fant én utdatert parentes i en eldre, lukket issue om README-notatet for Story 7.2; den ble rettet i en egen dokumentasjonscommit.
 
 ### Åpne punkter
 
