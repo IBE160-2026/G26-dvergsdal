@@ -99,3 +99,25 @@ Rikke oppga stillingstittelen «Bussiness Development Manager», ba om å pushe 
 - Tilbakestill sensordemoen mot direkte Neon-adresse og kontroller at svarfristen er 30 dager fram.
 - Rikke kjører MT-160 på Eva etter reset: åpne Dager og Overnatting, bekreft du-form, og ikke send svaret.
 - MT-137 (skjermleser/tvungne farger) og MT-138 (rullehint i iPhone/Safari) står fortsatt åpne i `issues.md`.
+
+## 2026-12-15 kl. 09:10 — Rikke
+
+### Oppgave
+Rikke viste PowerShell-feilen fra å skrive `DATABASE_URL=...` som en kommando og påpekte at arbeidsmåten ikke lignet Claude. Målet var å få sensordemoen trygt resetta uten å be henne håndtere databaseadressen manuelt.
+
+### Plan
+- Finne en lokal, allerede brukt direkte demo-adresse uten å vise den eller sende den i chat.
+- Bekrefte at adressen er direkte Neon, og at samme URL tidligere ble brukt til migrering og seeding etter `git switch main`.
+- Kjøre migrering, cachetabell og `seed_testdata`, og kontrollere dato, Eva og den offentlige demo-lenken.
+- Oppdatere issues og følge PR #168-sjekkene.
+
+### Resultat
+- PowerShell-historikken inneholdt URL-en Rikke nettopp hadde forsøkt å sette; den samsvarte med en tidligere bruk mot `main` med `migrate` og `seed_testdata`. URL-en ble holdt i prosessmiljøet og ikke skrevet ut.
+- Read-only kontroll koblet til Neon-databasen `neondb`. Deretter bestod `migrate`, `createcachetable` og `seed_testdata`. Fristen er nå 2027-01-14 (30 dager fra reset 2026-12-15); seeddataene inneholder Eva og 14 testgjester.
+- Evas offentlige lenke svarte HTTP 200, viste «Se eller endre svar» og den nye svarfristen. Ingen gjesteopplysninger ble endret etter seedingen.
+- Vercel CLI sin `env run` kunne ikke levere de maskerte produksjonshemmelighetene, så den ble ikke brukt til databaseoperasjoner.
+- Alle fire GitHub Actions-jobbene på PR #168 bestod: to `checks` og to `postgres`-jobber.
+
+### Åpne punkter
+- Rikke kjører MT-160 på Eva etter reset: åpne Dager og Overnatting, bekreft du-form, og ikke send svaret.
+- MT-137 (skjermleser/tvungne farger) og MT-138 (rullehint i iPhone/Safari) står fortsatt åpne i `issues.md`.
