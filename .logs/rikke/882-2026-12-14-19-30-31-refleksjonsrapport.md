@@ -44,8 +44,8 @@ Rikke ba om at den reviderte filen `C:\Users\valde\Downloads\Refleksjonsrapport 
 ### Resultat
 
 - Erstattet `docs/refleksjonsrapport.md` med den reviderte versjonen fra Nedlastinger; SHA-256-kontroll bekreftet at filene er identiske.
-- `git diff --check` ga ingen funn. Ingen tester ble kjørt; dette var en dokumentendring.
-- Rapportendringen ble committet som `1740db4` (`Oppdater refleksjonsrapport med Rikkes versjon`).
+- `git diff --check` ga ingen funn. Ingen tester ble kjørt lokalt; GitHub Actions-sjekkene på PR #177 bestod, inkludert begge PostgreSQL-jobbene.
+- Rapportendringen ble committet som `1740db4` (`Oppdater refleksjonsrapport med Rikkes versjon`) og slått sammen via PR #177 (`131bbf8`).
 
 ### Åpne punkter
 
