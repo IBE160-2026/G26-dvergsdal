@@ -50,6 +50,8 @@ Hun la til:
 - Rikke presiserte Chrome på iPhone 13 med iOS-versjonen før 27.3 for MT-138 og godkjente også fallback-kontrollen i en nettleser uten støtte for scroll-drevne animasjoner. Testplanen og PRD-/pretest-/pilspesifikasjonene ble justert i commit `4a080d2`; eksakt iOS-versjon og fallback-nettleser/versjon ble ikke oppgitt.
 - MT-138-miljøet ble presisert videre i dokumentasjonscommit `13e8aaa`: iPhone 13, Chrome, iOS før 27.3. Eksakt iOS-versjon og observasjoner er fremdeles ikke oppgitt.
 - PR #173 rettet den foreldede Story 7.2-parentesen og ble merget som `89ac4c0`; alle fire CI-jobbene bestod.
+- Sluttkontroll 2026-12-15 kl. 14:56 på `main` (`03e0ad9`): `uv run pytest` ga 2 437 bestått og 4 forventet hoppet over på 295,26 sekunder; `ruff check`, `ruff format --check` og `djlint --check .` bestod. GitHub Actions for `03e0ad9` fullførte med grønt resultat, og sensordemoens forside og Monas testlenke svarte 200.
+- Repoet var rent før loggføringen. `.env.local`, lokal SQLite-database og bygge-/testcache er ignorert; `.env.example` er den eneste sporede env-filen. Ingen produktkode eller tester ble endret i sluttkontrollen.
 
 ### Åpne punkter
 
