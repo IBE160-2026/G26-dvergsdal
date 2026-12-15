@@ -140,3 +140,19 @@ Fullføre godkjent leveringsflyt for endringene: vente på CI, merge PR #168 ett
 ### Åpne punkter
 - Rikke kjører MT-160 på Eva: åpne Dager og Overnatting, bekreft du-form, og ikke send svaret.
 - MT-137 (skjermleser/tvungne farger) og MT-138 (rullehint i iPhone/Safari) står fortsatt åpne i `issues.md`.
+
+## 2026-12-15 kl. 09:30 — Rikke
+
+### Oppgave
+Rikke bekreftet at hun kjørte Eva-kontrollen og at alt så riktig ut. Ordrett: «testen er betsått, alt ser riktig ut».
+
+### Plan
+- Registrere MT-160 som bestått i den manuelle testplanen.
+- Lukke det tilhørende Eva-punktet i `issues.md` og logge bekreftelsen.
+
+### Resultat
+- MT-160 er registrert bestått 2026-12-15; Rikke bekreftet at begge enkeltperson-spørsmålene ser riktige ut.
+- Eva-punktet i `issues.md` er lukket.
+
+### Åpne punkter
+- MT-137 (skjermleser/tvungne farger) og MT-138 (rullehint i iPhone/Safari) står fortsatt åpne i `issues.md`.
