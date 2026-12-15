@@ -1,6 +1,9 @@
 # Åpne punkter
 
 - [ ] 2026-12-14 [refleksjonsrapport](882-2026-12-14-19-30-31-refleksjonsrapport.md) — Les gjennom rapporten og juster formuleringer som ikke kjennes ut som din egen stemme før innlevering.
+- [ ] 2026-12-15 [status-og-innleveringsklarhet](881-2026-12-15-11-50-18-status-og-innleveringsklarhet.md) — Oppdater README-statusboksen: den sier at Praktisk informasjon og stillingstittelen gjenstår selv om de er fylt inn, og datoen er 14. desember.
+- [ ] 2026-12-15 [status-og-innleveringsklarhet](881-2026-12-15-11-50-18-status-og-innleveringsklarhet.md) — Oppdater PRD-til-implementering-gjennomgangen etter at MT-160 for Eva ble bestått 15. desember; den sier fortsatt at denne kontrollen gjenstår.
+- [ ] 2026-12-15 [status-og-innleveringsklarhet](881-2026-12-15-11-50-18-status-og-innleveringsklarhet.md) — Samkjør åpne avkryssinger i pretest-polish-/hosting-spesifikasjonene og sprintens retrospektive handlingspunkter med det som faktisk er fullført; behold de reelle før-lanseringstestene åpne.
 - [x] 2026-11-29 [epic-8-story-8-4-til-8-6](934-2026-11-29-13-10-00-epic-8-story-8-4-til-8-6.md) — kjøre MT-122 manuelt når lokal utviklingsdatabase samsvarer med migrasjon 0024 (wedding_consent.channel mangler selv om migrasjonen er markert kjørt) (løst 2026-11-29 i Edge)
 - [x] 2026-11-29 [epic-8-story-8-4-til-8-6](934-2026-11-29-13-10-00-epic-8-story-8-4-til-8-6.md) — kjøre MT-123 visuelt ved mobil- og PC-bredde (løst 2026-11-29 i Edge)
 - [x] 2026-11-29 [epic-8-story-8-4-til-8-6](934-2026-11-29-13-10-00-epic-8-story-8-4-til-8-6.md) — kjøre MT-124 og måle ettsekundsventingen i nettleser (løst 2026-11-29 i Edge)
