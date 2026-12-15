@@ -28,3 +28,25 @@ Viktig prompt, ordrett:
 ### Åpne punkter
 
 - Rikke leser rapporten og justerer eventuelle formuleringer som ikke kjennes ut som hennes egen stemme før innlevering. Punktet står også i [issues.md](issues.md).
+
+## 2026-12-15 kl. 14:35 — Rikke
+
+### Oppgave
+
+Rikke ba om at den reviderte filen `C:\Users\valde\Downloads\Refleksjonsrapport (1).md` skulle erstatte prosjektets tidligere refleksjonsrapport. Viktige prompts, ordrett: «er denne bedre?» og «last opp denne istede».
+
+### Plan
+
+- Sammenligne den reviderte rapporten med prosjektversjonen og vurdere den opp mot refleksjonsmålet.
+- Erstatte `docs/refleksjonsrapport.md` med Rikkes fil.
+- Kontrollere at kopien er identisk, og følge prosjektets Git- og sesjonsloggrutine.
+
+### Resultat
+
+- Erstattet `docs/refleksjonsrapport.md` med den reviderte versjonen fra Nedlastinger; SHA-256-kontroll bekreftet at filene er identiske.
+- `git diff --check` ga ingen funn. Ingen tester ble kjørt; dette var en dokumentendring.
+- Rapportendringen ble committet som `1740db4` (`Oppdater refleksjonsrapport med Rikkes versjon`).
+
+### Åpne punkter
+
+Ingen.
