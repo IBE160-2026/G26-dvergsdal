@@ -1,23 +1,26 @@
 # Hosting story — deployment and launch verification
 
-**Status** Planned when a host and test hostname are selected. Verification takes place on that environment with fictional data before real guest records or invitations are used. The local usability test can run independently. This story covers NFR-3, NFR-4, AD-15 and the architecture’s deferred hosting requirements.
+**Status (2026-12-15)** Vercel Hobby and Neon in Frankfurt were selected and configured on 2026-11-30; the course demo is a separate Vercel/Neon project with fictional data. The production settings, deployment instructions and app-side checks are implemented. This story's operational launch verification is still incomplete: backup/restore, a synthetic RSVP and secure-cookie check on the live site, a few host/privacy decisions, and timing under real load remain before real guest data is used.
 
 ## Acceptance and verification
 
-- [ ] Choose EU/EEA hosting and define who controls domain, TLS, backups and restore, logs and monitoring, maintenance, and deletion. Verify restore and expiration on fictional data with the selected host.
-- [ ] Keep all production request, proxy and platform logs free of personal invitation codes and guest search terms. Check privacy-safe authentication event logging from Story 6.6, and that the app's cap on repeated lines (20 lines per one-minute window per source, [spec](spec-6-6-log-volume-is-bounded.md)) fits the host's log quota. Document collection and retention at the site and verify the chosen host’s log behavior.
-- [ ] Validate scheme, canonical hosts, trusted origins, secure session/CSRF cookies and proxy behavior in the actual environment. Verify privacy headers on redirects and error pages, and correct HTTPS URLs in link metadata.
-- [ ] Confirm that rate-limit identity uses the intended client address and that retention and response timing fit the real worker capacity. See Stories 6.6 and 8.6 for the application behavior. On PostgreSQL the limiter's transactions take turns per scope through an advisory lock with a 5-second timeout ([spec](spec-6-6-login-limits-lock-on-postgresql.md)); check the wait under real load. *Identity confirmed 2026-12-04 ([follow-up](spec-hosting-rate-limit-identity.md)): on Vercel `REMOTE_ADDR` is the client address. Timing under real load is still open.*
-- [ ] Run the production Django deployment checks. Verify the guard against placeholder production settings and test data. Verify a complete fictional RSVP, then remove test records and accounts before admitting real guest data.
-- [ ] Run MT-10 using a test hostname and a fictitious link in Messenger and SMS. Check the actual preview contains only the approved generic text and image. The local metadata update is tracked in Story 1.4c.
+- [x] Choose EU/EEA hosting and decide who controls the accounts: Rikke and Valdemar own the Vercel and Neon accounts; Neon is in Frankfurt, functions run in `fra1`, and the free `vercel.app` address is accepted. Backup/restore is tracked separately below. The existing privacy page and Story 7.1 own disclosure and data-sharing details before real guest records are used.
+- [x] Implement app-side log redaction and bound repeated log lines; the 1-hour Vercel Hobby runtime-log retention was checked and accepted by Rikke. **Known platform exception:** Vercel's own request log can show the URL path, including a guest code, for that hour and cannot be masked on Hobby. App logs continue to redact codes and search terms. See DW-05 and the [log-retention decision](#log-retention--2026-12-03).
+- [x] Implement production HTTPS/proxy settings, secure session and CSRF cookies, trusted origins, HSTS and noindex behavior for Django responses; `check --deploy` is clean with production values. The Vercel edge's own HTTP 308 has no body and sits outside Django; this is the documented AD-15 exception. **Live check still open:** verify the actual `csrftoken` has `Secure` and run a synthetic RSVP before admitting real guest data (DW-24).
+- [x] Confirm that rate-limit identity uses the intended client address: Vercel sets `REMOTE_ADDR` from the client's address. The 1-hour log retention was accepted; timing under real load is still open. See Stories 6.6 and 8.6 for application behavior and the PostgreSQL advisory lock with a 5-second timeout ([spec](spec-6-6-login-limits-lock-on-postgresql.md)).
+- [x] Run `manage.py check --deploy` with production values and test the settings guard in CI. **Before real guest data:** complete a synthetic RSVP on the live site, verify the secure cookie and remove synthetic records. The app-side check is not a substitute for this live run.
+- [x] Check the deployed generic preview on a real phone: the envelope was confirmed in SMS and Messenger on 2026-12-14 (MT-157). Messenger's separate draft-cookie persistence limitation is documented as DW-64; it does not change the link preview.
+- [ ] Schedule a database dump outside Neon and rehearse a restore using fictional data.
+- [ ] Decide the remaining operational controls before real guest data: host/data-processing terms, deletion and retention workflow, and where production errors should notify the couple. See the open items in `issues.md` and the privacy page/Story 7.1.
+- [ ] Check rate-limit response timing under realistic production load.
 
 ## Follow-up from deferred work · 2026-11-29
 
-- [ ] **After hosting is chosen · P1.** Verify masking or disable excess access logging across the production proxy/server/host. Guest codes and guest search terms must stay out of logs. Keep app-level redaction under Story 6.3. [DW-05](deferred-work.md#dw-05)
-- [ ] **After hosting is chosen · P1.** Configure TLS scheme and trusted proxy addresses according to the actual request chain. Verify secure links and privacy-safe Open Graph URLs with fictional data. [DW-06](deferred-work.md#dw-06)
-- [ ] **After hosting is chosen · P1.** Assert noindex headers at every production response boundary including the host’s HTTP-to-HTTPS redirects. [DW-07](deferred-work.md#dw-07)
-- [ ] **After a test hostname is available.** Run MT-10 for the real Messenger/SMS preview with a fictitious invite, after settings/log guards are in place. Treat local metadata and Messenger draft persistence as separate checks. [DW-08](deferred-work.md#dw-08)
-- [ ] **After hosting is chosen · P1.** Set and document production secrets/host/TLS origins, run deployment checks, and gate access until fixture data and migration placeholders are cleared. Validate actual origins/cookies and an end-to-end synthetic RSVP before admitting real guest data. [DW-24](deferred-work.md#dw-24)
+- [x] **After hosting is chosen · P1.** Verify production access logging. App logs mask codes and searches; Rikke accepted that Vercel Hobby request logs may show a code for one hour because the platform cannot mask it. [DW-05](deferred-work.md#dw-05)
+- [x] **After hosting is chosen · P1.** Configure TLS scheme and trusted proxy addresses; verify secure links and HTTPS Open Graph URLs. Production settings and live `https` metadata are recorded in [the production-settings follow-up](spec-hosting-production-settings.md). [DW-06](deferred-work.md#dw-06)
+- [x] **After hosting is chosen · P1.** Put Django's noindex middleware before `SecurityMiddleware` and test its HTTPS redirect. Vercel's edge 308 is a bodyless redirect outside the app and is documented as the accepted AD-15 exception. [DW-07](deferred-work.md#dw-07)
+- [x] **After a test hostname is available.** Check the deployed generic Messenger/SMS preview with a fictitious invite. The current envelope preview passed on 2026-12-14 (MT-157). Messenger draft persistence remains a separate known limitation (DW-64). [DW-08](deferred-work.md#dw-08)
+- [ ] **Before real guest data · P1.** Verify live origins and the actual `Secure` cookie, run an end-to-end synthetic RSVP, and remove test records. Production settings and `check --deploy` are complete; this human-run host verification is not. [DW-24](deferred-work.md#dw-24)
 
 ## Decisions · 2026-11-30
 
@@ -26,7 +29,7 @@ Rikke's answers to the open hosting questions, given while preparing the first t
 - **Domain.** Rikke owns it.
 - **Who has access to the hosting accounts, the database and backups.** Rikke and Valdemar (the groom), and nobody else. This narrows the earlier plan, which left the question open. It covers the hosting side only: the helper role inside the app (PRD, read-only view) is a separate question and is unchanged until Rikke decides otherwise.
 - **Vercel Hobby.** Rikke accepts the Hobby plan for the couple's private wedding.
-- **Still open before real guest data.** The EU/EEA region for functions and database, restore rehearsal and the data processing agreement. The real site is expected to use Vercel with a hosted PostgreSQL in an EU region, which changes the production rule in AD-5; that change is made in the architecture when the story is built, not before.
+- **Still open before real guest data.** External backup and restore rehearsal, the live synthetic RSVP and secure-cookie check, host/data-processing terms, and operational decisions for data deletion, retention and error notification. The host and region questions are settled below.
 
 ## Production settings · 2026-12-04
 
@@ -34,7 +37,7 @@ Done by Claude in [a follow-up](spec-hosting-production-settings.md), the part t
 
 **Checked on the live site (2026-12-04, before the change):** `http://` gets Vercel's own `308` to `https://` (no `X-Robots-Tag`, no body; outside the app), and `og:image` on a 404 page is already `https://`, so Django already saw HTTPS. Vercel sends its own `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload` on `*.vercel.app`.
 
-**Still open here:** platform request logs (DW-05), the end-to-end synthetic RSVP on the host and the placeholder/test-data check before real guests (DW-24, by a person), MT-10 (DW-08). Rate-limit identity is settled below.
+**Still open here:** live cookie and synthetic-RSVP verification (DW-24), external backup/restore, data-processing and operational controls, and rate-limit timing under real load. Platform log behavior and the noindex exception are documented and accepted; the current envelope preview was confirmed in SMS and Messenger (MT-157).
 
 ## Speed · 2026-12-06
 
@@ -72,8 +75,8 @@ Done by Claude in [a follow-up](spec-hosting-rate-limit-identity.md), after the 
 - [x] Settings read `DATABASE_URL` through `config/env.py` (AD-14); `.env.example` and tests cover it.
 - [x] The suite runs on SQLite and on PostgreSQL (CI job `postgres`, PostgreSQL 17, since 2026-11-30). First run: 1991 of 1992 passed; the one failure was `test_sqlite_options_and_no_atomic_requests`, which asserted the SQLite engine and now reads the SQLite options from an empty environment. No application code needed a change for PostgreSQL.
 - [x] Neon project in an EU region (`eu-central-1`, Frankfurt), connected to Vercel as `DATABASE_URL`; Vercel functions pinned to `fra1` in `vercel.json`. The deployment is checked after the merge.
-- [ ] `migrate` runs against Neon, the couple's accounts are made on the host (no test data, `seed_testdata` still refuses production).
-- [ ] Scheduled dump kept outside the hosting account, restore rehearsed on fictional data.
-- [ ] README: how the site is deployed, which variables Vercel needs.
-- [ ] A second Vercel project with its own free Neon database and fictional data, for the assessor.
-- [ ] Manual tests on a real phone (MT-10 Messenger, leave warning, VoiceOver), recorded in `docs/manual-test-plan.md`.
+- [x] `migrate` runs against Neon, and the couple's accounts are made on the host (no test data; `seed_testdata` still refuses production). The demo reset/migration is separately documented in README.
+- [ ] Keep a scheduled dump outside the hosting account and rehearse restore on fictional data.
+- [x] README documents how the site is deployed and which variables Vercel needs.
+- [x] A second Vercel project with its own Neon database and fictional data is available for the assessor.
+- [x] Phone checks recorded in `docs/manual-test-plan.md`: envelope preview (MT-157), leave warning (MT-117) and VoiceOver announcement «Kopiert» (MT-52) passed. The remaining accessibility/device checks are MT-137, MT-138 and MT-161 in the pretest story.

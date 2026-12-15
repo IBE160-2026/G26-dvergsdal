@@ -60,6 +60,7 @@ Use the linked story for implementation and verification. The original entries b
   summary: Hosting (no story yet): MT-10 in `docs/manual-test-plan.md` (a test link pasted into Messenger and an SMS shows the watercolour, «Invitasjon» and the description, no names) can only run once the site has a public address.
   evidence: medium. The tags are tested; what each app actually shows is not.
   triage (2026-11-29, DW-08): Routed for after a test hostname is available. [hosting story](spec-hosting-and-launch-verification.md).
+  status (2026-12-14): done for the current envelope preview: Rikke confirmed it appears in SMS and Messenger (MT-157). Messenger on iPhone may still show only the address, as documented from MT-10; no guest name, date or location is exposed.
 
 - source_spec: `.docs/implementation-artifacts/spec-1-4c-guest-pages-stay-private-headers-link-previews-and-logs.md`
   summary: Story 1.8: a 400 page for `DisallowedHost` (a request with a host not in `ALLOWED_HOSTS`) that extends `base.html` must not call `request.get_host` in the link preview, or it raises `DisallowedHost` again while rendering the error page. Render it without `request` (the preview then leaves out `og:image`) or give it its own template.
@@ -166,7 +167,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
   evidence: high. Rikke chose B from screenshots (DESIGN.md › Hero spacing, note 2026-11-21); measured with injected CSS: place line 26px (one line), hero ends at 550px.
   status: done 2026-11-21 on `docs/svar-pa-apne-punkter`, because `tests/test_design_system.py` checks that the CSS tokens match DESIGN.md, so the two had to change together. MT-11 still re-measures it in the browser.
   triage (2026-11-29, DW-26): Routed for before local user testing · P2. [pretest polish story](spec-pretest-polish.md).
-  status: measured 2026-12-04 in the [pretest polish, part 2](spec-pretest-polish-counts-breakpoints-preview-contrast.md): measured again in Edge (MT-11, 2026-12-04): 360 × 560 passes for S and Y (hero ends at 552 px, `h1` one line); **320 × 568 fails**: the hero ends at 578 px because «Hardingasete · Hardanger» needs 279 px and has 276 px, so it wraps. `text-wrap: pretty` is not the cause (same with it switched off). Choosing between a tighter place line or hero padding at small phones and accepting 578 px is Rikke's call (issues.md); no code change.
+  status: measured 2026-12-04 in the [pretest polish, part 2](spec-pretest-polish-counts-breakpoints-preview-contrast.md): 360 × 560 passed (552 px), while 320 × 568 initially failed (578 px). Rikke approved tighter place-line spacing; the change shipped and MT-11 passed again at 320 × 568 on 2026-12-05 ([log 901](../../.logs/rikke/901-2026-12-05-08-45-50-rikkes-valg-og-oversikt.md)). A later 340 × 568 observation (654 px) is a separate layout issue tracked in `issues.md`.
 
 - <a id="dw-27"></a>source_spec: `.docs/planning-artifacts/ux-designs/ux-aill-handle-it-2026-11-10/DESIGN.md`
   summary: Epic 1 polish: under `@media (forced-colors: active)` give the programme icons `forced-color-adjust: none`, a white background, `border-radius: 50%` and 4px padding, so they stay visible on a dark contrast theme (DESIGN.md › programme-icon). Check with Playwright `forcedColors: 'active'`, `colorScheme: 'dark'`.
@@ -796,6 +797,7 @@ Rikke's choices from [svar-pa-apne-punkter](../../.logs/rikke/965-2026-11-21-13-
 - source_spec: `.docs/implementation-artifacts/spec-runde-tre-justeringer.md`
   summary: NFR-7 (front page usable in under 3 s on 4G) is argued, not measured, for the 450 KB image budget with the footer sign's six images.
   evidence: Blind-hunter review (medium, unverified). CSS backgrounds on the always-rendered footer load with the page and compete with the fonts and hero; a throttled 4G measurement recorded in the manual test plan would settle it.
+  status (2026-12-12): measured after the font optimization in [speed round 2](spec-hastighet-runde-2.md): the front page uses 407 KB of its 450 KB image budget, and its slow-4G median LCP is 2.60 s, within the 3 s NFR-7 target. The later change also reduced the full first-page transfer from 811 KB to 702 KB.
 
 ## From round four, 2026-12-08
 

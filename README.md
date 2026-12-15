@@ -14,17 +14,23 @@ Repoet inneholder applikasjonen og dokumentasjonen av utvikling, testing og kval
 
 *Skjermbildene er tatt med testdataene (oppdiktede gjester), på mobil (390 px) og PC (1280 px).*
 
-> **Status (14. desember 2026):** Alle de åtte epicene i [planen](.docs/planning-artifacts/epics.md) er bygd, og siden kjører på Vercel med en PostgreSQL-database hos Neon (se [Publisere på Vercel og Neon](#publisere-på-vercel-og-neon)). Adressen står ikke her, fordi invitasjonen er privat og bare åpnes med gjestenes personlige lenker. Sensor kan kjøre appen lokalt med testdata, eller prøve [demoen](#demo-på-nett), som er en egen kopi med bare oppdiktede gjester.
+> **Status (15. desember 2026):** Alle de åtte epicene i [planen](.docs/planning-artifacts/epics.md) er bygd, og siden kjører på Vercel med en PostgreSQL-database hos Neon (se [Publisere på Vercel og Neon](#publisere-på-vercel-og-neon)). Adressen står ikke her, fordi invitasjonen er privat og bare åpnes med gjestenes personlige lenker. Sensor kan kjøre appen lokalt med testdata, eller prøve [demoen](#demo-på-nett), som er en egen kopi med bare oppdiktede gjester.
 >
 > - **Gjestene** åpner invitasjonen fra en konvolutt ved første besøk, kan svare, endre svaret fram til fristen, melde fra om betaling, lese personvernsiden og trekke tilbake samtykke.
 > - **Brudeparet** kan følge med på svar, allergier, betalinger og oppfølging. Paret kan også redigere husstander og innstillinger. Hjelperne kan se alt, men ikke endre noe.
 > - Etter epicene er utseendet laget om i flere runder etter Rikkes tilbakemeldinger, siden er gjort raskere på iPhone, og familien har brukertestet den 6. desember. Telefontestene står i [testplanen](docs/manual-test-plan.md).
 >
-> Dette gjenstår:
+> **Før innlevering:**
 >
-> - Praktiske opplysninger og Rikkes stillingstittel («Business Development Manager» i Volve) er fylt inn etter hennes bekreftelse 14. desember. Gjestene kan kontakte paret for turforslag.
-> - Prisen per gjest for hytta bestemmes når 2028-prisene fra Hardingasete kommer i slutten av 2027.
-> - Sikkerhetskopiering av databasen hos Neon er ikke løst (se [Publisere på Vercel og Neon](#publisere-på-vercel-og-neon)).
+> - Rikke har tre manuelle tilgjengelighetskontroller igjen: MT-137 (skjermleser og tvungne farger for bla-ned-pila), MT-138 (pila på iPhone/Safari) og MT-161 (skjermleser leser opp feiloppsummeringen i svarskjemaet). Stegene står i [testplanen](docs/manual-test-plan.md).
+> - Ta stilling til kjente visnings- og kvalitetsfunn før de eventuelt endres: arket på forsida går under skjermkanten ved 340 × 568, og det gjenstår en automatisert kontrastregresjonstest for treskiltet. De er ført i [åpne punkter](.logs/rikke/issues.md); NFR-7s mål under 3 sekunder på treg 4G er målt til 2,60 sekunder.
+>
+> **Før ekte gjester:**
+>
+> - Sett opp en databasekopi utenfor Neon og øv på gjenoppretting.
+> - Kjør et oppdiktet RSVP fra start til slutt på produksjon og kontroller at `csrftoken` har `Secure` før ekte gjestedata legges inn.
+> - Fastsett hyttepris og svarfrist når Hardingasete sender 2028-prisene, og avklar personvern-/driftsrutinene for ekte gjestedata.
+> - Oppgrader Django før den ekte nettsida går live i 2027.
 >
 > Hva som er gjort og hva som gjenstår, står i [sprintstatus](.docs/implementation-artifacts/sprint-status.yaml), [utsatt arbeid](.docs/implementation-artifacts/deferred-work.md) og [åpne punkter](.logs/rikke/issues.md).
 

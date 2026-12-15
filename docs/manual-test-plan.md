@@ -206,3 +206,11 @@ Utført av Rikke på iPhone mot `https://g26-dvergsdal.vercel.app/` (Vercel Hobb
 | VoiceOver sier «Kopiert» på betalingssiden | MT-52 | Bestått. |
 
 **Funn under telefontesten, 2026-11-30 (MT-122, story 4.5):** «Se over endringene» etter «Lagre» på Innstillinger var nesten uleselig på iPhone: dialogen manglet kremfarget bakgrunn, så den mørke teksten lå på den mørkegrønne bakgrunnen, og bare knappene var synlige ([skjermbilde](testskjermbilder/2026-11-30-innstillinger-se-over-endringene-iphone.jpg)). Årsak: `static/css/site.css` brukte `var(--color-cream)`, en farge som ikke finnes, så hele `background`-deklarasjonen ble ugyldig. Samme feil ga skjemafeltene på Innstillinger gjennomsiktig bakgrunn. Rettet til `--color-panel-cream` og `--color-field-surface` fra DESIGN.md, og `tests/test_css_tokens.py` sjekker nå at hver CSS-variabel som brukes er definert (testen feiler uten rettelsen). Ingen automatisk test fanget feilen, fordi siden lastet og teksten sto i DOM-en; den ble funnet ved å se på en ekte telefon. Ny kjøring på telefonen gjenstår.
+
+## Skjermleserkontroll av RSVP-feil · 2026-12-15
+
+Denne kontrollen er skilt ut fra den eldre Epic 2-retrospektiven fordi den mangler et dokumentert resultat fra en ekte skjermleser. Den muterer ikke svaret: ikke gå videre etter at feiloppsummeringen er vist.
+
+| ID | Område | Fremgangsmåte | Bestått når | Resultat |
+|---|---|---|---|---|
+| MT-161 | Pretest polish, Epic 2 retro item 9 | Med NVDA i Edge på Windows (eller VoiceOver i Safari): åpne Sigmunds [demolenke](https://g26-dvergsdal-demo.vercel.app/test-sigmund0000000000/), trykk «Svar på invitasjonen», la begge valgene stå tomme og trykk «Fortsett». Lytt til opplesningen. Trykk Enter på lenken for Sigmund i feiloppsummeringen. Ikke velg et svar eller send inn. | Skjermleseren leser opp feiloppsummeringen og lenkene til de ubesvarte valgene. Når lenken for Sigmund aktiveres, flyttes fokus til Sigmunds «Kommer»/«Kommer ikke»-valg. Ingen svar lagres. Registrer skjermleser, nettleser, dato og hva som faktisk ble lest. | Ikke kjørt. |
