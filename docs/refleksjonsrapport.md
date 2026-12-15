@@ -10,17 +10,17 @@
 
 **E-post:** rikke.dvergsdal@himolde.no
 
-**Dato:** 14.12.2026
+**Dato:** 15.12.2026
 
 ## 2. Utviklingsprosessen
 
 ### 2.1 Oversikt over prosjektet
 
-Jeg utviklet bryllupsnettsiden min og Valdemars. Gjestene åpner invitasjonen med en personlig lenke, finner program og praktisk informasjon og kan svare for husstanden sin. Vi får en administrasjonsside for å følge opp svar, matbehov og betalinger. Et viktig mål var at nettsiden skulle være forståelig og brukbar for gjester i ulike aldre, særlig på mobil ([prosjektbeskrivelse og skjermbilder i README](../README.md)).
+Jeg utviklet bryllupsnettsiden til mitt og Valdemars bryllup i 2028. Gjestene åpner invitasjonen med en personlig lenke, finner program og praktisk informasjon og kan svare for husstanden sin. Vi har en administrasjonsside for å følge opp svar, matbehov og betalinger. Et viktig mål var at nettsiden skulle være forståelig og brukbar for gjester i ulike aldre, særlig på mobil ([prosjektbeskrivelse og skjermbilder i README](../README.md)).
 
 ### 2.2 Arbeidsmetodikk
 
-Jeg gjennomførte prosjektet alene og brukte BMAD-metoden til å gå fra produktbrief og krav til UX-beskrivelser, arkitektur, epics, stories og implementering. Jeg brukte KI som støtte gjennom planlegging, programmering og gjennomgang. Jeg arbeidet med Claude Code fra september til 27. november. Da Claude nådde bruksgrensen, brukte jeg Codex 28.–29. november til deler av implementeringen. Claude Code gjennomgikk arbeidet etterpå og ble brukt videre. Jeg tok beslutningene om hva som skulle bygges og hvilke forslag som passet prosjektet. Verktøybyttet og styringen av KI-forslagene er dokumentert i [sesjonsloggene](../.logs/rikke/README.md).
+Jeg gjennomførte prosjektet alene i tråd med faget, og brukte BMAD-metoden til å gå fra produktbrief og krav til UX-beskrivelser, arkitektur, epics, stories og implementering. Jeg brukte KI som støtte gjennom planlegging, programmering og gjennomgang. Jeg arbeidet med Claude Code fra september til 27. november. Da Claude nådde bruksgrensen, brukte jeg Codex 28.–29. november til deler av implementeringen. Claude Code gjennomgikk arbeidet etterpå og ble brukt videre. Jeg tok beslutningene om hva som skulle bygges og hvilke forslag som passet prosjektet. Verktøybyttet og styringen av KI-forslagene er dokumentert i [sesjonsloggene](../.logs/rikke/README.md).
 
 Arbeidet ble organisert i Git med små endringer, grener og pull requests. KI-øktene og viktige prompts er dokumentert i `.logs/rikke/`. Jeg brukte også automatiske tester og kodekontroller, manuelle tester i nettleser og testing på telefon. Familien brukertestet nettsiden 6. desember 2026; testplanen dokumenterer også en test der en eldre gjest prøvde å fullføre svarskjemaet alene.
 
@@ -70,7 +70,7 @@ Etter en sammenslåing manglet demodatabasen en migrering, og husstander som all
 
 ### 3.2 Å gjennomføre prosjektet alene
 
-Jeg hadde ikke et team å fordele arbeidet eller det løpende ansvaret med. Det gjorde prosjektet krevende: jeg måtte finne ut av mye selv, og det tok både tid og energi. Jeg hadde ikke så stor IT-kompetanse fra før – det var en av grunnene til at jeg begynte på dette påbyggingsstudiet – og mye av arbeidet var nytt for meg.
+Jeg hadde ikke et team å fordele arbeidet eller det løpende ansvaret med. Det gjorde prosjektet krevende: jeg måtte finne ut av mye selv, og det tok både tid og energi. Jeg hadde ikke så stor IT-kompetanse fra før – det var en av grunnene til at jeg begynte på årsstudiet i IT – og mye av arbeidet var nytt for meg.
 
 Når jeg sto fast, brukte jeg KI til veiledning, slo opp i pensumbøkene og spurte bekjente med mer kompetanse. Jeg brukte også tid på å prøve å finne ut av ting selv. Et eksempel var Terminalen, som jeg aldri hadde brukt før; samboeren min veiledet meg i hvordan jeg skulle bruke den. KI hjalp meg både med forklaringer, oppdeling av oppgaver, kode og feilsøking. Jeg forsøkte å bruke KI så godt som mulig gjennom hele prosessen, samtidig som jeg måtte vurdere hva jeg skulle gjøre med forslagene.
 
@@ -78,7 +78,7 @@ Når jeg sto fast, brukte jeg KI til veiledning, slo opp i pensumbøkene og spur
 
 KI kunne handle på en feil forutsetning eller gjøre noe jeg ikke hadde bedt om. Tidlig opprettet KI et nytt Git-repo uten å spørre, selv om prosjektet skulle kobles til gruppens repo. Jeg ba KI angre endringen. I en annen tidlig fase skrev KI inn at emnet krevde en KI-funksjon i nettsiden, basert på min egen misforståelse av emnekravet. Da jeg fikk dette avklart, endret jeg briefen og fjernet funksjonene fra planen. Disse hendelsene viser at en tydelig prompt ikke alene garanterer at forutsetningene er riktige; jeg måtte selv kontrollere både krav og handlinger ([logger fra briefarbeidet](../.logs/rikke/999-2026-09-23-18-41-07-product-brief.md) og [endringen av KI-funksjonene](../.logs/rikke/998-2026-09-26-12-49-07-fjern-ki-funksjoner.md)).
 
-En gjentakende utfordring var at KI tok designvalg jeg ikke var enig i. Jeg måtte forklare hva som ikke fungerte, vise til referanser og korrigere flere utkast før uttrykket nærmet seg det jeg ønsket. I noen tilfeller tok jeg selv over bildearbeidet og laget eller justerte bildene i bildeverktøyet. Dette var ikke et tegn på at KI var ubrukelig for meg; jeg forventet at arbeidet skulle gå gjennom flere runder.
+En gjentakende utfordring var at KI tok designvalg jeg ikke var enig i. Jeg måtte forklare hva som ikke fungerte, vise til referanser og korrigere flere utkast før uttrykket nærmet seg det jeg ønsket. I noen tilfeller tok jeg selv over bildearbeidet og laget eller justerte bildene i Chat CPT som jeg benyttet for å lage bildene. Dette var ikke et tegn på at KI var ubrukelig for meg; jeg forventet at arbeidet skulle gå gjennom flere runder.
 
 ## 4. Kritisk vurdering av KI sin påvirkning
 
@@ -86,7 +86,7 @@ En gjentakende utfordring var at KI tok designvalg jeg ikke var enig i. Jeg måt
 
 KI hjalp meg på tvers av hele arbeidsprosessen: med forklaringer når jeg møtte nye begreper, med å dele opp oppgaver, skrive kode og finne feil. Jeg forsøkte å utnytte KI så godt som mulig, samtidig som jeg selv måtte arbeide med å forstå hva forslaget gjorde og om det passet behovet mitt.
 
-**Effektivitet og produktivitet:** Uten KI tror jeg ikke at jeg kunne ha bygget den samme løsningen alene innenfor tiden jeg hadde. KI gjorde det mulig å jobbe med en egenutviklet løsning og mange spesifikke funksjoner, i stedet for å velge en ferdig malbasert nettsidebygger med færre valgmuligheter. KI kunne også hjelpe meg med å gjøre ideer om til konkrete førsteutkast som jeg kunne vurdere og endre.
+**Effektivitet og produktivitet:** Uten KI kunne jeg ikke bygget den samme løsningen alene innenfor tiden jeg hadde. KI gjorde det mulig å jobbe med en egenutviklet løsning og mange spesifikke funksjoner, i stedet for å velge en ferdig malbasert nettsidebygger med færre valgmuligheter. KI kunne også hjelpe meg med å gjøre ideer om til konkrete førsteutkast som jeg kunne vurdere og endre.
 
 **Læring og forståelse:** Jeg ba om forklaringer fra starten av. Når jeg ikke visste hvordan jeg skulle gå videre, kunne jeg spørre KI om veiledning, men jeg brukte også pensumbøker, egne forsøk og hjelp fra bekjente. For meg var styrken at jeg kunne lære mens jeg bygget noe som betydde noe for meg, ikke bare lese om et generisk eksempel.
 
@@ -96,7 +96,7 @@ Før prosjektet visste jeg ikke engang hvordan jeg skulle begynne å lage en net
 
 ### 4.2 Begrensninger og ulemper
 
-KI tok mange designvalg jeg ikke likte, så jeg måtte korrigere og prøve igjen. Papirkantene på arkene er et eksempel: både utseendet og måten effekten ble tegnet på, påvirket resultatet. Jeg fant fram eksempler på hvordan jeg ville at kanten skulle se ut, beskrev retningen og jobbet gjennom flere runder. Senere så jeg på telefonen at «Vår historie» fortsatt lastet sakte, og at papiret først viste en grønn flate før det hoppet på plass. KI undersøkte årsaken, viste meg en forhåndsvisning av en løsning med ferdige kantbilder, og jeg godkjente den før den ble bygd. I WebKit-målinger på PC falt første visning fra rundt 30 til 3 sekunder, og hvert steg ved scrolling fra 15–30 sekunder til 0,1–1 sekund. Dette lærte meg at konkrete bildeeksempler gjør det lettere for KI å forstå hva jeg mener, og at KI kan trenge flere runder både for å treffe uttrykket og finne feil.
+KI tok mange designvalg jeg ikke likte, så jeg måtte korrigere og prøve igjen. Eksempel vis har jeg, som del av designet, "ark" som ligger over en bakgrunn. På disse arkene står de informasjon gjestene skal lese. Tanken er at det er som å få en fysisk invitasjon på ark. Papirkantene på arkene er et eksempel på korrigering: både utseendet og måten effekten ble tegnet på, påvirket resultatet. Jeg fant fram eksempler på hvordan jeg ville at kanten skulle se ut, beskrev retningen og jobbet gjennom flere runder. Senere så jeg på telefonen at siden «Vår historie» fortsatt lastet sakte, og at papiret først viste en grønn bakgrunnen før det hoppet på plass. KI undersøkte årsaken, viste meg en forhåndsvisning av en løsning med ferdige kantbilder, og jeg godkjente den før den ble bygd. I WebKit-målinger på PC falt første visning fra rundt 30 til 3 sekunder, og hvert steg ved scrolling fra 15–30 sekunder til 0,1–1 sekund. Dette lærte meg at konkrete bildeeksempler gjør det lettere for KI å forstå hva jeg mener, og at KI kan trenge flere runder både for å treffe uttrykket og finne feil.
 
 Jeg oppfatter ikke slike feil og bomskudd som grunn til å stole mindre på KI: jeg vet at KI kan gjøre feil, og jeg regner ikke med at første forsøk blir perfekt. For meg er arbeidet med KI iterativt. Det er likevel jeg som menneske som står ansvarlig for det som blir produsert, så jeg må vurdere resultatet i stedet for å godta det automatisk ([sesjonslogg om papirkantene og hastigheten](../.logs/rikke/886-2026-12-13-14-19-00-papirark-i-safari.md)).
 
@@ -114,7 +114,7 @@ For meg var KI en svært positiv faktor for hva jeg kunne få til i dette prosje
 
 ### 5.1 Ansvar og eierskap
 
-Selv om KI skrev mye av koden, mener jeg at ansvaret ligger hos meg som menneske og den som står bak prosjektet. Jeg kan ikke fraskrive meg ansvar ved å si at KI laget noe. Derfor må jeg forstå nok til å vurdere resultatet, rette det som er feil og kontrollere at det fungerer for gjestene.
+Selv om KI skrev koden, mener jeg at ansvaret ligger hos meg som menneske og den som står bak prosjektet. Jeg kan ikke fraskrive meg ansvar ved å si at KI laget noe. Derfor må jeg forstå nok til å vurdere resultatet, rette det som er feil og kontrollere at det fungerer for gjestene.
 
 ### 5.2 Transparens
 
@@ -126,7 +126,7 @@ Jeg hadde begrenset IT-erfaring da jeg begynte, og mye var nytt. Jeg brukte derf
 
 ### 5.4 Arbeidsmarkedet
 
-Jeg tror KI vil fjerne eller korte ned på mange arbeidsoppgaver. Samtidig tror jeg den vil åpne for flere muligheter fordi man ikke lenger trenger å være ekspert for å gjennomføre mange typer arbeid, for eksempel programmering. For meg viser dette hvor viktig det er å være nysgjerrig og uredd, prøve nye muligheter og være glad i å lære. KI kan senke terskelen for å begynne, men jeg tror fortsatt at vurderingsevne og forståelse blir viktig.
+Jeg tror KI vil fjerne og korte ned på mange arbeidsoppgaver. Samtidig tror jeg den vil åpne for flere muligheter fordi man ikke lenger trenger å være ekspert for å gjennomføre mange typer arbeid, for eksempel programmering. Viktige egenskaper tror jeg er å være nysgjerrig og uredd, prøve nye muligheter og være glad i å lære. KI kan senke terskelen for å begynne, men jeg tror fortsatt at vurderingsevne og forståelse blir viktig.
 
 ### 5.5 Datasikkerhet og personvern
 
@@ -136,7 +136,7 @@ Prosjektet håndterer opplysninger som krever omtanke, blant annet allergier, ko
 
 ### 6.1 Kodekvalitet og vedlikehold
 
-KI kan produsere store deler av en løsning raskt, men det betyr ikke automatisk at koden er riktig eller lett å vedlikeholde. Jeg brukte stories og arkitekturdokumenter for å holde arbeidet strukturert, og tester og review for å finne feil. Jeg forstår mye mer av hvordan applikasjonen henger sammen enn jeg gjorde ved starten, men jeg kan ikke gå gjennom hver linje KI skrev og forklare den. For meg ble derfor tester, kodegjennomgang og forklaringer av arkitekturen viktige måter å kontrollere helheten på.
+KI kan produsere store deler av en løsning raskt, men det betyr ikke automatisk at koden er riktig eller lett å vedlikeholde. Jeg brukte stories og arkitekturdokumenter for å holde arbeidet strukturert, og tester og review for å finne feil. Jeg forstår mye mer av hvordan applikasjonen henger sammen enn jeg gjorde ved starten, men jeg kan ikke gå gjennom hver linje KI skrev og forklare den. For meg ble derfor tester og forklaringer av arkitekturen viktige måter å kontrollere helheten på.
 
 ### 6.2 Standarder og beste praksis
 
@@ -151,17 +151,17 @@ Jeg tror nysgjerrighet, evne til å lære og evne til å kontrollere KI-resultat
 ### 7.1 Viktigste lærdommer
 
 1. Konkrete eksempler og referansebilder hjelper KI å forstå hva jeg mener.
-2. KI-arbeid tar flere runder; det er normalt å måtte korrigere første forslag.
+2. KI-arbeid tar flere runder; det er normalt å måtte korrigere forslag.
 3. KI kan hjelpe meg å bygge noe langt mer avansert enn jeg kunne laget alene, men jeg har ansvaret for sluttresultatet.
 4. Jeg kan lære mye gjennom KI når jeg ber om forklaringer, prøver selv og kontrollerer resultatene.
 
 ### 7.2 Hva ville jeg gjort annerledes?
 
-Jeg er veldig fornøyd med løsningen og ville ikke startet prosjektet på nytt med et annet mål. Det jeg ville gjort annerledes, er å sette meg grundigere inn i BMAD helt fra starten, slik at jeg forsto rekkefølgen på prosessen bedre. Noen ganger gjorde jeg arbeid som egentlig skulle komme senere. Andre ganger utsatte jeg noe fordi jeg trodde det hørte til et senere steg, selv om jeg burde ha gjort det grundigere med én gang. En bedre forståelse av metoden kunne spart meg for omveier og gjort det lettere å vite hva jeg skulle gjøre videre.
+Jeg er veldig fornøyd med løsningen og ville ikke startet prosjektet på nytt med et annet mål. Det jeg ville gjort annerledes, er å sette meg grundigere inn i BMAD helt fra starten, slik at jeg forsto rekkefølgen på prosessen bedre. Noen ganger gjorde jeg arbeid som egentlig skulle komme senere. Andre ganger utsatte jeg noe fordi jeg trodde det hørte til et senere steg, selv om jeg burde ha gjort det grundigere med én gang. En bedre forståelse av metoden kunne spart meg for omveier og gjort det lettere å vite hva jeg skulle gjøre videre. Men dette var ikke et stort problem. 
 
 ### 7.3 Anbefalinger
 
-Jeg vil anbefale andre studenter å sette seg inn i mulighetene som finnes, og være nysgjerrige og uredd nok til å prøve. Be KI forklare og dele opp arbeidet, og vis gjerne konkrete eksempler når du skal beskrive et ønsket resultat. Samtidig bør man kontrollere det som blir produsert og gjøre endringer på egne premisser. Ikke endre noe bare fordi KI foreslår det, og ikke la KI ta over styringen eller stole blindt på den. Det er brukeren som må veilede KI og ta ansvar for valgene.
+Jeg vil anbefale andre studenter å sette seg inn i mulighetene som finnes, og være nysgjerrige og uredd nok til å prøve. Be KI forklare og dele opp arbeidet, og vis gjerne konkrete eksempler når du skal beskrive et ønsket resultat. Samtidig må man kontrollere det som blir produsert og gjøre endringer på egne premisser. Ikke endre noe bare fordi KI foreslår det, og ikke la KI ta over styringen eller stole blindt på den. Det er brukeren som må veilede KI og ta ansvar for valgene.
 
 ### 7.4 Personlig refleksjon
 
